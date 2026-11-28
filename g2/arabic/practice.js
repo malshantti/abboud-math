@@ -265,6 +265,9 @@
     const drill = unit.lessons.find(l => l.id.endsWith('-skill-drill'));
     const rule = drill && drill.steps && drill.steps[0] && drill.steps[0].text;
     for (const lesson of unit.lessons) {
+      // تعليل «أحسنت» في سؤال المهارة كان يكرّر المثال؛ صار يذكر الجواب والقاعدة.
+      const first = lesson.tasks && lesson.tasks[0], model = lesson.steps && lesson.steps[1] && lesson.steps[1].text;
+      if (rule && lesson.id.endsWith('-book-skills') && first && first.explain === model) first.explain = '«' + first.choices[first.answer].label + '» هي الجواب. ' + rule;
       if (lesson.hint) continue;
       if (lesson.id.endsWith('-reading')) lesson.hint = 'اقرأ القصة مرة أخرى، وابحث عن الجملة التي تجيب عن السؤال.';
       else if (rule) lesson.hint = 'تذكّر القاعدة: ' + rule;

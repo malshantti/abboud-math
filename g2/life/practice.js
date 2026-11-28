@@ -61,6 +61,8 @@
       if (add && task.choices.length < 3 && !task.choices.some(c => c.label === add)) task.choices.push({ label: add });
     });
   }
+  // عنوان الدرس الأول كما في الكرّاس (ص٣): «أُغنّي لفلسطين»؛ نتعرّف فيه رموز الوطن ومنها العلم.
+  if (byId['l2-1-1']) { byId['l2-1-1'].title = 'أُغنّي لفلسطين'; byId['l2-1-1'].goal = 'أتعرّف علم فلسطين وألوانه، وأحفظ أنشودة الدرس مع الكبير.'; }
   // التلميح بعد الخطأ الأول: نذكّر الطفل بفكرة الشرح دون أن نكتب الجواب بخط عريض.
   for (const lesson of all) {
     const first = (lesson.steps || []).find(s => s && s.text);

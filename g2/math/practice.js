@@ -140,6 +140,12 @@
     if (review && own.length) fill(review, own.map(l => gen[l.id]), 10);
   }
 
+  // «أقارن كسور الواحد نفسه» درس جديد؛ نضعه قبل مراجعة وحدة الكسور لا بعدها.
+  for (const unit of C.units) {
+    const i = unit.lessons.findIndex(l => l.id === 'm2-9-compare'), first = unit.lessons.findIndex(l => /review/.test(l.id));
+    if (i > first && first >= 0) unit.lessons.splice(first, 0, unit.lessons.splice(i, 1)[0]);
+  }
+
   const generic = /أطبق المفهوم|أطبق مفاهيم الوحدة|أقرأ السؤال وأختار/;
   const byType = (task) => {
     const text = task.prompt + ' ' + (task.scene && task.scene.value ? task.scene.value : '');
