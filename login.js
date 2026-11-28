@@ -17,7 +17,7 @@ const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const latin=s=>String(s).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-0x660).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-0x6f0);
 const q=new URLSearchParams(location.search);
 const next=(()=>{const n=q.get('next')||'./';return /^(\.\/|g\d+\/[a-z]+\/)?([#?][\w\-\/=&#?.%]*)?$/.test(n)?n:'./'})();
-const ICON={plus:'<path d="M12 5v14M5 12h14"/>',back:'<path d="M5 12h14M13 6l6 6-6 6"/>',lock:'<rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',go:'<path d="M19 12H5M11 6l-6 6 6 6"/>',moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>'};
+const ICON={eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',plus:'<path d="M12 5v14M5 12h14"/>',back:'<path d="M5 12h14M13 6l6 6-6 6"/>',lock:'<rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',go:'<path d="M19 12H5M11 6l-6 6 6 6"/>',moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>'};
 const svg=(k,s=22)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON[k]}</svg>`;
 
 // ---------- زيتون ----------
@@ -69,6 +69,29 @@ function accountProfiles(){const r=P.roster(),acc=account();if(!r||!Array.isArra
 // الرقم السري للطفل متوقف حاليًا (CHILD_PIN في الخادم): اختيار الاسم يدخل مباشرة. الأرقام المحفوظة تبقى كما هي.
 const pinOn=()=>{const r=P.roster&&P.roster();return !!(r&&r.pin_on===true)};
 const manageLink=()=>`<p class="manage"><a href="${esc(ACCOUNT)}">إدارة الطلاب من صفحة الحساب</a></p>`;
+// ---------- معاينة المشرف ----------
+// حساب مشرف (kind: staff من الخادم) يفتح أي صف وأي مادة بملف محلي مؤقت «معاينة المشرف»، دون إضافة طالب إلى الحساب.
+// sync.js لا يرفع ملفًا غير مرتبط بطالب، فلا يُحفظ أي تقدّم على الخادم، وتحذف صفحة الدخول الملف في المزامنة التالية.
+const PREVIEW='padmin';
+const isStaff=()=>{const r=P.roster&&P.roster(),acc=account();return !!(r&&acc&&r.email===acc.email&&r.access&&r.access.kind==='staff')};
+const nextSubject=()=>{const m=/^g(\d+)\/([a-z]+)\//.exec(next);return m?{grade:+m[1],path:m[0]}:null};
+const previewBlock=()=>{if(!isStaff())return '';const n=nextSubject();
+ return `<div class="preview"><p class="preview-t">${svg('eye',18)}<span>أنت مشرف: افتح أي صف وأي مادة دون إضافة طالب. لا يُحفظ التقدّم.</span></p><div class="actions">${n?`<button type="button" class="btn" data-preview-go>معاينة هذه المادة</button>`:''}<button type="button" class="btn${n?' ghost':''}" data-preview-all>كل الصفوف والمواد</button></div></div>`};
+function bindPreview(){const n=nextSubject(),go=view.querySelector('[data-preview-go]'),all=view.querySelector('[data-preview-all]');if(go&&n)go.onclick=()=>openPreview(n.path,n.grade);if(all)all.onclick=previewPick}
+function loadCatalog(){if(window.CATALOG)return Promise.resolve(window.CATALOG);
+ return new Promise((ok,no)=>{const s=document.createElement('script');s.src='catalog.js?v=20261029g457ar';s.onload=()=>window.CATALOG?ok(window.CATALOG):no(new Error('catalog'));s.onerror=no;document.head.append(s)})}
+async function previewPick(){picking=false;say('اختر الصف والمادة');
+ let C;try{C=await loadCatalog()}catch(e){saveError();return}
+ const act=C.entries.filter(e=>e.status==='active'),grades=C.grades.filter(g=>act.some(e=>e.grade===g.id));
+ show(`<h1>معاينة المشرف</h1><p class="sub">افتح أي مادة كما يراها الطالب. لا يُحفظ أي تقدّم، ولا يُضاف طالب إلى الحساب.</p>
+  <div class="pv-grades">${grades.map(g=>`<section><h2>${esc(g.name)}</h2><div class="pv-subj">${act.filter(e=>e.grade===g.id).map(e=>`<button type="button" class="pv-s" data-path="${esc(e.path)}" data-grade="${g.id}">${esc(String(e.title).replace(/ لل?صف .*$/,''))}</button>`).join('')}</div></section>`).join('')}</div>
+  <div class="actions"><button type="button" class="btn ghost" id="back">${svg('back',18)} رجوع</button></div>`,'.pv-s');
+ view.querySelectorAll('.pv-s').forEach(b=>b.onclick=()=>openPreview(b.dataset.path,+b.dataset.grade));$('#back').onclick=()=>pick()}
+async function openPreview(path,grade){if(!/^g\d+\/[a-z]+\/$/.test(path)||!isStaff())return;
+ try{await P.restore({app:'bustan-backup-v1',profiles:[{id:PREVIEW,name:'معاينة المشرف',avatar:'idle',pin:null,salt:null,created:Date.now()}],data:{[PREVIEW]:{bustan_grade:String(grade)}}});
+  if(!(P.current()&&P.current().id===PREVIEW)&&!await P.login(PREVIEW)){saveError();return}}catch(e){saveError();return}
+ location.href=path}
+
 function pick(note){
  picking=true;pickNote=note||'';
  const a=accountProfiles();
@@ -85,12 +108,12 @@ function pick(note){
   if(navigator.onLine&&!note&&!kicked)location.replace(LOGIN());// جهاز أُغلقت جلسته: تبقى رسالة sync.js ظاهرة
   return}
  say(note||'من سيتعلّم اليوم؟');if(pose!=='welcome')setPose('idle');
- if(!a||!a.length){show(`<h1>من يتعلّم اليوم؟</h1><p class="sub">لم يُضف الأهل طلابًا إلى الحساب بعد. أضف كل طالب مع صفه من صفحة الحساب.</p><div class="actions"><a class="btn" href="${esc(ACCOUNT)}">إضافة الطلاب</a></div>${note?`<p class="msg ok">${esc(note)}</p>`:''}`);return}
+ if(!a||!a.length){show(`<h1>من يتعلّم اليوم؟</h1><p class="sub">لم يُضف الأهل طلابًا إلى الحساب بعد. أضف كل طالب مع صفه من صفحة الحساب.</p><div class="actions"><a class="btn${isStaff()?' ghost':''}" href="${esc(ACCOUNT)}">إضافة الطلاب</a></div>${previewBlock()}${note?`<p class="msg ok">${esc(note)}</p>`:''}`);bindPreview();return}
  show(`<h1>من يتعلّم اليوم؟</h1><p class="sub">${pinOn()?'اختر اسمك، ثم اكتب رقمك السري.':'اضغط على اسمك لتبدأ.'}</p>
   <div class="profiles">${a.map(({p,s})=>{const subj=Array.isArray(s.subjects)?(s.subjects.length?s.subjects.join('، '):'لا مواد مفعّلة'):'';
    return `<button type="button" class="pcard" data-id="${esc(p.id)}"><img src="${P.avatarSrc(p.avatar)}" alt="" width="72" height="72"><b>${esc(p.name)}</b><small>${esc(s.grade_name||GRADES[s.grade]||'لم يُحدَّد الصف')}</small>${subj?`<span class="subj">${esc(subj)}</span>`:''}</button>`}).join('')}</div>
-  ${manageLink()}
-  ${note?`<p class="msg ok">${esc(note)}</p>`:''}`);
+  ${manageLink()}${previewBlock()}
+  ${note?`<p class="msg ok">${esc(note)}</p>`:''}`);bindPreview();
  view.querySelectorAll('.pcard[data-id]').forEach(b=>b.onclick=()=>{const p=P.find(b.dataset.id);if(!pinOn()){picking=false;done(p);return}p.pin?enter(p):setpin(p)})}
 addEventListener('bustan-roster',()=>{checked=true;clearTimeout(checkT);if(picking)pick(pickNote)});
 function enter(p){
