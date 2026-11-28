@@ -93,6 +93,7 @@ function badge(){
 // ---- قفل المادة غير المشترك فيها ----
 function gate(access,urls){
  if(!subject||!access)return;
+ if(access.kind==='staff'){previewBar();return}// المشرف يفتح كل الصفوف والمواد (معاينة المشرف من صفحة الدخول)
  const P=window.PROFILES,me=P&&P.current&&P.current(),[gc,sc]=subject.split('-'),g=+gc.slice(1);
  const ent=me&&P.roster&&P.roster()?P.entitlement(me.id,g,sc):(access.subjects==null?(access.allowed===false?'locked':'ok'):access.subjects.includes(subject)?'ok':'locked');
  if(ent==='ok')return;
@@ -105,6 +106,15 @@ function gate(access,urls){
   d.querySelector('p').textContent=other?'يحدّد الأهل صف كل طالب من صفحة الحساب، ويتعلّم الطالب مواد صفه فقط.':(FM?'اضغط «اشترك مجانًا لمدة شهر» لتفعيل جميع مواد الصف فورًا، دون أي دفع.':'تقدّم طفلك محفوظ ولن يضيع. اشترك في هذه المادة لمتابعة الدروس، والدفع عبر واتساب.');
   const [go,back]=d.querySelectorAll('a');go.textContent=other?'إدارة الأبناء':(FM?'اشترك مجانًا لمدة شهر':'اشترك');go.href=other?new URL('admin-api/account',root).href:urls.subscribe;back.textContent='العودة إلى البداية';back.href=new URL('login.html',root).href;
   document.body.append(d);go.focus()};
+ document.body?show():addEventListener('DOMContentLoaded',show);
+}
+
+// ---- شريط معاينة المشرف: الملف المؤقت لا يُحفظ تقدّمه، ورابط لمادة أخرى ----
+function previewBar(){const P=window.PROFILES,me=P&&P.current&&P.current();if(!me||me.id!=='padmin')return;
+ const show=()=>{if(document.getElementById('bustan-preview'))return;const b=document.createElement('div');b.id='bustan-preview';b.setAttribute('role','note');
+  b.style.cssText='position:relative;z-index:9998;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;background:#1f3524;color:#fff;padding:7px 12px;font:600 14px/1.6 inherit;direction:rtl';
+  b.innerHTML='<span>معاينة المشرف: لا يُحفظ التقدّم</span><a style="color:#ffe48a;font-weight:700"></a>';
+  const a=b.querySelector('a');a.textContent='مادة أخرى';a.href=new URL('login.html?switch=1',root).href;document.body.prepend(b)};
  document.body?show():addEventListener('DOMContentLoaded',show);
 }
 
