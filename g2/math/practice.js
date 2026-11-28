@@ -133,11 +133,53 @@
       if (t && !seen.has(key(t))) { seen.add(key(t)); lesson.tasks.push(t); }
     }
   };
+  // ── مسائل حياتية من بيئتنا: أسماء من الكتاب، والدينار كما في الكتاب (الجزء الثاني ص١٧)، وموسم الزيتون، ومكتبة المدرسة. ──
+  // تمييز العدد: ١ و٢ بصيغتهما، ومن ٣ إلى ١٠ جمع مجرور، وما سوى ذلك مفرد منصوب. نختار الأعداد بحيث لا تنتهي بـ ٠٠–١٠ فوق المئة.
+  const count = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : (n % 100 >= 3 && n % 100 <= 10) ? N(n) + ' ' + few : N(n) + ' ' + many;
+  const DINAR = n => count(n, 'دينارًا واحدًا', 'دينارين', 'دنانير', 'دينارًا');
+  const KILO = n => count(n, 'كيلوغرامًا واحدًا', 'كيلوغرامين', 'كيلوغرامات', 'كيلوغرامًا');
+  const STORY = n => count(n, 'قصة واحدة', 'قصتين', 'قصص', 'قصةً');
+  const BOYS = ['سالم', 'معتصم', 'توفيق', 'باسم', 'حسام', 'ياسر'], GIRLS = ['أمل', 'رؤى', 'عبير', 'رباب', 'ريم', 'هالة'];
+  const person = r => r() < .5 ? { name: pick(r, BOYS), has: 'معه', bought: 'اشترى', got: 'أعطاه', him: 'له' } : { name: pick(r, GIRLS), has: 'معها', bought: 'اشترت', got: 'أعطاها', him: 'لها' };
+  const okTail = v => v < 100 || v % 100 >= 11;
+  const moneyAdd = (a, b, r) => { const p = person(r); if (!okTail(a) || !okTail(b) || !okTail(a + b)) return null;
+    return num(a + b, [a + b + 10, a + b - 10, Math.abs(a - b)], N(a) + ' + ' + N(b) + ' = ' + N(a + b) + '.', 'كان مع ' + p.name + ' ' + DINAR(a) + '، ثم ' + p.got + ' والده ' + DINAR(b) + '. كم دينارًا صار ' + p.has + '؟'); };
+  const moneySub = (a, b, r) => { const p = person(r), item = pick(r, ['حقيبة', 'قصة', 'كرة', 'لعبة', 'هدية ل' + (p.has === 'معه' ? 'أمه' : 'أمها')]); if (!okTail(a) || !okTail(b) || !okTail(a - b)) return null;
+    return num(a - b, [a + b, a - b + 10, a - b - 10], N(a) + ' − ' + N(b) + ' = ' + N(a - b) + '.', 'كان مع ' + p.name + ' ' + DINAR(a) + '، ' + p.bought + ' ' + item + ' بـ' + DINAR(b) + '. كم دينارًا بقي ' + p.has + '؟'); };
+  const olives = (a, b, r) => { if (!okTail(a) || !okTail(b) || !okTail(a + b)) return null; const fam = pick(r, ['ريم', 'سالم', 'عبير', 'حسام']);
+    return num(a + b, [a + b + 10, a + b + 100, Math.abs(a - b)], N(a) + ' + ' + N(b) + ' = ' + N(a + b) + '.', 'في موسم الزيتون قطفت عائلة ' + fam + ' ' + KILO(a) + ' في الصباح، و' + KILO(b) + ' في المساء. كم كيلوغرامًا قطفت في اليوم كله؟'); };
+  const library = (a, b, r) => { if (!okTail(a) || !okTail(b) || !okTail(a - b)) return null; const city = pick(r, ['نابلس', 'جنين', 'الخليل', 'رام الله', 'غزة', 'أريحا']);
+    return num(a - b, [a + b, a - b + 10, a - b + 100], N(a) + ' − ' + N(b) + ' = ' + N(a - b) + '.', 'في مكتبة مدرسة في ' + city + ' ' + STORY(a) + '، استعار الطلبة منها ' + STORY(b) + '. كم قصةً بقيت في المكتبة؟'); };
+  const bags = (g, n, r) => { const [bag, fruitFew, fruitOne] = pick(r, [['سلال', 'برتقالات', 'برتقالة'], ['أكياس', 'تفاحات', 'تفاحة'], ['صناديق', 'رمانات', 'رمانة']]);
+    const p = person(r), groups = g === 2 ? { 'سلال': 'سلتين', 'أكياس': 'كيسين', 'صناديق': 'صندوقين' }[bag] : N(g) + ' ' + bag;
+    const each = n === 2 ? fruitOne.replace(/ة$/, 'تان') : n === 10 ? '١٠ ' + fruitFew : N(n) + ' ' + fruitFew;
+    return num(g * n, [g + n, g * n + n, g * n - n], N(g) + ' × ' + N(n) + ' = ' + N(g * n) + '.', p.bought + ' ' + p.name + ' ' + groups + '، في كلٍّ منها ' + each + '. كم ' + fruitOne + ' ' + p.bought + '؟'); };
+  const shareStory = (d, q, r) => { const total = d * q, pens = total >= 11 ? N(total) + ' قلمًا' : N(total) + ' أقلام', kids = d === 2 ? 'طالبين' : N(d) + ' طلاب';
+    return num(q, [d, q + 1, total], N(total) + ' ÷ ' + N(d) + ' = ' + N(q) + '.', 'وزّعت المعلمة ' + pens + ' على ' + kids + ' بالتساوي. كم قلمًا لكل طالب؟'); };
+  const trees = (a, b, r) => { if (a === b || !okTail(a) || !okTail(b)) return null; const [p1, p2] = [pick(r, BOYS), pick(r, GIRLS)];
+    return mk('في حقل ' + p1 + ' ' + N(a) + ' شجرة زيتون، وفي حقل ' + p2 + ' ' + N(b) + ' شجرة. في أي حقل أشجار أكثر؟', null, 'حقل ' + (a > b ? p1 : p2), ['حقل ' + (a > b ? p2 : p1), 'العددان متساويان'], N(Math.max(a, b)) + ' أكبر من ' + N(Math.min(a, b)) + '؛ نقارن العشرات أولًا.'); };
+  const cakes = (parts, each, r) => { const total = parts * each, p = person(r);
+    return num(each, [parts, total, each + 1], FR[parts] + ' العدد ' + N(total) + ' هو ' + N(each) + '؛ نقسم ' + N(total) + ' إلى ' + N(parts) + ' أجزاء متساوية.', 'صنعت أمّ ' + p.name + ' ' + (total >= 11 ? N(total) + ' كعكةً' : N(total) + ' كعكات') + ' للعيد، وأعطت الجيران ' + FR[parts] + 'ها. كم كعكة أعطت الجيران؟'); };
+  const story = {
+    'm2-1-1': r => trees(int(r, 11, 99), int(r, 11, 99), r), 'm2-3-3': r => trees(int(r, 111, 999), int(r, 111, 999), r),
+    'm2-2-1': r => moneyAdd(...digitsNoCarry(r, 2), r), 'm2-2-2': r => moneySub(...digitsNoBorrow(r, 2), r),
+    'm2-6-1': r => olives(...digitsNoCarry(r, 3), r), 'm2-6-2': r => { const a = int(r, 15, 69), b = int(r, 15, 29); return (a % 10) + (b % 10) < 10 || a + b > 99 ? null : moneyAdd(a, b, r); },
+    'm2-6-carry-hundreds': r => { const a = int(r, 150, 589), b = int(r, 160, 389); return a + b > 999 ? null : olives(a, b, r); },
+    'm2-6-3': r => library(...digitsNoBorrow(r, 3), r), 'm2-6-4': r => { const a = int(r, 31, 98), b = int(r, 12, a - 10); return a % 10 >= b % 10 ? null : moneySub(a, b, r); },
+    'm2-6-borrow-hundreds': r => { const a = int(r, 300, 950), b = int(r, 111, a - 100); return a % 10 >= b % 10 ? null : library(a, b, r); },
+    'm2-7-2': r => bags(int(r, 2, 5), int(r, 2, 5), r), 'm2-7-times-2': r => bags(int(r, 2, 5), 2, r), 'm2-7-times-3': r => bags(int(r, 2, 5), 3, r),
+    'm2-7-times-4': r => bags(int(r, 2, 5), 4, r), 'm2-7-times-5': r => bags(int(r, 2, 5), 5, r), 'm2-7-times-10': r => bags(int(r, 2, 5), 10, r),
+    'm2-8-1': r => shareStory(int(r, 2, 5), int(r, 2, 5), r), 'm2-8-3': r => shareStory(int(r, 2, 5), int(r, 2, 5), r),
+    'm2-9-fraction-sets': r => cakes(pick(r, [2, 4]), int(r, 2, 5), r)
+  };
   for (const unit of C.units) {
     const own = unit.lessons.filter(l => gen[l.id]);
     for (const lesson of own) fill(lesson, [gen[lesson.id]], 6);
+    for (const lesson of unit.lessons.filter(l => story[l.id])) fill(lesson, [story[lesson.id]], lesson.tasks.length + 2);
     const review = unit.lessons.find(l => /^m2-review-\d+$/.test(l.id));
     if (review && own.length) fill(review, own.map(l => gen[l.id]), 10);
+    const stories = unit.lessons.filter(l => story[l.id]).map(l => story[l.id]);
+    if (review && stories.length) fill(review, stories, review.tasks.length + 2);
   }
 
   // «أقارن كسور الواحد نفسه» درس جديد؛ نضعه قبل مراجعة وحدة الكسور لا بعدها.
@@ -152,6 +194,10 @@
     const type = task.scene && task.scene.type;
     if (type === 'clock' || /الوقت|الساعة|دقيقة/.test(text)) return 'العقرب القصير للساعات، والطويل للدقائق؛ كل رقم يمرّ به الطويل خمس دقائق.';
     if (type === 'fraction' || /اسم الجزء|كسر|الكسرين|ربعًا|ثمنًا|(^|\s)(ثلث|نصف)|أجزاء|جزأين|الجزء|ربع (مجموعة|الشكل|الواحد)|خمس مجموعة|ثمن مجموعة/.test(text)) return 'عدّ الأجزاء المتساوية كلها، ثم سمِّ الجزء الواحد منها.';
+    if (/نصفها|ربعها/.test(text)) return 'نقسم العدد كله إلى أجزاء متساوية، ونأخذ جزءًا واحدًا.';
+    if (/في كلٍّ منها/.test(text)) return 'كل كيس فيه العدد نفسه؛ نجمعه مرات بعدد الأكياس، أو نضرب.';
+    if (/أشجار أكثر/.test(text)) return 'قارن المئات أولًا، ثم العشرات، ثم الآحاد.';
+    if (/صار|كله|بقي/.test(text)) return 'اقرأ المسألة: إذا زاد العدد نجمع، وإذا نقص نطرح. ثم ابدأ بالآحاد.';
     if (/بطرح|طرحنا/.test(text)) return 'عُدَّ مرات الطرح حتى تصل إلى الصفر؛ عدد المرات هو ناتج القسمة.';
     if (/أكمل العدّ/.test(text)) return 'انظر كم نزيد من عدد إلى الذي بعده، ثم زد المقدار نفسه.';
     if (/÷|وزّع|وزعنا|أوزّع|في كل علبة|كم علبة|كم مجموعة|كم كيسًا/.test(text)) return 'وزّع بالتساوي، أو فكّر: أيّ عدد إذا ضربته يعطيني المقسوم؟';
