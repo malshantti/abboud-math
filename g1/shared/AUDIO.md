@@ -42,3 +42,6 @@ For a letter **name** vs letter **sound**, use different display strings or `cho
 
 ## Caching
 Clips are not precached; the service worker caches each clip on first play (`g1audio-clips`), names are content hashes so they never go stale. Bump `?v=` and the subject `sw.js` `V` when `audio-index.js` changes.
+
+## فحص زيتون للقراءة (`/mostawa/`)
+`node g1/shared/voice/build.cjs mostawa` يجمع كل حقول `say` من `mostawa/items.js` (مشكّلة تشكيلًا تامًّا) بالصوت نفسه، ويكتب `mostawa/audio-index.js`. المقاطع في `g1/shared/audio/` نفسها، والصفحة تستعمل `g1/shared/audio.js`. `node tests/mostawa.cjs` يتحقق أن لكل نص مسموع مقطعًا.

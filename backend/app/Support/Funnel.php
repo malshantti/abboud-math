@@ -36,12 +36,13 @@ class Funnel
         'order_created' => 'أُنشئ طلب اشتراك', 'paid' => 'فُعّل الاشتراك', 'google_fail' => 'تعثّر الدخول بحساب Google', 'form_error' => 'خطأ في نموذج',
         'inapp' => 'متصفح داخل تطبيق (فيسبوك/إنستغرام)', 'cta_click' => 'ضغط زر دعوة',
         'tour_shown' => 'ظهر شرح الموقع', 'tour_completed' => 'أكمل شرح الموقع', 'tour_skipped' => 'تخطّى شرح الموقع', 'order_repeat' => 'أعاد إرسال طلب قائم', 'trial_reminder' => 'وصله تذكير نهاية التجربة',
+        'test_start' => 'بدأ فحص زيتون للقراءة', 'test_done' => 'أنهى فحص زيتون للقراءة', 'test_wa' => 'طلب خطة الفحص عبر واتساب', 'test_share' => 'شارك بطاقة الفحص',
     ];
 
     /** Events the public beacon may send (everything else is server-side only). */
-    public const CLIENT = ['visit', 'page_view', 'pricing_view', 'register_view', 'register_start', 'lesson_open', 'answers', 'subjects_selected', 'wa_click', 'inapp', 'cta_click', 'form_error', 'tour_shown', 'tour_completed', 'tour_skipped'];
+    public const CLIENT = ['visit', 'page_view', 'pricing_view', 'register_view', 'register_start', 'lesson_open', 'answers', 'subjects_selected', 'wa_click', 'inapp', 'cta_click', 'form_error', 'tour_shown', 'tour_completed', 'tour_skipped', 'test_start', 'test_done', 'test_wa', 'test_share'];
 
-    public const PAGES = ['landing', 'pricing', 'register', 'login', 'login_site', 'account', 'subscribe', 'lesson', 'forgot', 'reset', 'report', 'home', 'other'];
+    public const PAGES = ['landing', 'pricing', 'register', 'login', 'login_site', 'account', 'subscribe', 'lesson', 'forgot', 'reset', 'report', 'home', 'test', 'other'];
 
     private static ?bool $ready = null;
 
