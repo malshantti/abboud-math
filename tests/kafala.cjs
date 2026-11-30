@@ -43,4 +43,6 @@ assert.ok(fs.existsSync(path.join(root,'assets/brand/og-kafala.png')));
 assert.match(read('sitemap.xml'),/<loc>https:\/\/bustankids\.com\/kafala\/<\/loc>/);
 const index=read('index.html');assert.equal((index.match(/href="kafala\/">اكفل تعلّم طفل/g)||[]).length,2,'footer + pricing links');
 assert.match(index.slice(index.indexOf('class="L-pay"'),index.indexOf('class="L-pay"')+1200),/href="kafala\/"/,'link inside the pricing section');
+assert.ok(!/شيكل|₪/.test(html+js),'kafala page shows no shekel');
+assert.match(html,/id="k-cur">دولار</,'free amount is in dollars');
 console.log('PASS: kafala page wording, no payment-data fields, honeypot, tokens/font/dark/reduced motion, '+Math.round(budget/1024)+'KB without fonts, links');
