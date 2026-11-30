@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* يجمع نصوص مادة من الصف الأول، ويولّد مقاطعها الناقصة، ويكتب g1/<subject>/audio-index.js.
-   الاستعمال: node g1/shared/voice/build.cjs math life   (أو --dry لعرض العدّ فقط). انظر g1/shared/AUDIO.md. */
+   الاستعمال: node g1/shared/voice/build.cjs math life   (أو --dry لعرض العدّ فقط). انظر g1/shared/AUDIO.md.
+   «mostawa» (فحص زيتون للقراءة): يجمع كل حقول say من mostawa/items.js بالصوت نفسه، ويكتب mostawa/audio-index.js. */
 'use strict';
 const fs=require('fs'),path=require('path'),vm=require('vm'),cp=require('child_process');
 const AU=require('../audio.js');
@@ -24,20 +25,29 @@ function collect(course){const out=[];const add=(text,lang,spoken)=>{const t=AU.
   walk(course.units);walk(course.foundations||[]);if(course.speak)walk({speak:course.speak});
   Object.values(AU.ENGINE).forEach(t=>add(t,'ar'));return out;}
 const total={clips:0,new:0};
-for(const subject of subjects){const course=load(subject);if(!course)throw new Error('No G1_COURSE in '+subject);
-  const sayFile=path.join(G1,subject,'voice/say.json'),say=fs.existsSync(sayFile)?JSON.parse(fs.readFileSync(sayFile,'utf8')):{};
+/* فحص زيتون للقراءة: كل نص مسموع في حقل say (مشكّل تشكيلًا تامًّا)، والمفتاح نص العرض نفسه. */
+const ROOT=path.resolve(G1,'..'),MOSTAWA=path.join(ROOT,'mostawa');
+function collectMostawa(){delete require.cache[require.resolve(path.join(MOSTAWA,'items.js'))];const M=require(path.join(MOSTAWA,'items.js')),out=[];
+  const walk=node=>{if(Array.isArray(node))return node.forEach(walk);if(!node||typeof node!=='object')return;
+    if(typeof node.say==='string'){const t=AU.clean(node.say);if(t)out.push({text:t,lang:'ar',spoken:null});}
+    for(const v of Object.values(node))if(v&&typeof v==='object')walk(v);};
+  walk(M);return out;}
+for(const subject of subjects){const isM=subject==='mostawa',course=isM?null:load(subject);if(!isM&&!course)throw new Error('No G1_COURSE in '+subject);
+  const sayFile=path.join(G1,subject,'voice/say.json'),say=!isM&&fs.existsSync(sayFile)?JSON.parse(fs.readFileSync(sayFile,'utf8')):{};
   const index={},jobs=[],seen=new Set(),bare=[];
   const spokenOf={};
-  for(const {text,lang,spoken:sp} of collect(course)){const k=AU.key(text,lang,sp);const spoken=AU.clean(sp||say[text]||text);if(seen.has(k)){if(spokenOf[k]!==spoken)console.warn('  different spoken text for the same display text (first kept): '+text);continue;}seen.add(k);spokenOf[k]=spoken;if(lang==='ar'&&/[\u0621-\u064a]{3}/.test(spoken)&&!HARAKAT.test(spoken))bare.push(text);
+  for(const {text,lang,spoken:sp} of (isM?collectMostawa():collect(course))){const k=AU.key(text,lang,sp);const spoken=AU.clean(sp||say[text]||text);if(seen.has(k)){if(spokenOf[k]!==spoken)console.warn('  different spoken text for the same display text (first kept): '+text);continue;}seen.add(k);spokenOf[k]=spoken;if(lang==='ar'&&/[\u0621-\u064a]{3}/.test(spoken)&&!HARAKAT.test(spoken))bare.push(text);
     const f=AU.hash(VOICE[lang]+'|'+spoken);index[k]=f;jobs.push({file:path.join(OUT,f+'.mp3'),text:spoken,voice:VOICE[lang]});}
   const missing=jobs.filter(j=>!fs.existsSync(j.file));
   console.log(subject+': '+jobs.length+' clips, '+missing.length+' to generate, '+bare.length+' Arabic texts without harakat (add to '+subject+'/voice/say.json)');
-  {const uv=path.join(G1,subject,'voice/unvoweled.txt');fs.mkdirSync(path.dirname(uv),{recursive:true});fs.writeFileSync(uv,bare.length?bare.join('\n')+'\n':'');}
+  if(isM){if(bare.length)console.warn('  mostawa texts without harakat:\n  '+bare.join('\n  '));}
+  else {const uv=path.join(G1,subject,'voice/unvoweled.txt');fs.mkdirSync(path.dirname(uv),{recursive:true});fs.writeFileSync(uv,bare.length?bare.join('\n')+'\n':'');}
   total.clips+=jobs.length;total.new+=missing.length;if(dry)continue;
   if(missing.length){const tmp=path.join(require('os').tmpdir(),'g1-voice-'+subject+'.json');fs.writeFileSync(tmp,JSON.stringify(missing));
     const r=cp.spawnSync('python3',[path.join(__dirname,'tts.py'),tmp],{stdio:'inherit'});if(r.status)console.error('Some clips failed; rerun to retry.');}
   const ok={};for(const [k,f] of Object.entries(index))if(fs.existsSync(path.join(OUT,f+'.mp3')))ok[k]=f;
   /* تسجيلات نَوْرَس البشرية تتقدّم على edge-tts: human.json = {subject:{key:file}}. */
+  if(isM){fs.writeFileSync(path.join(MOSTAWA,'audio-index.js'),'/* مولَّد بـ g1/shared/voice/build.cjs mostawa — لا تحرّره يدويًا. المقاطع في g1/shared/audio/. */\nwindow.G1_AUDIO_INDEX=Object.assign(window.G1_AUDIO_INDEX||{},'+JSON.stringify(ok)+');\n');continue;}
   {const hf=path.join(__dirname,'human.json'),hu=fs.existsSync(hf)?(JSON.parse(fs.readFileSync(hf,'utf8'))[subject]||{}):{};for(const [k,f] of Object.entries(hu))if(k in index&&fs.existsSync(path.join(OUT,f+'.mp3')))ok[k]=f;}
   fs.writeFileSync(path.join(G1,subject,'audio-index.js'),'/* مولَّد بـ g1/shared/voice/build.cjs — لا تحرّره يدويًا. */\nwindow.G1_AUDIO_INDEX=Object.assign(window.G1_AUDIO_INDEX||{},'+JSON.stringify(ok)+');\n');}
 console.log('total',total);
