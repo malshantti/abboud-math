@@ -109,25 +109,25 @@ class ManageDashboardLayoutTest extends TestCase
         $this->assertSame('٢٢/١٠/٢٠٢٦', Ar::date('2026-10-22 10:05:00', false));
     }
 
-    public function test_multi_subject_request_is_one_activity_entry_but_separate_subscriptions(): void
+    public function test_grade_pack_request_is_one_activity_entry_and_one_subscription(): void
     {
         $admin = $this->admin();
         $u = User::factory()->create(['name' => 'وليّ', 'email' => 'a-very-long-parent-address-for-testing@example-family-domain.test']);
         $s = $u->students()->create(['name' => 'سندس', 'grade' => 6]);
-        $this->actingAs($u)->post('/account/subscribe', ['plans' => ['g6-math', 'g6-science', 'g6-arabic', 'g6-english'], 'student_id' => $s->id]);
+        $this->actingAs($u)->post('/account/subscribe', ['plan' => 'g6-all', 'student_id' => $s->id]);
         $subs = $u->subscriptions()->get();
-        $this->assertCount(4, $subs);
-        $this->assertCount(1, $subs->pluck('batch')->unique()->filter());
+        $this->assertCount(1, $subs);
+        $this->assertSame('g6-all', $subs[0]->plan);
+        $this->assertSame('grade', $subs[0]->scope);
         $this->assertSame(1, ActivityLog::where('action', 'subscription.request')->count());
         $page = $this->actingAs($admin)->get('/admin/manage')->assertOk();
         // The email stays out of the dashboard feed (it is the name's tooltip), so long addresses cannot stretch the card.
-        $page->assertSee('4 مواد في طلب واحد')->assertSee('title="a-very-long-parent-address-for-testing@example-family-domain.test"', false)
+        $page->assertSee('الصف السادس')->assertSee('title="a-very-long-parent-address-for-testing@example-family-domain.test"', false)
             ->assertDontSee('>a-very-long-parent-address-for-testing@example-family-domain.test<', false);
         $this->assertSame(1, substr_count($page->getContent(), '>طلب اشتراك<'));
-        $this->actingAs($admin)->get('/admin/manage/subscriptions?q='.$subs[0]->batch)->assertOk()->assertSee($subs[3]->code);
-        // Activation still per subject.
+        $this->actingAs($admin)->get('/admin/manage/subscriptions?q='.$subs[0]->code)->assertOk()->assertSee($subs[0]->code);
         $this->post('/admin/manage/subscriptions/'.$subs[0]->id.'/activate')->assertRedirect();
-        $this->assertSame(['active', 'pending', 'pending', 'pending'], $u->subscriptions()->orderBy('id')->pluck('status')->all());
+        $this->assertSame(['active'], $u->subscriptions()->orderBy('id')->pluck('status')->all());
     }
 
     public function test_activity_feed_is_one_line_per_entry_with_day_headings_and_repeats_collapsed(): void

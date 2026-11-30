@@ -76,42 +76,41 @@
 <main class="wrap grid sub-page">
   @include('partials.flash')
   <section class="card">
-    <div class="sub-h"><img src="{{ asset('ui/logo-mascot.webp') }}" alt="" width="72" height="95"><h1>الاشتراك في المواد</h1></div>
+    <div class="sub-h"><img src="{{ asset('ui/logo-mascot.webp') }}" alt="" width="72" height="95"><h1>الاشتراك في الصف</h1></div>
     @if ($access['kind'] === 'trial' && $freeEnds)
       <p class="trialbox paid" role="status"><span>البستان مجاني بالكامل حتى {{ $ar::date($freeEnds, false) }}. اضغط الزر أدناه لتفعيل جميع مواد الصف.</span></p>
     @elseif ($access['kind'] === 'trial')
       <p class="trialbox on" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z"/></svg><span>الفترة التجريبية: متبقٍّ {{ $ar::num($daysLeft) }} {{ $daysLeft === 1 ? 'يوم' : ($daysLeft === 2 ? 'يومان' : 'أيام') }}، حتى {{ $ar::date($access['ends_at']) }}. اشترك الآن ليستمر الوصول بعدها.</span></p>
     @elseif ($access['kind'] === 'expired' && ! $freeEnds)
-      <p class="trialbox off" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5v.5M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg><span>انتهت الفترة التجريبية. الدروس المقفلة تحتاج اشتراكًا في المادة.</span></p>
+      <p class="trialbox off" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5v.5M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg><span>انتهت الفترة التجريبية. الدروس المقفلة تحتاج اشتراكًا في الصف.</span></p>
     @elseif ($access['kind'] === 'paid')
       <p class="trialbox paid" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span>اشتراكاتك المفعّلة: {{ collect($access['subjects'])->map(fn($c)=>$ar::subject($c))->join('، ') }}.</span></p>
     @endif
     @if (! $freeEnds && trim($instructions) !== '')<p class="note-pay">{{ $instructions }}</p>@endif
     @unless ($hasNumber)<p class="alert err">لم يُضبط رقم واتساب للدفع بعد. سيُسجّل طلبك وسنتواصل معك.</p>@endunless
 
-    <div class="done" id="done" role="status" @unless($sent) hidden @endunless><b>تم استلام طلبك ✅</b><p>فتحنا واتساب لترسل لنا الطلب. بعد تأكيد الدفع نفعّل المواد لطفلك، ويصلك بريد بذلك. طلبك محفوظ في «طلبات بانتظار الدفع» أدناه، فلا داعي للضغط مرة أخرى.</p></div>
+    <div class="done" id="done" role="status" @unless($sent) hidden @endunless><b>تم استلام طلبك ✅</b><p>فتحنا واتساب لترسل لنا الطلب. بعد تأكيد الدفع نفعّل صف طفلك، ويصلك بريد بذلك. طلبك محفوظ في «طلبات بانتظار الدفع» أدناه، فلا داعي للضغط مرة أخرى.</p></div>
     @if (! $student)
       <h2 class="stp"><i>١</i>أضف طفلك أولًا</h2>
-      <p class="hint" style="margin:0">نعرض المواد حسب صف طفلك. <a class="btn small" href="{{ route('account.home') }}#students">أضف طفلك</a></p>
+      <p class="hint" style="margin:0">نعرض اشتراك الصف حسب طفلك. <a class="btn small" href="{{ route('account.home') }}#students">أضف طفلك</a></p>
     @else
     <form method="get" action="{{ route('account.subscribe') }}" id="pickf" data-tour="sub-child">
       <h2 class="stp"><i>١</i>اختر طفلك</h2>
       <label class="sr" for="student_id">الطفل</label>
       <select id="student_id" name="student">@foreach ($user->students->sortBy('id') as $s)<option value="{{ $s->id }}" @selected($s->id === $student->id)>{{ $s->name }} — {{ $ar::grade($s->grade) }}</option>@endforeach</select>
-      <noscript><button class="btn small" type="submit">عرض المواد</button></noscript>
+      <noscript><button class="btn small" type="submit">عرض الاشتراك</button></noscript>
     </form>
     @if ($freeEnds)
-    @php($grPlans = $plans)
-    @php($allOn = $grPlans !== [] && collect($grPlans)->every(fn ($p) => ($taken[$p['code']] ?? null) === 'active'))
+    @php($allOn = $pack && ($taken[$pack['code']] ?? null) === 'active')
     <form method="post" action="{{ route('account.subscribe.free') }}" id="freef" class="free-card">@csrf
       <input type="hidden" name="student_id" value="{{ $student->id }}">
       <span class="free-tag">🎁 عرض لفترة محدودة</span>
       <h2 class="free-t">شهر مجاني كامل لـ{{ $student->name }}</h2>
       <p class="free-g">{{ $ar::grade($student->grade) }} — جميع المواد</p>
-      <ul class="free-subj">@foreach ($grPlans as $p)<li>{{ $p['subject'] }}</li>@endforeach</ul>
+      <ul class="free-subj">@if($pack)@foreach ($pack['subjects'] as $subj)<li>{{ $subj }}</li>@endforeach @endif</ul>
       <p class="free-price"><b>مجاني لمدة شهر</b><span>{{ $ar::num(0) }} {{ $currency }} · حتى {{ $ar::date($freeEnds, false) }} · دون أي دفع</span></p>
-      @if ($grPlans === [])
-        <p class="alert err">لا توجد مواد متاحة لهذا الصف حاليًا. راسلنا عبر واتساب وسنساعدك.</p>
+      @if (! $pack)
+        <p class="alert err">لا يوجد اشتراك متاح لهذا الصف حاليًا. راسلنا عبر واتساب وسنساعدك.</p>
       @elseif ($allOn)
         <p class="free-on">✅ جميع مواد الصف مفعّلة لـ{{ $student->name }}. ابدأ التعلّم الآن!</p>
         <a class="btn free-btn" href="{{ rtrim((string) config('app.student_site_url') ?: 'https://bustankids.com', '/') }}/login.html?sync=1">ابدأ التعلّم الآن</a>
@@ -125,26 +124,30 @@
     <form method="post" action="{{ route('account.subscribe.store') }}" id="subf" @if($hasNumber) target="_blank" rel="noopener" @endif>@csrf
       <input type="hidden" name="student_id" value="{{ $student->id }}">
       <fieldset class="plans-f" data-tour="sub-plans"><legend class="stp"><i>٢</i>اشتراك {{ $student->name }} ({{ $ar::grade($student->grade) }})</legend>
-      @if ($plans === [])
-        <p class="alert err">لا توجد مواد متاحة لهذا الصف حاليًا. راسلنا عبر واتساب وسنساعدك.</p>
+      @if (! $pack)
+        <p class="alert err">لا يوجد اشتراك متاح لهذا الصف حاليًا. راسلنا عبر واتساب وسنساعدك.</p>
       @else
-      <p class="hint" style="margin:-4px 0 10px">الاشتراك للصف كاملًا: يشمل جميع مواد {{ $ar::grade($student->grade) }}.</p>
+      @php($packOn = ($taken[$pack['code']] ?? null) === 'active')
+      @php($packPend = ($taken[$pack['code']] ?? null) === 'pending')
+      <p class="hint" style="margin:-4px 0 10px">الاشتراك للصف كاملًا: يشمل جميع مواد {{ $ar::grade($student->grade) }} بسعر واحد.</p>
+      <input type="hidden" name="plan" value="{{ $pack['code'] }}">
       <div class="plans grade-pack">
-      @foreach ($plans as $p)
-        @php($t = $taken[$p['code']] ?? null)
-        <label class="plan{{ $t ? ' taken' : '' }}"><input type="checkbox" checked onclick="return false" tabindex="-1" name="plans[]" value="{{ $p['code'] }}" data-price="{{ $p['price'] }}" data-name="{{ $p['name'] }}" @if($t === 'active') disabled @endif><span class="pt"><b>{{ $p['subject'] }}</b><small>@if($t === 'active')مفعّلة لطفلك ✅@elseif($t === 'pending')طلبها بانتظار الدفع@else لمدة {{ $ar::num($p['days']) }} يومًا@endif</small></span><span class="price"><b>{{ $ar::num($p['price']) }}</b> {{ $currency }}</span></label>
-      @endforeach
+        <label class="plan{{ $packOn || $packPend ? ' taken' : '' }}"><span class="pt"><b>{{ $pack['name'] }}</b><small>@if($packOn)مفعّل لطفلك ✅@elseif($packPend)الطلب بانتظار الدفع@else يشمل {{ implode('، ', $pack['subjects']) }} · لمدة {{ $ar::num($pack['days']) }} يومًا@endif</small></span><span class="price" data-price="{{ $pack['price'] }}"><b>{{ $ar::num($pack['price']) }}</b> {{ $currency }}</span></label>
       </div>
       @endif
       </fieldset>
 
-      <h2 class="stp"><i>٣</i>أرسل الطلب عبر واتساب، ونفعّل المواد بعد تأكيد الدفع</h2>
-      <div class="paybar" aria-live="polite" data-tour="sub-send">
+      <h2 class="stp"><i>٣</i>أرسل الطلب عبر واتساب، ونفعّل الصف بعد تأكيد الدفع</h2>
+      <div class="paybar{{ $pack && ($taken[$pack['code']] ?? null) !== 'active' ? ' on' : '' }}" aria-live="polite" data-tour="sub-send">
         <div class="sum">
-          <p class="tot">المجموع: <b id="tot">{{ $ar::num(0) }}</b> {{ $currency }}</p>
-          <p class="sel" id="sel">لم تختر أي مادة بعد.</p>
+          <p class="tot">المجموع: <b id="tot">{{ $pack ? $ar::num($pack['price']) : $ar::num(0) }}</b> {{ $currency }}</p>
+          <p class="sel" id="sel">@if($pack)يشمل {{ implode('، ', $pack['subjects']) }}.@endif</p>
         </div>
-        <button class="btn wa" type="submit" id="pay"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3Z"/></svg><span>أرسل الطلب عبر واتساب</span></button>
+        @if($pack && ($taken[$pack['code']] ?? null) === 'active')
+        <a class="btn" href="{{ rtrim((string) config('app.student_site_url') ?: 'https://bustankids.com', '/') }}/login.html?sync=1">ابدأ التعلّم الآن</a>
+        @else
+        <button class="btn wa" type="submit" id="pay" @if(!$pack) disabled @endif><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3Z"/></svg><span>أرسل الطلب عبر واتساب</span></button>
+        @endif
       </div>
     </form>
     @endif
@@ -152,7 +155,7 @@
   </section>
   @if ($pending->isNotEmpty())
   <section class="card">
-    <h2 style="margin:0 0 8px" id="pending">طلبات بانتظار الدفع</h2><p class="hint" style="margin:0 0 6px">أرسلت الطلب؟ لا حاجة لإرساله مرة أخرى. نفعّل المواد بعد تأكيد الدفع.</p>
+    <h2 style="margin:0 0 8px" id="pending">طلبات بانتظار الدفع</h2><p class="hint" style="margin:0 0 6px">أرسلت الطلب؟ لا حاجة لإرساله مرة أخرى. نفعّل الصف بعد تأكيد الدفع.</p>
     @foreach ($pending as $s)
       <p class="pend"><span><b>{{ $s->plan_name }}</b>@if($s->student) — {{ $s->student->name }}@endif — {{ $ar::num($s->price) }} {{ $s->currency }}<br><span class="code" dir="ltr">{{ $s->code }}</span></span>
       @if ($url = $gateway->checkoutUrl($s->setRelation('user', $user)))<a class="btn wa small" href="{{ $url }}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Z"/></svg>أرسل الطلب عبر واتساب</a>@endif</p>
@@ -166,26 +169,17 @@
   var st=document.getElementById('student_id');
   if(st)st.addEventListener('change',function(){location.href='{{ route('account.subscribe') }}?student='+encodeURIComponent(st.value)});
   var f=document.getElementById('subf');if(!f)return;
-  var boxes=[].slice.call(f.querySelectorAll('input[name="plans[]"]:not(:disabled)')),all=f.querySelector('[data-all]'),pay=document.getElementById('pay');
-  var ar=function(n){return String(n).replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d]})};
-  function upd(){var on=boxes.filter(function(b){return b.checked}),t=0;on.forEach(function(b){t+=+b.dataset.price});
-    document.getElementById('tot').textContent=ar(t);
-    var pb=f.querySelector('.paybar');if(pb)pb.classList.toggle('on',on.length>0);
-    if(all){all.checked=boxes.length>0&&on.length===boxes.length;all.indeterminate=on.length>0&&on.length<boxes.length}
-    document.getElementById('sel').textContent=on.length?ar(on.length)+(on.length===1?' مادة: ':' مواد: ')+on.map(function(b){return b.dataset.name}).join('، '):'لم تختر أي مادة بعد.';}
-  if(all)all.addEventListener('change',function(){boxes.forEach(function(b){b.checked=all.checked});upd()});
-  boxes.forEach(function(b){b.addEventListener('change',upd)});
+  var pay=document.getElementById('pay');
   var sending=false;
   f.addEventListener('submit',function(e){
     if(sending){e.preventDefault();return}
-    if(!boxes.some(function(b){return b.checked})){e.preventDefault();alert('اختر مادة واحدة على الأقل.');return}
+    if(!f.querySelector('input[name="plan"]')){e.preventDefault();return}
     sending=true;
     // The form opens WhatsApp in a new tab; this tab shows the confirmation and blocks repeat taps.
     setTimeout(function(){if(pay){pay.disabled=true;pay.querySelector('span').textContent='تم إرسال الطلب ✅'}},0);
     if(f.target==='_blank'){var d=document.getElementById('done');if(d){d.hidden=false;d.scrollIntoView({block:'center',behavior:'smooth'})}
       setTimeout(function(){location.replace('{{ route('account.subscribe') }}?student={{ $student?->id }}&sent=1#done')},4000)}
   });
-  upd();
 })();
 </script>
 @endsection

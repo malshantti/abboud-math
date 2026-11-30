@@ -43,7 +43,7 @@
   @if($user->trial_ends_at) — نهاية التجربة: {{ $ar::when($user->trial_ends_at) }}@endif</p>
   <form method="post" action="{{ route('manage.user.trial', $user) }}" class="row">@csrf<div><label for="days">مدّ الفترة التجريبية (أيام من الآن، 0 لإنهائها)</label><input id="days" name="days" type="number" min="0" max="365" value="3" style="max-width:140px"></div><button class="btn small" type="submit" style="align-self:end">تطبيق</button></form>
   <form method="post" action="{{ route('manage.user.grant', $user) }}" class="row" style="margin-top:12px">@csrf
-    <div style="flex:1"><label for="plan">تفعيل مادة يدويًا</label><select id="plan" name="plan">@foreach ($plans as $p)<option value="{{ $p['code'] }}">{{ $p['name'] }}</option>@endforeach</select></div>
+    <div style="flex:1"><label for="plan">تفعيل صف يدويًا</label><select id="plan" name="plan">@foreach ($plans as $p)<option value="{{ $p['code'] }}">{{ $p['name'] }}</option>@endforeach</select></div>
     <div><label for="gdays">الأيام</label><input id="gdays" name="days" type="number" min="1" max="1000" placeholder="افتراضي" style="max-width:110px"></div>
     <button class="btn small" type="submit" style="align-self:end">تفعيل</button></form>
   <table style="margin-top:12px"><tbody>@foreach ($subscriptions as $s)<tr><td dir="ltr" class="mono">{{ $s->code }}</td><td>{{ $s->plan_name }}</td><td><span class="chip {{ $s->status==='pending' ? 'warn' : ($s->status==='active' ? '' : ($s->status==='cancelled' ? 'bad' : 'grey')) }}">{{ $s->statusLabel() }}</span></td><td>{{ $ar::when($s->ends_at, false) }}</td></tr>@endforeach</tbody></table>

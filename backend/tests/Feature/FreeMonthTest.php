@@ -19,9 +19,9 @@ class FreeMonthTest extends TestCase
         Setting::put(['free_month_until' => now()->addDays(20)->format('Y-m-d')]);
         $this->actingAs($u)->get('/account/subscribe?student='.$s->id)->assertOk()->assertSee('اشترك مجانًا لمدة شهر')->assertSee('مجاني لمدة شهر');
         $this->actingAs($u)->post('/account/subscribe/free', ['student_id' => $s->id])->assertRedirect();
-        $this->assertSame(4, Subscription::where('gateway', 'free_promo')->where('status', 'active')->where('price', 0)->count());
+        $this->assertSame(1, Subscription::where('gateway', 'free_promo')->where('status', 'active')->where('price', 0)->where('plan', 'g6-all')->count());
         $this->actingAs($u)->post('/account/subscribe/free', ['student_id' => $s->id]);
-        $this->assertSame(4, Subscription::where('gateway', 'free_promo')->count());
+        $this->assertSame(1, Subscription::where('gateway', 'free_promo')->count());
         $this->actingAs($u)->get('/account/subscribe?student='.$s->id)->assertSee('جميع مواد الصف مفعّلة');
 
         Setting::put(['free_month_until' => now()->subDays(2)->format('Y-m-d')]);

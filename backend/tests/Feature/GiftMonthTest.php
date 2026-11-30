@@ -21,9 +21,9 @@ class GiftMonthTest extends TestCase
         $paid->forceFill(['starts_at' => now(), 'ends_at' => now()->addDays(10)])->save();
 
         $plan = GiftMonth::plan();
-        $this->assertSame(4, GiftMonth::apply($plan));
+        $this->assertSame(1, GiftMonth::apply($plan));
         $this->assertSame(0, GiftMonth::apply(GiftMonth::plan()));
-        $math = Subscription::where('batch', GiftMonth::BATCH)->where('plan', 'g6-math')->first();
+        $math = Subscription::where('batch', GiftMonth::BATCH)->where('plan', 'g6-all')->first();
         $this->assertEqualsWithDelta(now()->addDays(40)->timestamp, $math->ends_at->timestamp, 5);
 
         $this->assertNull(GiftMonth::notice($u->fresh()));

@@ -3,14 +3,13 @@
 namespace App\Support;
 
 use App\Models\Setting;
-use App\Models\Student;
 use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * «شهر هدية»: every child on an existing family account gets 30 free days on every subject of their grade.
+ * «شهر هدية»: every child on an existing family account gets 30 free days on their grade pack (all subjects of the grade).
  * Paid subjects are extended from their current end; trial accounts start after the trial ends.
  * Gift rows are normal subscriptions (gateway=gift, price 0, batch=BATCH) so Access/expiry work unchanged,
  * and the run is idempotent: a family that already has a row of this batch is skipped.
@@ -25,7 +24,6 @@ class GiftMonth
     public static function plan(?Carbon $now = null, ?Carbon $cutoff = null, array $only = []): array
     {
         $now ??= now();
-        $catalog = Setting::catalog();
         $out = [];
         $q = User::query()->parents()->real()->whereNull('disabled_at')->with(['students' => fn ($s) => $s->orderBy('id')])->orderBy('id');
         if ($cutoff) {
@@ -37,24 +35,33 @@ class GiftMonth
         foreach ($q->get() as $u) {
             $already = Subscription::where('user_id', $u->id)->where('batch', self::BATCH)->exists();
             $children = [];
-            $plans = [];
+            $grades = [];
+            $packs = Setting::gradePlans();
             foreach ($u->students as $s) {
-                $codes = array_keys(array_filter($catalog, fn ($c) => (int) $c[0] === (int) $s->grade));
-                $children[] = ['id' => $s->id, 'name' => $s->name, 'grade' => $s->grade, 'grade_name' => Ar::grade($s->grade), 'subjects' => array_map(fn ($c) => $catalog[$c][1], $codes)];
-                foreach ($codes as $c) {
-                    $plans[$c] ??= $s->id; // access is per account+subject: one row per subject, linked to the first child of that grade
+                $subs = Setting::subjectsOfGrade((int) $s->grade);
+                $children[] = ['id' => $s->id, 'name' => $s->name, 'grade' => $s->grade, 'grade_name' => Ar::grade($s->grade), 'subjects' => array_values($subs)];
+                if ($subs) {
+                    $grades[(int) $s->grade] ??= $s->id; // one pack per grade, linked to the first child of that grade
                 }
             }
             $rows = [];
-            foreach ($plans as $code => $sid) {
-                $cur = Subscription::where('user_id', $u->id)->where('plan', $code)->where('status', 'active')->where('ends_at', '>', $now)->max('ends_at');
+            foreach ($grades as $g => $sid) {
+                $pack = $packs[Setting::gradePlanCode($g)] ?? null;
+                if (! $pack) {
+                    continue;
+                }
+                $code = $pack['code'];
+                $subjectCodes = array_keys(Setting::subjectsOfGrade($g));
+                $cur = Subscription::where('user_id', $u->id)->where('status', 'active')->where('ends_at', '>', $now)
+                    ->where(fn ($q) => $q->where('plan', $code)->orWhereIn('plan', $subjectCodes ?: ['__none__']))
+                    ->max('ends_at');
                 $base = $cur ? Carbon::parse($cur) : $now->copy();
                 $kind = $cur ? 'extend' : 'new';
                 if (! $cur && $u->trial_ends_at && $u->trial_ends_at->gt($base)) {
                     $base = $u->trial_ends_at->copy();
                     $kind = 'after_trial';
                 }
-                $rows[] = ['plan' => $code, 'plan_name' => $catalog[$code][1].' — '.Ar::grade($catalog[$code][0]), 'student_id' => $sid, 'kind' => $kind,
+                $rows[] = ['plan' => $code, 'plan_name' => Setting::gradePlanLabel($pack), 'student_id' => $sid, 'kind' => $kind, 'scope' => 'grade',
                     'current_end' => $cur ? Carbon::parse($cur)->toIso8601String() : null, 'starts_at' => $base->toIso8601String(), 'ends_at' => $base->copy()->addDays(self::DAYS)->toIso8601String()];
             }
             $out[] = ['user_id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'trial_ends_at' => $u->trial_ends_at?->toIso8601String(),
@@ -75,13 +82,13 @@ class GiftMonth
                 }
                 foreach ($f['rows'] as $r) {
                     $s = new Subscription(['code' => 'GFT-'.strtoupper(bin2hex(random_bytes(4))), 'batch' => self::BATCH, 'plan' => $r['plan'], 'plan_name' => $r['plan_name'],
-                        'price' => 0, 'currency' => (string) Setting::get('currency'), 'days' => self::DAYS, 'scope' => $r['plan'], 'gateway' => 'gift', 'status' => 'active',
+                        'price' => 0, 'currency' => (string) Setting::get('currency'), 'days' => self::DAYS, 'scope' => $r['scope'] ?? 'grade', 'gateway' => 'gift', 'status' => 'active',
                         'student_id' => $r['student_id'], 'note' => 'هدية شهر مجاني لجميع مواد الصف']);
                     $s->user_id = $f['user_id'];
                     $s->forceFill(['starts_at' => Carbon::parse($r['starts_at']), 'ends_at' => Carbon::parse($r['ends_at'])])->save();
                     $n++;
                 }
-                \App\Models\ActivityLog::record('subscription.gift', 'user#'.$f['user_id'], count($f['rows']).' subjects');
+                \App\Models\ActivityLog::record('subscription.gift', 'user#'.$f['user_id'], count($f['rows']).' صف');
             }
         });
 
@@ -95,16 +102,17 @@ class GiftMonth
         if ($rows->isEmpty()) {
             return null;
         }
-        $catalog = Setting::catalog();
         $codes = $rows->pluck('plan')->all();
         $children = [];
         foreach ($u->students()->orderBy('id')->get() as $s) {
-            $mine = $rows->filter(fn ($r) => (int) ($catalog[$r->plan][0] ?? 0) === (int) $s->grade);
+            $gcode = Setting::gradePlanCode((int) $s->grade);
+            $subjects = array_values(Setting::subjectsOfGrade((int) $s->grade));
+            $mine = $rows->filter(fn ($r) => Setting::parseGradePlanCode((string) $r->plan) === (int) $s->grade || $r->plan === $gcode);
             if ($mine->isEmpty()) {
                 continue;
             }
-            $children[] = ['name' => $s->name, 'grade' => Ar::grade($s->grade), 'subjects' => $mine->map(fn ($r) => $catalog[$r->plan][1] ?? $r->plan)->values()->all(),
-                'until' => Ar::date($mine->max('ends_at'), false), 'extended' => Subscription::where('user_id', $u->id)->whereIn('plan', $mine->pluck('plan'))->where('status', 'active')->where(fn ($q) => $q->whereNull('batch')->orWhere('batch', '!=', self::BATCH))->exists()];
+            $children[] = ['name' => $s->name, 'grade' => Ar::grade($s->grade), 'subjects' => $subjects,
+                'until' => Ar::date($mine->max('ends_at'), false), 'extended' => Subscription::where('user_id', $u->id)->where('status', 'active')->where(fn ($q) => $q->where('plan', $gcode)->orWhereIn('plan', array_keys(Setting::subjectsOfGrade((int) $s->grade)) ?: ['__none__']))->where(fn ($q) => $q->whereNull('batch')->orWhere('batch', '!=', self::BATCH))->exists()];
         }
 
         return ['children' => $children, 'until' => Ar::date($rows->max('ends_at'), false), 'codes' => $codes];

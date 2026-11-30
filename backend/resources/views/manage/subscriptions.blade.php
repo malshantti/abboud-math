@@ -104,7 +104,7 @@ input.sb-days{width:70px}
           <span class="when">@if ($it->state === 'pending')طُلب {{ $ago($s->created_at) }}، {{ $ar::money($s->price, $s->currency) }}@elseif ($s->ends_at && in_array($it->state, ['active','expired']))حتى {{ $ar::date($s->ends_at, false, $tz) }}، <b>{{ $left($it->days_left) }}</b>@elseif ($it->state === 'cancelled')أُلغي {{ $ar::date($s->updated_at, false, $tz) }}@endif</span>
           <span class="rowacts sb-acts">
           @if ($it->state === 'pending')
-            <details><summary>تفعيل هذه المادة وحدها / رفض</summary>
+            <details><summary>تفعيل هذا الطلب / رفض</summary>
             <form method="post" action="{{ route('manage.subscription.activate', $s) }}" onsubmit="return confirm('تأكيد استلام الدفع وتفعيل {{ $it->subject }}؟')">@csrf<input class="sb-days" name="days" type="number" min="1" max="1000" value="{{ $s->days }}" aria-label="الأيام"><button class="btn small" type="submit">تفعيل</button></form>
             <form method="post" action="{{ route('manage.subscription.cancel', $s) }}" onsubmit="return confirm('رفض هذا الطلب؟')">@csrf<button class="btn ghost small" type="submit">رفض</button></form>
             </details>
@@ -124,7 +124,7 @@ input.sb-days{width:70px}
 
     <details><summary class="hint" style="cursor:pointer">@include('partials.admin-icon',['name'=>'plus'])منح اشتراك يدوي لهذه العائلة</summary>
       <form method="post" action="{{ route('manage.user.grant', $u) }}" class="sb-acts" style="margin-top:8px" onsubmit="return confirm('منح الاشتراك وتفعيله الآن؟')">@csrf
-        <select name="plan" aria-label="المادة" style="max-width:260px">@foreach ($plans as $code => $p)<option value="{{ $code }}">{{ $p['subject'] }} — {{ $ar::grade($p['grade']) }}</option>@endforeach</select>
+        <select name="plan" aria-label="الصف" style="max-width:260px">@foreach ($plans as $code => $p)<option value="{{ $code }}">{{ $p['name'] }}</option>@endforeach</select>
         <input class="sb-days" name="days" type="number" min="1" max="1000" placeholder="أيام" aria-label="الأيام"><button class="btn small" type="submit">منح</button>
       </form>
       <p class="hint">ملاحظة: الاشتراك الممنوح لا يُربط بطفل محدد.</p>

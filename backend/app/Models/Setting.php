@@ -45,6 +45,8 @@ class Setting extends Model
         'currency' => 'شيكل',
         // One subject per line: gradeSubject|price|days  (e.g. g6-math|20|30). Unit = one subject in one grade.
         'prices' => "g1-math|15|30\ng1-arabic|15|30\ng1-english|15|30\ng1-life|15|30\ng2-math|15|30\ng2-arabic|15|30\ng2-english|15|30\ng2-life|15|30\ng3-math|15|30\ng3-arabic|15|30\ng3-english|15|30\ng3-science|15|30\ng6-math|20|30\ng6-arabic|20|30\ng6-english|20|30\ng6-science|20|30\ng8-math|20|30\ng8-arabic|20|30\ng8-english|20|30\ng8-science|20|30",
+        // Per-grade pack prices (g1|price|days|active). Empty = derive from the sum of subject prices. The 'prices' key is never deleted.
+        'grade_prices' => '',
         'gating_enabled' => '1',
         // Trial and subscriptions
         'grace_days' => '0',
@@ -64,7 +66,7 @@ class Setting extends Model
         'points_multiplier' => '1',
         // Payment
         'whatsapp_template' => "السلام عليكم، أرغب في الاشتراك في {site}.\nالاسم: {parent}\nالبريد الإلكتروني: {email}\nالطالب: {student}\nالمواد المطلوبة:\n{subjects}\nالمجموع: {total}\nرمز الطلب: {code}",
-        'payment_instructions' => 'اختر المواد ثم اضغط «أرسل الطلب عبر واتساب». بعد تأكيد الدفع نفعّل المواد فورًا، ويصلك إشعار في حسابك.',
+        'payment_instructions' => 'اختر صف طفلك ثم اضغط «أرسل الطلب عبر واتساب». بعد تأكيد الدفع نفعّل الصف كاملًا فورًا، ويصلك إشعار في حسابك.',
         // Identity and homepage
         'hero_title' => 'طفلك يفهم الدرس',
         'hero_title_mark' => 'ويحبّ أن يتعلّمه.',
@@ -300,13 +302,99 @@ class Setting extends Model
         return $out;
     }
 
+    /** Plan code for a whole-grade pack, e.g. g6-all. */
+    public static function gradePlanCode(int $grade): string
+    {
+        return 'g'.$grade.'-all';
+    }
+
+    /** Display name: «الصف السادس (الرياضيات، العربية، …)». */
+    public static function gradePlanLabel(array $pack): string
+    {
+        $list = $pack['subjects'] ?? [];
+
+        return $list ? $pack['name'].' ('.implode('، ', $list).')' : (string) $pack['name'];
+    }
+
+    /** Grade number if $plan is a grade pack (g6-all), else null. */
+    public static function parseGradePlanCode(string $plan): ?int
+    {
+        return preg_match('/^g(\d{1,2})-all$/', $plan, $m) ? (int) $m[1] : null;
+    }
+
+    /** Catalog subject codes and names for one grade. */
+    public static function subjectsOfGrade(int $grade): array
+    {
+        $out = [];
+        foreach (static::catalog() as $code => [$g, $subj]) {
+            if ((int) $g === (int) $grade) {
+                $out[$code] = $subj;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Sum of current subject prices for a grade (from the existing prices key).
+     * Used only when grade_prices has no row for that grade. Never writes or deletes prices.
+     *
+     * @return array{price:int,days:int,active:bool}
+     */
+    public static function subjectSumForGrade(int $grade): array
+    {
+        $set = array_values(array_filter(static::plans(), fn ($p) => (int) $p['grade'] === (int) $grade));
+        if ($set === []) {
+            $d = static::defaultPlan($grade);
+
+            return ['price' => max(1, $d['price'] * 4), 'days' => $d['days'], 'active' => true];
+        }
+
+        return [
+            'price' => max(1, (int) array_sum(array_column($set, 'price'))),
+            'days' => (int) (min(array_column($set, 'days')) ?: 30),
+            'active' => (bool) array_filter($set, fn ($p) => $p['active']),
+        ];
+    }
+
+    /**
+     * One subscription unit per grade. Missing grade_prices rows are seeded from the 4-subject sum.
+     *
+     * @return array<string, array{code:string,name:string,price:int,days:int,grade:int,subjects:list<string>,subject_codes:list<string>,active:bool}>
+     */
+    public static function gradePlans(bool $activeOnly = false): array
+    {
+        $set = [];
+        foreach (preg_split('/\R/', static::get('grade_prices')) as $line) {
+            $p = array_map('trim', explode('|', $line));
+            if (count($p) >= 3 && preg_match('/^(?:g)?(\d{1,2})$/', $p[0], $m) && ctype_digit($p[1]) && ctype_digit($p[2]) && (int) $p[1] > 0 && (int) $p[2] > 0) {
+                $set[(int) $m[1]] = ['price' => (int) $p[1], 'days' => (int) $p[2], 'active' => ($p[3] ?? '1') !== '0'];
+            }
+        }
+        $out = [];
+        foreach (static::gradeOptions() as $g => $name) {
+            $v = $set[$g] ?? static::subjectSumForGrade($g);
+            if ($activeOnly && ! $v['active']) {
+                continue;
+            }
+            $subjects = static::subjectsOfGrade($g);
+            $code = static::gradePlanCode($g);
+            $out[$code] = [
+                'code' => $code, 'name' => $name, 'price' => $v['price'], 'days' => $v['days'], 'grade' => $g,
+                'subjects' => array_values($subjects), 'subject_codes' => array_keys($subjects), 'active' => $v['active'],
+            ];
+        }
+
+        return $out;
+    }
+
     /** Grade groups shown on the landing pricing cards; any other priced grade gets its own card. */
     public const PRICE_GROUPS = [[1, 2, 3], [4, 5, 6, 7, 8]];
 
-    /** Public price summary for the static landing: one entry per grade group, min/max from the active admin-set prices. */
+    /** Public price summary for the static landing: one entry per grade group, min/max from the active grade-pack prices. */
     public static function publicPrices(): array
     {
-        $plans = static::plans(true);
+        $plans = static::gradePlans(true);
         $grades = array_values(array_unique(array_column($plans, 'grade')));
         sort($grades);
         $groupsDef = self::PRICE_GROUPS;
@@ -325,9 +413,17 @@ class Setting extends Model
             $present = array_values(array_unique(array_column($set, 'grade')));
             $prices = array_column($set, 'price');
             $days = array_column($set, 'days');
+            $subjects = [];
+            foreach ($set as $p) {
+                foreach ($p['subjects'] as $subj) {
+                    if (! in_array($subj, $subjects, true)) {
+                        $subjects[] = $subj;
+                    }
+                }
+            }
             $groups[] = [
                 'key' => implode('-', $gs), 'grades' => $present, 'title' => \App\Support\Ar::gradeGroup($present),
-                'subjects' => array_values(array_unique(array_column($set, 'subject'))),
+                'subjects' => $subjects,
                 'min' => min($prices), 'max' => max($prices), 'from' => min($prices) !== max($prices),
                 'days' => min($days), 'days_vary' => min($days) !== max($days),
             ];
@@ -338,7 +434,7 @@ class Setting extends Model
             'whatsapp' => preg_replace('/\D+/', '', static::get('whatsapp_number')),
             'payment_instructions' => static::get('payment_instructions'),
             'groups' => $groups,
-            'plans' => array_map(fn ($p) => ['price' => $p['price'], 'days' => $p['days'], 'grade' => $p['grade'], 'subject' => $p['subject']], $plans),
+            'plans' => array_map(fn ($p) => ['code' => $p['code'], 'price' => $p['price'], 'days' => $p['days'], 'grade' => $p['grade'], 'name' => $p['name'], 'subjects' => $p['subjects']], $plans),
         ];
     }
 
@@ -389,7 +485,7 @@ class Setting extends Model
     {
         $live = static::announcementLive();
         $color = static::ANNOUNCEMENT_COLORS[static::get('announcement_color')] ?? static::ANNOUNCEMENT_COLORS['sun'];
-        $plans = static::plans(true);
+        $plans = static::gradePlans(true);
         $days = $plans ? min(array_column($plans, 'days')) : 30;
         $fill = fn (string $t) => strtr($t, ['{days}' => static::daysText($days), '{trial_days}' => static::daysText(static::int('trial_days', 0, 365))]);
 

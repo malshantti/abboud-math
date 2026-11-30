@@ -31,6 +31,9 @@ class SubscriptionBoard
 
     public static function planLabel(string $plan, ?string $fallback = null): string
     {
+        if (($g = Setting::parseGradePlanCode($plan)) !== null) {
+            return Ar::grade($g);
+        }
         $cat = Setting::catalog();
         if (isset($cat[$plan])) {
             return $cat[$plan][1].' — '.Ar::grade($cat[$plan][0]);
@@ -41,16 +44,22 @@ class SubscriptionBoard
 
     public static function planGrade(string $plan): ?int
     {
+        if (($g = Setting::parseGradePlanCode($plan)) !== null) {
+            return $g;
+        }
         $cat = Setting::catalog();
         if (isset($cat[$plan])) {
             return (int) $cat[$plan][0];
         }
 
-        return preg_match('/^g(\d+)-/', $plan, $m) ? (int) $m[1] : null;
+        return preg_match('/^g(\d+)/', $plan, $m) ? (int) $m[1] : null;
     }
 
     public static function planSubject(string $plan, ?string $fallback = null): string
     {
+        if (($g = Setting::parseGradePlanCode($plan)) !== null) {
+            return Ar::grade($g);
+        }
         $cat = Setting::catalog();
 
         return $cat[$plan][1] ?? ($fallback ? preg_replace('/\s*—.*$/u', '', $fallback) : $plan);
