@@ -11,9 +11,11 @@
 <meta property="og:url" content="https://bustankids.com/kafala/"><meta property="og:image" content="https://bustankids.com/assets/brand/og-kafala.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://bustankids.com/assets/brand/og-kafala.png">
 <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml"><link rel="icon" href="../assets/brand/favicon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png">
-<link rel="preload" href="../assets/fonts/amiri-display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/kafala/hero-800.webp" as="image" type="image/webp" media="(max-width:699px)" fetchpriority="high">
+<link rel="preload" href="../assets/kafala/hero-1280.webp" as="image" type="image/webp" media="(min-width:700px)" fetchpriority="high">
+<link rel="preload" href="../assets/fonts/plex-arabic-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="kafala.css?v=1">
+<link rel="stylesheet" href="kafala.css?v=2">
 </head><body class="k">
 <a class="k-skip" href="#main">تخطَّ إلى المحتوى</a>
 <header class="k-top"><div class="k-wrap k-top-in">
@@ -33,31 +35,10 @@
 </section>
 
 <section class="k-hero" aria-labelledby="hero-h">
- <div class="k-scene" aria-hidden="true">
-  <svg viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice" focusable="false">
-   <defs>
-    <linearGradient id="ksky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--k-sky1)"/><stop offset="1" stop-color="var(--k-sky2)"/></linearGradient>
-    <radialGradient id="ksun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f4dc97"/><stop offset="1" stop-color="#f4dc97" stop-opacity="0"/></radialGradient>
-    <g id="ktree"><path d="M0 0c-2-20 3-34-4-52 6 6 9 12 10 20 3-12 10-20 18-26-8 12-12 26-12 40 0 6 1 12 2 18z" fill="var(--k-bark)"/>
-     <g fill="var(--k-leafc)"><ellipse cx="-22" cy="-66" rx="34" ry="22"/><ellipse cx="20" cy="-74" rx="38" ry="25"/><ellipse cx="0" cy="-98" rx="36" ry="24"/><ellipse cx="-34" cy="-90" rx="22" ry="16"/><ellipse cx="38" cy="-98" rx="22" ry="15"/></g>
-     <g fill="var(--k-leafl)" opacity=".55"><ellipse cx="-8" cy="-104" rx="18" ry="9"/><ellipse cx="26" cy="-84" rx="16" ry="8"/><ellipse cx="-28" cy="-74" rx="14" ry="7"/></g>
-     <g fill="var(--k-gold)"><circle cx="-16" cy="-62" r="3.2"/><circle cx="14" cy="-70" r="3"/><circle cx="30" cy="-92" r="2.8"/><circle cx="-30" cy="-88" r="2.6"/></g></g>
-   </defs>
-   <rect width="1200" height="520" fill="url(#ksky)"/>
-   <circle cx="900" cy="150" r="150" fill="url(#ksun)"/>
-   <path d="M0 360C180 300 330 330 480 310S820 250 1200 300V520H0z" fill="var(--k-hill1)"/>
-   <path d="M0 420C220 380 420 400 640 380S1000 350 1200 390V520H0z" fill="var(--k-hill2)"/>
-   <g class="k-trees">
-    <g class="k-t" style="--d:.1s" transform="translate(150 410) scale(1.05)"><g class="k-g"><use href="#ktree"/></g></g>
-    <g class="k-t" style="--d:.5s" transform="translate(360 388) scale(.8)"><g class="k-g"><use href="#ktree"/></g></g>
-    <g class="k-t" style="--d:.9s" transform="translate(560 430) scale(1.25)"><g class="k-g"><use href="#ktree"/></g></g>
-    <g class="k-t" style="--d:1.3s" transform="translate(800 400) scale(.9)"><g class="k-g"><use href="#ktree"/></g></g>
-    <g class="k-t" style="--d:1.7s" transform="translate(1030 420) scale(1.1)"><g class="k-g"><use href="#ktree"/></g></g>
-   </g>
-   <path d="M0 470C300 440 600 470 900 450S1100 440 1200 450V520H0z" fill="var(--k-hill3)"/>
-   <g class="k-leaves" fill="var(--k-gold)"><ellipse class="k-lf" style="--x:120px;--d:0s" cx="200" cy="60" rx="7" ry="3.2"/><ellipse class="k-lf" style="--x:-90px;--d:2.2s" cx="470" cy="40" rx="6" ry="2.8"/><ellipse class="k-lf" style="--x:80px;--d:4.1s" cx="700" cy="20" rx="7" ry="3"/><ellipse class="k-lf" style="--x:-60px;--d:1.4s" cx="950" cy="50" rx="6" ry="2.6"/><ellipse class="k-lf" style="--x:100px;--d:3.3s" cx="1100" cy="30" rx="5" ry="2.4"/><ellipse class="k-lf" style="--x:-120px;--d:5.2s" cx="330" cy="10" rx="6" ry="2.8"/></g>
-  </svg>
- </div>
+ <picture class="k-hero-pic">
+  <source media="(min-width:700px)" srcset="../assets/kafala/hero-1280.webp" width="1280" height="720" type="image/webp">
+  <img src="../assets/kafala/hero-800.webp" width="800" height="1000" alt="يدان تغرسان شتلة زيتون صغيرة عند الغروب" fetchpriority="high" decoding="async">
+ </picture>
  <div class="k-wrap k-hero-in">
   <p class="k-eyebrow">بستان الكفلاء</p>
   <h1 id="hero-h" class="k-h1">ازرع زيتونة… يتعلّم طفل</h1>
@@ -154,5 +135,5 @@
 <footer class="k-foot"><div class="k-wrap"><a href="../">بستان التعلّم</a> · <a href="../privacy.html">سياسة الخصوصية</a> · <a href="../terms.html">شروط الاستخدام</a><p>الكفالة إهداء اشتراك تعلّم في بستان التعلّم. لا نعرض ولا نرسل أي معلومة عن أي طالب.</p></div></footer>
 <noscript><p class="k-note k-wrap">تحتاج هذه الصفحة إلى تفعيل JavaScript في المتصفح.</p></noscript>
 <script src="../track.js?v=kf1" defer></script>
-<script src="kafala.js?v=1" defer></script>
+<script src="kafala.js?v=2" defer></script>
 </body></html>
