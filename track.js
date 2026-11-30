@@ -54,6 +54,7 @@ ready(function(){
  if(/\/login\.html$/.test(path)){send('page_view',{p:'login_site'});return}
  var m=path.match(/\/(g\d+)\/([a-z]+)\//);
  if(m){lesson(m[1]+'-'+m[2]);return}
+ if(/^\/kafala(\/(index\.html)?)?$/.test(path)){send('kafala_view',{p:'kafala',m:/[?&]c=/.test(location.search)?{cert:1}:undefined});return}// بستان الكفلاء؛ بقية أحداثه يرسلها kafala.js
  var a=path.match(/^\/(?:admin-api\/)?account(?:\/([a-z-]+))?\/?$/);if(!a)return;
  var pg=a[1]||'account';
  if(pg==='register'){

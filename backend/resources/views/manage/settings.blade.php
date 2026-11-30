@@ -10,12 +10,13 @@
     'voice' => ['الجولة الصوتية', 'volume', 'صوت زيتون في الصفحة الرئيسية'],
     'contact' => ['التواصل والتذييل', 'globe', 'روابط التواصل ونص التذييل'],
     'learning' => ['المواد والتحفيز', 'star', 'إخفاء المواد والشارات والنقاط'],
+    'kafala' => ['بستان الكفلاء', 'tree', 'المستويات وطرق الدفع والأسئلة'],
     'maintenance' => ['وضع الصيانة', 'wrench', 'إيقاف موقع الطلاب مؤقتًا'],
   ];
   $fieldTab = ['prices'=>'prices','grade_prices'=>'prices','extra'=>'prices','trial_days'=>'trial','gating_enabled'=>'trial','payments_enabled'=>'payment','free_now_banner'=>'payment','free_now_message'=>'payment','grace_days'=>'trial','reminder_days'=>'trial','max_pending'=>'trial','pending_expire_days'=>'trial','auto_expire'=>'trial',
     'whatsapp_number'=>'payment','whatsapp_template'=>'payment','currency'=>'payment','payment_instructions'=>'payment',
     'site_name'=>'identity','tagline'=>'identity','hero'=>'identity','announcement'=>'identity','faq'=>'identity',
-    'max_students'=>'accounts','session_minutes'=>'accounts','voice_volume'=>'voice','facebook_url'=>'contact','instagram_url'=>'contact','contact_email'=>'contact','footer_text'=>'contact','maintenance_message'=>'maintenance','hidden'=>'learning','points_multiplier'=>'learning'];
+    'max_students'=>'accounts','session_minutes'=>'accounts','voice_volume'=>'voice','facebook_url'=>'contact','instagram_url'=>'contact','contact_email'=>'contact','footer_text'=>'contact','maintenance_message'=>'maintenance','hidden'=>'learning','points_multiplier'=>'learning','kafala_'=>'kafala'];
   $tab = array_key_exists(request('tab'), $tabs) ? request('tab') : 'prices';
   $errTabs = [];
   foreach ($errors->keys() as $k) { foreach ($fieldTab as $pre => $t) { if (str_starts_with($k, $pre)) { $errTabs[$t] = true; break; } } }
@@ -424,6 +425,33 @@ details.tool[open]{padding-bottom:16px}
       <select id="points_multiplier" name="points_multiplier" class="@error('points_multiplier') is-bad @enderror">
         @foreach ($ptsOpts as $k => $lbl)<option value="{{ $k }}" @selected($ptsNow === $k)>{{ $lbl }}</option>@endforeach
       </select><p class="hint">تُطبَّق على النقاط التي يكسبها الطالب من الآن فصاعدًا في مواد الصفين السادس والثامن، ولا تغيّر النقاط السابقة.</p>{!! $err('points_multiplier') !!}</div>
+  </div>
+  </div>
+</section>
+
+{{-- ===== Kafala (/kafala/) ===== --}}
+<section class="panel" id="p-kafala" role="tabpanel" aria-labelledby="t-kafala" @if($tab!=='kafala') hidden @endif>
+  <header><span class="pi">@include('partials.admin-icon',['name'=>'tree'])</span><div><h2>بستان الكفلاء</h2><p>صفحة <a href="/kafala/" target="_blank" rel="noopener" dir="ltr">/kafala/</a>: كفالة اشتراك لطفل أو دعم المنصة. تأكيد الدفع ومراجعة الرسائل من <a href="{{ route('manage.kafala') }}">«الكفالات»</a>.</p></div></header>
+  <div class="stack">
+  <div class="card">
+    <label class="sw" style="padding-top:0"><span><b>استقبال الكفالات</b><small>عند الإيقاف تبقى الصفحة وحائط البستان ظاهرين، ويتوقف إرسال نموذج الكفالة.</small></span><span class="tg"><input type="checkbox" name="kafala_enabled" value="1" id="kafala_enabled" @checked($on('kafala_enabled'))><i></i></span></label>
+    <div class="field"><label for="kafala_whatsapp">رقم واتساب الكفالات</label><input id="kafala_whatsapp" name="kafala_whatsapp" dir="ltr" inputmode="tel" value="{{ $v('kafala_whatsapp') }}" placeholder="{{ $s['whatsapp_number'] ?? '' }}" class="@error('kafala_whatsapp') is-bad @enderror"><p class="hint">اتركه فارغًا لاستخدام رقم واتساب الموقع.</p>{!! $err('kafala_whatsapp') !!}</div>
+  </div>
+  <div class="card">
+    <h3>@include('partials.admin-icon',['name'=>'tag'])مستويات الكفالة</h3>
+    <div class="field" style="margin-top:0"><label for="kafala_tiers">سطر لكل مستوى: <code dir="ltr">key|الاسم|السعر|العملة|المقاعد|الوصف</code></label><textarea id="kafala_tiers" name="kafala_tiers" rows="5" dir="auto" maxlength="3000" class="@error('kafala_tiers') is-bad @enderror">{{ $v('kafala_tiers') }}</textarea><p class="hint">المفاتيح المعتمدة للرسوم: seed (بذرة)، sapling (غرسة)، olive (زيتونة)، grove (بستان). المقاعد = عدد الأطفال الذين يُهدى لهم الاشتراك. السعر رقم صحيح.</p>{!! $err('kafala_tiers') !!}</div>
+  </div>
+  <div class="card">
+    <h3>@include('partials.admin-icon',['name'=>'wallet'])طرق الدفع بعد إرسال النموذج</h3>
+    <div class="field" style="margin-top:0"><label for="kafala_payment_methods">سطر لكل طريقة: <code dir="ltr">العنوان|النص|رابط https اختياري</code></label><textarea id="kafala_payment_methods" name="kafala_payment_methods" rows="4" dir="auto" maxlength="3000" class="@error('kafala_payment_methods') is-bad @enderror">{{ $v('kafala_payment_methods') }}</textarea><p class="hint">مثل: تحويل بنكي|اسم البنك ورقم الحساب لدينا… أو محفظة|رقم المحفظة… اتركه فارغًا ليظهر «نرسل لك طريقة الدفع عبر واتساب». لا يطلب النموذج أي بيانات بطاقة أو حساب من الكافل.</p>{!! $err('kafala_payment_methods') !!}</div>
+  </div>
+  <div class="card">
+    <h3>@include('partials.admin-icon',['name'=>'activity'])وين بتروح كفالتك</h3>
+    <div class="field" style="margin-top:0"><label for="kafala_breakdown">سطر لكل بند: <code dir="ltr">البند|النسبة</code></label><textarea id="kafala_breakdown" name="kafala_breakdown" rows="4" dir="auto" maxlength="1000" class="@error('kafala_breakdown') is-bad @enderror">{{ $v('kafala_breakdown') }}</textarea><p class="hint">نسب حقيقية فقط (مجموعها ١٠٠). إن تُرك فارغًا لا يظهر القسم في الصفحة.</p>{!! $err('kafala_breakdown') !!}</div>
+  </div>
+  <div class="card">
+    <h3>@include('partials.admin-icon',['name'=>'chat'])أسئلة شائعة عن الكفالة</h3>
+    <div class="field" style="margin-top:0"><label for="kafala_faq">سطر لكل سؤال: <code dir="ltr">السؤال|الجواب</code></label><textarea id="kafala_faq" name="kafala_faq" rows="7" dir="auto" maxlength="6000" class="@error('kafala_faq') is-bad @enderror">{{ $v('kafala_faq') }}</textarea><p class="hint">بلا وعود قانونية أو ضريبية. الصياغة: «كفالة اشتراك» أو «إهداء اشتراك».</p>{!! $err('kafala_faq') !!}</div>
   </div>
   </div>
 </section>

@@ -14,6 +14,8 @@
   {{-- Payment requests waiting for the admin, counted per request (one WhatsApp request = one badge unit). --}}
   @php($waiting = \App\Models\Subscription::where('status', 'pending')->get(['id', 'batch'])->map(fn ($s) => $s->batch ?: 'id'.$s->id)->unique()->count())
   <a class="nav-item" href="{{ route('manage.subscriptions') }}" @if(str_starts_with($r,'manage.subscription')) aria-current="page" @endif>@include('partials.admin-icon',['name'=>'card'])<span>الاشتراكات</span>@if ($waiting)<span class="nav-badge" title="طلبات بانتظار الدفع">{{ \App\Support\Ar::num($waiting) }}<span class="sr"> طلب بانتظار الدفع</span></span>@endif</a>
+  @php($kafalaWaiting = rescue(fn () => \App\Models\KafalaPledge::where('status', 'pending')->count(), 0, false))
+  <a class="nav-item" href="{{ route('manage.kafala') }}" @if(str_starts_with($r,'manage.kafala')) aria-current="page" @endif>@include('partials.admin-icon',['name'=>'tree'])<span>الكفالات</span>@if ($kafalaWaiting)<span class="nav-badge" title="كفالات بانتظار تأكيد الدفع">{{ \App\Support\Ar::num($kafalaWaiting) }}<span class="sr"> كفالة بانتظار تأكيد الدفع</span></span>@endif</a>
   <a class="nav-item" href="{{ route('manage.settings') }}" @if($r==='manage.settings') aria-current="page" @endif>@include('partials.admin-icon',['name'=>'tag'])<span>الأسعار والإعدادات</span></a>
   <a class="nav-item" href="{{ route('manage.mail') }}" @if($r==='manage.mail') aria-current="page" @endif>@include('partials.admin-icon',['name'=>'mail'])<span>البريد الإلكتروني</span></a>
   <a class="nav-item" href="{{ route('manage.seo') }}" @if($r==='manage.seo') aria-current="page" @endif>@include('partials.admin-icon',['name'=>'search'])<span>عناوين جوجل (SEO)</span></a>

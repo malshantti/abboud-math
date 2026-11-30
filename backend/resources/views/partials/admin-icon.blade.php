@@ -1,6 +1,7 @@
 @php($__p = [
   'school' => '<path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5"/><circle cx="12" cy="10.5" r="1.5"/>',
   'online' => '<circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 000 8.4"/><path d="M16.2 7.8a6 6 0 010 8.4"/><path d="M5 5a10 10 0 000 14"/><path d="M19 5a10 10 0 010 14"/>',
+  'tree' => '<path d="M12 21v-7"/><path d="M12 14c-4.5 0-7-2.6-7-5.6C5 5.4 8 3 12 3s7 2.4 7 5.4c0 3-2.5 5.6-7 5.6z"/><path d="M9 21h6"/>',
   'funnel' => '<path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/>',
   'list' => '<path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4.5 6h.01"/><path d="M4.5 12h.01"/><path d="M4.5 18h.01"/>',
   'layers' => '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
