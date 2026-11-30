@@ -120,6 +120,16 @@ class Setting extends Model
         'mail_gift_body' => "أهلًا بالأهل الكرام،\n\n{gift_intro}\n\nما فُعّل في الحساب:\n{subjects}\n\nالشهر المجاني ساري حتى {until}، ولا يلزمكم أي دفع أو إجراء؛ يكفي الدخول إلى الموقع ليبدأ {kid} التعلّم فورًا.\n\nنتمنى لأبنائكم رحلة تعلّم ممتعة ومثمرة.\n\nمع خالص التقدير،\nفريق بستان التعلّم",
         // Gift month on-site notice (static site modal). Off until the campaign is launched.
         'gift_notice_on' => '0',
+        // «بستان الكفلاء» (/kafala/). Tiers: one per line key|name|price|currency|seats|what it funds. Seats = children whose subscription it gifts.
+        'kafala_enabled' => '1',
+        'kafala_tiers' => "seed|بذرة|60|شيكل|1|اشتراك شهر كامل لطفل واحد في جميع مواد صفّه\nsapling|غرسة|180|شيكل|3|اشتراك شهر كامل لثلاثة أطفال في جميع مواد صفوفهم\nolive|زيتونة|600|شيكل|10|اشتراك شهر كامل لعشرة أطفال في جميع مواد صفوفهم\ngrove|بستان|1800|شيكل|30|اشتراك شهر كامل لثلاثين طفلًا، أي صفًّا دراسيًا كاملًا",
+        // Payment methods shown after the form, one per line: title|free text|optional https link. Empty = «we send the details on WhatsApp».
+        'kafala_payment_methods' => '',
+        // «Where your gift goes» bars, one per line: label|percent. Empty = the section is hidden (no invented numbers).
+        'kafala_breakdown' => '',
+        'kafala_faq' => "ما المقصود بكفالة الاشتراك؟|تُهدي اشتراك تعلّم في بستان التعلّم لطفل أو أكثر، فيتعلّم بالصوت والصورة دروس صفّه كاملة طوال مدة الاشتراك.\nهل أعرف الطفل الذي كفلته؟|لا. حمايةً للأطفال لا نعرض ولا نرسل أي معلومة عن أي طالب، ولا يوجد أي تواصل بين الكافل والطفل. نعرض الأثر أرقامًا مجمّعة فقط.\nمتى تظهر شجرتي في حائط البستان؟|بعد تأكيد وصول المبلغ. ويظهر اسمك ورسالتك بعد موافقتك ومراجعة الإدارة للرسالة.\nهل يمكن أن أبقى دون اسم؟|نعم. اختر «أظهرني فاعل خير» فتظهر شجرتك باسم «فاعل خير».\nهل تُحفظ بيانات بطاقتي أو حسابي البنكي؟|لا. لا نطلب في النموذج أي بيانات بطاقة أو حساب بنكي. يتم الدفع بإحدى الطرق المذكورة بعد إرسال النموذج.",
+        // Empty = the site WhatsApp number (payment settings).
+        'kafala_whatsapp' => '',
         'mail_welcome_on' => '1',
         'mail_welcome_subject' => 'أهلًا بك في {site}',
         'mail_welcome_body' => "مرحبًا {name}،\n\nيسعدنا انضمامك إلى {site}. لديك فترة تجريبية مجانية مدتها {trial_days} أيام، يتصفح فيها أبناؤك جميع المواد والدروس دون أي التزام.\n\nأولًا، أضف أبناءك: من صفحة «حسابي» اكتب اسم كل طالب واختر صفه الدراسي.\n\nثانيًا، اختر المواد: افتح صفحة الاشتراك واختر المواد التي يحتاجها كل طالب، فيظهر لك رمز الطلب والمبلغ.\n\nثالثًا، ادفع عبر واتساب: أرسل رمز الطلب إلى الرقم {whatsapp}، وتُفعَّل المواد فور تأكيد الدفع.\n\nنتمنى لأبنائك رحلة تعلّم ممتعة ومثمرة.",

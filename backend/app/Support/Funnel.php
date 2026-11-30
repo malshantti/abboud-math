@@ -28,6 +28,7 @@ class Funnel
     ];
 
     public const LABELS = [
+        'kafala_view' => 'فتح صفحة بستان الكفلاء', 'kafala_tier_click' => 'اختار مستوى كفالة', 'kafala_submit' => 'أرسل نموذج الكفالة', 'kafala_wa' => 'ضغط واتساب لإتمام الكفالة', 'kafala_certificate_share' => 'شارك شهادة الغرس',
         'visit' => 'زيارة الصفحة الرئيسية', 'page_view' => 'فتح صفحة', 'pricing_view' => 'شاهد الأسعار', 'register_view' => 'فتح صفحة التسجيل',
         'register_start' => 'بدأ التسجيل', 'google_start' => 'بدأ الدخول بحساب Google', 'registered' => 'أنشأ حسابًا', 'login' => 'سجّل الدخول',
         'logout' => 'سجّل الخروج', 'email_verified' => 'أكّد البريد الإلكتروني', 'child_created' => 'أضاف طفلًا', 'lesson_open' => 'فتح مادة',
@@ -40,9 +41,10 @@ class Funnel
     ];
 
     /** Events the public beacon may send (everything else is server-side only). */
-    public const CLIENT = ['visit', 'page_view', 'pricing_view', 'register_view', 'register_start', 'lesson_open', 'answers', 'subjects_selected', 'wa_click', 'inapp', 'cta_click', 'form_error', 'tour_shown', 'tour_completed', 'tour_skipped', 'test_start', 'test_done', 'test_wa', 'test_share'];
+    public const CLIENT = ['visit', 'page_view', 'pricing_view', 'register_view', 'register_start', 'lesson_open', 'answers', 'subjects_selected', 'wa_click', 'inapp', 'cta_click', 'form_error', 'tour_shown', 'tour_completed', 'tour_skipped', 'test_start', 'test_done', 'test_wa', 'test_share', 'kafala_view', 'kafala_tier_click', 'kafala_submit', 'kafala_wa', 'kafala_certificate_share'];
 
-    public const PAGES = ['landing', 'pricing', 'register', 'login', 'login_site', 'account', 'subscribe', 'lesson', 'forgot', 'reset', 'report', 'home', 'test', 'other'];
+    public const PAGES = ['landing', 'pricing', 'register', 'login', 'login_site', 'account', 'subscribe', 'lesson', 'forgot', 'reset', 'report', 'home', 'test', 'kafala', 'other'];
+
 
     private static ?bool $ready = null;
 

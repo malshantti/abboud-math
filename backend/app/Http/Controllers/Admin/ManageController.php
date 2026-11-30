@@ -387,9 +387,11 @@ class ManageController extends Controller
         'facebook_url' => 'رابط فيسبوك', 'instagram_url' => 'رابط إنستغرام', 'contact_email' => 'بريد التواصل', 'footer_text' => 'نص التذييل',
         'maintenance_on' => 'وضع الصيانة', 'maintenance_message' => 'رسالة الصيانة',
         'subjects_hidden' => 'المواد المخفية', 'badges_enabled' => 'إظهار الشارات', 'push_enabled' => 'تذكير يومي بالإشعارات', 'points_multiplier' => 'مضاعف النقاط',
+        'kafala_enabled' => 'استقبال الكفالات', 'kafala_tiers' => 'مستويات الكفالة', 'kafala_payment_methods' => 'طرق دفع الكفالة', 'kafala_breakdown' => 'وين بتروح كفالتك',
+        'kafala_faq' => 'أسئلة الكفالة', 'kafala_whatsapp' => 'واتساب الكفالات',
     ];
 
-    private const FLAGS = ['payments_enabled', 'gating_enabled', 'auto_expire', 'announcement_active', 'registration_open', 'single_device', 'voice_enabled', 'voice_autoplay', 'maintenance_on', 'badges_enabled', 'push_enabled'];
+    private const FLAGS = ['payments_enabled', 'gating_enabled', 'auto_expire', 'announcement_active', 'registration_open', 'single_device', 'voice_enabled', 'voice_autoplay', 'maintenance_on', 'badges_enabled', 'push_enabled', 'kafala_enabled'];
 
     public function updateSettings(Request $request): RedirectResponse
     {
@@ -414,6 +416,8 @@ class ManageController extends Controller
             'maintenance_message' => $text(600, true),
             'hidden' => ['nullable', 'array', 'max:300'], 'hidden.*' => ['string', 'regex:/^g([1-9]|1[0-2])-[a-z][a-z0-9]{1,19}$/'],
             'points_multiplier' => ['required', Rule::in(Setting::POINT_STEPS)],
+            'kafala_tiers' => $text(3000), 'kafala_payment_methods' => $text(3000), 'kafala_breakdown' => $text(1000), 'kafala_faq' => $text(6000),
+            'kafala_whatsapp' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9 ]{8,20}$/'],
         ];
         $attrs = self::SETTING_LABELS + [
             'grade_prices.*.price' => 'السعر', 'grade_prices.*.days' => 'مدة الاشتراك', 'faq.*.q' => 'السؤال', 'faq.*.a' => 'الجواب', 'extra.*' => 'رمز المادة',
@@ -425,13 +429,14 @@ class ManageController extends Controller
             'url' => 'اكتب في «:attribute» رابطًا كاملًا يبدأ بـ https://', 'email' => 'اكتب في «:attribute» بريدًا إلكترونيًا صحيحًا.',
             'date' => 'اكتب في «:attribute» تاريخًا صحيحًا.', 'after' => 'يجب أن تكون «نهاية عرض الإعلان» بعد بدايته.', 'in' => 'اختر قيمة صحيحة في «:attribute».',
             'whatsapp_number.regex' => 'اكتب رقم واتساب بالصيغة الدولية بأرقام فقط، مثل 970599000000.',
+            'kafala_whatsapp.regex' => 'اكتب رقم واتساب الكفالات بالصيغة الدولية بأرقام فقط، مثل 970599000000.',
             'facebook_url.regex' => 'رابط فيسبوك يجب أن يكون من facebook.com.', 'instagram_url.regex' => 'رابط إنستغرام يجب أن يكون من instagram.com.',
             'extra.*.regex' => 'رمز مادة مضافة غير صالح.', 'hidden.*.regex' => 'رمز مادة مخفية غير صالح.', 'array' => 'قيمة «:attribute» غير صالحة.',
         ];
         // Numbers may arrive in Arabic-Indic digits (the form shows them so); validate them as ASCII.
         $ascii = fn ($x) => is_string($x) ? strtr(trim($x), ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']) : $x;
         $merge = [];
-        foreach (['trial_days', 'grace_days', 'reminder_days', 'max_pending', 'pending_expire_days', 'max_students', 'session_minutes', 'voice_volume', 'whatsapp_number'] as $k) {
+        foreach (['trial_days', 'grace_days', 'reminder_days', 'max_pending', 'pending_expire_days', 'max_students', 'session_minutes', 'voice_volume', 'whatsapp_number', 'kafala_whatsapp'] as $k) {
             if ($request->has($k)) {
                 $merge[$k] = $ascii($request->input($k));
             }
@@ -513,6 +518,9 @@ class ManageController extends Controller
             'maintenance_message' => trim($data['maintenance_message']),
             'subjects_hidden' => implode("\n", array_values(array_intersect(array_keys(Setting::catalog()), (array) ($data['hidden'] ?? [])))),
             'points_multiplier' => (string) $data['points_multiplier'],
+            'kafala_tiers' => str_replace("\r\n", "\n", trim((string) $data['kafala_tiers'])), 'kafala_payment_methods' => str_replace("\r\n", "\n", trim((string) $data['kafala_payment_methods'])),
+            'kafala_breakdown' => str_replace("\r\n", "\n", trim((string) $data['kafala_breakdown'])), 'kafala_faq' => str_replace("\r\n", "\n", trim((string) $data['kafala_faq'])),
+            'kafala_whatsapp' => preg_replace('/\D+/', '', (string) $data['kafala_whatsapp']),
         ];
         if (isset($data['grade_prices'])) {
             $values['grade_prices'] = implode("\n", $gradeLines);

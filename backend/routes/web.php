@@ -93,6 +93,10 @@ Route::prefix('api')->middleware('throttle:api-sync')->group(function () {
     Route::get('questions/{grade}/{subject}', [App\Http\Controllers\Admin\QuestionController::class, 'feed'])->whereNumber('grade');
     Route::get('session', [SyncController::class, 'session']);
     Route::get('push/key', [App\Http\Controllers\Api\PushController::class, 'key']);
+    // «بستان الكفلاء» (/kafala/): public read-only data (no contact data), a pending pledge without an account, and the private certificate.
+    Route::get('public/kafala', [App\Http\Controllers\Api\KafalaController::class, 'index']);
+    Route::get('public/kafala/certificate/{token}', [App\Http\Controllers\Api\KafalaController::class, 'certificate'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:30,1');
+    Route::post('kafala', [App\Http\Controllers\Api\KafalaController::class, 'store'])->middleware('throttle:kafala');
     Route::middleware('auth')->group(function () {
         Route::post('push/subscribe', [App\Http\Controllers\Api\PushController::class, 'subscribe'])->middleware('throttle:20,1');
         Route::post('push/unsubscribe', [App\Http\Controllers\Api\PushController::class, 'unsubscribe']);
@@ -173,6 +177,12 @@ Route::prefix('admin/manage')->middleware(['auth', 'can:access-admin'])->group(f
         Route::get('live/online', [App\Http\Controllers\Admin\LiveController::class, 'online'])->middleware('throttle:60,1')->name('manage.live.online');
         Route::get('funnel', [App\Http\Controllers\Admin\FunnelController::class, 'index'])->name('manage.funnel');
         Route::get('funnel/families/{user}', [App\Http\Controllers\Admin\FunnelController::class, 'family'])->whereNumber('user')->name('manage.funnel.family');
+        $k = App\Http\Controllers\Admin\KafalaAdminController::class;
+        Route::get('kafala', [$k, 'index'])->name('manage.kafala');
+        Route::get('kafala/export', [$k, 'export'])->name('manage.kafala.export');
+        Route::post('kafala/{pledge}/confirm', [$k, 'confirm'])->whereNumber('pledge')->name('manage.kafala.confirm');
+        Route::post('kafala/{pledge}/reject', [$k, 'reject'])->whereNumber('pledge')->name('manage.kafala.reject');
+        Route::post('kafala/{pledge}/message', [$k, 'message'])->whereNumber('pledge')->name('manage.kafala.message');
         Route::get('export/{type}', [Manage::class, 'export'])->name('manage.export');
     });
 });

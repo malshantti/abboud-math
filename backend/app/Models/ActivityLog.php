@@ -17,7 +17,7 @@ class ActivityLog extends Model
         'progress.import' => 'استيراد تقدّم محلي', 'user.update' => 'تعديل مستخدم', 'user.disable' => 'تعطيل مستخدم',
         'user.enable' => 'تفعيل مستخدم', 'user.delete' => 'حذف مستخدم', 'user.password' => 'تعيين كلمة مرور', 'user.trial' => 'تعديل الفترة التجريبية',
         'settings.update' => 'تعديل الإعدادات', 'export' => 'تصدير بيانات', 'subscription.request' => 'طلب اشتراك',
-        'subscription.activate' => 'تفعيل اشتراك', 'subscription.cancel' => 'إلغاء اشتراك',
+        'subscription.activate' => 'تفعيل اشتراك', 'subscription.cancel' => 'إلغاء اشتراك', 'kafala.confirm' => 'تأكيد كفالة', 'kafala.reject' => 'رفض كفالة', 'kafala.message' => 'مراجعة رسالة كفالة',
         'email.verify' => 'تفعيل البريد', 'user.verify' => 'تفعيل بريد يدويًا', 'mail.settings' => 'تعديل إعدادات البريد', 'mail.test' => 'رسالة تجريبية',
         'class.create' => 'إنشاء صف', 'class.update' => 'تعديل صف', 'class.delete' => 'حذف صف', 'class.code' => 'رمز صف جديد', 'class.teacher' => 'معلّمو الصف', 'class.students' => 'طلاب الصف', 'class.join' => 'انضمام إلى صف', 'class.leave' => 'مغادرة صف', 'seo.settings' => 'تعديل عناوين جوجل', 'media.upload' => 'رفع وسائط', 'media.replace' => 'استبدال وسائط', 'media.restore' => 'إعادة وسائط أصلية', 'question.create' => 'إضافة سؤال', 'question.update' => 'تعديل سؤال', 'question.delete' => 'حذف سؤال',
     ];

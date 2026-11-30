@@ -18,7 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->convertEmptyStringsToNull(except: [fn (Request $request) => $request->is('admin/api/*')]);
         $middleware->web(prepend: [PrivateAdminResponse::class, App\Http\Middleware\LatinDigits::class], append: [RedirectLegacyPublicUrls::class, App\Http\Middleware\LogoutDisabledUsers::class, App\Http\Middleware\SchoolSessionGuard::class, App\Http\Middleware\SingleDevice::class, App\Http\Middleware\StudentMaintenance::class, App\Http\Middleware\FunnelFormErrors::class]);
         // Journey log: the beacon has no CSRF token; the visitor id cookies are written by the site's JS (not encrypted).
-        $middleware->validateCsrfTokens(except: ['api/t']);
+        // «بستان الكفلاء» form: no account and no session, protected by a honeypot, a signed timing token and a rate limit instead.
+        $middleware->validateCsrfTokens(except: ['api/t', 'api/kafala']);
         $middleware->encryptCookies(except: ['bk_vid', 'bk_src']);
         $middleware->redirectGuestsTo(fn (Request $r) => $r->is('api/*') ? null : ($r->is('admin', 'admin/*') ? route('login') : route('account.login')));
         $middleware->redirectUsersTo(fn (Request $r) => \App\Support\Landing::isStaff($r->user()) ? route('manage.dashboard') : route('account.home'));
