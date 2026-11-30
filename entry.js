@@ -35,7 +35,7 @@ const myName=me?me.name:'';
 const acct=me&&PROFILES.roster&&PROFILES.roster()?PROFILES.accountStudent(me.id):null;
 const fixedG=acct&&acct.grade?+acct.grade:null;
 const ent=(g,s)=>acct?PROFILES.entitlement(me.id,g,s):'ok';
-const ACCOUNT='admin-api/account',SUBSCRIBE='admin-api/account/subscribe';
+const ACCOUNT='/account',SUBSCRIBE='/account/subscribe';
 ICON.lock='<rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>';
 $('#hello').textContent=myName?`أهلًا ${myName}، مرحبًا في البستان`:'أهلًا بك في البستان';
 ICON.user='<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.5-3.5 3-5.5 6-5.5s5.5 2 6 5.5M16 7h5M19 4l2 3-2 3"/>';ICON.out='<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/>';

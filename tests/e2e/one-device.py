@@ -11,7 +11,7 @@ async def parent(b, w, h):
     c = await b.new_context(viewport={'width': w, 'height': h})
     pg = await c.new_page()
     await pg.goto(BASE + '/login.html')
-    await pg.wait_for_url('**/admin-api/account/login**')
+    await pg.wait_for_url('**/account/login**')
     await pg.fill('#email', 'parent@x.test'); await pg.fill('input[name=password]', 'secret123')
     await pg.click('button[type=submit]'); await pg.wait_for_url('**/login.html?sync=1')
     await pg.wait_for_selector('.pcard')
@@ -45,7 +45,7 @@ async def main():
         await check(bb); assert await bb.locator('#bustan-kicked').count() == 0, 'latest device stays signed in'
         # A lesson on the revoked device stays locked, also on reload
         await a.goto(BASE + '/g1/math/'); await a.wait_for_timeout(2500)
-        assert 'admin-api/account/login' in a.url or await a.locator('#bustan-kicked').count() == 1, a.url
+        assert '/account/login' in a.url or await a.locator('#bustan-kicked').count() == 1, a.url
         print('PASS second login kicks the first; first sees the message; lesson locked')
         await setting(b, False)
         a2 = await parent(b, 390, 844)          # with the setting off, another login does not kick

@@ -10,7 +10,7 @@ var LS=null;try{LS=window.localStorage}catch(e){}
 var g=function(k){try{return LS?LS.getItem(k):null}catch(e){return null}},s=function(k,v){try{LS&&LS.setItem(k,v)}catch(e){}};
 var me=document.currentScript,root;try{root=new URL('./',me&&me.src||location.href)}catch(e){return}
 var API=new URL('admin-api/api/t',root).href,path=location.pathname;
-if(/\/admin-api\/(admin|login)/.test(path))return;// لوحة الإدارة ليست رحلة عائلة
+if(/\/admin-api\/(admin|login)/.test(path)||/\/teacher\/login/.test(path))return;// لوحة الإدارة ليست رحلة عائلة
 function rid(){var a='';try{var b=new Uint8Array(12);crypto.getRandomValues(b);for(var i=0;i<b.length;i++)a+=('0'+b[i].toString(16)).slice(-2)}catch(e){a=(Date.now().toString(36)+Math.random().toString(36).slice(2)).slice(0,24)}return 'v'+a}
 var vid=g('bk_vid');if(!vid||!/^[A-Za-z0-9_-]{8,40}$/.test(vid)){vid=rid();s('bk_vid',vid)}
 function ck(n,v){try{document.cookie=n+'='+v+';path=/;max-age=34560000;SameSite=Lax'+(location.protocol==='https:'?';Secure':'')}catch(e){}}
@@ -54,7 +54,7 @@ ready(function(){
  if(/\/login\.html$/.test(path)){send('page_view',{p:'login_site'});return}
  var m=path.match(/\/(g\d+)\/([a-z]+)\//);
  if(m){lesson(m[1]+'-'+m[2]);return}
- var a=path.match(/\/admin-api\/account(?:\/([a-z-]+))?/);if(!a)return;
+ var a=path.match(/^\/(?:admin-api\/)?account(?:\/([a-z-]+))?\/?$/);if(!a)return;
  var pg=a[1]||'account';
  if(pg==='register'){
   send('register_view',{p:'register'});

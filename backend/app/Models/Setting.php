@@ -508,7 +508,7 @@ class Setting extends Model
             'site_name' => static::get('site_name'), 'tagline' => static::get('tagline'),
             'registration_open' => static::flag('registration_open'),
             'announcement' => $fn ? $fn['banner'] : ($fmi ? $fmi['banner'] : ($live ? static::get('announcement') : '')),
-            'announcement_link' => $fn || $fmi ? 'https://bustankids.com/admin-api/account/register' : ($live ? static::get('announcement_link') : ''),
+            'announcement_link' => \App\Support\PublicUrls::publicize($fn || $fmi ? 'https://bustankids.com/account/register' : ($live ? static::get('announcement_link') : '')),
             'announcement_color' => ['bg' => $color['bg'], 'line' => $color['line'], 'ink' => $color['ink']],
             'hero' => ['title' => static::get('hero_title'), 'mark' => static::get('hero_title_mark'), 'subtitle' => static::get('hero_subtitle'), 'badge' => static::get('hero_badge')],
             'faq' => $faq,

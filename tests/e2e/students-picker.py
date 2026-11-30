@@ -16,7 +16,7 @@ async def run(b, w, h):
       for(const p of s){localStorage.setItem('bustan_p_'+p.id+'__store_v1','1');localStorage.setItem('bustan_p_'+p.id+'__abboud_math_v1',JSON.stringify({name:p.name,points:p.id==='p7'?42:5}))}
       localStorage.setItem('bustan_roster',JSON.stringify({email:'other@x.test',students:s.slice(0,4).map((p,i)=>({sid:90+i,local:p.id,name:p.name,grade:3}))}));}""", STALE)
     await pg.goto(BASE + '/login.html')
-    await pg.wait_for_url('**/admin-api/account/login**', timeout=15000)  # no linked account: sent to login
+    await pg.wait_for_url('**/account/login**', timeout=15000)  # no linked account: sent to login
     await pg.fill('#email', 'parent@x.test'); await pg.fill('input[name=password]', 'secret123')
     await pg.click('button[type=submit]')
     await pg.wait_for_url('**/login.html?sync=1', timeout=15000)
@@ -34,7 +34,7 @@ async def run(b, w, h):
     if SHOTS:
         await pg.screenshot(path=f'{SHOTS}/picker-after{"" if w == 1024 else "-390"}.png')
     if w == 1024:  # the parent sets the PIN on the account page; the device uses it
-        await pg.goto(BASE + '/admin-api/account'); await pg.fill('#n1 ~ input, input[name=pin] >> nth=0', '١٢٣٤')
+        await pg.goto(BASE + '/account'); await pg.fill('#n1 ~ input, input[name=pin] >> nth=0', '١٢٣٤')
         await pg.click('form.fields >> nth=0 >> button[type=submit]'); await pg.wait_for_load_state('networkidle')
         assert 'الرقم السري محدَّد' in await pg.inner_text('.kids li >> nth=0')
         await pg.goto(BASE + '/login.html'); await pg.wait_for_selector('.pcard'); await pg.wait_for_timeout(600)

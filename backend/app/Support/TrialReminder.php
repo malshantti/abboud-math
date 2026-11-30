@@ -30,7 +30,7 @@ class TrialReminder
             }
             try {
                 if ($u->pushSubscriptions()->exists()) {
-                    $out['pushed'] += Reminders::push($u, ['title' => 'بستان التعلّم', 'body' => 'تنتهي التجربة المجانية في '.$until.'. اشترك ليستمر التعلّم 🌱', 'url' => '/admin-api/account/subscribe', 'tag' => 'trial-ending']);
+                    $out['pushed'] += Reminders::push($u, ['title' => 'بستان التعلّم', 'body' => 'تنتهي التجربة المجانية في '.$until.'. اشترك ليستمر التعلّم 🌱', 'url' => '/account/subscribe', 'tag' => 'trial-ending']);
                 }
             } catch (\Throwable $e) {
                 report($e);

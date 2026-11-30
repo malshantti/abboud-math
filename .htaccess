@@ -14,10 +14,16 @@ RewriteCond %{HTTP_HOST} ^www\.bustankids\.com$ [NC]
 RewriteRule ^ https://bustankids.com%{REQUEST_URI} [L,R=301]
 # جذر الصف بلا مادة (/g4/) → صفحة اختيار المواد بدل 403
 RewriteRule ^g([1-8])/?$ /?grade=$1#L-curriculum [L,R=302,NE]
-# روابط مختصرة للتسجيل والدخول
-RewriteRule ^(?:register|signup|sign-up)/?$ /admin-api/account/register [L,R=302]
-RewriteRule ^s/([a-z0-9-]+)/?$ /admin-api/s/$1 [L,R=302,QSA]
-RewriteRule ^(?:login|signin|sign-in)/?$ /admin-api/account/login [L,R=302]
+# روابط مختصرة للتسجيل والدخول (صفحات الأهل النظيفة، بدون admin-api)
+RewriteRule ^(?:register|signup|sign-up)/?$ /account/register [L,R=301]
+RewriteRule ^(?:login|signin|sign-in)/?$ /account/login [L,R=301]
+# صفحات العائلات والمدارس تُعرض على المسار النظيف، والتطبيق يبقى تحت /admin-api
+RewriteRule ^account(/.*)?$ /admin-api/account$1 [E=BUSTAN_CLEAN:1,QSA,L]
+RewriteRule ^s/([a-z0-9-]+)(/.*)?$ /admin-api/s/$1$2 [E=BUSTAN_CLEAN:1,QSA,L]
+RewriteRule ^report/([A-Za-z0-9]+)(/.*)?$ /admin-api/report/$1$2 [E=BUSTAN_CLEAN:1,QSA,L]
+RewriteRule ^password-reset/(.+)$ /admin-api/password-reset/$1 [E=BUSTAN_CLEAN:1,QSA,L]
+RewriteRule ^brand/(.+)$ /admin-api/brand/$1 [E=BUSTAN_CLEAN:1,QSA,L]
+RewriteRule ^teacher/login/?$ /admin-api/login [E=BUSTAN_CLEAN:1,QSA,L]
 </IfModule>
 
 <IfModule mod_mime.c>

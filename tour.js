@@ -21,8 +21,8 @@ function q(sel){if(!sel)return null;var l=[].concat(sel);for(var i=0;i<l.length;
   if(el)return el}return null}
 // ---------- المناطق والخطوات ----------
 var area=null,page='other';
-if(/\/admin-api\/account\/?$/.test(path)){area='account';page='account'}
-else if(/\/admin-api\/account\/subscribe\/?$/.test(path)){area='subscribe';page='subscribe'}
+if(/^\/(?:admin-api\/)?account\/?$/.test(path)){area='account';page='account'}
+else if(/^\/(?:admin-api\/)?account\/subscribe\/?$/.test(path)){area='subscribe';page='subscribe'}
 else if(/\/login\.html$/.test(path)){area='picker';page='login_site'}
 else if(/\/g\d+\/[a-z]+\//.test(path)){area='lesson';page='lesson'}
 else if(/^\/(index\.html)?$/.test(path)){area='home';page='home'}

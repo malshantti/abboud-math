@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Support\Ar;
+use App\Support\PublicUrlGenerator;
+use App\Support\PublicUrls;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -18,7 +20,23 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->extend('url', function ($url, $app) {
+            if (! $url instanceof \Illuminate\Routing\UrlGenerator) {
+                return $url;
+            }
+            $gen = new PublicUrlGenerator($app['router']->getRoutes(), $app->make('request'), $app['config']['app.asset_url']);
+            $gen->setSessionResolver(fn () => $app['session'] ?? null);
+            $gen->setKeyResolver(function () use ($app) {
+                $config = $app->make('config');
+
+                return [$config->get('app.key'), ...($config->get('app.previous_keys') ?? [])];
+            });
+            $app->rebinding('request', function ($app, $request) {
+                $app['url']->setRequest($request);
+            });
+
+            return $gen;
+        });
     }
 
     /**
@@ -26,6 +44,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        PublicUrls::boot();
+
         Gate::define('access-admin', fn (User $user): bool => ! $user->isDisabled() && $user->isStaff());
         Gate::define('manage-site', fn (User $user): bool => ! $user->isDisabled() && $user->isAdminRole());
 
