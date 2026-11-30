@@ -16,6 +16,9 @@ Route::get('/', function () {
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+    // Public staff URL (root .htaccess rewrites /teacher/login into the app; Laravel still sees this path).
+    Route::get('/teacher/login', [AuthenticatedSessionController::class, 'create']);
+    Route::post('/teacher/login', [AuthenticatedSessionController::class, 'store']);
 });
 
 Route::view('/admin', 'admin.index')

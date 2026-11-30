@@ -91,6 +91,7 @@ class PublicUrlsTest extends TestCase
     public function test_clean_request_is_not_redirected(): void
     {
         $this->get('/account/login')->assertOk();
+        $this->get('/teacher/login')->assertOk();
     }
 
     public function test_signed_verify_link_works_on_the_clean_url(): void
