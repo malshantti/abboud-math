@@ -35,6 +35,21 @@ class FunnelEventsTest extends TestCase
         $this->assertSame('g1-math', $rows[1]->subject);
     }
 
+    public function test_reading_test_events_are_accepted_with_test_page_and_meta(): void
+    {
+        $this->beacon(['e' => 'page_view', 'v' => 'vtest1234567', 'p' => 'test'])->assertNoContent();
+        $this->beacon(['e' => 'test_start', 'v' => 'vtest1234567', 'p' => 'test', 'm' => ['grade' => 2]])->assertNoContent();
+        $this->beacon(['e' => 'test_done', 'v' => 'vtest1234567', 'p' => 'test', 'm' => ['grade' => 2, 'level' => 3, 'profile' => 'growing-dec', 'dec' => 62, 'comp' => 85, 'wcpm' => 27, 'gap' => 'lt1']])->assertNoContent();
+        $this->beacon(['e' => 'test_wa', 'v' => 'vtest1234567', 'p' => 'test'])->assertNoContent();
+        $this->beacon(['e' => 'test_share', 'v' => 'vtest1234567', 'p' => 'test', 'm' => ['via' => 'file']])->assertNoContent();
+        $rows = DB::table('funnel_events')->where('visitor_id', 'vtest1234567')->orderBy('id')->get();
+        $this->assertSame(['page_view', 'test_start', 'test_done', 'test_wa', 'test_share'], $rows->pluck('event')->all());
+        $this->assertSame(['test'], $rows->pluck('page')->unique()->values()->all());
+        $meta = json_decode($rows[2]->meta, true);
+        $this->assertSame(['grade', 'level', 'profile', 'dec', 'comp', 'wcpm', 'gap'], array_keys($meta));
+        $this->assertSame('growing-dec', $meta['profile']);
+    }
+
     public function test_signup_links_anonymous_visitor_and_logs_registration_trial_child_order(): void
     {
         $this->beacon(['e' => 'visit', 'v' => 'vlink1234567', 'p' => 'landing', 'src' => ['ref' => 'l.facebook.com']]);
