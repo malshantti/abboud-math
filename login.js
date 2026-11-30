@@ -90,7 +90,11 @@ async function previewPick(){picking=false;say('اختر الصف والمادة
 async function openPreview(path,grade){if(!/^g\d+\/[a-z]+\/$/.test(path)||!isStaff())return;
  try{await P.restore({app:'bustan-backup-v1',profiles:[{id:PREVIEW,name:'معاينة المشرف',avatar:'idle',pin:null,salt:null,created:Date.now()}],data:{[PREVIEW]:{bustan_grade:String(grade)}}});
   if(!(P.current()&&P.current().id===PREVIEW)&&!await P.login(PREVIEW)){saveError();return}}catch(e){saveError();return}
- location.href=path}
+ await freshSync();location.href=path}
+// عامل خدمة كل مادة يخدم sync.js من ذاكرته أولًا: مادة زارها المشرف قبل التحديث تشغّل النسخة القديمة (تُقفل المعاينة) حتى إعادة التحميل.
+// نجلب النسخة الحالية (عامل خدمة الجذر يطلب الشبكة أولًا) ونضعها مكان كل نسخة محفوظة من sync.js قبل فتح المادة.
+async function freshSync(){try{if(!('caches' in window))return;const r=await fetch('sync.js?v=em1',{cache:'no-store'});if(!r.ok)return;const txt=await r.text();if(txt.indexOf('previewBar')<0)return;
+ for(const k of await caches.keys()){const c=await caches.open(k);for(const q of await c.keys())if(/\/sync\.js$/.test(new URL(q.url).pathname))await c.put(q,new Response(txt,{headers:{'Content-Type':'application/javascript; charset=utf-8'}}))}}catch(e){}}
 
 function pick(note){
  picking=true;pickNote=note||'';
