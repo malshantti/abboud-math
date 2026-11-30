@@ -2,6 +2,8 @@
 @font-face{font-family:Cairo;src:url(../assets/fonts/cairo-arabic.woff2) format('woff2');font-weight:200 1000;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC,U+200C-200E}
 :root{--ink:#24331c;--ink2:#4c5a43;--bg:#fbf9f0;--card:#fff;--line:#e8e6d6;--g:#6f9e23;--gd:#507a12;--gl:#eef5dc;--y:#ffc83d;--yl:#fff6d8;--b:#2e7fb8;--bl:#e5f4fc;--o:#e07a1f;--ol:#fff0e3;--wa:#128c4a;--wad:#0b6b37}
 *{box-sizing:border-box}
+/* الخاصية hidden تغلب أي display في الأزرار والبطاقات (مثل زر «انتهى» قبل «ابدأ») */
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.7 Cairo,Tahoma,"Segoe UI",sans-serif;direction:rtl}
 img{max-width:100%;height:auto}
@@ -73,7 +75,7 @@ ol{list-style-type:arabic-indic}
 .m-choice.picked{border-color:var(--b);background:var(--bl)}
 .m-choice:disabled{cursor:default}
 .m-letter{font-size:44px;font-weight:800;line-height:1.2}
-.m-emoji{font-size:46px;line-height:1}
+.m-emoji{font-size:46px;line-height:1}.m-svg{display:inline-block;vertical-align:middle}
 .m-word{font-size:46px;font-weight:800;text-align:center;background:#fff;border:2px solid var(--line);border-radius:20px;padding:10px;line-height:1.6}
 .m-qrow{display:flex;align-items:center;gap:10px;justify-content:space-between}.m-q{font-size:21px;font-weight:800;margin:0}
 .m-cw{display:flex;align-items:center;gap:8px}.m-wide{flex:1;justify-content:flex-start;min-height:72px;font-size:20px;font-weight:800}.m-wide .m-emoji{font-size:38px}

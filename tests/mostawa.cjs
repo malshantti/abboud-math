@@ -34,6 +34,14 @@ eq(S.shouldStop([F,F,T]),false,'right on third');
 eq(S.skipA4({A1:0.4,A2:0.3}),true,'A1 and A2 under 50% skip A4');eq(S.skipA4({A1:0.5,A2:0.3}),false,'A1 at 50% keeps A4');eq(S.skipA4({A1:0.2,A2:0.6}),false,'A2 over 50% keeps A4');
 /* 3) WCPM */
 eq(S.wcpm(0,0,60),0,'zero words');eq(S.wcpm(0,3,60),0,'zero words with marks');eq(S.wcpm(40,4,60),36,'40-4 in 60s');eq(S.wcpm(30,0,30),60,'30 in 30s');eq(S.wcpm(10,15,60),0,'errors never negative');eq(S.wcpm(20,2,0),0,'zero time');eq(S.wcpm(31,1,45),40,'rounded');
+/* زمن الحساب: الزمن الفعلي فقط عند إكمال النص، وإلا الدقيقة كاملة (لا تضخّم عند «انتهى» المبكر) */
+eq(S.readSeconds(12,30,3),60,'stopped early mid-passage: full minute');eq(S.readSeconds(30,30,40),40,'finished passage in 40s: real time');
+eq(S.readSeconds(30,30,0),60,'finished with no time: full minute');eq(S.readSeconds(30,30,90),60,'never above 60');eq(S.readSeconds(0,30,5),60,'no words: full minute');
+{const none=k=>Array(k==='A5'?6:M[k].length).fill(false);const L0=M.B[0].text.split(/\s+/).length;
+ const early=S.evaluate({answers:{A1:none('A1'),A2:none('A2'),A3:none('A3'),A4:none('A4'),A5:none('A5')},skipped:{},B:{index:0,reached:12,errors:2,seconds:3}},M);
+ eq(early.wcpm,10,'12 words, 2 errors, «انتهى» after 3s mid-passage → 10 wcpm, not 200');
+ const fin=S.evaluate({answers:{A1:none('A1'),A2:none('A2'),A3:none('A3'),A4:none('A4'),A5:none('A5')},skipped:{},B:{index:0,reached:L0,errors:0,seconds:30}},M);
+ eq(fin.wcpm,L0*2,'whole first passage in 30s → double the word count');}
 /* اختيار النص والمستوى والفكّ */
 eq(S.passageIndex(0.49),0,'<50% first');eq(S.passageIndex(0.5),1,'50% second');eq(S.passageIndex(0.8),1,'80% second');eq(S.passageIndex(0.81),2,'>80% third');
 ok(Math.abs(S.decoding({A2:1,A3:0,A4:0})-0.2)<1e-9,'A2 weighs less');ok(Math.abs(S.decoding({A2:0,A3:1,A4:1})-0.8)<1e-9,'A3+A4');
@@ -52,6 +60,10 @@ ok(Math.abs(words(M.A5[0].say)-40)<=5,'story a ~40 words');ok(Math.abs(words(M.A
 [30,50,80].forEach((w,i)=>ok(Math.abs(words(M.B[i].text)-w)<=5,'B'+(i+1)+' ~'+w+' words'));
 M.A5.forEach(s=>{eq(s.qs.length,3,'3 questions');s.qs.forEach(q=>ok(q.choices.length>=3&&q.choices.every(c=>c.pic&&c.say),'Pictured, heard choices '+q.id));});
 for(const k of ['A1','A2','A4'])M[k].forEach(it=>{eq(it.choices.length,4,'4 choices '+it.id);ok(it.choices.includes(it.answer),'answer in choices '+it.id);eq(new Set(it.choices).size,4,'distinct '+it.id);});
+/* الصور تظهر على الهواتف القديمة: لا إيموجي من يونيكود 9 فما بعد (U+1F985 وما فوقه، مثل 🦆 و🫒)، وكل 'svg:<اسم>' له رسم في mostawa.js */
+{const app=fs.readFileSync(path.join(root,'mostawa/mostawa.js'),'utf8');const pics=[];M.A3.forEach(it=>it.choices.forEach(c=>pics.push([it.id,c.pic])));M.A5.forEach(s=>s.qs.forEach(q=>q.choices.forEach(c=>pics.push([q.id,c.pic]))));
+ pics.forEach(([id,p])=>{const m=/^svg:([a-z]+)$/.exec(p);if(m)ok(new RegExp('\\b'+m[1]+":'<svg").test(app),'Drawn picture exists for '+p+' in '+id);
+  else ok([...p].every(ch=>ch.codePointAt(0)<0x1F985),'Old-phone-safe emoji in '+id+': '+p);});}
 M.A3.forEach(it=>{eq(it.choices.length,3,'3 pictures '+it.id);ok(!('say' in it),'A3 word has no sound '+it.id);});
 const items=[].concat(M.A1,M.A2,M.A3,M.A4,M.A5,M.A5.flatMap(s=>s.qs),M.B,M.C);items.forEach(it=>eq(it.draft,true,'draft:true '+(it.id||'')));
 const H=/[\u064B-\u0652]/;

@@ -29,6 +29,10 @@ function passageIndex(dec){return dec<PASSAGE_LOW?0:dec<=PASSAGE_HIGH?1:2;}
 /* كلمة صحيحة بالدقيقة: (الكلمات التي وصلها − الأخطاء) ÷ الزمن بالدقائق. */
 function wcpm(reached,errors,seconds){reached=+reached||0;errors=+errors||0;seconds=+seconds||0;if(reached<=0||seconds<=0)return 0;
  var c=Math.max(0,reached-Math.min(errors,reached));return Math.round(c/(seconds/60));}
+/* زمن الحساب (قاعدة EGRA): الزمن الفعلي فقط إذا وصل الطفل إلى آخر كلمة في النص قبل نهاية الدقيقة.
+   إن توقّف الطفل أو ضغط الأهل «انتهى» قبل آخر النص، نحسب على الدقيقة كاملة حتى لا تتضخّم السرعة. */
+function readSeconds(reached,len,seconds){reached=+reached||0;len=+len||0;seconds=+seconds||0;
+ if(len>0&&reached>=len&&seconds>0)return Math.min(60,seconds);return 60;}
 /* دقة القراءة الجهرية من طول النص */
 function passageScore(reached,errors,len){if(!len||reached<=0)return 0;return Math.max(0,reached-Math.min(errors,reached))/len;}
 /* مستوى TaRL = أعلى درجة نجح فيها (≥70%): 0 لم يبدأ، 1 حروف، 2 مقاطع، 3 كلمات، 4 فقرة، 5 قصة.
@@ -56,8 +60,8 @@ function evaluate(raw,M){var t={A1:M.A1.length,A2:M.A2.length,A3:M.A3.length,A4:
  var dec=decoding(s),comp=comprehension(s),b=raw.B||{},pl=M.B[b.index||0],len=pl?pl.text.split(/\s+/).length:0;
  var ps=passageScore(b.reached,b.errors,len),lvl=level({A1:s.A1,A2:s.A2,A3:s.A3,A4:s.A4,A5:s.A5,passage:{level:b.reached>0&&pl?pl.level:0,score:ps}});
  var prof=profile(dec,comp);
- return {sections:s,dec:dec,comp:comp,profile:prof,level:lvl,wcpm:wcpm(b.reached,b.errors,b.seconds),passage:{id:pl&&pl.id,score:ps}};}
-var api={STRONG:STRONG,WEAK:WEAK,PASS:PASS,RETEST_DAYS:RETEST_DAYS,shouldStop:shouldStop,ratio:ratio,decoding:decoding,comprehension:comprehension,skipA4:skipA4,profile:profile,passageIndex:passageIndex,wcpm:wcpm,passageScore:passageScore,level:level,plan:plan,planKey:planKey,code:code,dueRetest:dueRetest,daysBetween:daysBetween,evaluate:evaluate};
+ return {sections:s,dec:dec,comp:comp,profile:prof,level:lvl,wcpm:wcpm(b.reached,b.errors,readSeconds(b.reached,len,b.seconds)),passage:{id:pl&&pl.id,score:ps}};}
+var api={STRONG:STRONG,WEAK:WEAK,PASS:PASS,RETEST_DAYS:RETEST_DAYS,shouldStop:shouldStop,ratio:ratio,decoding:decoding,comprehension:comprehension,skipA4:skipA4,profile:profile,passageIndex:passageIndex,wcpm:wcpm,readSeconds:readSeconds,passageScore:passageScore,level:level,plan:plan,planKey:planKey,code:code,dueRetest:dueRetest,daysBetween:daysBetween,evaluate:evaluate};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 if(root)root.MOSTAWA_SCORE=api;
 })(typeof window!=='undefined'?window:null);

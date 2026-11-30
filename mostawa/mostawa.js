@@ -17,6 +17,9 @@ function play(list){try{if(AU)AU.play(list,'ar')}catch(e){}}
 function stop(){try{if(AU)AU.stop()}catch(e){}}
 function sayBtn(text,cls,label){if(!AU)return '';return AU.button(text,{lang:'ar',size:cls||'',label:label||'اسْتَمِعْ'})}
 function shuffle(a,seed){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+/* صور مرسومة بدل الإيموجي الحديث الذي لا يظهر على الهواتف القديمة (مثل 🫒، يونيكود 13). القيمة 'svg:<اسم>' في items.js. */
+var SVG={olive:'<svg class="m-svg" viewBox="0 0 48 48" width="1em" height="1em" aria-hidden="true" focusable="false"><path d="M8 40C16 30 26 22 40 10" fill="none" stroke="#6b4f2a" stroke-width="2.6" stroke-linecap="round"/><path d="M24 24c-2-7 2-13 9-15-1 7-4 12-9 15z" fill="#7da23a"/><path d="M30 18c5-3 11-2 14 2-5 2-10 2-14-2z" fill="#5f8a25"/><ellipse cx="15" cy="30" rx="6.5" ry="8.5" transform="rotate(-30 15 30)" fill="#4f6b1f"/><ellipse cx="26" cy="35" rx="6" ry="8" transform="rotate(-20 26 35)" fill="#6a8f2a"/><ellipse cx="13.5" cy="27.5" rx="1.6" ry="2.6" transform="rotate(-30 13.5 27.5)" fill="#fff" opacity=".45"/><ellipse cx="24.6" cy="32.5" rx="1.5" ry="2.4" transform="rotate(-20 24.6 32.5)" fill="#fff" opacity=".45"/></svg>'};
+function pic(p){var m=/^svg:([a-z]+)$/.exec(p||'');return m&&SVG[m[1]]?SVG[m[1]]:esc(p)}
 /* موضع الإجابة الصحيحة لا يتكرر مرتين متتاليتين */
 var lastPos=-1;
 function order(choices,correctIndex){var idx=choices.map(function(_,i){return i}),out;for(var k=0;k<8;k++){out=shuffle(idx);if(out.indexOf(correctIndex)!==lastPos)break}lastPos=out.indexOf(correctIndex);return out}
@@ -74,9 +77,9 @@ function item(){var k=ORDER[st.sec],it=st.list[st.item];if(!it)return endSection
   show('<section class="m-screen m-kid">'+head+'<div class="m-listen">'+sayBtn(it.story.say,'xl','اسمع القصة')+'<p>اسمع القصة جيدًا</p></div><button class="m-btn m-main" id="go">سمعت القصة</button></section>');
   play(prompt.concat([it.story.say]));st.first=false;document.getElementById('go').onclick=function(){stop();st.item++;item()};return}
  if(k==='A3'){opts=order(it.choices,0);
-  html='<div class="m-word" lang="ar">'+esc(it.word)+'</div><div class="m-choices m-pics">'+opts.map(function(i){var c=it.choices[i];return '<button class="m-choice" data-i="'+i+'"><span class="m-emoji" role="img" aria-label="'+esc(c.name)+'">'+c.pic+'</span></button>'}).join('')+'</div>';
+  html='<div class="m-word" lang="ar">'+esc(it.word)+'</div><div class="m-choices m-pics">'+opts.map(function(i){var c=it.choices[i];return '<button class="m-choice" data-i="'+i+'"><span class="m-emoji" role="img" aria-label="'+esc(c.name)+'">'+pic(c.pic)+'</span></button>'}).join('')+'</div>';
  }else if(k==='A5'){var q=it.q;opts=order(q.choices,0);
-  html='<div class="m-qrow"><p class="m-q">'+esc(q.say)+'</p>'+sayBtn(q.say,'lg','اسمع السؤال')+'</div><div class="m-choices m-list">'+opts.map(function(i){var c=q.choices[i];return '<div class="m-cw"><button class="m-choice m-wide" data-i="'+i+'"><span class="m-emoji" aria-hidden="true">'+c.pic+'</span><span>'+esc(c.label)+'</span></button>'+sayBtn(c.say,'','اسمع الاختيار')+'</div>'}).join('')+'</div>';
+  html='<div class="m-qrow"><p class="m-q">'+esc(q.say)+'</p>'+sayBtn(q.say,'lg','اسمع السؤال')+'</div><div class="m-choices m-list">'+opts.map(function(i){var c=q.choices[i];return '<div class="m-cw"><button class="m-choice m-wide" data-i="'+i+'"><span class="m-emoji" aria-hidden="true">'+pic(c.pic)+'</span><span>'+esc(c.label)+'</span></button>'+sayBtn(c.say,'','اسمع الاختيار')+'</div>'}).join('')+'</div>';
   prompt.push(q.say);
  }else{var ci=it.choices.indexOf(it.answer);correct=ci;opts=order(it.choices,ci);
   html='<div class="m-listen">'+sayBtn(it.say,'xl','اسمع مرة أخرى')+'</div><div class="m-choices m-grid">'+opts.map(function(i){return '<button class="m-choice m-letter" data-i="'+i+'" lang="ar">'+esc(it.choices[i])+'</button>'}).join('')+'</div>';
