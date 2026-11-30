@@ -100,8 +100,13 @@ for(const w of ['dec','comp'])eq(S.plan(M,{key:'growing',weakest:w},3,20).key,'g
 /* 7) الربط بالموقع، الرأس، التتبّع، والكاش */
 const html=fs.readFileSync(path.join(root,'mostawa/index.html'),'utf8');
 ok(/<title>[^<]+<\/title>/.test(html)&&/name="description"/.test(html)&&/rel="canonical" href="https:\/\/bustankids\.com\/mostawa\/"/.test(html)&&/og:image/.test(html),'head tags');ok(/dir="rtl"/.test(html),'RTL');
-ok(fs.readFileSync(path.join(root,'sitemap.xml'),'utf8').includes('https://bustankids.com/mostawa/'),'sitemap');
-const home=fs.readFileSync(path.join(root,'index.html'),'utf8');ok((home.match(/href="mostawa\/"/g)||[]).length===2,'hero button + footer link');
+/* ما دام في المحتوى بند مسودة (draft:true)، الصفحة مخفية: لا رابط من الصفحة الرئيسية، ولا sitemap، وعليها noindex.
+   بعد مراجعة المعلمة وإزالة draft من كل البنود، يطلب هذا الاختبار إضافة الروابط وإزالة noindex. */
+{const drafts=[];(function walk(o){if(Array.isArray(o))o.forEach(walk);else if(o&&typeof o==='object'){if(o.draft)drafts.push(o.id||'?');Object.values(o).forEach(walk)}})(M);
+ const inMap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8').includes('https://bustankids.com/mostawa/');
+ const links=(fs.readFileSync(path.join(root,'index.html'),'utf8').match(/href="mostawa\/"/g)||[]).length,noindex=/<meta name="robots" content="noindex/.test(html);
+ if(drafts.length){ok(!inMap,'draft: not in sitemap');eq(links,0,'draft: no homepage link');ok(noindex,'draft: noindex');}
+ else{ok(inMap,'reviewed: in sitemap');eq(links,2,'reviewed: hero button + footer link');ok(!noindex,'reviewed: indexable');}}
 ok(/mostawa[^\n]*page_view',\{p:'test'\}/.test(fs.readFileSync(path.join(root,'track.js'),'utf8')),'track.js branch');
 const fun=fs.readFileSync(path.join(root,'backend/app/Support/Funnel.php'),'utf8');const cl=fun.match(/CLIENT = \[([^\]]*)\]/)[1],pg=fun.match(/PAGES = \[([^\]]*)\]/)[1];
 for(const e of ['test_start','test_done','test_wa','test_share']){ok(cl.includes("'"+e+"'"),'CLIENT '+e);ok(fun.includes("'"+e+"' =>"),'LABEL '+e);}ok(pg.includes("'test'"),'PAGES test');

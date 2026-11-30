@@ -76,6 +76,9 @@ ol{list-style-type:arabic-indic}
 .m-choice:disabled{cursor:default}
 .m-letter{font-size:44px;font-weight:800;line-height:1.2}
 .m-emoji{font-size:46px;line-height:1}.m-svg{display:inline-block;vertical-align:middle}
+/* المقدمة: الفورم فوق الطيّة على الموبايل (زيتون صغير جنب العنوان) */
+.m-intro-head{display:flex;align-items:center;gap:12px;text-align:start}.m-intro-head h1{margin:0 0 4px}.m-intro-head .m-lead{margin:0}
+.m-z.m-z-sm{width:60px;height:120px;flex:none;margin:0}.m-sub{font-size:19px;margin:18px 0 6px}
 .m-word{font-size:46px;font-weight:800;text-align:center;background:#fff;border:2px solid var(--line);border-radius:20px;padding:10px;line-height:1.6}
 .m-qrow{display:flex;align-items:center;gap:10px;justify-content:space-between}.m-q{font-size:21px;font-weight:800;margin:0}
 .m-cw{display:flex;align-items:center;gap:8px}.m-wide{flex:1;justify-content:flex-start;min-height:72px;font-size:20px;font-weight:800}.m-wide .m-emoji{font-size:38px}

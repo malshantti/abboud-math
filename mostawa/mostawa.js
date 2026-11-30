@@ -34,18 +34,19 @@ var store=load(),st=null,waNumber=WA_FALLBACK;
 function intro(){var h=store.history||[],last=h[h.length-1],due=last&&S.dueRetest(last.at,now());
  var g=store.grade||0;
  show('<section class="m-screen">'+
-  '<img class="m-z" src="../assets/img/z-idle.webp" width="105" height="210" alt="زيتون">'+
-  '<h1>فحص زيتون للقراءة</h1>'+
-  '<p class="m-lead">فحص قصير يساعدكم على معرفة أين وصل طفلكم في القراءة العربية، من الصف الأول إلى الرابع. يستغرق نحو 7 دقائق، ولا يحتاج إلى حساب.</p>'+
+  '<div class="m-intro-head"><img class="m-z m-z-sm" src="../assets/img/z-idle.webp" width="60" height="120" alt="زيتون">'+
+  '<div><h1>فحص زيتون للقراءة</h1>'+
+  '<p class="m-lead">اعرفوا أين وصل طفلكم في القراءة العربية (الصف الأول إلى الرابع) في نحو 7 دقائق، بلا حساب.</p></div></div>'+
   (due?'<div class="m-card m-retest"><b>أعد الفحص وقارن</b><p>مرّ '+ar(S.daysBetween(last.at,now()))+' يومًا على الفحص السابق. أعيدوا الفحص الآن، وسنعرض لكم المقارنة قبل وبعد.</p></div>':'')+
-  '<div class="m-warn" role="note"><b>مؤشر سريع، وليس تشخيصًا.</b> يعطيكم صورة أولية تساعدكم على اختيار التدريب المناسب.</div>'+
-  '<ol class="m-steps"><li><b>الطفل يلعب وحده مع زيتون</b> نحو 5 دقائق: يسمع ويختار.</li><li><b>الأهل يستمعون إلى قراءته</b> دقيقة واحدة، ويضغطون على الكلمات التي يتعثّر فيها.</li><li><b>ثلاثة أسئلة للأهل</b> ثم «بصمة القراءة» وخطة أسبوعين.</li></ol>'+
-  '<details class="m-src"><summary>من أين جاءت الفكرة؟</summary><p>بنينا الفحص على منهجيات معروفة عالميًا: <b>EGRA</b> (تقييم القراءة في الصفوف الأولى من مؤسسة RTI) لأصوات الحروف والكلمات المخترعة والقراءة الجهرية في دقيقة وفهم المسموع، و<b>النظرة البسيطة للقراءة</b> (Gough وTunmer، 1986): الفهم القرائي = فكّ الحروف × فهم اللغة، و<b>سلّم المستويات من TaRL</b>: حروف، مقاطع، كلمات، فقرة، قصة.</p><p>البنود مسودة أصلية، وتراجعها معلمة قبل اعتمادها.</p></details>'+
   '<form class="m-form" id="f" novalidate>'+
   '<label class="m-label" for="nm">اسم الطفل الأول (اختياري)</label><input id="nm" class="m-input" maxlength="20" autocomplete="off" value="'+esc(store.name||'')+'" placeholder="مثلًا: سلمى"><small class="m-hint">يبقى الاسم على هذا الجهاز فقط.</small>'+
   '<fieldset class="m-field"><legend class="m-label">الصف</legend><div class="m-opts m-opts4">'+GRADES.map(function(t,i){return '<label class="m-opt"><input type="radio" name="g" value="'+(i+1)+'"'+(g===i+1?' checked':'')+'><span>'+t+'</span></label>'}).join('')+'</div></fieldset>'+
   '<p class="m-err" id="err" role="alert" hidden>اختاروا صف الطفل أولًا.</p>'+
   '<button class="m-btn m-main" type="submit">نبدأ</button></form>'+
+  '<div class="m-warn" role="note"><b>مؤشر سريع، وليس تشخيصًا.</b> يعطيكم صورة أولية تساعدكم على اختيار التدريب المناسب.</div>'+
+  '<h2 class="m-sub">كيف يسير الفحص؟</h2>'+
+  '<ol class="m-steps"><li><b>الطفل يلعب وحده مع زيتون</b> نحو 5 دقائق: يسمع ويختار.</li><li><b>الأهل يستمعون إلى قراءته</b> دقيقة واحدة، ويضغطون على الكلمات التي يتعثّر فيها.</li><li><b>ثلاثة أسئلة للأهل</b> ثم «بصمة القراءة» وخطة أسبوعين.</li></ol>'+
+  '<details class="m-src"><summary>من أين جاءت الفكرة؟</summary><p>بنينا الفحص على منهجيات معروفة عالميًا: <b>EGRA</b> (تقييم القراءة في الصفوف الأولى من مؤسسة RTI) لأصوات الحروف والكلمات المخترعة والقراءة الجهرية في دقيقة وفهم المسموع، و<b>النظرة البسيطة للقراءة</b> (Gough وTunmer، 1986): الفهم القرائي = فكّ الحروف × فهم اللغة، و<b>سلّم المستويات من TaRL</b>: حروف، مقاطع، كلمات، فقرة، قصة.</p><p>البنود مسودة أصلية، وتراجعها معلمة قبل اعتمادها.</p></details>'+
   (last?'<p class="m-center"><button type="button" class="m-link" id="lastres">عرض آخر نتيجة محفوظة</button></p>':'')+
   '</section>');
  var f=document.getElementById('f');
@@ -74,7 +75,7 @@ function item(){var k=ORDER[st.sec],it=st.list[st.item];if(!it)return endSection
  var sec=M.sections[k],n=count(k),ans=st.answers[k].length,head=stars()+bar(ans,n)+'<div class="m-ask"><img src="../assets/img/z-idle.webp" width="40" height="80" alt=""><h2>'+esc(k==='A5'&&it.q?'ما الجواب؟':sec.kid)+'</h2></div>';
  var prompt=st.first?[M.prompts[k].say]:[],html='',correct=0,opts;
  if(k==='A5'&&!it.q){ // شاشة القصة
-  show('<section class="m-screen m-kid">'+head+'<div class="m-listen">'+sayBtn(it.story.say,'xl','اسمع القصة')+'<p>اسمع القصة جيدًا</p></div><button class="m-btn m-main" id="go">سمعت القصة</button></section>');
+  show('<section class="m-screen m-kid">'+head+'<div class="m-listen">'+sayBtn(it.story.say,'xl','اسمع القصة')+'<p>نسمع القصة جيدًا</p></div><button class="m-btn m-main" id="go">سمعت القصة</button></section>');
   play(prompt.concat([it.story.say]));st.first=false;document.getElementById('go').onclick=function(){stop();st.item++;item()};return}
  if(k==='A3'){opts=order(it.choices,0);
   html='<div class="m-word" lang="ar">'+esc(it.word)+'</div><div class="m-choices m-pics">'+opts.map(function(i){var c=it.choices[i];return '<button class="m-choice" data-i="'+i+'"><span class="m-emoji" role="img" aria-label="'+esc(c.name)+'">'+pic(c.pic)+'</span></button>'}).join('')+'</div>';
