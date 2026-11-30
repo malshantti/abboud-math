@@ -1,5 +1,6 @@
-/* بستان الكفلاء — صفحة فاخرة وخفيفة: أخضر زيتوني غامق، ذهبي هادئ، كريمي. خط العناوين Amiri (OFL)، والنص Cairo. */
-@font-face{font-family:Amiri;src:url(../assets/fonts/amiri-display.woff2) format('woff2');font-weight:700;font-display:swap}
+/* بستان الكفلاء — صفحة فاخرة وخفيفة: أخضر زيتوني غامق، ذهبي هادئ، كريمي. خط العناوين IBM Plex Sans Arabic (OFL)، والنص Cairo. */
+@font-face{font-family:'IBM Plex Sans Arabic';src:url(../assets/fonts/plex-arabic-700.woff2) format('woff2');font-weight:700;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
+@font-face{font-family:'IBM Plex Sans Arabic';src:url(../assets/fonts/plex-latin-700.woff2) format('woff2');font-weight:700;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+2212,U+20AA}
 @font-face{font-family:Cairo;src:url(../assets/fonts/cairo-arabic.woff2) format('woff2');font-weight:200 1000;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC,U+200C-200E}
 @font-face{font-family:Cairo;src:url(../assets/fonts/cairo-latin.woff2) format('woff2');font-weight:200 1000;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+2212}
 :root{
@@ -8,7 +9,7 @@
  --k-bg:var(--k-cream);--k-card:#fffdf8;--k-ink:#232b18;--k-muted:#5d6450;--k-line:#e7ddc4;--k-wa:#1f8a4c;--k-wa-d:#166b3a;
  --k-sky1:#f6efd9;--k-sky2:#efe4c4;--k-hill1:#b9c48f;--k-hill2:#8da062;--k-hill3:#56703a;
  --k-r:22px;--k-sh:0 1px 0 rgba(47,61,31,.04),0 12px 32px -18px rgba(47,61,31,.35);
- --k-display:Amiri,"Times New Roman",serif;--k-body:Cairo,Tahoma,system-ui,sans-serif;color-scheme:light
+ --k-display:"IBM Plex Sans Arabic",Cairo,Tahoma,sans-serif;--k-body:Cairo,Tahoma,system-ui,sans-serif;color-scheme:light
 }
 html[data-theme=dark]{
  --k-bg:#12170c;--k-card:#1a2112;--k-ink:#f2ead6;--k-muted:#b7b09a;--k-line:#2f3a22;--k-cream-2:#20291a;
@@ -37,9 +38,9 @@ html[data-theme=dark] .k-brand{color:var(--k-gold-2)}
 .k-theme{margin-inline-start:auto;width:48px;height:48px;border-radius:14px;border:1px solid var(--k-line);background:var(--k-card);color:var(--k-olive);display:grid;place-items:center;cursor:pointer}
 html[data-theme=dark] .k-theme{color:var(--k-gold-2)}
 /* type */
-.k-h1,.k-h2,.k-h3{font-family:var(--k-display);font-weight:700;line-height:1.35;margin:0 0 .35em;color:var(--k-olive)}
+.k-h1,.k-h2,.k-h3{font-family:var(--k-display);font-weight:700;line-height:1.3;letter-spacing:0;margin:0 0 .35em;color:var(--k-olive)}
 html[data-theme=dark] .k-h1,html[data-theme=dark] .k-h2,html[data-theme=dark] .k-h3{color:var(--k-cream)}
-.k-h1{font-size:clamp(38px,10vw,74px)}.k-h2{font-size:clamp(30px,7vw,46px);text-align:center}.k-h3{font-size:26px}
+.k-h1{font-size:clamp(34px,9vw,58px)}.k-h2{font-size:clamp(30px,7vw,46px);text-align:center}.k-h3{font-size:26px}
 .k-h2:after{content:"";display:block;width:64px;height:3px;margin:.25em auto 0;border-radius:3px;background:linear-gradient(90deg,transparent,var(--k-gold),transparent)}
 .k-eyebrow{margin:0 0 6px;font-weight:800;letter-spacing:.02em;color:var(--k-gold-d);font-size:15px}
 .k-lead{font-size:19px;max-width:40em;color:var(--k-muted);margin:0 0 18px}.k-sub{text-align:center;color:var(--k-muted);margin:-4px auto 22px;max-width:36em}
@@ -57,22 +58,23 @@ html[data-theme=dark] .k-btn-ghost{color:var(--k-gold-2)}
 .k-btn-wa{background:var(--k-wa);color:#fff;border-color:var(--k-wa-d)}.k-btn-wa:hover{background:var(--k-wa-d)}
 .k-btn-wide{width:100%;min-height:58px;font-size:18px}
 .k-btn[disabled]{opacity:.6;cursor:wait}
-/* hero */
-.k-hero{position:relative;overflow:hidden;padding:26px 0 0;background:var(--k-sky1)}
-.k-scene{position:relative;height:230px;order:2}
-.k-scene svg{position:absolute;inset:0;width:100%;height:100%}
-.k-hero{display:flex;flex-direction:column}
-.k-hero-in{position:relative;padding-bottom:8px}
-.k-count{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:6px 8px;margin:0 0 18px;padding:10px 18px;border-radius:999px;background:var(--k-card);border:1px solid var(--k-line);box-shadow:var(--k-sh);font-weight:700}
-.k-count b{font:700 28px/1 var(--k-display);color:var(--k-gold-d)}
-html[data-theme=dark] .k-count b{color:var(--k-gold-2)}
-/* gentle growth + sway + golden leaves */
-.k-g{transform-box:fill-box;transform-origin:50% 100%;animation:k-grow 2.6s cubic-bezier(.2,.8,.2,1) var(--d) both,k-sway 7s ease-in-out calc(var(--d) + 2.6s) infinite}
-@keyframes k-grow{from{transform:scale(.35);opacity:0}to{transform:scale(1);opacity:1}}
-@keyframes k-sway{0%,100%{transform:rotate(0)}50%{transform:rotate(1.2deg)}}
-.k-lf{transform-box:fill-box;transform-origin:center;animation:k-fall 11s linear var(--d) infinite;opacity:0}
-@keyframes k-fall{0%{transform:translate(0,0) rotate(0);opacity:0}10%{opacity:.85}80%{opacity:.7}100%{transform:translate(var(--x),420px) rotate(260deg);opacity:0}}
-@media (prefers-reduced-motion:reduce){.k-g,.k-lf{animation:none!important}.k-lf{opacity:.6}html{scroll-behavior:auto}.k-btn{transition:none}}
+/* hero: photo (hands planting an olive sapling) + dark-olive overlay; only a very slow zoom */
+.k-hero{position:relative;overflow:hidden;display:flex;flex-direction:column;background:#1b2410;color:#faf6ec}
+.k-hero-pic{position:relative;display:block;height:clamp(300px,58vh,540px);overflow:hidden}
+.k-hero-pic img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 38%;transform-origin:50% 40%;animation:k-zoom 32s ease-in-out infinite alternate}
+.k-hero-pic:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(27,36,16,.25) 0%,rgba(27,36,16,0) 30%,rgba(27,36,16,.55) 70%,#1b2410 100%)}
+@keyframes k-zoom{from{transform:scale(1)}to{transform:scale(1.06)}}
+.k-hero-in{position:relative;z-index:1;margin-top:-72px;padding-bottom:44px}
+.k-hero .k-eyebrow{color:#e2c77e}
+.k-hero .k-h1,html[data-theme=dark] .k-hero .k-h1{color:#faf6ec;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.k-hero .k-lead{color:#ece4cf}
+.k-count{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:6px 8px;margin:0 0 18px;padding:10px 18px;border-radius:999px;font-weight:700;background:rgba(250,246,236,.08);border:1px solid rgba(226,199,126,.45);color:#faf6ec}
+.k-count b,html[data-theme=dark] .k-count b{font:700 26px/1 var(--k-display);color:#e2c77e}
+.k-hero .k-count.is-zero{color:#ece4cf}
+.k-hero .k-btn-light,html[data-theme=dark] .k-hero .k-btn-light{background:rgba(250,246,236,.06);color:#faf6ec;border-color:rgba(250,246,236,.6)}
+.k-hero .k-btn-light:hover{background:rgba(250,246,236,.14)}
+.k-hero .k-btn-gold{box-shadow:0 8px 22px -10px rgba(0,0,0,.6)}
+@media (prefers-reduced-motion:reduce){.k-hero-pic img{animation:none!important;transform:none}html{scroll-behavior:auto}.k-btn{transition:none}}
 /* sections */
 .k-sec{padding:54px 0}
 .k-sec-form{background:linear-gradient(180deg,var(--k-cream-2),var(--k-bg))}
@@ -160,9 +162,12 @@ html[data-theme=dark] .k-dlg h3{color:var(--k-cream)}
 .k-cert .k-row{justify-content:center}
 @media (min-width:700px){
  .k-nav{display:flex}.k-theme{margin-inline-start:0}
- .k-hero{display:grid;min-height:700px;padding:0}
- .k-scene{position:absolute;inset:0;height:auto}
- .k-hero-in{z-index:1;padding:56px 18px 320px}
+ .k-hero{display:block;min-height:620px}
+ .k-hero-pic{position:absolute;top:0;bottom:0;left:0;width:68%;height:auto}
+ .k-hero-pic img{object-position:42% 50%}
+ .k-hero-pic:after{background:linear-gradient(90deg,rgba(27,36,16,.2) 0%,rgba(27,36,16,0) 40%,rgba(27,36,16,.82) 86%,#1b2410 100%),linear-gradient(180deg,rgba(27,36,16,0) 70%,rgba(27,36,16,.5) 100%)}
+ .k-hero-in{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:620px;margin-top:0;padding:72px 18px}
+ .k-hero-in>*{max-width:600px}
  .k-tiers{grid-template-columns:repeat(2,1fr)}
  .k-two{grid-template-columns:1fr 1fr}.k-chips{grid-template-columns:repeat(4,1fr)}
  .k-form,.k-done{padding:28px}
@@ -170,4 +175,4 @@ html[data-theme=dark] .k-dlg h3{color:var(--k-cream)}
 }
 @media (min-width:1040px){.k-tiers{grid-template-columns:repeat(4,1fr)}}
 .k-count{align-items:center}.k-count>span{display:inline-flex;align-items:baseline;gap:6px}.k-dot{width:6px;height:6px;border-radius:50%;background:var(--k-gold)}
-.k-count.is-zero{font-weight:700;color:var(--k-muted)}
+.k-count.is-zero{font-weight:700}

@@ -123,7 +123,7 @@ $('#d-copy')&&$('#d-copy').addEventListener('click',function(){var t=$('#d-code'
 /* ---- شهادة الغرس (canvas) على /kafala/?c=<token> ---- */
 var cert=q.get('c');
 if(cert&&/^[A-Za-z0-9]{32}$/.test(cert)){var sec=$('#cert');sec.hidden=false;
- getJSON(API+'public/kafala/certificate/'+cert,20000).then(function(c){var f=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 64px Amiri'),document.fonts.load('700 30px Cairo')]).catch(function(){}):Promise.resolve();
+ getJSON(API+'public/kafala/certificate/'+cert,20000).then(function(c){var f=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 64px "IBM Plex Sans Arabic"','شهادة غرس'),document.fonts.load('600 30px Cairo','غرست'),document.fonts.load('700 30px Cairo','الرمز')]).catch(function(){}):Promise.resolve();
   return f.then(function(){drawCert(c)})}).catch(function(){$('#cert-msg').textContent='لم نجد هذه الشهادة. تأكد من الرابط كاملًا، أو راسلنا عبر واتساب.'});
  try{sec.scrollIntoView()}catch(e){}}
 function fmtDate(s){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?ar(+m[3])+' '+MONTHS[+m[2]-1]+' '+ar(m[1]):''}
@@ -138,9 +138,9 @@ function drawCert(c){var cv=$('#cert-canvas'),x=cv.getContext('2d'),W=1200,H=850
  x.fillStyle=gold;[[-26,-104],[22,-114],[46,-150],[-48,-144],[6,-170]].forEach(function(p){x.beginPath();x.arc(p[0],p[1],5,0,Math.PI*2);x.fill()});
  x.fillStyle='rgba(91,70,48,.25)';x.beginPath();x.ellipse(0,4,90,9,0,0,Math.PI*2);x.fill();x.restore();
  x.direction='rtl';x.textAlign='center';x.textBaseline='alphabetic';
- x.fillStyle=olive;x.font='700 68px Amiri, serif';x.fillText('شهادة غرس',W/2,345);
+ x.fillStyle=olive;x.font='700 64px "IBM Plex Sans Arabic", Cairo, sans-serif';x.fillText('شهادة غرس',W/2,345);
  x.fillStyle='#5d6450';x.font='600 30px Cairo, sans-serif';x.fillText('غُرست في بستان التعلّم شجرة زيتون باسم',W/2,405);
- x.fillStyle=goldD;var name=c.name||'فاعل خير',fs=84;x.font='700 '+fs+'px Amiri, serif';while(x.measureText(name).width>W-260&&fs>40){fs-=4;x.font='700 '+fs+'px Amiri, serif'}x.fillText(name,W/2,505);
+ x.fillStyle=goldD;var name=c.name||'فاعل خير',fs=76;x.font='700 '+fs+'px "IBM Plex Sans Arabic", Cairo, sans-serif';while(x.measureText(name).width>W-260&&fs>40){fs-=4;x.font='700 '+fs+'px "IBM Plex Sans Arabic", Cairo, sans-serif'}x.fillText(name,W/2,505);
  x.strokeStyle=gold;x.lineWidth=2;x.beginPath();x.moveTo(W/2-220,535);x.lineTo(W/2+220,535);x.stroke();
  var y=590;if(c.dedication_type&&c.dedication_type!=='none'&&c.dedication_name){x.fillStyle=olive;x.font='700 34px Cairo, sans-serif';x.fillText((c.dedication_type==='memory'?'عن روح ':'هدية لـ ')+c.dedication_name,W/2,y);y+=56}
  x.fillStyle='#5d6450';x.font='600 28px Cairo, sans-serif';x.fillText(c.type==='student'?'كفالة اشتراك'+(c.tier?' — مستوى «'+c.tier+'»':'')+(c.seats?'، '+kids(c.seats)+(c.seats>1?' يتعلّمون':' يتعلّم'):''):'دعم منصة بستان التعلّم',W/2,y);

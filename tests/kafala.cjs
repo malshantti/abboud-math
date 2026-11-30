@@ -18,9 +18,18 @@ assert.match(html,/maxlength="280"/);
 // Design tokens, display font (local woff2, OFL), dark mode, reduced motion, 48px touch targets.
 for(const t of ['#2f3d1f','#c9a24a','#faf6ec'])assert.ok(css.includes(t),'token '+t);
 assert.match(css,/--k-olive:#2f3d1f/);assert.match(css,/--k-gold:#c9a24a/);assert.match(css,/--k-cream:#faf6ec/);
-assert.match(css,/font-family:Amiri;src:url\(\.\.\/assets\/fonts\/amiri-display\.woff2\)/);assert.ok(fs.existsSync(path.join(root,'assets/fonts/OFL-Amiri.txt')));
+assert.match(css,/font-family:'IBM Plex Sans Arabic';src:url\(\.\.\/assets\/fonts\/plex-arabic-700\.woff2\)/);assert.ok(fs.existsSync(path.join(root,'assets/fonts/OFL-IBM-Plex.txt')));
+for(const f of ['plex-arabic-700','plex-latin-700'])assert.ok(fs.existsSync(path.join(root,'assets/fonts/'+f+'.woff2')),f);
+assert.doesNotMatch(html+css+js,/Amiri|amiri/,'the old display font is gone from the page');
+assert.match(css,/--k-display:"IBM Plex Sans Arabic"/);
+assert.match(js,/document\.fonts\.load\('700 64px "IBM Plex Sans Arabic"','شهادة غرس'\)/,'certificate waits for the heading font (Arabic subset)');
 assert.match(css,/html\[data-theme=dark\]/);assert.match(css,/prefers-color-scheme:dark/);
-assert.match(css,/@media \(prefers-reduced-motion:reduce\)\{\.k-g,\.k-lf\{animation:none!important\}/);
+assert.match(css,/@media \(prefers-reduced-motion:reduce\)\{\.k-hero-pic img\{animation:none!important/);
+// Hero: photo with srcset, sizes known (no layout shift), high priority; no SVG growing trees or falling leaves.
+assert.match(html,/<source media="\(min-width:700px\)" srcset="\.\.\/assets\/kafala\/hero-1280\.webp" width="1280" height="720"/);
+assert.match(html,/<img src="\.\.\/assets\/kafala\/hero-800\.webp" width="800" height="1000" alt="[^"]+" fetchpriority="high"/);
+assert.doesNotMatch(html+css,/k-scene|k-lf|k-grow|k-sway|k-fall/,'old hero animation removed');
+assert.match(css,/@keyframes k-zoom\{from\{transform:scale\(1\)\}to\{transform:scale\(1\.0[0-8]\)\}\}/,'zoom stays very subtle');
 assert.match(css,/\.k-btn\{[^}]*min-height:52px/);assert.match(css,/\.k-theme\{[^}]*width:48px;height:48px/);
 assert.doesNotMatch(html+css+js,/<video|googleapis|cdn\.|unpkg|jsdelivr/i,'no video, no external libraries or fonts');
 {const unsafe=js.replace(/setAttribute\([^)]*\)/g,'').match(/'\+(?!esc\()[a-z]\.(name|msg|ded_name|text|title|q|a|desc|label|currency)\b/);assert.ok(!unsafe,'server strings are escaped in HTML: '+(unsafe&&unsafe[0]));}
@@ -34,7 +43,10 @@ assert.match(read('track.js'),/send\('kafala_view',\{p:'kafala'/);
 assert.match(html,/<canvas id="cert-canvas" width="1200" height="850"/);assert.match(js,/toDataURL\('image\/png'\)/);assert.match(js,/navigator\.canShare/);
 assert.doesNotMatch(js,/wa\.me\/\?text=[^;]*cert\b/);
 // Size budget: page without fonts under 200KB (HTML + CSS + JS + tracking + logo).
-const budget=['kafala/index.html','kafala/kafala.css','kafala/kafala.js','track.js','assets/brand/logo-mascot-sm.webp'].reduce((s,f)=>s+size(f),0);
+const base=['kafala/index.html','kafala/kafala.css','kafala/kafala.js','track.js','assets/brand/logo-mascot-sm.webp'].reduce((s,f)=>s+size(f),0);
+// The browser loads one hero picture; count the larger (desktop) one.
+const budget=base+Math.max(size('assets/kafala/hero-1280.webp'),size('assets/kafala/hero-800.webp'));
+assert.ok(size('assets/kafala/hero-1280.webp')<120*1024&&size('assets/kafala/hero-800.webp')<70*1024,'hero images stay small');
 assert.ok(budget<200*1024,'page weight '+budget);
 // SEO + site links.
 assert.match(html,/<title>[^<]+<\/title>/);assert.match(html,/<meta name="description" content="[^"]{40,}">/);
@@ -45,4 +57,4 @@ const index=read('index.html');assert.equal((index.match(/href="kafala\/">اكف
 assert.match(index.slice(index.indexOf('class="L-pay"'),index.indexOf('class="L-pay"')+1200),/href="kafala\/"/,'link inside the pricing section');
 assert.ok(!/شيكل|₪/.test(html+js),'kafala page shows no shekel');
 assert.match(html,/id="k-cur">دولار</,'free amount is in dollars');
-console.log('PASS: kafala page wording, no payment-data fields, honeypot, tokens/font/dark/reduced motion, '+Math.round(budget/1024)+'KB without fonts, links');
+console.log('PASS: kafala page wording, no payment-data fields, honeypot, tokens/font/dark/reduced motion, '+Math.round(budget/1024)+'KB without fonts (incl. hero photo), links');
