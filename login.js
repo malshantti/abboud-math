@@ -57,11 +57,11 @@ async function done(p){if(!p||(!(P.current()&&P.current().id===p.id)&&!await P.l
  const m=view.querySelector('.msg');if(m){m.className='msg ok';m.textContent='تم الدخول بنجاح'}
  setTimeout(()=>location.replace(next),RM?250:1500);return true}
 // الطلاب هم أبناء حساب العائلة فقط (يضيفهم مع صفوفهم من صفحة الحساب). لا يُنشأ ملف من هذه الشاشة.
-const ACCOUNT=new URL('admin-api/account',location.href).href;
+const ACCOUNT=new URL('/account',location.href).href;
 const GRADES=['','الصف الأول','الصف الثاني','الصف الثالث','الصف الرابع','الصف الخامس','الصف السادس','الصف السابع','الصف الثامن','الصف التاسع','الصف العاشر','الصف الحادي عشر','الصف الثاني عشر'];
 const account=()=>{try{return JSON.parse(localStorage.getItem('bustan_account'))}catch(e){return null}};
 const signedIn=()=>!!account();
-const LOGIN=()=>new URL('admin-api/account/login',location.href).href+'?return='+encodeURIComponent(new URL('login.html?sync=1',location.href).href);
+const LOGIN=()=>new URL('/account/login',location.href).href+'?return='+encodeURIComponent(new URL('login.html?sync=1',location.href).href);
 let picking=false,pickNote='',checked=false,checkT=0;
 // قائمة الخادم لهذا الحساب فقط: ملف محلي لا يظهر إلا إن كان مرتبطًا بطالب سجّله الأهل.
 function accountProfiles(){const r=P.roster(),acc=account();if(!r||!Array.isArray(r.students)||!acc||r.email!==acc.email)return null;

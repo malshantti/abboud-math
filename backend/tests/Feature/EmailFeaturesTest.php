@@ -121,7 +121,7 @@ class EmailFeaturesTest extends TestCase
 
     public function test_rendered_email_is_rtl_branded_with_text_fallback(): void
     {
-        $data = MailCenter::render('welcome', 'سارة', 'https://bustankids.com/admin-api/account');
+        $data = MailCenter::render('welcome', 'سارة', 'https://bustankids.com/account');
         $m = new BrandMail($data, 'بستان التعلّم');
         $html = $m->render();
         $this->assertStringContainsString('dir="rtl"', $html);
@@ -132,7 +132,7 @@ class EmailFeaturesTest extends TestCase
         $this->assertStringContainsString('سارة', $html);
         $this->assertDoesNotMatchRegularExpression('/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]/u', $html);
         $text = view('mail.brand-text', ['m' => $data])->render();
-        $this->assertStringContainsString('https://bustankids.com/admin-api/account', $text);
+        $this->assertStringContainsString('https://bustankids.com/account', $text);
         $this->assertStringNotContainsString('<', $text);
     }
 

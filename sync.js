@@ -87,7 +87,7 @@ function badge(){
  let a=document.getElementById('bustan-account');
  if(!a){a=document.createElement('a');a.id='bustan-account';a.style.cssText='position:fixed;z-index:9997;bottom:14px;inset-inline-start:14px;display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:999px;background:#fff;border:2px solid #e2e7d9;box-shadow:0 3px 0 #e2e7d9;color:#3e5729;font:700 15px/1.5 inherit;text-decoration:none';document.body.append(a)}
  if(session&&session.authenticated){a.textContent='متزامن مع حساب '+session.user.name;a.href=session.urls.account}
- else{a.textContent='حساب العائلة: احفظ التقدّم على الخادم';a.href=new URL('admin-api/account/login',root).href;a.onclick=()=>set(K.on,'1')}
+ else{a.textContent='حساب العائلة: احفظ التقدّم على الخادم';a.href=new URL('/account/login',root).href;a.onclick=()=>set(K.on,'1')}
 }
 
 // ---- قفل المادة غير المشترك فيها ----
@@ -104,7 +104,7 @@ function gate(access,urls){
   const other=ent==='grade'||ent==='none';
   d.querySelector('h2').textContent=other?(ent==='grade'?'هذه المادة ليست من صف الطالب':'هذا الملف ليس من أبناء الحساب'):FM?'البستان مجاني حتى '+FM.until_ar:access.kind==='expired'?'انتهت الفترة التجريبية':'هذه المادة غير مشمولة باشتراكك';
   d.querySelector('p').textContent=other?'يحدّد الأهل صف كل طالب من صفحة الحساب، ويتعلّم الطالب مواد صفه فقط.':(FM?'اضغط «اشترك مجانًا لمدة شهر» لتفعيل جميع مواد الصف فورًا، دون أي دفع.':'تقدّم طفلك محفوظ ولن يضيع. اشترك في هذه المادة لمتابعة الدروس، والدفع عبر واتساب.');
-  const [go,back]=d.querySelectorAll('a');go.textContent=other?'إدارة الأبناء':(FM?'اشترك مجانًا لمدة شهر':'اشترك');go.href=other?new URL('admin-api/account',root).href:urls.subscribe;back.textContent='العودة إلى البداية';back.href=new URL('login.html',root).href;
+  const [go,back]=d.querySelectorAll('a');go.textContent=other?'إدارة الأبناء':(FM?'اشترك مجانًا لمدة شهر':'اشترك');go.href=other?new URL('/account',root).href:urls.subscribe;back.textContent='العودة إلى البداية';back.href=new URL('login.html',root).href;
   document.body.append(d);go.focus()};
  document.body?show():addEventListener('DOMContentLoaded',show);
 }
@@ -129,7 +129,7 @@ function trialBanner(access){
  const show=()=>{let b=document.getElementById('bustan-trial');if(!b){b=document.createElement('div');b.id='bustan-trial';b.setAttribute('role','note');
   b.style.cssText='position:relative;z-index:9998;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;background:#eef7e4;border-bottom:2px solid #cfe3b8;color:#3e5729;padding:8px 52px 8px 12px;font:700 15px/1.6 inherit;direction:rtl';
   b.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="flex:none"><path d="M12 21c0-6 0-9 0-11" stroke="#1f9d55" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M12 12C12 7 8.5 4.5 4 5c0 5 3.5 7.5 8 7zM12 10c0-4 3-6.5 8-6.5 0 4.5-3 7-8 6.5z" fill="#58cc02"/></svg><span></span><a style="display:inline-flex;align-items:center;min-height:36px;padding:4px 16px;border-radius:12px;background:#1f9d55;color:#fff;text-decoration:none;box-shadow:0 3px 0 #13693a">اشترك</a><button type="button" aria-label="إخفاء اليوم" style="position:absolute;inset-inline-start:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;color:inherit;cursor:pointer;display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>';
-  b.querySelector('a').href=new URL('admin-api/account/subscribe',root).href;
+  b.querySelector('a').href=new URL('/account/subscribe',root).href;
   b.querySelector('button').onclick=()=>{set(K.trialDismiss,today());b.remove()};document.body.prepend(b)}
   b.querySelector('span').textContent=FM?'بستان التعلّم مجاني بالكامل حتى '+FM.until_ar:'تجربة مجانية: باقٍ لك '+daysText(n);if(FM)b.querySelector('a').textContent='حسابي'};
  document.body?show():addEventListener('DOMContentLoaded',show);
@@ -138,7 +138,7 @@ function trialBanner(access){
 // ---- الدخول إلزامي قبل أي درس ----
 // صفحة مادة دون حساب مسجَّل: تحويل إلى دخول/تسجيل الأهل ثم العودة إلى الصفحة نفسها.
 // من سجّل الدخول من قبل على هذا الجهاز (bustan_account) يتابع دون إنترنت أو مع اتصال ضعيف؛ لا نُقفل إلا حين يؤكد الخادم أن الجلسة انتهت.
-const loginUrl=()=>new URL('admin-api/account/login',root).href+'?return='+encodeURIComponent(location.href);
+const loginUrl=()=>new URL('/account/login',root).href+'?return='+encodeURIComponent(location.href);
 // ---- جهازان لكل حساب: الدخول من جهاز ثالث يغلق الجلسة على أقدم جهاز ----
 const KICK='bustan_kicked',KICK_ACK='bustan_kick_ack',KICK_MSG='تم تسجيل الدخول إلى هذا الحساب من جهاز آخر، لذلك أُغلقت الجلسة هنا.';
 function kicked(msg){
@@ -150,7 +150,7 @@ function kicked(msg){
   d.style.cssText='position:fixed;inset:0;z-index:10003;background:#fbf8efee;display:grid;place-items:center;padding:20px;direction:rtl;font-family:Cairo,Tahoma,sans-serif';
   d.innerHTML='<div style="width:100%;max-width:440px;background:#fff;border:2px solid #e2e7d9;border-radius:24px;box-shadow:0 5px 0 #e2e7d9;padding:28px 22px;text-align:center;color:#29392b;position:relative" data-box><button type="button" data-x aria-label="إغلاق" style="position:absolute;top:8px;inset-inline-start:8px;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:14px;background:#f2f5ec;color:#3e5729;font:700 26px/1 sans-serif;cursor:pointer">×</button><span style="display:inline-grid;place-items:center;width:64px;height:64px;border-radius:20px;background:#eaf1df;color:#4e6635;margin-bottom:10px"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M11 18.5h2"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/></svg></span><h2 id="bustan-kicked-t" style="margin:0 0 8px;font:800 23px/1.45 Baloo,Cairo,sans-serif;color:#3e5729">أُغلقت الجلسة على هذا الجهاز</h2><p id="bustan-kicked-p" style="margin:0 0 20px;font-size:17px;line-height:1.9"></p><a style="display:flex;align-items:center;justify-content:center;min-height:52px;padding:10px 24px;border-radius:16px;background:#6c854c;color:#fff;font:800 18px/1.4 Baloo,Cairo,sans-serif;text-decoration:none;box-shadow:0 4px 0 #4e6635">تسجيل الدخول مرة أخرى</a><p style="margin:14px 0 0;font-size:14px;color:#7b8479;line-height:1.8">تقدّم الطلاب محفوظ. يبقى الحساب مفتوحًا على جهازين في الوقت نفسه، والنجوم محفوظة في الحساب.</p></div>';
   d.querySelector('#bustan-kicked-p').textContent=msg||KICK_MSG;
-  d.querySelector('a').href=entryPage?new URL('admin-api/account/login',root).href+'?return='+encodeURIComponent(new URL('login.html?sync=1',root).href):loginUrl();
+  d.querySelector('a').href=entryPage?new URL('/account/login',root).href+'?return='+encodeURIComponent(new URL('login.html?sync=1',root).href):loginUrl();
   // إغلاق: الجهاز يعود زائرًا غير مسجَّل (نوقف وضع المزامنة) فتظهر الصفحة الرئيسية للزوّار، والدروس تبقى مقفلة
   const close=()=>{set(KICK,null);set(KICK_ACK,'1');set(K.on,null);removeEventListener('keydown',esc);d.remove();location.replace(new URL('./',root).href)};
   const esc=e=>{if(e.key==='Escape')close()};addEventListener('keydown',esc);
@@ -170,7 +170,7 @@ function watch(){if(watching)return;watching=true;
 const GUEST='bustan_guest',GL='bustan_guest_lessons',GSEEN='bustan_guest_star_prompt';
 // مسارات الدروس: محرّك الصفوف ٤ و٥ و٧ وعلوم السادس يفتح الدرس بـ #/u/ID (في إنجليزي السادس #/u/ صفحة وحدة لا درس، فلا تُحسب هناك).
 const LESSON_RE=subject==='g6-english'?/^#\/(?:l|lesson|les|s|b|f|p)\/([^/?#]+)/:/^#\/(?:l|lesson|les|s|b|f|p|u)\/([^/?#]+)/,GUEST_FREE=2,GUEST_XP_CAP=40;
-const regUrl=()=>new URL('admin-api/account/register',root).href+'?return='+encodeURIComponent(location.href);
+const regUrl=()=>new URL('/account/register',root).href+'?return='+encodeURIComponent(location.href);
 function guestStars(){if(!subject)return 0;const [gc,sc]=subject.split('-');let n=0;
  for(let i=0;i<LS.length;i++){const k=LS.key(i);if(!k||/^bustan_p_/.test(k))continue;
   if(k===`bustan_${gc}_${sc}_v1`||(subject==='g8-math'&&k==='abboud_math_v1')){try{const v=JSON.parse(LS.getItem(k));if(v&&typeof v==='object')n+=(+v.stars||0)+(+v.xp||0)+(+v.points||0)}catch(e){}}}
@@ -218,9 +218,9 @@ function remember(s){set(KICK,null);set(KICK_ACK,null);set(K.account,JSON.string
 async function lessonGate(){
  const had=J(K.account,null);
  if(had)reveal();// جهاز سبق تسجيل الدخول عليه: الدرس يفتح فورًا ونتحقق في الخلفية
- if(!navigator.onLine){if(!had)guestMode();else{const c=J(K.access,null);if(c){gate(c,{subscribe:new URL('admin-api/account/subscribe',root).href});trialBanner(c)}}return false}
+ if(!navigator.onLine){if(!had)guestMode();else{const c=J(K.access,null);if(c){gate(c,{subscribe:new URL('/account/subscribe',root).href});trialBanner(c)}}return false}
  try{session=await api('session',{timeout:had?15000:10000})}
- catch(e){if(had){const c=J(K.access,null);if(c){gate(c,{subscribe:new URL('admin-api/account/subscribe',root).href});trialBanner(c)}}else guestMode();return false}// شبكة ضعيفة أو خطأ خادم: لا إقفال لمن سجّل سابقًا
+ catch(e){if(had){const c=J(K.access,null);if(c){gate(c,{subscribe:new URL('/account/subscribe',root).href});trialBanner(c)}}else guestMode();return false}// شبكة ضعيفة أو خطأ خادم: لا إقفال لمن سجّل سابقًا
  csrf=session.csrf||'';banner(session.site);
  if(maintenance(session.site))return false;
  if(!session.authenticated){if(session.revoked||get(KICK))kicked(session.message);else if(had)requireLogin();else guestMode();return false}
@@ -312,7 +312,7 @@ async function start(){
   if(session.authenticated){remember(session);set(K.access,JSON.stringify(session.access));gate(session.access,session.urls);watch()}
   else if(session.revoked||get(KICK)){kicked(session.message);badge();return}
   else{set(K.account,null);set(K.roster,null);set(K.access,null);try{dispatchEvent(new CustomEvent('bustan-roster'))}catch(e){}}// لا حساب مرتبط: صفحة الدخول تحوّل إلى تسجيل الدخول
- }catch(e){const cached=J(K.access,null);if(cached)gate(cached,{subscribe:new URL('admin-api/account/subscribe',root).href})}// دون إنترنت: آخر حالة معروفة
+ }catch(e){const cached=J(K.access,null);if(cached)gate(cached,{subscribe:new URL('/account/subscribe',root).href})}// دون إنترنت: آخر حالة معروفة
  badge();
  if(!session||!session.authenticated)return;
  await run();
@@ -363,7 +363,7 @@ function warmUp(){try{
 }catch(e){}}
 setTimeout(warmUp,900);
 // تنبيه مدرسة بستان: طالب مدرسة (سجّل الدخول برقم الصف) يرى شارة «واجباتي/اختبار جديد» في كل الصفحات. لا طلب شبكة لغير طلاب المدارس.
-async function schoolBadge(){try{const slug=localStorage.getItem('bustan_school_kid');if(!slug||!/^[a-z0-9-]+$/.test(slug)||/\/admin-api\//.test(location.pathname)||document.getElementById('bSchool'))return;
+async function schoolBadge(){try{const slug=localStorage.getItem('bustan_school_kid');if(!slug||!/^[a-z0-9-]+$/.test(slug)||/\/(admin-api|account|teacher)(\/|$)/.test(location.pathname)||document.getElementById('bSchool'))return;
  const r=await fetch(new URL('admin-api/s/'+slug+'/me.json',root).href,{credentials:'same-origin',cache:'no-store'});if(!r.ok)return;const j=await r.json();
  if(!j.url){localStorage.removeItem('bustan_school_kid');return}if(!j.pending)return;
  const n=x=>String(x).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);const a=document.createElement('a');a.id='bSchool';a.href=j.url;a.dir='rtl';
