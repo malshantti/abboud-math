@@ -22,10 +22,20 @@ class Access
         return hash('sha256', $local.'@'.$domain);
     }
 
-    /** Subject codes (e.g. g6-math) the account has paid for and that are still running. */
+    /** Subject codes (e.g. g6-math) the account has paid for and that are still running. A grade pack unlocks every subject in that grade; legacy per-subject rows still count until they expire. */
     public static function paidSubjects(User $user): array
     {
-        return $user->subscriptions()->where('status', 'active')->where('ends_at', '>', now()->subDays(Setting::int('grace_days', 0, 60)))->pluck('plan')->unique()->values()->all();
+        $codes = [];
+        foreach ($user->subscriptions()->where('status', 'active')->where('ends_at', '>', now()->subDays(Setting::int('grace_days', 0, 60)))->get(['plan', 'scope']) as $s) {
+            $g = Setting::parseGradePlanCode($s->plan) ?? ($s->scope === 'grade' ? (int) (preg_match('/^g(\d{1,2})/', (string) $s->plan, $m) ? $m[1] : 0) : 0);
+            if ($g) {
+                $codes = array_merge($codes, array_keys(Setting::subjectsOfGrade($g)));
+            } elseif ($s->plan) {
+                $codes[] = $s->plan;
+            }
+        }
+
+        return array_values(array_unique($codes));
     }
 
     /** Active subscriptions that end within the reminder window (or are in their grace days). */

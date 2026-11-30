@@ -26,7 +26,7 @@ class OneStepSignupTest extends TestCase
         $this->assertSame('whatsapp', $u->heard_from);
         $this->assertTrue(User::isPlaceholderEmail($u->email));
         $this->assertSame('سارة', $u->students()->first()->name);
-        $this->assertSame(4, Subscription::where('gateway', 'free_promo')->where('status', 'active')->where('price', 0)->count());
+        $this->assertSame(1, Subscription::where('gateway', 'free_promo')->where('status', 'active')->where('price', 0)->where('plan', 'g6-all')->count());
         Mail::assertNothingSent();
         $this->assertSame(0, MailLog::where('status', 'sent')->count());
 

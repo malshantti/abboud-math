@@ -20,8 +20,8 @@ class SignupUxTest extends TestCase
         $a = $u->students()->create(['name' => 'ليلى', 'grade' => 1]);
         $b = $u->students()->create(['name' => 'سامي', 'grade' => 2]);
         $p = $this->actingAs($u)->get('/account/subscribe?student='.$b->id)->assertOk();
-        $p->assertSee('value="g2-math"', false)->assertDontSee('value="g1-math"', false)->assertSee('أرسل الطلب عبر واتساب');
-        $this->post('/account/subscribe', ['plans' => ['g1-math'], 'student_id' => $b->id])->assertSessionHasErrors();
+        $p->assertSee('value="g2-all"', false)->assertDontSee('value="g1-all"', false)->assertSee('أرسل الطلب عبر واتساب');
+        $this->post('/account/subscribe', ['plan' => 'g1-all', 'student_id' => $b->id])->assertSessionHasErrors();
         $this->assertSame(0, $u->subscriptions()->count());
     }
 
@@ -29,8 +29,8 @@ class SignupUxTest extends TestCase
     {
         $u = User::factory()->create(['role' => 'parent']);
         $s = $u->students()->create(['name' => 'ليلى', 'grade' => 2]);
-        $this->actingAs($u)->post('/account/subscribe', ['plans' => ['g2-math'], 'student_id' => $s->id])->assertRedirect();
-        $this->post('/account/subscribe', ['plans' => ['g2-math'], 'student_id' => $s->id])->assertRedirect();
+        $this->actingAs($u)->post('/account/subscribe', ['plan' => 'g2-all', 'student_id' => $s->id])->assertRedirect();
+        $this->post('/account/subscribe', ['plan' => 'g2-all', 'student_id' => $s->id])->assertRedirect();
         $this->assertSame(1, $u->subscriptions()->count());
     }
 

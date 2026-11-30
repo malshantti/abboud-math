@@ -29,12 +29,12 @@ class SettingsCenterTest extends TestCase
     private function form(array $over = []): array
     {
         $s = Setting::all_();
-        $prices = [];
-        foreach (Setting::plans() as $code => $p) {
-            $prices[$code] = ['price' => $p['price'], 'days' => $p['days']] + ($p['active'] ? ['active' => '1'] : []);
+        $gradePrices = [];
+        foreach (Setting::gradePlans() as $p) {
+            $gradePrices[$p['grade']] = ['price' => $p['price'], 'days' => $p['days']] + ($p['active'] ? ['active' => '1'] : []);
         }
         $base = array_intersect_key($s, \App\Http\Controllers\Admin\ManageController::SETTING_LABELS);
-        unset($base['prices'], $base['catalog_extra'], $base['faq']);
+        unset($base['prices'], $base['grade_prices'], $base['catalog_extra'], $base['faq']);
         foreach (['gating_enabled', 'auto_expire', 'announcement_active', 'registration_open', 'require_verification', 'voice_enabled', 'voice_autoplay', 'maintenance_on'] as $f) {
             if ($s[$f] === '1') {
                 $base[$f] = '1';
@@ -43,13 +43,13 @@ class SettingsCenterTest extends TestCase
             }
         }
 
-        return array_replace_recursive(['_sent' => '1', 'prices' => $prices, 'faq' => Setting::faq()] + $base, $over);
+        return array_replace_recursive(['_sent' => '1', 'grade_prices' => $gradePrices, 'faq' => Setting::faq()] + $base, $over);
     }
 
     public function test_settings_center_renders_every_section(): void
     {
         $r = $this->actingAs($this->admin())->get('/admin/manage/settings')->assertOk();
-        foreach (['الأسعار والمواد', 'التجربة والاشتراكات', 'الدفع وواتساب', 'الهوية والصفحة الرئيسية', 'الحسابات والأمان', 'الجولة الصوتية', 'التواصل والتذييل', 'وضع الصيانة', 'إعدادات البريد', 'الصف الثامن', 'طبّق على الصف كله', 'انسخ الأسعار', 'value="20"'] as $t) {
+        foreach (['الأسعار والمواد', 'التجربة والاشتراكات', 'الدفع وواتساب', 'الهوية والصفحة الرئيسية', 'الحسابات والأمان', 'الجولة الصوتية', 'التواصل والتذييل', 'وضع الصيانة', 'إعدادات البريد', 'الصف الثامن', 'سعر اشتراك الصف', 'انسخ السعر', 'name="grade_prices'] as $t) {
             $r->assertSee($t, false);
         }
         $r->assertSee(route('manage.mail'), false)->assertDontSee('value="٢٠"', false); // admin panel: Western digits only
@@ -58,22 +58,24 @@ class SettingsCenterTest extends TestCase
     public function test_save_arabic_digits_toggles_and_logs_changes(): void
     {
         $admin = $this->admin();
-        $f = $this->form(['trial_days' => '٧', 'prices' => ['g6-math' => ['price' => '٢٥', 'days' => '٦٠']], 'grace_days' => '٢', 'hero_title' => 'عنوان جديد']);
-        unset($f['prices']['g6-arabic']['active']);
+        $pricesBefore = Setting::get('prices');
+        $f = $this->form(['trial_days' => '٧', 'grade_prices' => [6 => ['price' => '٢٥', 'days' => '٦٠']], 'grace_days' => '٢', 'hero_title' => 'عنوان جديد']);
+        unset($f['grade_prices'][7]['active']);
         $this->actingAs($admin)->put('/admin/manage/settings', $f)->assertRedirect()->assertSessionHas('status');
         $this->assertSame('7', Setting::get('trial_days'));
-        $p = Setting::plans();
-        $this->assertSame([25, 60, true], [$p['g6-math']['price'], $p['g6-math']['days'], $p['g6-math']['active']]);
-        $this->assertFalse($p['g6-arabic']['active']);
-        $this->assertArrayNotHasKey('g6-arabic', Setting::plans(true));
+        $this->assertSame($pricesBefore, Setting::get('prices'), 'saving grade prices must not delete or rewrite the old prices key');
+        $p = Setting::gradePlans();
+        $this->assertSame([25, 60, true], [$p['g6-all']['price'], $p['g6-all']['days'], $p['g6-all']['active']]);
+        $this->assertFalse($p['g7-all']['active']);
+        $this->assertArrayNotHasKey('g7-all', Setting::gradePlans(true));
         $log = ActivityLog::where('action', 'settings.update')->latest('id')->first();
         $this->assertNotNull($log);
         $this->assertStringContainsString('مدة التجربة', $log->subject);
         $this->assertStringContainsString('hero_title', $log->details);
-        // Inactive subject: not on the public price list, not orderable.
-        $this->assertNotContains('g6-arabic', array_keys(Setting::publicPrices()['plans']));
+        $this->assertArrayNotHasKey('g7-all', Setting::publicPrices()['plans']);
         $u = User::factory()->create(['trial_ends_at' => now()->subDay()]);
-        $this->actingAs($u)->post('/account/subscribe', ['plans' => ['g6-arabic']])->assertSessionHasErrors('plans.0');
+        $s = $u->students()->create(['name' => 'سامي', 'grade' => 7]);
+        $this->actingAs($u)->post('/account/subscribe', ['plan' => 'g7-all', 'student_id' => $s->id])->assertSessionHasErrors('plan');
         // Saving again without changes logs nothing new.
         $n = ActivityLog::count();
         $this->actingAs($admin)->put('/admin/manage/settings', $this->form())->assertSessionHas('status', 'لا تغييرات جديدة للحفظ.');
@@ -84,40 +86,41 @@ class SettingsCenterTest extends TestCase
     {
         $this->actingAs($this->admin())->put('/admin/manage/settings', $this->form([
             'trial_days' => '500', 'facebook_url' => 'https://example.com/x', 'contact_email' => 'bad', 'site_name' => '',
-            'announcement_from' => '2026-10-25T10:00', 'announcement_to' => '2026-10-24T10:00', 'prices' => ['g1-math' => ['price' => '0']],
+            'announcement_from' => '2026-10-25T10:00', 'announcement_to' => '2026-10-24T10:00', 'grade_prices' => [1 => ['price' => '0', 'days' => '30']],
         ]))->assertSessionHasErrors([
             'trial_days' => 'قيمة «مدة التجربة» يجب ألّا تزيد على 90.', 'facebook_url' => 'رابط فيسبوك يجب أن يكون من facebook.com.',
             'contact_email' => 'اكتب في «بريد التواصل» بريدًا إلكترونيًا صحيحًا.', 'site_name' => 'حقل «اسم الموقع» مطلوب.',
-            'announcement_to' => 'يجب أن تكون «نهاية عرض الإعلان» بعد بدايته.', 'prices.g1-math.price' => 'قيمة «السعر» يجب ألّا تقل عن 1.',
+            'announcement_to' => 'يجب أن تكون «نهاية عرض الإعلان» بعد بدايته.', 'grade_prices.1.price' => 'قيمة «السعر» يجب ألّا تقل عن 1.',
         ]);
     }
 
     public function test_new_grade_and_subject_are_priced_but_unavailable_until_enabled(): void
     {
         $admin = $this->admin();
-        $f = $this->form(['extra' => ['g3-math'], 'extra_name' => ['g3-math' => 'الرياضيات'], 'prices' => ['g3-math' => ['price' => '18', 'days' => '30']]]);
+        $f = $this->form(['extra' => ['g9-math'], 'extra_name' => ['g9-math' => 'الرياضيات'], 'grade_prices' => [9 => ['price' => '18', 'days' => '30']]]);
         $this->actingAs($admin)->put('/admin/manage/settings', $f)->assertSessionHasNoErrors();
         $p = Setting::plans();
-        $this->assertSame('الرياضيات — الصف الثالث', $p['g3-math']['name']);
-        $this->assertFalse($p['g3-math']['active']);
-        $this->assertArrayHasKey(3, Setting::gradeOptions());
-        $f['prices']['g3-math']['active'] = '1';
+        $this->assertSame('الرياضيات — الصف التاسع', $p['g9-math']['name']);
+        $this->assertFalse($p['g9-math']['active']);
+        $this->assertArrayHasKey(9, Setting::gradeOptions());
+        $gp = Setting::gradePlans();
+        $this->assertSame(18, $gp['g9-all']['price']);
+        $this->assertFalse($gp['g9-all']['active']);
+        $f['grade_prices'][9]['active'] = '1';
         $this->actingAs($admin)->put('/admin/manage/settings', $f)->assertSessionHasNoErrors();
         $pub = $this->getJson('/api/public/prices')->assertOk()->json();
-        $g3 = collect($pub['groups'])->firstWhere('key', '3');
-        $this->assertSame('الصف الثالث', $g3['title']);
-        $this->assertSame(18, $g3['min']);
-        // A parent can now place a student in grade 3 and order it.
+        $g9 = collect($pub['groups'])->firstWhere('key', '9');
+        $this->assertSame('الصف التاسع', $g9['title']);
+        $this->assertSame(18, $g9['min']);
         $u = User::factory()->create(['trial_ends_at' => now()->subDay()]);
-        $this->actingAs($u)->post('/account/students', ['name' => 'ليان', 'grade' => 3])->assertSessionHasNoErrors();
-        $this->actingAs($u)->post('/account/subscribe', ['plans' => ['g3-math']]);
-        $this->assertSame(1, $u->subscriptions()->where('plan', 'g3-math')->count());
-        // Removing it from the form removes it from the catalog.
+        $this->actingAs($u)->post('/account/students', ['name' => 'ليان', 'grade' => 9])->assertSessionHasNoErrors();
+        $this->actingAs($u)->post('/account/subscribe', ['plan' => 'g9-all', 'student_id' => $u->students()->first()->id]);
+        $this->assertSame(1, $u->subscriptions()->where('plan', 'g9-all')->count());
         $f = $this->form();
         $f['extra'] = [];
-        unset($f['prices']['g3-math']);
+        unset($f['grade_prices'][9]);
         $this->actingAs($admin)->put('/admin/manage/settings', $f);
-        $this->assertArrayNotHasKey('g3-math', Setting::plans());
+        $this->assertArrayNotHasKey('g9-math', Setting::plans());
     }
 
     public function test_public_site_reads_identity_faq_voice_contact_and_schedule(): void
@@ -170,11 +173,13 @@ class SettingsCenterTest extends TestCase
         $s->forceFill(['ends_at' => now()->addDays(4)])->save();
         $this->assertCount(1, Access::expiringSoon($u));
         $this->actingAs($u)->get('/account')->assertSee('يقترب الانتهاء');
-        // Pending limit.
-        Setting::put(['max_pending' => '2']);
-        $this->actingAs($u)->post('/account/subscribe', ['plans' => ['g6-arabic', 'g6-english', 'g6-science']])->assertSessionHasErrors('plan');
-        $this->actingAs($u)->post('/account/subscribe', ['plans' => ['g6-arabic', 'g6-english']]);
-        $this->assertSame(2, $u->subscriptions()->where('status', 'pending')->count());
+        // Pending limit is per open request; one grade pack is one request.
+        $s6 = $u->students()->create(['name' => 'سامي', 'grade' => 6]);
+        $s8 = $u->students()->create(['name' => 'ليلى', 'grade' => 8]);
+        Setting::put(['max_pending' => '1']);
+        $this->actingAs($u)->post('/account/subscribe', ['plan' => 'g6-all', 'student_id' => $s6->id])->assertSessionHasNoErrors();
+        $this->actingAs($u)->post('/account/subscribe', ['plan' => 'g8-all', 'student_id' => $s8->id])->assertSessionHasErrors('plan');
+        $this->assertSame(1, $u->subscriptions()->where('status', 'pending')->count());
         // Auto-expire.
         $s->forceFill(['ends_at' => now()->subDays(2)])->save();
         DB::table('subscriptions')->where('status', 'pending')->update(['created_at' => now()->subDays(20)]);

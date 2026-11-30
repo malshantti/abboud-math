@@ -106,7 +106,7 @@ class ManageController extends Controller
     {
         return view('manage.user', [
             'user' => $user->load('students'), 'access' => Access::state($user),
-            'subscriptions' => $user->subscriptions()->latest()->get(), 'plans' => Setting::plans(),
+            'subscriptions' => $user->subscriptions()->latest()->get(), 'plans' => Setting::gradePlans(),
             'log' => ActivityLog::where('user_id', $user->id)->latest('id')->take(15)->get(),
         ]);
     }
@@ -286,7 +286,7 @@ class ManageController extends Controller
 
         return view('manage.subscriptions', [
             'summary' => \App\Support\SubscriptionBoard::summary(), 'requests' => \App\Support\SubscriptionBoard::pendingRequests(),
-            'families' => $paged, 'f' => $f, 'grades' => Setting::gradeOptions(), 'plans' => Setting::plans(true),
+            'families' => $paged, 'f' => $f, 'grades' => Setting::gradeOptions(), 'plans' => Setting::gradePlans(true),
         ]);
     }
 
@@ -294,8 +294,15 @@ class ManageController extends Controller
     {
         $data = $request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:1000'], 'note' => ['nullable', 'string', 'max:500']]);
         $days = (int) ($data['days'] ?? $subscription->days);
-        // Extend from the end of any running subscription for the same subject.
-        $current = Subscription::where('user_id', $subscription->user_id)->where('plan', $subscription->plan)->where('status', 'active')->where('ends_at', '>', now())->max('ends_at');
+        // Extend from the end of any running pack or subject for the same grade (legacy subject rows included).
+        $q = Subscription::where('user_id', $subscription->user_id)->where('status', 'active')->where('ends_at', '>', now());
+        $g = Setting::parseGradePlanCode((string) $subscription->plan) ?? ($subscription->scope === 'grade' ? (int) (preg_match('/^g(\d{1,2})/', (string) $subscription->plan, $m) ? $m[1] : 0) : 0);
+        if ($g) {
+            $q->whereIn('plan', array_merge([Setting::gradePlanCode($g)], array_keys(Setting::subjectsOfGrade($g)) ?: ['__none__']));
+        } else {
+            $q->where('plan', $subscription->plan);
+        }
+        $current = $q->max('ends_at');
         $start = $current ? \Illuminate\Support\Carbon::parse($current) : now();
         $subscription->forceFill(['status' => 'active', 'starts_at' => now(), 'ends_at' => $start->copy()->addDays($days), 'days' => $days, 'activated_by' => $request->user()->id, 'note' => $data['note'] ?? $subscription->note])->save();
         ActivityLog::record('subscription.activate', $subscription->code, $subscription->plan_name);
@@ -328,10 +335,10 @@ class ManageController extends Controller
 
     public function grantSubscription(Request $request, User $user): RedirectResponse
     {
-        $plans = Setting::plans();
+        $plans = Setting::gradePlans();
         $data = $request->validate(['plan' => ['required', Rule::in(array_keys($plans))], 'days' => ['nullable', 'integer', 'min:1', 'max:1000']]);
         $plan = $plans[$data['plan']];
-        $s = new Subscription(['code' => 'ADM-'.random_int(100000, 999999), 'plan' => $plan['code'], 'plan_name' => $plan['name'], 'price' => $plan['price'], 'currency' => Setting::get('currency'), 'days' => (int) ($data['days'] ?? $plan['days']), 'scope' => $plan['code'], 'gateway' => 'manual', 'status' => 'pending']);
+        $s = new Subscription(['code' => 'ADM-'.random_int(100000, 999999), 'plan' => $plan['code'], 'plan_name' => Setting::gradePlanLabel($plan), 'price' => $plan['price'], 'currency' => Setting::get('currency'), 'days' => (int) ($data['days'] ?? $plan['days']), 'scope' => 'grade', 'gateway' => 'manual', 'status' => 'pending']);
         $user->subscriptions()->save($s);
 
         return $this->activateSubscription($request, $s);
@@ -349,7 +356,7 @@ class ManageController extends Controller
     public function settings(): View
     {
         return view('manage.settings', [
-            's' => Setting::all_(), 'plans' => Setting::plans(), 'faq' => Setting::faq(),
+            's' => Setting::all_(), 'plans' => Setting::plans(), 'gradePlans' => Setting::gradePlans(), 'faq' => Setting::faq(),
             'subjectsList' => self::SUBJECT_CHOICES, 'colors' => Setting::ANNOUNCEMENT_COLORS,
             'placeholders' => \App\Payments\WhatsAppGateway::PLACEHOLDERS, 'labels' => self::SETTING_LABELS,
             'serverSession' => (int) config('session.lifetime'),
@@ -367,7 +374,7 @@ class ManageController extends Controller
 
     /** Arabic names of settings, for validation errors and the activity log. */
     public const SETTING_LABELS = [
-        'prices' => 'الأسعار', 'catalog_extra' => 'الصفوف والمواد المضافة',
+        'prices' => 'الأسعار', 'grade_prices' => 'أسعار الصفوف', 'catalog_extra' => 'الصفوف والمواد المضافة',
         'trial_days' => 'مدة التجربة', 'gating_enabled' => 'قفل المواد بعد التجربة', 'grace_days' => 'أيام السماح', 'reminder_days' => 'أيام التذكير قبل الانتهاء',
         'max_pending' => 'الحد الأقصى للطلبات المعلّقة', 'auto_expire' => 'الإنهاء التلقائي', 'pending_expire_days' => 'مدة بقاء الطلب المعلّق',
         'payments_enabled' => 'تفعيل الدفع', 'free_now_banner' => 'شريط «مجاني الآن»', 'free_now_message' => 'رسالة «مجاني الآن»',
@@ -390,7 +397,7 @@ class ManageController extends Controller
         $text = fn (int $max, bool $req = false) => [$req ? 'required' : 'nullable', 'string', 'max:'.$max];
         $url = ['nullable', 'string', 'max:300', 'url:https,http'];
         $rules = [
-            'prices' => ['required', 'array'], 'prices.*.price' => $int(1, 100000), 'prices.*.days' => $int(1, 1000),
+            'grade_prices' => ['required', 'array'], 'grade_prices.*.price' => $int(1, 100000), 'grade_prices.*.days' => $int(1, 1000),
             'extra' => ['nullable', 'array', 'max:300'], 'extra.*' => ['string', 'regex:/^g([1-9]|1[0-2])-[a-z][a-z0-9]{1,19}$/'],
             'trial_days' => $int(0, 90), 'grace_days' => $int(0, 60), 'reminder_days' => $int(0, 60), 'max_pending' => $int(1, 50), 'pending_expire_days' => $int(0, 365),
             'whatsapp_number' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9 ]{8,20}$/'], 'whatsapp_template' => $text(2000, true),
@@ -409,7 +416,7 @@ class ManageController extends Controller
             'points_multiplier' => ['required', Rule::in(Setting::POINT_STEPS)],
         ];
         $attrs = self::SETTING_LABELS + [
-            'prices.*.price' => 'السعر', 'prices.*.days' => 'مدة الاشتراك', 'faq.*.q' => 'السؤال', 'faq.*.a' => 'الجواب', 'extra.*' => 'رمز المادة',
+            'grade_prices.*.price' => 'السعر', 'grade_prices.*.days' => 'مدة الاشتراك', 'faq.*.q' => 'السؤال', 'faq.*.a' => 'الجواب', 'extra.*' => 'رمز المادة',
         ];
         $messages = [
             'required' => 'حقل «:attribute» مطلوب.', 'integer' => 'حقل «:attribute» يقبل عددًا صحيحًا فقط.', 'string' => 'حقل «:attribute» نصّ غير صالح.',
@@ -429,11 +436,11 @@ class ManageController extends Controller
                 $merge[$k] = $ascii($request->input($k));
             }
         }
-        $merge['prices'] = array_map(fn ($row) => is_array($row) ? array_map($ascii, $row) : $row, (array) $request->input('prices', []));
+        $merge['grade_prices'] = array_map(fn ($row) => is_array($row) ? array_map($ascii, $row) : $row, (array) $request->input('grade_prices', []));
         // A partial submission (API or older form) keeps the stored value of every field it leaves out.
         $current = Setting::all_();
         foreach (array_keys(self::SETTING_LABELS) as $k) {
-            if (! in_array($k, self::FLAGS, true) && ! in_array($k, ['prices', 'catalog_extra', 'faq', 'subjects_hidden'], true) && ! $request->exists($k)) {
+            if (! in_array($k, self::FLAGS, true) && ! in_array($k, ['prices', 'grade_prices', 'catalog_extra', 'faq', 'subjects_hidden'], true) && ! $request->exists($k)) {
                 $merge[$k] = $current[$k];
             }
         }
@@ -445,6 +452,11 @@ class ManageController extends Controller
         }
         if (! $request->exists('extra') && ! $request->has('_sent')) {
             $merge['extra'] = array_keys(Setting::extraCatalog());
+        }
+        if (! $request->exists('grade_prices') && ! $request->has('_sent')) {
+            // Partial payload: do not require or overwrite grade prices; never touch the legacy prices key.
+            unset($rules['grade_prices'], $rules['grade_prices.*.price'], $rules['grade_prices.*.days']);
+            unset($merge['grade_prices']);
         }
         $request->merge($merge);
         $data = $request->validate($rules, $messages, $attrs);
@@ -462,16 +474,28 @@ class ManageController extends Controller
             }
             $extraLines[$code] = $code.'|'.$g.'|'.$name;
         }
-        $known = array_merge(array_keys(Ar::SUBJECTS), array_keys($extraLines));
-        $lines = [];
-        foreach ($known as $code) {
-            if (isset($data['prices'][$code])) {
-                $lines[] = $code.'|'.(int) $data['prices'][$code]['price'].'|'.(int) $data['prices'][$code]['days'].'|'.(($request->has('_sent') ? $request->boolean('prices.'.$code.'.active') : (isset($data['prices'][$code]['active']) ? filter_var($data['prices'][$code]['active'], FILTER_VALIDATE_BOOL) : (Setting::plans()[$code]['active'] ?? true))) ? '1' : '0');
+        $gradeLines = [];
+        if (isset($data['grade_prices'])) {
+            $posted = [];
+            foreach ((array) $data['grade_prices'] as $gk => $row) {
+                $posted[(int) $gk] = $row;
+            }
+            $grades = array_unique(array_merge(array_keys(Setting::gradeOptions()), array_keys($posted)));
+            foreach ($grades as $g) {
+                $g = (int) $g;
+                if ($g < 1 || ! isset($posted[$g])) {
+                    continue;
+                }
+                $row = $posted[$g];
+                $active = $request->has('_sent')
+                    ? $request->boolean('grade_prices.'.$g.'.active')
+                    : (isset($row['active']) ? filter_var($row['active'], FILTER_VALIDATE_BOOL) : (Setting::gradePlans()[Setting::gradePlanCode($g)]['active'] ?? true));
+                $gradeLines[] = $g.'|'.(int) $row['price'].'|'.(int) $row['days'].'|'.($active ? '1' : '0');
             }
         }
         $faq = array_values(array_map(fn ($i) => ['q' => trim($i['q']), 'a' => trim($i['a'])], (array) ($data['faq'] ?? [])));
         $values = [
-            'prices' => implode("\n", $lines), 'catalog_extra' => implode("\n", $extraLines),
+            'catalog_extra' => implode("\n", $extraLines),
             'trial_days' => (int) $data['trial_days'], 'grace_days' => (int) $data['grace_days'], 'reminder_days' => (int) $data['reminder_days'],
             'max_pending' => (int) $data['max_pending'], 'pending_expire_days' => (int) $data['pending_expire_days'],
             'whatsapp_number' => preg_replace('/\D+/', '', (string) $data['whatsapp_number']), 'whatsapp_template' => str_replace("\r\n", "\n", trim($data['whatsapp_template'])),
@@ -490,6 +514,9 @@ class ManageController extends Controller
             'subjects_hidden' => implode("\n", array_values(array_intersect(array_keys(Setting::catalog()), (array) ($data['hidden'] ?? [])))),
             'points_multiplier' => (string) $data['points_multiplier'],
         ];
+        if (isset($data['grade_prices'])) {
+            $values['grade_prices'] = implode("\n", $gradeLines);
+        }
         foreach (self::FLAGS as $f) {
             $values[$f] = ($request->has('_sent') || $request->exists($f) ? $request->boolean($f) : $current[$f] === '1') ? '1' : '0';
         }

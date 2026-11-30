@@ -2,7 +2,7 @@
 @section('title', 'مركز الإعدادات')
 @php
   $tabs = [
-    'prices' => ['الأسعار والمواد', 'tag', 'سعر كل مادة في كل صف ومدتها وإتاحتها'],
+    'prices' => ['الأسعار والمواد', 'tag', 'سعر اشتراك كل صف ومدته وإتاحته'],
     'trial' => ['التجربة والاشتراكات', 'clock', 'الفترة المجانية والسماح والتذكير'],
     'payment' => ['الدفع وواتساب', 'wallet', 'الرقم والرسالة والعملة والتعليمات'],
     'identity' => ['الهوية والصفحة الرئيسية', 'home', 'الاسم والواجهة والإعلان والأسئلة'],
@@ -12,7 +12,7 @@
     'learning' => ['المواد والتحفيز', 'star', 'إخفاء المواد والشارات والنقاط'],
     'maintenance' => ['وضع الصيانة', 'wrench', 'إيقاف موقع الطلاب مؤقتًا'],
   ];
-  $fieldTab = ['prices'=>'prices','extra'=>'prices','trial_days'=>'trial','gating_enabled'=>'trial','payments_enabled'=>'payment','free_now_banner'=>'payment','free_now_message'=>'payment','grace_days'=>'trial','reminder_days'=>'trial','max_pending'=>'trial','pending_expire_days'=>'trial','auto_expire'=>'trial',
+  $fieldTab = ['prices'=>'prices','grade_prices'=>'prices','extra'=>'prices','trial_days'=>'trial','gating_enabled'=>'trial','payments_enabled'=>'payment','free_now_banner'=>'payment','free_now_message'=>'payment','grace_days'=>'trial','reminder_days'=>'trial','max_pending'=>'trial','pending_expire_days'=>'trial','auto_expire'=>'trial',
     'whatsapp_number'=>'payment','whatsapp_template'=>'payment','currency'=>'payment','payment_instructions'=>'payment',
     'site_name'=>'identity','tagline'=>'identity','hero'=>'identity','announcement'=>'identity','faq'=>'identity',
     'max_students'=>'accounts','session_minutes'=>'accounts','voice_volume'=>'voice','facebook_url'=>'contact','instagram_url'=>'contact','contact_email'=>'contact','footer_text'=>'contact','maintenance_message'=>'maintenance','hidden'=>'learning','points_multiplier'=>'learning'];
@@ -23,7 +23,7 @@
   $v = fn ($k) => old($k, $s[$k] ?? '');
   $n = fn ($k) => $ar::num(old($k, $s[$k] ?? ''));
   $on = fn ($k) => old('_sent') ? (bool) old($k) : ($s[$k] ?? '0') === '1';
-  $byGrade = collect($plans)->groupBy('grade')->sortKeys();
+  $byGrade = collect($gradePlans)->sortBy('grade');
   $err = fn ($k) => $errors->has($k) ? '<p class="ferr" role="alert">'.e($ar::num($errors->first($k))).'</p>' : '';
 @endphp
 @section('content')
@@ -213,49 +213,46 @@ details.tool[open]{padding-bottom:16px}
 <div class="panels">
 {{-- ===== 1) Prices ===== --}}
 <section class="panel" id="p-prices" role="tabpanel" aria-labelledby="t-prices" @if($tab!=='prices') hidden @endif>
-  <header><span class="pi">@include('partials.admin-icon',['name'=>'tag'])</span><div><h2>الأسعار والمواد</h2><p>سعر كل مادة في كل صف بعملة «{{ $s['currency'] }}»، ومدة الاشتراك بالأيام، وإتاحتها للاشتراك.</p></div></header>
+  <header><span class="pi">@include('partials.admin-icon',['name'=>'tag'])</span><div><h2>الأسعار والمواد</h2><p>سعر اشتراك الصف كاملًا بعملة «{{ $s['currency'] }}»، ومدة الاشتراك بالأيام، وإتاحته. الاشتراك يشمل جميع مواد الصف.</p></div></header>
   <div class="stack">
   <details class="card tool">
-    <summary><h3>@include('partials.admin-icon',['name'=>'copy'])نسخ أسعار صف إلى صف آخر</h3></summary>
-    <p class="sub">انسخ أسعار صف إلى صف آخر بحسب اسم المادة. تُطبَّق التغييرات في الجدول، ولا تُحفظ قبل الضغط على «حفظ الإعدادات».</p>
+    <summary><h3>@include('partials.admin-icon',['name'=>'copy'])نسخ سعر صف إلى صف آخر</h3></summary>
+    <p class="sub">انسخ سعر صف ومدته إلى صف آخر. تُطبَّق التغييرات في الجدول، ولا تُحفظ قبل الضغط على «حفظ الإعدادات».</p>
     <div class="addu">
-      <div class="field"><label for="cp-from">انسخ من</label><select id="cp-from">@foreach ($byGrade as $g => $_)<option value="{{ $g }}">{{ $ar::grade($g) }}</option>@endforeach</select></div>
-      <div class="field"><label for="cp-to">إلى</label><select id="cp-to">@foreach ($byGrade as $g => $_)<option value="{{ $g }}" @selected($loop->index===1)>{{ $ar::grade($g) }}</option>@endforeach</select></div>
-      <div class="field"><label class="check" for="cp-days" style="margin:0 0 10px;display:flex;flex-direction:row;font-weight:700"><input type="checkbox" id="cp-days" checked style="margin:0"><span>مع مدة الاشتراك</span></label><button type="button" class="btn ghost small" id="cp-go" style="width:100%">@include('partials.admin-icon',['name'=>'copy'])انسخ الأسعار</button></div>
+      <div class="field"><label for="cp-from">انسخ من</label><select id="cp-from">@foreach ($byGrade as $p)<option value="{{ $p['grade'] }}">{{ $ar::grade($p['grade']) }}</option>@endforeach</select></div>
+      <div class="field"><label for="cp-to">إلى</label><select id="cp-to">@foreach ($byGrade as $p)<option value="{{ $p['grade'] }}" @selected($loop->index===1)>{{ $ar::grade($p['grade']) }}</option>@endforeach</select></div>
+      <div class="field"><label class="check" for="cp-days" style="margin:0 0 10px;display:flex;flex-direction:row;font-weight:700"><input type="checkbox" id="cp-days" checked style="margin:0"><span>مع مدة الاشتراك</span></label><button type="button" class="btn ghost small" id="cp-go" style="width:100%">@include('partials.admin-icon',['name'=>'copy'])انسخ السعر</button></div>
     </div>
     <p class="hint" id="cp-msg" role="status" aria-live="polite"></p>
   </details>
 
   <div id="grades">
-  @foreach ($byGrade as $g => $group)
-    <div class="card gcard" data-grade="{{ $g }}" style="margin-bottom:18px">
-      <div class="gh"><h3>{{ $ar::grade($g) }}</h3><span class="chip grey" data-count>{{ $ar::num(count($group)) }} {{ count($group) <= 10 && count($group) > 2 ? 'مواد' : 'مادة' }}</span>
-        <div class="tools"><label class="sr" for="bulk-{{ $g }}" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">سعر موحّد لـ{{ $ar::grade($g) }}</label>
-          <input id="bulk-{{ $g }}" inputmode="numeric" data-num placeholder="السعر" aria-label="سعر موحّد لـ{{ $ar::grade($g) }}">
-          <button type="button" class="btn ghost small" data-bulk="{{ $g }}">طبّق على الصف كله</button></div></div>
-      <div class="phead" aria-hidden="true"><span>المادة</span><span>السعر ({{ $s['currency'] }})</span><span>المدة (يوم)</span><span style="text-align:end">متاحة</span></div>
-      @foreach ($group as $p)
-        @php($c = $p['code'])
-        @php($act = old('_sent') ? (bool) old("prices.$c.active") : $p['active'])
-        <div class="prow @unless($act) off @endunless" data-code="{{ $c }}" data-subject="{{ $p['subject'] }}">
-          <div class="pname"><span><b>{{ $p['subject'] }}</b>@unless($p['builtin'])<small>مادة مضافة — يلزم رفع محتواها قبل إتاحتها</small>@endunless</span>
-            @unless($p['builtin'])<input type="hidden" name="extra[]" value="{{ $c }}"><input type="hidden" name="extra_name[{{ $c }}]" value="{{ $p['subject'] }}"><button type="button" class="ibtn" data-remove aria-label="احذف {{ $p['subject'] }} من {{ $ar::grade($g) }}">@include('partials.admin-icon',['name'=>'trash'])</button>@endunless</div>
-          <div><label class="l" for="pp-{{ $c }}">السعر</label><div class="unit"><input id="pp-{{ $c }}" name="prices[{{ $c }}][price]" inputmode="numeric" data-num value="{{ $ar::num(old("prices.$c.price", $p['price'])) }}" aria-label="سعر {{ $p['subject'] }} — {{ $ar::grade($g) }}" class="@error("prices.$c.price") is-bad @enderror"><span>{{ $s['currency'] }}</span></div>{!! $err("prices.$c.price") !!}</div>
-          <div><label class="l" for="pd-{{ $c }}">المدة</label><div class="unit"><input id="pd-{{ $c }}" name="prices[{{ $c }}][days]" inputmode="numeric" data-num value="{{ $ar::num(old("prices.$c.days", $p['days'])) }}" aria-label="مدة {{ $p['subject'] }} — {{ $ar::grade($g) }} بالأيام" class="@error("prices.$c.days") is-bad @enderror"><span>يومًا</span></div>{!! $err("prices.$c.days") !!}</div>
-          <div class="act"><span class="tg sm"><input type="checkbox" name="prices[{{ $c }}][active]" value="1" @checked($act) aria-label="إتاحة {{ $p['subject'] }} — {{ $ar::grade($g) }} للاشتراك"><i></i></span></div>
-        </div>
-      @endforeach
+  <div class="phead" aria-hidden="true"><span>الصف</span><span>السعر ({{ $s['currency'] }})</span><span>المدة (يوم)</span><span style="text-align:end">متاح</span></div>
+  @foreach ($byGrade as $p)
+    @php($g = $p['grade'])
+    @php($act = old('_sent') ? (bool) old("grade_prices.$g.active") : $p['active'])
+    <div class="card gcard prow @unless($act) off @endunless" data-grade="{{ $g }}" style="margin-bottom:14px">
+      <div class="pname"><span><b>{{ $ar::grade($g) }}</b><small>{{ implode('، ', $p['subjects']) }}</small></span></div>
+      <div><label class="l" for="pp-{{ $g }}">السعر</label><div class="unit"><input id="pp-{{ $g }}" name="grade_prices[{{ $g }}][price]" inputmode="numeric" data-num value="{{ $ar::num(old("grade_prices.$g.price", $p['price'])) }}" aria-label="سعر {{ $ar::grade($g) }}" class="@error("grade_prices.$g.price") is-bad @enderror"><span>{{ $s['currency'] }}</span></div>{!! $err("grade_prices.$g.price") !!}</div>
+      <div><label class="l" for="pd-{{ $g }}">المدة</label><div class="unit"><input id="pd-{{ $g }}" name="grade_prices[{{ $g }}][days]" inputmode="numeric" data-num value="{{ $ar::num(old("grade_prices.$g.days", $p['days'])) }}" aria-label="مدة {{ $ar::grade($g) }} بالأيام" class="@error("grade_prices.$g.days") is-bad @enderror"><span>يومًا</span></div>{!! $err("grade_prices.$g.days") !!}</div>
+      <div class="act"><span class="tg sm"><input type="checkbox" name="grade_prices[{{ $g }}][active]" value="1" @checked($act) aria-label="إتاحة {{ $ar::grade($g) }} للاشتراك"><i></i></span></div>
     </div>
   @endforeach
   </div>
 
+  <div id="extras">
+    @foreach ($plans as $c => $p)
+      @unless($p['builtin'])
+        <input type="hidden" name="extra[]" value="{{ $c }}"><input type="hidden" name="extra_name[{{ $c }}]" value="{{ $p['subject'] }}">
+      @endunless
+    @endforeach
+  </div>
   <details class="card tool" @if($errors->has('extra')) open @endif>
     <summary><h3>@include('partials.admin-icon',['name'=>'plus'])إضافة مادة أو صف من المنهاج</h3></summary>
-    <p class="sub">أضف أي مادة لأي صف من الصف الأول إلى الصف الثاني عشر. تُضاف المادة غير متاحة للاشتراك حتى يُرفع محتواها إلى الموقع في المجلد <span dir="ltr">g{رقم الصف}/{رمز المادة}</span>، ثم تفعّلها من مفتاح «متاحة». يظهر الصف الجديد لأولياء الأمور عند إضافة الطلاب.</p>
+    <p class="sub">أضف أي مادة لأي صف من الصف الأول إلى الصف الثاني عشر. تُضاف المادة إلى الكتالوج حتى يُرفع محتواها إلى الموقع في المجلد <span dir="ltr">g{رقم الصف}/{رمز المادة}</span>. إن كان الصف جديدًا يظهر سعره أدناه، ويظهر لأولياء الأمور عند إضافة الطلاب.</p>
     <div class="addu">
       <div class="field"><label for="nu-grade">الصف</label><select id="nu-grade">@foreach ($ar::GRADE_WORDS as $g => $l)<option value="{{ $g }}">{{ $l }}</option>@endforeach</select></div>
       <div class="field"><label for="nu-subj">المادة</label><select id="nu-subj">@foreach ($subjectsList as $slug => $l)<option value="{{ $slug }}">{{ $l }}</option>@endforeach</select></div>
-      <div class="field"><label for="nu-price">السعر</label><input id="nu-price" inputmode="numeric" data-num value="{{ $ar::num(20) }}"></div>
       <div class="field"><button type="button" class="btn small" id="nu-add" style="width:100%">@include('partials.admin-icon',['name'=>'plus'])أضف المادة</button></div>
     </div>
     <p class="hint" id="nu-msg" role="status" aria-live="polite"></p>{!! $err('extra') !!}
@@ -495,41 +492,35 @@ f.addEventListener('submit',function(e){[].forEach.call(f.querySelectorAll('.fer
  [].forEach.call(f.querySelectorAll('#faq input,#faq textarea'),function(x){if(!x.value.trim())first=first||bad(x,'اكتب السؤال وجوابه، أو احذف السؤال.')});
  if(first){e.preventDefault();var p=first.closest('.panel');if(p)go(p.id.slice(2));first.focus();st.textContent='صحّح الحقول المعلَّمة بالأحمر قبل الحفظ.';return}
  [].forEach.call(f.querySelectorAll('[data-num][name]'),function(el){el.value=en(el.value)});saving=true;document.getElementById('save').disabled=true;st.textContent='جارٍ الحفظ…'});
-// prices: bulk set, copy, toggle, add/remove units
-function rows(g){return [].slice.call(document.querySelectorAll('.gcard[data-grade="'+g+'"] .prow'))}
+// grade prices: copy, toggle, add catalog units
+function row(g){return document.querySelector('.gcard[data-grade="'+g+'"]')}
 function fire(el){el.dispatchEvent(new Event('input',{bubbles:true}))}
-document.getElementById('grades').addEventListener('click',function(e){var b=e.target.closest('[data-bulk]');if(b){var g=b.dataset.bulk,inp=document.getElementById('bulk-'+g),v=en(inp.value).trim();
-  if(!v||+v<1){bad(inp,'اكتب سعرًا أولًا.');inp.focus();return}inp.classList.remove('is-bad');rows(g).forEach(function(r){var x=r.querySelector('[name$="[price]"]');x.value=ar(+v);fire(x)});inp.value='';
-  document.getElementById('cp-msg').textContent='طُبّق السعر '+ar(+v)+' '+CUR+' على '+GW[g]+'.';return}
- var d=e.target.closest('[data-remove]');if(d){var r=d.closest('.prow'),card=r.closest('.gcard');if(!confirm('حذف هذه المادة المضافة من قائمة الأسعار؟'))return;r.remove();if(!card.querySelector('.prow'))card.remove();else count(card);state()}});
 document.getElementById('grades').addEventListener('change',function(e){if(e.target.matches('[name$="[active]"]'))e.target.closest('.prow').classList.toggle('off',!e.target.checked)});
 document.getElementById('cp-go').addEventListener('click',function(){var a=document.getElementById('cp-from').value,b=document.getElementById('cp-to').value,msg=document.getElementById('cp-msg');
- if(a===b){msg.textContent='اختر صفين مختلفين.';return}var src={};rows(a).forEach(function(r){src[r.dataset.subject]=r});var n=0,wd=document.getElementById('cp-days').checked;
- rows(b).forEach(function(r){var s=src[r.dataset.subject];if(!s)return;n++;['price'].concat(wd?['days']:[]).forEach(function(k){var x=r.querySelector('[name$="['+k+']"]');x.value=s.querySelector('[name$="['+k+']"]').value;fire(x)})});
- msg.textContent=n?'نُسخت أسعار '+ar(n)+' '+(n>2&&n<=10?'مواد':'مادة')+' من '+GW[a]+' إلى '+GW[b]+'. احفظ لتثبيتها.':'لا توجد مواد مشتركة بين الصفين.'});
-function count(card){var n=card.querySelectorAll('.prow').length;card.querySelector('[data-count]').textContent=ar(n)+' '+(n>2&&n<=10?'مواد':'مادة')}
+ if(a===b){msg.textContent='اختر صفين مختلفين.';return}var src=row(a),dst=row(b);if(!src||!dst){msg.textContent='الصف غير موجود في الجدول.';return}
+ var wd=document.getElementById('cp-days').checked;
+ ['price'].concat(wd?['days']:[]).forEach(function(k){var x=dst.querySelector('[name$="['+k+']"]');x.value=src.querySelector('[name$="['+k+']"]').value;fire(x)});
+ msg.textContent='نُسخ سعر '+GW[a]+' إلى '+GW[b]+'. احفظ لتثبيته.'});
 function opt(sel,g){if(sel.querySelector('option[value="'+g+'"]'))return;var o=document.createElement('option');o.value=g;o.textContent=GW[g];var after=[].find.call(sel.options,function(x){return +x.value>g});sel.insertBefore(o,after||null)}
-document.getElementById('nu-add').addEventListener('click',function(){var g=+document.getElementById('nu-grade').value,slug=document.getElementById('nu-subj').value,code='g'+g+'-'+slug,msg=document.getElementById('nu-msg'),pi=document.getElementById('nu-price'),price=+en(pi.value)||0;
- if(document.querySelector('.prow[data-code="'+code+'"]')){msg.textContent='«'+SUBJ[slug]+'» موجودة في '+GW[g]+'.';return}
- if(price<1){bad(pi,'اكتب سعرًا أولًا.');return}pi.classList.remove('is-bad');
- var card=document.querySelector('.gcard[data-grade="'+g+'"]');
- if(!card){var tpl=document.querySelector('.gcard');card=tpl.cloneNode(true);card.dataset.grade=g;[].forEach.call(card.querySelectorAll('.prow'),function(r){r.remove()});
-  card.querySelector('h3').textContent=GW[g];var bi=card.querySelector('.tools input'),bb=card.querySelector('[data-bulk]');bi.id='bulk-'+g;bi.value='';bi.setAttribute('aria-label','سعر موحّد لـ'+GW[g]);bb.dataset.bulk=g;numify(bi);
+document.getElementById('nu-add').addEventListener('click',function(){var g=+document.getElementById('nu-grade').value,slug=document.getElementById('nu-subj').value,code='g'+g+'-'+slug,msg=document.getElementById('nu-msg');
+ if(document.querySelector('#extras [name="extra[]"][value="'+code+'"]')){msg.textContent='«'+SUBJ[slug]+'» موجودة في '+GW[g]+'.';return}
+ var box=document.getElementById('extras');
+ var h=document.createElement('input');h.type='hidden';h.name='extra[]';h.value=code;box.append(h);
+ var hn=document.createElement('input');hn.type='hidden';hn.name='extra_name['+code+']';hn.value=SUBJ[slug];box.append(hn);
+ var card=row(g);
+ if(!card){card=document.querySelector('.gcard').cloneNode(true);card.dataset.grade=g;card.classList.remove('off');
+  card.querySelector('.pname b').textContent=GW[g];card.querySelector('.pname small').textContent=SUBJ[slug];
+  var pi=card.querySelector('[name$="[price]"]'),di=card.querySelector('[name$="[days]"]'),ai=card.querySelector('[name$="[active]"]');
+  pi.name='grade_prices['+g+'][price]';pi.id='pp-'+g;pi.value=ar(80);pi.setAttribute('aria-label','سعر '+GW[g]);numify(pi);
+  di.name='grade_prices['+g+'][days]';di.id='pd-'+g;di.value=ar(30);di.setAttribute('aria-label','مدة '+GW[g]+' بالأيام');numify(di);
+  ai.name='grade_prices['+g+'][active]';ai.checked=true;ai.setAttribute('aria-label','إتاحة '+GW[g]+' للاشتراك');
   var next=[].find.call(document.querySelectorAll('.gcard'),function(c){return +c.dataset.grade>g});document.getElementById('grades').insertBefore(card,next||null);
   opt(document.getElementById('cp-from'),g);opt(document.getElementById('cp-to'),g)}
- var r=document.createElement('div');r.className='prow off';r.dataset.code=code;r.dataset.subject=SUBJ[slug];
- r.innerHTML='<div class="pname"><span><b></b><small>مادة مضافة — يلزم رفع محتواها قبل إتاحتها</small></span><input type="hidden" name="extra[]"><input type="hidden" data-n><button type="button" class="ibtn" data-remove></button></div>'+
-  '<div><label class="l">السعر</label><div class="unit"><input inputmode="numeric" data-num data-k="price"><span></span></div></div><div><label class="l">المدة</label><div class="unit"><input inputmode="numeric" data-num data-k="days"><span>يومًا</span></div></div>'+
-  '<div class="act"><span class="tg sm"><input type="checkbox" value="1" data-k="active"><i></i></span></div>';
- r.querySelector('b').textContent=SUBJ[slug];r.querySelector('[name="extra[]"]').value=code;var hn=r.querySelector('[data-n]');hn.name='extra_name['+code+']';hn.value=SUBJ[slug];
- var rm=r.querySelector('[data-remove]');rm.innerHTML=document.getElementById('t-trash').innerHTML;rm.setAttribute('aria-label','احذف '+SUBJ[slug]+' من '+GW[g]);
- r.querySelector('.unit span').textContent=CUR;
- ['price','days','active'].forEach(function(k){var x=r.querySelector('[data-k="'+k+'"]');x.name='prices['+code+']['+k+']';if(k==='price')x.value=ar(price);if(k==='days')x.value=ar(30);x.setAttribute('aria-label',(k==='price'?'سعر ':k==='days'?'مدة ':'إتاحة ')+SUBJ[slug]+' — '+GW[g]);if(k!=='active')numify(x)});
- card.append(r);count(card);state();r.scrollIntoView({block:'center',behavior:'smooth'});r.querySelector('[data-k="price"]').focus();
- msg.textContent='أُضيفت «'+SUBJ[slug]+'» إلى '+GW[g]+' غير متاحة للاشتراك. احفظ الإعدادات لتثبيتها.'});
+ else {var sm=card.querySelector('.pname small');if(sm && sm.textContent.indexOf(SUBJ[slug])<0)sm.textContent=(sm.textContent?sm.textContent+'، ':'')+SUBJ[slug]}
+ state();msg.textContent='أُضيفت «'+SUBJ[slug]+'» إلى '+GW[g]+'. احفظ الإعدادات لتثبيتها.'});
 // whatsapp template preview + placeholders
 var tpl=f.whatsapp_template,pv=document.getElementById('pv-wa');
-var sample={'{student}':'سلمى','{subjects}':'١) الرياضيات — الصف السادس — ٢٠ '+CUR+' لمدة ٣٠ يومًا\n٢) العلوم — الصف السادس — ٢٠ '+CUR+' لمدة ٣٠ يومًا','{total}':'٤٠ '+CUR,'{code}':'R-7KQ2PA','{parent}':'أحمد خليل','{email}':'parent@example.com','{site}':f.site_name.value};
+var sample={'{student}':'سلمى','{subjects}':'١) الصف السادس (الرياضيات، العربية، الإنجليزية، العلوم) — ٨٠ '+CUR+' لمدة ٣٠ يومًا','{total}':'٨٠ '+CUR,'{code}':'R-7KQ2PA','{parent}':'أحمد خليل','{email}':'parent@example.com','{site}':f.site_name.value};
 function wa(){sample['{site}']=f.site_name.value;var t=tpl.value;Object.keys(sample).forEach(function(k){t=t.split(k).join(sample[k])});pv.textContent=t}
 tpl.addEventListener('input',wa);f.site_name.addEventListener('input',wa);wa();
 document.getElementById('ph').addEventListener('click',function(e){var b=e.target.closest('[data-ph]');if(!b)return;var s=tpl.selectionStart||tpl.value.length,en_=tpl.selectionEnd||s;tpl.setRangeText(b.dataset.ph,s,en_,'end');tpl.focus();fire(tpl)});

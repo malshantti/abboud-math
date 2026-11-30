@@ -212,47 +212,51 @@ class AccountTest extends TestCase
         Setting::put(['whatsapp_number' => '970599123456']);
         $u = User::factory()->create(['name' => 'أبو سامي', 'email' => 'p@example.test']);
         $s = $u->students()->create(['name' => 'سامي', 'grade' => 6]);
-        $this->actingAs($u)->get('/account/subscribe')->assertOk()->assertSee('أرسل الطلب عبر واتساب')->assertSee('الرياضيات');
-        $r = $this->post('/account/subscribe', ['plan' => 'g6-math', 'student_id' => $s->id]);
+        $this->actingAs($u)->get('/account/subscribe?student='.$s->id)->assertOk()->assertSee('أرسل الطلب عبر واتساب')->assertSee('الرياضيات');
+        $r = $this->post('/account/subscribe', ['plan' => 'g6-all', 'student_id' => $s->id]);
         $sub = $u->subscriptions()->firstOrFail();
         $this->assertSame('pending', $sub->status);
-        $this->assertSame('g6-math', $sub->plan);
+        $this->assertSame('g6-all', $sub->plan);
+        $this->assertSame('grade', $sub->scope);
+        $this->assertSame(80, $sub->price);
         $loc = $r->headers->get('Location');
         $this->assertStringStartsWith('https://wa.me/970599123456?text=', $loc);
         $text = rawurldecode(substr($loc, strpos($loc, '=') + 1));
-        foreach (['أبو سامي', 'p@example.test', 'سامي', 'الرياضيات — الصف السادس', '٢٠', $sub->code] as $part) {
+        foreach (['أبو سامي', 'p@example.test', 'سامي', 'الصف السادس', '٨٠', $sub->code] as $part) {
             $this->assertStringContainsString($part, $text);
         }
         $this->post('/account/subscribe', ['plan' => 'g5-art'])->assertSessionHasErrors('plan');
     }
 
-    public function test_multi_subject_request_creates_one_subscription_per_subject_and_one_whatsapp_message(): void
+    public function test_grade_pack_request_creates_one_subscription_and_one_whatsapp_message(): void
     {
         $u = User::factory()->create(['name' => 'أم ليلى', 'email' => 'm@example.test']);
         $s = $u->students()->create(['name' => 'ليلى', 'grade' => 6]);
-        $page = $this->actingAs($u)->get('/account/subscribe')->assertOk();
-        $page->assertSee('name="plans[]"', false)->assertSee('type="checkbox"', false)->assertSee('اختر الطالب')->assertSee('اختر المواد')->assertSee('ادفع عبر واتساب وسنفعّل الاشتراك بعد التأكيد')->assertSee('المجموع');
-        $r = $this->post('/account/subscribe', ['plans' => ['g6-math', 'g6-science', 'g6-math'], 'student_id' => $s->id]);
+        $page = $this->actingAs($u)->get('/account/subscribe?student='.$s->id)->assertOk();
+        $page->assertSee('name="plan"', false)->assertSee('الاشتراك للصف كاملًا')->assertSee('المجموع');
+        $r = $this->post('/account/subscribe', ['plan' => 'g6-all', 'student_id' => $s->id]);
         $subs = $u->subscriptions()->orderBy('id')->get();
-        $this->assertCount(2, $subs);
-        $this->assertSame(['g6-math', 'g6-science'], $subs->pluck('plan')->all());
-        $this->assertTrue($subs->every(fn ($x) => $x->status === 'pending' && $x->student_id === $s->id && $x->price === 20));
+        $this->assertCount(1, $subs);
+        $this->assertSame('g6-all', $subs[0]->plan);
+        $this->assertSame('grade', $subs[0]->scope);
+        $this->assertSame($s->id, $subs[0]->student_id);
+        $this->assertSame(80, $subs[0]->price);
         $loc = $r->headers->get('Location');
         $this->assertStringStartsWith('https://wa.me/972592945557?text=', $loc);
         $text = rawurldecode(substr($loc, strpos($loc, '=') + 1));
-        foreach (['أم ليلى', 'ليلى', 'الرياضيات — الصف السادس', 'العلوم — الصف السادس', 'المجموع: ٤٠', $subs[0]->code, $subs[1]->code] as $part) {
+        foreach (['أم ليلى', 'ليلى', 'الصف السادس', 'المجموع: ٨٠', $subs[0]->code] as $part) {
             $this->assertStringContainsString($part, $text);
         }
-        $this->post('/account/subscribe', ['plans' => ['g6-math', 'g5-art']])->assertSessionHasErrors('plans.1');
+        $this->post('/account/subscribe', ['plan' => 'g5-all', 'student_id' => $s->id])->assertSessionHasErrors('plan');
         $this->post('/account/subscribe', [])->assertSessionHasErrors();
-        $this->assertSame(2, $u->subscriptions()->count());
+        $this->assertSame(1, $u->subscriptions()->count());
     }
 
     public function test_prices_default_by_grade_when_unset_and_admin_values_override(): void
     {
         Setting::put(['prices' => "g6-math|0|30\ng8-arabic|35|60"]);
         $p = Setting::plans();
-        $this->assertCount(16, $p);
+        $this->assertCount(32, $p);
         $this->assertSame([15, 30], [$p['g1-math']['price'], $p['g1-math']['days']]);
         $this->assertSame(15, $p['g2-life']['price']);
         $this->assertSame([20, 30], [$p['g6-math']['price'], $p['g6-math']['days']]);
@@ -260,7 +264,8 @@ class AccountTest extends TestCase
         $this->assertSame([35, 60], [$p['g8-arabic']['price'], $p['g8-arabic']['days']]);
         Setting::put(['prices' => '']);
         $u = User::factory()->create();
-        $this->actingAs($u)->get('/account/subscribe')->assertOk()->assertSee('data-price="15"', false)->assertSee('data-price="20"', false)->assertDontSee('data-price="0"', false);
+        $s = $u->students()->create(['name' => 'سامي', 'grade' => 6]);
+        $this->actingAs($u)->get('/account/subscribe?student='.$s->id)->assertOk()->assertSee('data-price="80"', false)->assertDontSee('data-price="0"', false);
     }
 
     public function test_subscribe_page_shows_trial_days_left_or_expired(): void

@@ -102,18 +102,20 @@ class ManagePanelTest extends TestCase
     public function test_settings_drive_public_api_and_trial(): void
     {
         $admin = $this->admin();
-        $prices = [];
-        foreach (\App\Support\Ar::SUBJECTS as $code => $_) {
-            $prices[$code] = ['price' => 10, 'days' => 30];
+        $before = Setting::get('prices');
+        $gradePrices = [];
+        foreach (range(1, 8) as $g) {
+            $gradePrices[$g] = ['price' => 10, 'days' => 30, 'active' => '1'];
         }
-        $prices['g6-math'] = ['price' => 25, 'days' => 60];
+        $gradePrices[6] = ['price' => 25, 'days' => 60, 'active' => '1'];
         $this->actingAs($admin)->put('/admin/manage/settings', [
             'site_name' => 'بستان التعلّم', 'tagline' => 'نزرع الفهم، ونحصد المعرفة', 'announcement' => 'عطلة الجمعة', 'announcement_active' => '1',
-            'registration_open' => '0', 'gating_enabled' => '1', 'trial_days' => 5, 'whatsapp_number' => '+970 599 123456', 'currency' => 'شيكل', 'prices' => $prices,
+            'registration_open' => '0', 'gating_enabled' => '1', 'trial_days' => 5, 'whatsapp_number' => '+970 599 123456', 'currency' => 'شيكل', 'grade_prices' => $gradePrices,
         ])->assertSessionHas('status');
         $this->assertSame('970599123456', Setting::get('whatsapp_number'));
-        $this->assertSame(25, Setting::plans()['g6-math']['price']);
-        $this->assertSame(60, Setting::plans()['g6-math']['days']);
+        $this->assertSame($before, Setting::get('prices'));
+        $this->assertSame(25, Setting::gradePlans()['g6-all']['price']);
+        $this->assertSame(60, Setting::gradePlans()['g6-all']['days']);
         auth()->logout();
         $this->getJson('/api/site')->assertJson(['announcement' => 'عطلة الجمعة', 'registration_open' => false]);
     }

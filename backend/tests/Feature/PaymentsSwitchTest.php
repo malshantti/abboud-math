@@ -46,9 +46,9 @@ class PaymentsSwitchTest extends TestCase
 
         // Account: a warm message, no subscribe button, and the subscribe pages lead back home.
         $home = $this->actingAs($u)->get('/account')->assertOk();
-        $home->assertSee('مجاني الآن')->assertSee('كل مواد صف طفلك مفتوحة الآن')->assertDontSee('الاشتراك والمواد');
+        $home->assertSee('مجاني الآن')->assertSee('كل مواد صف طفلك مفتوحة الآن')->assertDontSee('الاشتراك في الصف');
         $this->get('/account/subscribe')->assertRedirect(route('account.home'));
-        $this->post('/account/subscribe', ['plans' => ['g6-math'], 'student_id' => $u->students()->first()->id])->assertRedirect(route('account.home'));
+        $this->post('/account/subscribe', ['plan' => 'g6-all', 'student_id' => $u->students()->first()->id])->assertRedirect(route('account.home'));
         $this->assertSame(0, Subscription::count());
 
         // Public data for the static site: banner, FAQ and flags.
@@ -99,12 +99,12 @@ class PaymentsSwitchTest extends TestCase
     private function formBase(): array
     {
         $s = Setting::all_();
-        $prices = [];
-        foreach (Setting::plans() as $code => $p) {
-            $prices[$code] = ['price' => $p['price'], 'days' => $p['days'], 'active' => $p['active'] ? '1' : null];
+        $gradePrices = [];
+        foreach (Setting::gradePlans() as $p) {
+            $gradePrices[$p['grade']] = ['price' => $p['price'], 'days' => $p['days'], 'active' => $p['active'] ? '1' : null];
         }
 
         return array_intersect_key($s, array_flip(['trial_days', 'grace_days', 'reminder_days', 'max_pending', 'pending_expire_days', 'whatsapp_number', 'whatsapp_template', 'currency',
-            'site_name', 'hero_title', 'hero_subtitle', 'announcement_color', 'max_students', 'voice_volume', 'maintenance_message', 'points_multiplier'])) + ['prices' => $prices, 'session_minutes' => ''];
+            'site_name', 'hero_title', 'hero_subtitle', 'announcement_color', 'max_students', 'voice_volume', 'maintenance_message', 'points_multiplier'])) + ['grade_prices' => $gradePrices, 'session_minutes' => ''];
     }
 }

@@ -46,6 +46,12 @@ class Subscription extends Model
         return [$expired, $cancelled];
     }
 
+    /** Whether this row is a whole-grade pack (g6-all or scope=grade). */
+    public function isGradePack(): bool
+    {
+        return Setting::parseGradePlanCode((string) $this->plan) !== null || $this->scope === 'grade';
+    }
+
     public function statusLabel(): string
     {
         if ($this->status === 'active' && $this->ends_at && $this->ends_at->isPast()) {

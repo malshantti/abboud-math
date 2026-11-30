@@ -139,11 +139,49 @@ class HomeController extends Controller
     private function taken($user, ?Student $student): array
     {
         $out = [];
+        $mark = function (array &$out, string $code, string $status) {
+            $out[$code] = $status === 'active' ? 'active' : ($out[$code] ?? 'pending');
+        };
         foreach ($user->subscriptions()->whereIn('status', ['pending', 'active'])->where(fn ($q) => $student ? $q->where('student_id', $student->id)->orWhereNull('student_id') : $q)->get() as $s) {
             if ($s->status === 'active' && $s->ends_at && $s->ends_at->isPast()) {
                 continue;
             }
-            $out[$s->plan] = $s->status === 'active' ? 'active' : ($out[$s->plan] ?? 'pending');
+            $status = $s->status === 'active' ? 'active' : 'pending';
+            $g = Setting::parseGradePlanCode($s->plan) ?? ($s->isGradePack() ? (int) (preg_match('/^g(\d{1,2})/', (string) $s->plan, $m) ? $m[1] : 0) : 0);
+            if ($g) {
+                $mark($out, Setting::gradePlanCode($g), $status);
+                foreach (array_keys(Setting::subjectsOfGrade($g)) as $code) {
+                    $mark($out, $code, $status);
+                }
+            } else {
+                $mark($out, $s->plan, $status);
+            }
+        }
+        foreach (array_keys(Setting::gradeOptions()) as $g) {
+            $codes = array_keys(Setting::subjectsOfGrade((int) $g));
+            if ($codes === []) {
+                continue;
+            }
+            $allActive = true;
+            $anyPending = false;
+            foreach ($codes as $c) {
+                $st = $out[$c] ?? null;
+                if ($st !== 'active') {
+                    $allActive = false;
+                }
+                if ($st === 'pending') {
+                    $anyPending = true;
+                } elseif ($st !== 'active') {
+                    $anyPending = false;
+                    break;
+                }
+            }
+            $gcode = Setting::gradePlanCode((int) $g);
+            if ($allActive) {
+                $out[$gcode] = 'active';
+            } elseif ($anyPending) {
+                $out[$gcode] = $out[$gcode] ?? 'pending';
+            }
         }
 
         return $out;
@@ -167,12 +205,13 @@ class HomeController extends Controller
         $user = $request->user()->load('students');
         $student = $this->pickStudent($request, $user, $request->query('student', old('student_id')));
         \App\Support\Funnel::log('subscribe_view', ['student_id' => $student?->id, 'meta' => ['pending' => $user->subscriptions()->where('status', 'pending')->count()]]);
-        // Only the chosen child's grade: no other grades to pick by mistake.
-        $plans = $student ? array_filter(Setting::plans(true), fn ($p) => (int) $p['grade'] === (int) $student->grade) : [];
+        // One pack for the chosen child's grade.
+        $pack = $student ? (Setting::gradePlans(true)[Setting::gradePlanCode((int) $student->grade)] ?? null) : null;
 
         return view('account.subscribe', [
             'user' => $user, 'student' => $student, 'taken' => $student ? $this->taken($user, $student) : [], 'sent' => $request->boolean('sent'),
-            'access' => Access::state($user), 'plans' => $plans, 'currency' => Setting::get('currency'), 'instructions' => Setting::get('payment_instructions'),
+            'access' => Access::state($user), 'pack' => $pack, 'plans' => $pack ? array_map(fn ($code, $name) => ['code' => $code, 'subject' => $name, 'name' => $name], $pack['subject_codes'], $pack['subjects']) : [],
+            'currency' => Setting::get('currency'), 'instructions' => Setting::get('payment_instructions'),
             'pending' => $user->subscriptions()->where('status', 'pending')->with('student:id,name')->latest()->get(),
             'hasNumber' => WhatsAppGateway::number() !== '', 'gateway' => new WhatsAppGateway, 'freeEnds' => Setting::freeMonthEnds(),
         ]);
@@ -199,30 +238,32 @@ class HomeController extends Controller
     /** Activates every subject of the child's grade until the free-month end (used by the button and by one-step signup). Returns rows created. */
     public function activateFree($user, Student $student, $ends): int
     {
-        $plans = array_filter(Setting::plans(true), fn ($p) => (int) $p['grade'] === (int) $student->grade);
+        $pack = Setting::gradePlans(true)[Setting::gradePlanCode((int) $student->grade)] ?? null;
+        if (! $pack) {
+            return 0;
+        }
         $taken = $this->taken($user, $student);
-        $batch = 'FREE-'.strtoupper(Str::random(6));
+        $code = $pack['code'];
+        $cur = $user->subscriptions()->where('status', 'active')->where('ends_at', '>', now())
+            ->where(fn ($q) => $q->where('plan', $code)->orWhere(fn ($q) => $q->where('scope', 'grade')->where('plan', 'like', 'g'.$student->grade.'%')))
+            ->max('ends_at');
+        if (($taken[$code] ?? null) === 'active' && $cur && \Illuminate\Support\Carbon::parse($cur)->gte($ends->copy()->subMinute())) {
+            return 0;
+        }
         $n = 0;
-        \Illuminate\Support\Facades\DB::transaction(function () use ($plans, $taken, $user, $student, $ends, $batch, &$n) {
-            foreach ($plans as $plan) {
-                $cur = $user->subscriptions()->where('plan', $plan['code'])->where('status', 'active')->where('ends_at', '>', now())->max('ends_at');
-                if (($taken[$plan['code']] ?? null) === 'active' && $cur && \Illuminate\Support\Carbon::parse($cur)->gte($ends->copy()->subMinute())) {
-                    continue;
-                }
-                $sub = new Subscription(['code' => 'FREE-'.random_int(100000, 999999), 'plan' => $plan['code'], 'plan_name' => $plan['name'], 'price' => 0,
-                    'currency' => Setting::get('currency'), 'days' => max(1, (int) ceil(now()->diffInDays($ends))), 'scope' => $plan['code'], 'gateway' => 'free_promo', 'status' => 'active', 'note' => 'عرض الشهر المجاني']);
-                $sub->student_id = $student->id;
-                $sub->batch = $batch;
-                $sub->forceFill(['starts_at' => now(), 'ends_at' => $ends]);
-                $user->subscriptions()->save($sub);
-                $n++;
-            }
+        \Illuminate\Support\Facades\DB::transaction(function () use ($pack, $user, $student, $ends, &$n) {
+            $sub = new Subscription(['code' => 'FREE-'.random_int(100000, 999999), 'plan' => $pack['code'], 'plan_name' => Setting::gradePlanLabel($pack), 'price' => 0,
+                'currency' => Setting::get('currency'), 'days' => max(1, (int) ceil(now()->diffInDays($ends))), 'scope' => 'grade', 'gateway' => 'free_promo', 'status' => 'active', 'note' => 'عرض الشهر المجاني']);
+            $sub->student_id = $student->id;
+            $sub->batch = 'FREE-'.strtoupper(Str::random(6));
+            $sub->forceFill(['starts_at' => now(), 'ends_at' => $ends]);
+            $user->subscriptions()->save($sub);
+            $n = 1;
         });
         if ($n) {
-            ActivityLog::record('subscription.free', $batch, $student->name.' — '.Ar::grade($student->grade));
-            \App\Support\Funnel::log('paid', ['student_id' => $student->id, 'count' => $n, 'meta' => ['gateway' => 'free_promo', 'price' => 0, 'ref' => $batch]]);
+            ActivityLog::record('subscription.free', $code, $student->name.' — '.Ar::grade($student->grade));
+            \App\Support\Funnel::log('paid', ['student_id' => $student->id, 'count' => 1, 'meta' => ['gateway' => 'free_promo', 'price' => 0, 'ref' => $code, 'plan' => $code]]);
         }
-
 
         return $n;
     }
@@ -233,69 +274,53 @@ class HomeController extends Controller
             return redirect()->route('account.home'); // payments are off: no new requests
         }
         \App\Models\Subscription::sweep();
-        $plans = Setting::plans(true);
+        $packs = Setting::gradePlans(true);
         $data = $request->validate([
-            'plan' => ['required_without:plans', 'nullable', Rule::in(array_keys($plans))],
-            'plans' => ['required_without:plan', 'nullable', 'array', 'max:16'],
-            'plans.*' => ['string', Rule::in(array_keys($plans))],
+            'plan' => ['required', Rule::in(array_keys($packs))],
             'student_id' => ['nullable', 'integer'],
-        ], ['plan.required_without' => 'اختر مادة واحدة على الأقل.', 'plans.required_without' => 'اختر مادة واحدة على الأقل.', 'plan.in' => 'اختر مادة من القائمة.', 'plans.*.in' => 'اختر مادة من القائمة.', 'plans.max' => 'اختر ١٦ مادة على الأكثر.']);
-        $codes = array_values(array_unique(array_filter(array_merge((array) ($data['plans'] ?? []), [$data['plan'] ?? null]))));
-        if ($codes === []) {
-            return back()->withErrors(['plan' => 'اختر مادة واحدة على الأقل.']);
-        }
+        ], ['plan.required' => 'اختر صف طفلك.', 'plan.in' => 'اختر صفًا من القائمة.']);
         $user = $request->user();
         $student = ! empty($data['student_id']) ? $user->students()->findOrFail($data['student_id']) : null;
         if (! $student && $user->students()->exists()) {
-            return back()->withErrors(['plan' => 'اختر طفلك أولًا، ثم اختر مواد صفه.']);
+            return back()->withErrors(['plan' => 'اختر طفلك أولًا، ثم اشترك في صفه.']);
         }
-        if ($student && ($wrong = array_filter($codes, fn ($c) => (int) $plans[$c]['grade'] !== (int) $student->grade))) {
-            return back()->withErrors(['plan' => 'هذه المواد ليست من صف '.$student->name.'. اختر من مواد '.Ar::grade($student->grade).'.'])->withInput();
+        $pack = $packs[$data['plan']];
+        if ($student && (int) $pack['grade'] !== (int) $student->grade) {
+            return back()->withErrors(['plan' => 'هذا الاشتراك ليس لصف '.$student->name.'. اختر '.Ar::grade($student->grade).'.'])->withInput();
         }
         $back = fn () => redirect()->route('account.subscribe', array_filter(['student' => $student?->id]));
-        // Dedupe on the server: a subject already active for this child is skipped; one already waiting is reused (no second request).
         $taken = $this->taken($user, $student);
-        $active = array_values(array_filter($codes, fn ($c) => ($taken[$c] ?? null) === 'active'));
-        $codes = array_values(array_filter($codes, fn ($c) => ($taken[$c] ?? null) !== 'active'));
-        if ($codes === []) {
-            return $back()->withErrors(['plan' => 'هذه المواد مفعّلة لطفلك من قبل، ولا حاجة لطلبها مرة أخرى.']);
+        $code = $pack['code'];
+        if (($taken[$code] ?? null) === 'active') {
+            return $back()->withErrors(['plan' => 'صف طفلك مفعّل من قبل، ولا حاجة لطلبه مرة أخرى.']);
         }
-        $existing = $user->subscriptions()->where('status', 'pending')->whereIn('plan', $codes)
-            ->where(fn ($q) => $student ? $q->where('student_id', $student->id) : $q->whereNull('student_id'))->get()->keyBy('plan');
-        $new = array_values(array_filter($codes, fn ($c) => ! $existing->has($c)));
+        $existing = $user->subscriptions()->where('status', 'pending')->where('plan', $code)
+            ->where(fn ($q) => $student ? $q->where('student_id', $student->id) : $q->whereNull('student_id'))->first();
         $pending = $user->subscriptions()->where('status', 'pending')->count();
         $max = Setting::int('max_pending', 1, 50);
-        if ($new && $pending + count($new) > $max) {
+        if (! $existing && $pending + 1 > $max) {
             return $back()->withErrors(['plan' => 'لديك طلبات بانتظار الدفع. الحد الأقصى للطلبات المفتوحة '.Ar::num($max).'؛ أتمّ الدفع أو انتظر معالجة طلباتك السابقة.']);
         }
         $subs = [];
-        $batch = count($new) > 1 ? 'R-'.strtoupper(Str::random(6)) : null;
-        foreach ($new as $code) {
-            $plan = $plans[$code];
+        if (! $existing) {
             $sub = new Subscription([
-                'code' => strtoupper(Str::random(4)).'-'.random_int(1000, 9999), 'plan' => $plan['code'], 'plan_name' => $plan['name'],
-                'price' => $plan['price'], 'currency' => Setting::get('currency'), 'days' => $plan['days'],
-                'scope' => $plan['code'], 'gateway' => 'whatsapp', 'status' => 'pending',
+                'code' => strtoupper(Str::random(4)).'-'.random_int(1000, 9999), 'plan' => $pack['code'], 'plan_name' => Setting::gradePlanLabel($pack),
+                'price' => $pack['price'], 'currency' => Setting::get('currency'), 'days' => $pack['days'],
+                'scope' => 'grade', 'gateway' => 'whatsapp', 'status' => 'pending',
             ]);
             $sub->student_id = $student?->id;
-            $sub->batch = $batch;
             $user->subscriptions()->save($sub);
             $subs[] = $sub->setRelation('user', $user)->setRelation('student', $student);
-        }
-        if ($subs) {
-            // One submission = one activity entry listing every subject (codes kept for the WhatsApp match).
-            ActivityLog::record('subscription.request', $batch ?? $subs[0]->code, collect($subs)->map(fn ($s) => $s->code.' '.$s->plan_name)->join('؛ '));
-            \App\Support\Funnel::log('order_created', ['student_id' => $student?->id, 'count' => count($subs), 'meta' => ['plans' => collect($subs)->pluck('plan')->join(','), 'ref' => $batch ?? $subs[0]->code]]);
+            ActivityLog::record('subscription.request', $sub->code, $sub->code.' '.$sub->plan_name);
+            \App\Support\Funnel::log('order_created', ['student_id' => $student?->id, 'count' => 1, 'meta' => ['plans' => $pack['code'], 'ref' => $sub->code]]);
         } else {
-            \App\Support\Funnel::log('order_repeat', ['student_id' => $student?->id, 'count' => $existing->count(), 'meta' => ['plans' => $existing->keys()->join(',')]]);
-        }
-        foreach ($existing as $e) {
-            $subs[] = $e->setRelation('user', $user)->setRelation('student', $student);
+            $subs[] = $existing->setRelation('user', $user)->setRelation('student', $student);
+            \App\Support\Funnel::log('order_repeat', ['student_id' => $student?->id, 'count' => 1, 'meta' => ['plans' => $code]]);
         }
         $url = (new WhatsAppGateway)->batchCheckoutUrl($subs);
         $list = collect($subs)->pluck('code')->join('، ');
 
-        return $url ? redirect()->away($url) : $back()->with('status', 'تم استلام طلبك برمز '.$list.'. سنتواصل معك لإتمام الدفع، ونفعّل المواد فور التأكيد.');
+        return $url ? redirect()->away($url) : $back()->with('status', 'تم استلام طلبك برمز '.$list.'. سنتواصل معك لإتمام الدفع، ونفعّل الصف فور التأكيد.');
     }
 
     /** Parent puts a child in a teacher's class with the class code. */

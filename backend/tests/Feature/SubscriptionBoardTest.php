@@ -77,11 +77,12 @@ class SubscriptionBoardTest extends TestCase
         $s = $this->sub($u, 'g1-math', 'active', ['starts_at' => now(), 'ends_at' => now()->addDays(10)]);
         $this->actingAs($admin)->post("/admin/manage/subscriptions/{$s->id}/activate", ['days' => 30])->assertSessionHas('status');
         $this->assertTrue($s->fresh()->ends_at->gt(now()->addDays(39)));
-        $this->post("/admin/manage/users/{$u->id}/grant", ['plan' => 'g1-arabic', 'days' => 15])->assertSessionHas('status');
-        $this->assertSame(1, $u->subscriptions()->where('plan', 'g1-arabic')->where('status', 'active')->count());
+        $this->post("/admin/manage/users/{$u->id}/grant", ['plan' => 'g1-all', 'days' => 15])->assertSessionHas('status');
+        $this->assertSame(1, $u->subscriptions()->where('plan', 'g1-all')->where('status', 'active')->count());
+        $this->assertTrue(\App\Support\Access::allows($u, 'g1-arabic'));
         $this->post("/admin/manage/subscriptions/{$s->id}/cancel")->assertSessionHas('status');
         $this->assertSame('cancelled', $s->fresh()->status);
-        $this->get('/admin/manage/subscriptions')->assertOk()->assertSee('ملغى')->assertSee('العربية');
+        $this->get('/admin/manage/subscriptions')->assertOk()->assertSee('ملغى')->assertSee('الصف الأول');
     }
 
     public function test_guest_is_redirected_to_login(): void
