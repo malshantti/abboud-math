@@ -94,7 +94,7 @@ class KafalaController extends Controller
         $p = KafalaPledge::create([
             'code' => Kafala::newCode(), 'type' => $d['type'], 'tier' => $tier['key'] ?? null,
             'amount' => $student ? $tier['price'] : (int) $d['amount'],
-            'currency' => $student ? $tier['currency'] : \App\Models\Setting::get('currency'),
+            'currency' => $student ? $tier['currency'] : Kafala::currency(),
             'display_name' => $name !== '' ? $name : null, 'anonymous' => $anon, 'country' => $d['country'] ?? null,
             'contact_phone' => $d['contact_phone'] ?? null, 'contact_email' => $d['contact_email'] ?? null,
             'dedication_type' => $ded, 'dedication_name' => $ded !== 'none' ? Kafala::clean($d['dedication_name'] ?? null, Kafala::NAME_MAX) : null,

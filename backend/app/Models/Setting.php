@@ -122,7 +122,7 @@ class Setting extends Model
         'gift_notice_on' => '0',
         // «بستان الكفلاء» (/kafala/). Tiers: one per line key|name|price|currency|seats|what it funds. Seats = children whose subscription it gifts.
         'kafala_enabled' => '1',
-        'kafala_tiers' => "seed|بذرة|60|شيكل|1|اشتراك شهر كامل لطفل واحد في جميع مواد صفّه\nsapling|غرسة|180|شيكل|3|اشتراك شهر كامل لثلاثة أطفال في جميع مواد صفوفهم\nolive|زيتونة|600|شيكل|10|اشتراك شهر كامل لعشرة أطفال في جميع مواد صفوفهم\ngrove|بستان|1800|شيكل|30|اشتراك شهر كامل لثلاثين طفلًا، أي صفًّا دراسيًا كاملًا",
+        'kafala_tiers' => "seed|بذرة|15|دولار|1|اشتراك شهر كامل لطفل واحد في جميع مواد صفّه\nsapling|غرسة|45|دولار|3|اشتراك شهر كامل لثلاثة أطفال في جميع مواد صفوفهم\nolive|زيتونة|150|دولار|10|اشتراك شهر كامل لعشرة أطفال في جميع مواد صفوفهم\ngrove|بستان|450|دولار|30|اشتراك شهر كامل لثلاثين طفلًا، أي صفًّا دراسيًا كاملًا",
         // Payment methods shown after the form, one per line: title|free text|optional https link. Empty = «we send the details on WhatsApp».
         'kafala_payment_methods' => '',
         // «Where your gift goes» bars, one per line: label|percent. Empty = the section is hidden (no invented numbers).

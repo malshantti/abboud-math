@@ -42,6 +42,17 @@ class Kafala
         return Setting::get('kafala_enabled') !== '0';
     }
 
+    /** Kafala amounts are in US dollars (separate from the site's subscription currency). */
+    public const CURRENCY = 'دولار';
+
+    /** Currency for free-amount (platform) pledges: the first tier's currency, else dollars. */
+    public static function currency(): string
+    {
+        $t = array_values(self::tiers());
+
+        return $t ? $t[0]['currency'] : self::CURRENCY;
+    }
+
     /** Tiers from settings, one per line: key|name|price|currency|seats|description. Invalid lines are skipped. */
     public static function tiers(): array
     {
@@ -51,7 +62,7 @@ class Kafala
             if (count($p) < 6 || ! preg_match('/^[a-z][a-z0-9_-]{1,30}$/', $p[0]) || $p[1] === '' || ! ctype_digit($p[2]) || (int) $p[2] < 1 || ! ctype_digit($p[4])) {
                 continue;
             }
-            $out[$p[0]] = ['key' => $p[0], 'name' => $p[1], 'price' => (int) $p[2], 'currency' => $p[3] !== '' ? $p[3] : Setting::get('currency'),
+            $out[$p[0]] = ['key' => $p[0], 'name' => $p[1], 'price' => (int) $p[2], 'currency' => $p[3] !== '' ? $p[3] : self::CURRENCY,
                 'seats' => (int) $p[4], 'desc' => implode('|', array_slice($p, 5))];
         }
 
@@ -217,7 +228,7 @@ class Kafala
                 'enabled' => self::enabled(),
                 'counts' => self::counts(),
                 'tiers' => array_values(self::tiers()),
-                'currency' => Setting::get('currency'),
+                'currency' => self::currency(),
                 'trees' => $rows->map(fn ($p) => self::tree($p))->all(),
                 'page' => $page, 'per_page' => self::PER_PAGE, 'total' => $total, 'has_more' => $page * self::PER_PAGE < $total,
                 'breakdown' => self::breakdown(), 'faq' => self::faq(), 'payment_methods' => self::paymentMethods(),

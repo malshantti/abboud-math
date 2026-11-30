@@ -36,7 +36,7 @@ class KafalaTest extends TestCase
     private function pledge(array $over = []): KafalaPledge
     {
         return KafalaPledge::create(array_merge([
-            'code' => Kafala::newCode(), 'type' => 'student', 'tier' => 'seed', 'amount' => 60, 'currency' => 'شيكل', 'seats' => 1,
+            'code' => Kafala::newCode(), 'type' => 'student', 'tier' => 'seed', 'amount' => 15, 'currency' => 'دولار', 'seats' => 1,
             'display_name' => 'سارة', 'country' => 'PS', 'contact_phone' => '970599111222', 'contact_email' => 'sara@example.com',
             'message' => 'تعلّموا وافرحوا', 'consent_public' => true, 'status' => 'pending', 'message_status' => 'pending',
         ], $over));
@@ -45,10 +45,10 @@ class KafalaTest extends TestCase
     public function test_form_creates_a_pending_pledge_with_a_reference_code_and_no_account(): void
     {
         $r = $this->postJson('/api/kafala', $this->form())->assertCreated();
-        $r->assertJsonPath('amount', 60)->assertJsonPath('currency', 'شيكل')->assertJsonPath('tier.name', 'بذرة');
+        $r->assertJsonPath('amount', 15)->assertJsonPath('currency', 'دولار')->assertJsonPath('tier.name', 'بذرة');
         $this->assertMatchesRegularExpression('/^K-[2-9A-HJKMNP-Z]{4}$/', $r->json('code'));
         $this->assertStringContainsString($r->json('code'), $r->json('wa_text'));
-        $this->assertStringContainsString('60', $r->json('wa_text'));
+        $this->assertStringContainsString('المبلغ: 15 دولار', $r->json('wa_text'));
         $p = KafalaPledge::firstOrFail();
         $this->assertSame('pending', $p->status);
         $this->assertSame('pending', $p->message_status);
@@ -57,7 +57,12 @@ class KafalaTest extends TestCase
         $this->assertSame(0, User::count());
         // Platform support with a free amount: no seats.
         $this->postJson('/api/kafala', $this->form(['type' => 'platform', 'tier' => null, 'amount' => '٢٥٠', 'contact_phone' => null, 'contact_email' => 'Donor@Example.com']))
-            ->assertCreated()->assertJsonPath('amount', 250);
+            ->assertCreated()->assertJsonPath('amount', 250)->assertJsonPath('currency', 'دولار');
+        // Kafala stays in dollars whatever the site's subscription currency is.
+        $this->assertSame('شيكل', \App\Models\Setting::get('currency'));
+        $this->assertSame(['seed' => 15, 'sapling' => 45, 'olive' => 150, 'grove' => 450], array_map(fn ($t) => $t['price'], Kafala::tiers()));
+        $this->assertSame(['دولار'], array_values(array_unique(array_column(Kafala::tiers(), 'currency'))));
+        $this->assertSame('دولار', $this->getJson('/api/public/kafala')->json('currency'));
         $this->assertSame(0, KafalaPledge::where('type', 'platform')->first()->seats);
         $this->assertSame('donor@example.com', KafalaPledge::where('type', 'platform')->first()->contact_email);
     }
