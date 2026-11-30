@@ -83,7 +83,7 @@
     if(/^(very |They’re|It’s an orange|What’s this\?|What are these\?)/.test(correct))return null;
     if(/[\u0600-\u06ff]/.test(correct))return AR_POOL.find(x=>x!==correct&&x!==wrong);
     if(/^[a-z]+$/.test(correct))return null;
-    return EN_POOL.find(x=>x!==correct&&x!==wrong);
+    return null;
   };
   const question=(prompt,correct,wrong,explain,scene)=>{const t=thirdFor(correct,wrong);return {prompt,...place({label:correct},[{label:wrong},...(t?[{label:t}]:[])]),explain,...(scene?{scene}:{})};};
   function supplement(number,suffix,title,steps,tasks,words=[]){
@@ -117,7 +117,7 @@
   addNumbers(2,[1,2,3],'egg');
   addNumbers(3,[4,5,6],'cat');
   addNumbers(4,[7,8,9,10],'hand');
-  addWords(2,[['nut','حبة مكسرات','nut'],['melon','بطيخ','melon'],['date','تمرة','date']]);
+  addWords(2,[['nut','حبة مكسرات','nut'],['melon','شمّام','melon'],['date','تمرة','date']]);
   addWords(3,[['insect','حشرة','insect'],['kitten','هرة صغيرة','kitten'],['lion','أسد','lion'],['zebra','حمار وحشي','zebra']]);
   addWords(4,[['finger','إصبع','finger'],['face','وجه','face'],['mouth','فم','mouth']]);
   addWords(6,[['board','لوح الكتابة','board'],['teacher','معلم أو معلمة','teacher']]);
@@ -237,11 +237,11 @@
   bedroom.tasks[2]={...question('ألاحظ الكرة وأكمل: It’s ... the box.','on','under','الكرة على الصندوق: on.',position('ball','on'))};
   // Short uppercase / lowercase copying is manual practice, not automatically assessed.
   addDialogue(1,'letter-pairs','أتعرف الحرف الصغير والكبير',[
-    'في نهاية الكتاب أجد الحروف الصغيرة. a وA صورتان للحرف نفسه، وكذلك b وB.',
+    'a وA صورتان للحرف نفسه، وكذلك c وC. نتعلّمهما في هذه الوحدة.',
     'أستعمل مختبر الحروف لرسم الحروف الصغيرة مع شخص كبير. هذا تدريب حر؛ لا يمنحني الموقع حكمًا على جودة خطي.'
   ],[
-    question('أي حرف صغير يقابل A؟','a','b','a هو الحرف الصغير المقابل لـ A.'),
-    question('أي حرف صغير يقابل B؟','b','a','b هو الحرف الصغير المقابل لـ B.')
+    question('أي حرف صغير يقابل A؟','a','c','a هو الحرف الصغير المقابل لـ A.'),
+    question('أي حرف صغير يقابل C؟','c','a','c هو الحرف الصغير المقابل لـ C.')
   ]);
   const allLessons=units.flatMap(u=>u.lessons);
   allLessons.forEach(l=>{l.referenceKind||='unit-start';});
@@ -309,6 +309,11 @@
     }
   }
   addReviews(5,[1,2,3,4]);addReviews(9,[6,7,8]);addReviews(14,[10,11,12,13]);addReviews(18,[15,16,17]);
+  /* صورتا الحرف تُدرَّسان في الوحدة ٦ حيث يبدأ الكتاب بالحرفين a وc (ص٣٤–٣٥).
+     يُنقل الدرس بعد بناء المراجعات، فتبقى أهداف المراجعات القديمة كما هي، ويبقى معرّفه حتى لا يضيع إنجاز الطفل. */
+  {const u1=getUnit(1),u6=getUnit(6),L=lessonById('en-u1-letter-pairs'),at=u6.lessons.findIndex(l=>l.id==='en-u6-book-letters-ac');u1.lessons.splice(u1.lessons.indexOf(L),1);u6.lessons.splice(at+1,0,L);L.book=u6.book;L.page=u6.page;}
+  /* مراجعة الوحدة ٩ تشمل كل دروس الوحدات ٦–٨، ومنها صورتا الحرف؛ درس مراجعة جديد بمعرّف جديد لا يغيّر المراجعات القديمة. */
+  {const L=lessonById('en-u1-letter-pairs'),review=supplement(9,'letters-review-1','أراجع صورتي الحرف',[{text:'A a — C c'}],L.tasks.map(t=>({...t,choices:t.choices.map(c=>({...c}))})));review.reviewOf=[L.id];}
   addBookReviews(5,[1,2,3,4]);addBookReviews(9,[6,7,8]);addBookReviews(14,[10,11,12,13]);addBookReviews(18,[15,16,17]);
 
   // Each word unit: vocabulary, listen, say, then a spoken chant (voice only, no instruments).
@@ -343,7 +348,7 @@
   }
   const shortSteps={
     'en-u1-greeting-variants':[['Hi! — مرحبًا','Hi!'],['Bye! — إلى اللقاء','Bye!']],
-    'en-u1-letter-pairs':[['A a — B b','A, a. B, b.'],['أرسم الحرف بإصبعي.','a, b']],
+    'en-u1-letter-pairs':[['A a — C c','A, a. C, c.'],['أرسم الحرف بإصبعي.','a, c']],
     'en-u7-l2':[['sister — أخت','sister'],['brother — أخ','brother']],
     'en-u7-family-talk':[['Who’s this? — من هذا؟','Who’s this?'],['This is my brother. — هذا أخي.','This is my brother.']],
     'en-u8-drink-talk':[['What’s this? It’s water. — إنه ماء.','What’s this? It’s water.'],['It’s milk. — إنه حليب.','It’s milk.']],
@@ -357,6 +362,8 @@
   };
   for(const l of units.flatMap(u=>u.lessons)){const o=shortSteps[l.id];if(o)o.forEach(([text,say],i)=>{if(l.steps[i])Object.assign(l.steps[i],{text,say,lang:'en'});});}
   for(const l of units.flatMap(u=>u.lessons))if(/-listen$|-say$/.test(l.id)&&l.id.startsWith('en-u7'))l.steps.forEach(st=>{st.text=st.text.replace(/ الإطار الأزرق.*?الأخضر\./,'');});
+  /* شرح الإطارين للكبير في خطوة الدرس فقط، لا في رسالة التصحيح التي يسمعها الطفل. */
+  for(const l of units.flatMap(u=>u.lessons))for(const t of l.tasks)if(typeof t.explain==='string')t.explain=t.explain.replace(/ الإطار الأزرق.*?الأخضر\./,'');
   // Every English word, sentence and option can be heard; Arabic text stays short.
   const latin=/[A-Za-z][A-Za-z’'.,!? -]*[A-Za-z.!?]|[A-Za-z]/g;
   const englishOf=text=>(String(text).match(latin)||[]).map(x=>x.trim()).filter(Boolean).join(' ');
@@ -384,12 +391,16 @@
   }
   // Third choice for any task still offering two: same script, same word count, not already present.
   {
-    const C=window.G1_COURSE,all=C.units.flatMap(u=>u.lessons),labels=[...new Set(all.flatMap(l=>l.tasks.flatMap(t=>t.choices.map(c=>c.label))))];
+    const C=window.G1_COURSE,all=C.units.flatMap(u=>u.lessons),unitOf=new Map(C.units.flatMap((u,i)=>u.lessons.map(l=>[l,i])));
+    const labelsUpTo=i=>[...new Set(C.units.slice(0,i+1).flatMap(u=>u.lessons).flatMap(l=>l.tasks.flatMap(t=>t.choices.map(c=>c.label))))];
     const kind=x=>(/[A-Za-z]/.test(x)?'en':'ar')+':'+x.trim().split(/\s+/).length+':'+(/[.?!]$/.test(x)?'s':'w')+':'+(x===x.toLowerCase()?'l':'u');
     all.forEach((l,li)=>l.tasks.forEach((t,ti)=>{
       if(t.choices.length!==2||t.choices.some(c=>c.scene))return;
-      const right=t.choices[t.answer].label,have=new Set(t.choices.map(c=>c.label.toLowerCase()));
-      const cands=labels.filter(x=>kind(x)===kind(right)&&!have.has(x.toLowerCase())&&x.length>1);
+      const right=t.choices[t.answer].label,have=new Set(t.choices.map(c=>c.label.toLowerCase()));if(right.trim().length<2)return;
+      /* لا نعرض مرادفًا للجواب خيارًا خاطئًا: «Hi!» ردّ صحيح على «Hi!»، و«Goodbye!» صحيحة مثل «Bye!». */
+      const same=x=>{const k=x.toLowerCase().replace(/[.!?]/g,'').trim();return ['hello','hi'].includes(k)?'greet':['goodbye','bye'].includes(k)?'leave':k;};
+      const cands=labelsUpTo(unitOf.get(l)).filter(x=>same(x)!==same(right)&&!t.choices.some(c=>same(c.label)===same(x)))
+        .filter(x=>kind(x)===kind(right)&&!have.has(x.toLowerCase())&&x.length>1);
       if(!cands.length)return;
       const pick=cands[(li*7+ti*3)%cands.length],c={label:pick};
       if(/[A-Za-z]/.test(pick)){c.say=pick;c.lang='en';}

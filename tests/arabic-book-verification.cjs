@@ -10,7 +10,7 @@ for(const g of [1,2]){const c=load(g),before=load(g,true),lessons=c.units.flatMa
  for(const l of lessons){for(const t of l.tasks){assert.ok(t.answer>=0&&t.answer<t.choices.length);assert.equal(new Set(t.choices.map(c=>c.label)).size,t.choices.length,'No ambiguous duplicate option: '+l.id);}}
 }
 const first=load(1),letterUnits=first.units.filter(u=>u.lessons.some(l=>l.phonics));assert.equal(letterUnits.length,28);
-for(const u of letterUnits){const book=u.lessons.find(l=>l.id.endsWith('-book-practice-v2')),extra=u.lessons.find(l=>l.phonics);assert.ok(book);assert.ok(u.lessons.indexOf(book)<u.lessons.indexOf(extra));assert.ok(extra.optional&&extra.title.startsWith('إثراء:'));assert.ok(book.tasks.some(t=>t.choices[t.answer].label===book.bookWord));}
+for(const u of letterUnits){const book=u.lessons.find(l=>/-book-practice-v[23]$/.test(l.id)),extra=u.lessons.find(l=>l.phonics);assert.ok(book);assert.ok(u.lessons.indexOf(book)<u.lessons.indexOf(extra));assert.ok(extra.optional&&extra.title.startsWith('إثراء:'));assert.ok(book.tasks.some(t=>t.choices[t.answer].label===book.bookWord));}
 assert.deepEqual(plain(letterUnits[0].lessons.find(l=>l.bookTargets).bookTargets),['رَا'],'First letter does not prematurely require all three long vowels');
 assert.deepEqual(plain(letterUnits[1].lessons.find(l=>l.bookTargets).bookTargets),['دَا','دُو']);
 assert.equal(first.units.flatMap(u=>u.lessons).filter(l=>l.id.endsWith('-book-language-v2')).length,8,'Verified spelling targets have independent progress IDs');

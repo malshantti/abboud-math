@@ -44,16 +44,24 @@
     'ث':['ثَوْب','shirt','جَلَسَ ثَابِت.',['ثَ','وْ','ب']],
     'خ':['خُبْز','bread','خَرَجَ خَالِد.',['خُ','بْ','ز']],
     'ذ':['ذُرَة',null,'ذَهَبَ مُنْذِر.',['ذُ','رَ','ة']],
-    'غ':['غُرَاب','bird','غَسَلَ غَازِي يَدَهُ.',['غُ','رَا','ب']],
+    'غ':['غُرَاب','bird','غَابَ غَازِي.',['غُ','رَا','ب']],
     'ط':['طَمَاطِم',null,'طَبَخَ طَارِقٌ طَعَامًا.',['طَ','مَا','طِ','م']],
     'ك':['كِتَاب','book','كَتَبَ كَرِيمٌ.',['كِ','تَا','ب']],
-    'ض':['ضِفْدَع',null,'ضَحِكَ ضِيَاءٌ.',['ضِ','فْ','دَ','ع']],
+    'ض':['ضِفْدَع',null,'ضَحِكَ ضِرَارٌ.',['ضِ','فْ','دَ','ع']],
     'ه':['هِلَال',null,'هَذِهِ هَالَةُ.',['هِ','لَا','ل']],
     'و':['وَرْدَة','flower','وَقَفَ وَلِيدٌ.',['وَ','رْ','دَ','ة']],
     'أ':['أَرْنَب','rabbit','أَكَلَ أَحْمَدُ.',['أَ','رْ','نَ','ب']],
     'ظ':['ظَرْف',null,'ظَهَرَ الْقَمَرُ.',['ظَ','رْ','ف']],
     'ي':['يَد','hand','يَلْعَبُ يَاسِرٌ.',['يَ','د']]
   };
+  /* «رَا» مقطع لا كلمة؛ حيث نحتاج كلمة للراء نستعمل كلمة الكتاب «رَامِي» (ص٢٠). */
+  const wordOf=l=>l==='ر'?'رَامِي':support[l][0];
+  /* كلمة تنتهي بالحرف، ليرى الطفل الحرف في آخر كلمة حقيقية (أغلبها من كلمات «نقرأ» في الكتاب). */
+  const endWord={'ر':'دَار','د':'دُود','ب':'بَاب','م':'قَلَم','ن':'تِين','س':'رَاس','ز':'عَزِيز','ح':'رِيح','ل':'مَال','ت':'تُوت','ج':'تَاج','ف':'مَلْفُوف','ع':'نَبْع','ش':'فَرَاش','ص':'صُوص','ق':'بُوق','ث':'ثَلَاث','خ':'مَطْبَخ','ذ':'مُعَاذ','غ':'دِمَاغ','ط':'خَيْط','ك':'سَمَك','ض':'بَيْض','ه':'وَجْه','و':'دَلْو','أ':'سَمَاء','ظ':'حَافِظ','ي':'كُرْسِي'};
+  /* الجملة الخاطئة تختلف بكلمة واحدة؛ الجملة المقلوبة قد تكون صحيحة («بَابَا نَامَ») فلا تصلح مشتّتًا. */
+  const sentenceAlt={'ب':'بَاب رَبَاب.','م':'دَار بَابَا.','ن':'نَامَ رَامِي.','س':'رَسَمَ رَامِي.','ز':'زَارَنَا سَامِر.','ح':'نَامَ سَامِر.','ل':'نَزَلَ حَامِد.','ت':'نَزَلَتْ لِينَا.','ج':'جَلَسَ بِلَال.','ف':'فَرِحَ جَمِيل.','ع':'عَادَ فَادِي.','ش':'شَرِبَ سَعِيد.','ص':'صَعِدَ شَادِي.','ق':'رَسَمَ صَالِح.','ث':'جَلَسَ قَاسِم.','خ':'خَرَجَ ثَابِت.','ذ':'ذَهَبَ خَالِد.','غ':'غَابَ مُنْذِر.','ط':'طَبَخَ غَازِي طَعَامًا.','ك':'كَتَبَ طَارِقٌ.','ض':'ضَحِكَ كَرِيمٌ.','ه':'هَذِهِ غَدِيرُ.','و':'وَقَفَ كَرِيمٌ.','أ':'أَكَلَ وَلِيدٌ.','ظ':'ظَهَرَ الْهِلَالُ.','ي':'يَلْعَبُ أَحْمَدُ.'};
+  /* «أنتبه إلى النقاط» فقط حين يختلف الحرفان بالنقاط. */
+  const sameShape=(a,b)=>{const base={'ب':1,'ت':1,'ث':1,'ن':1,'ج':2,'ح':2,'خ':2,'د':3,'ذ':3,'ر':4,'ز':4,'س':5,'ش':5,'ص':6,'ض':6,'ط':7,'ظ':7,'ع':8,'غ':8,'ف':9,'ق':9};return base[a]&&base[a]===base[b];};
   const forms={'ر':['ر','ـر'],'د':['د','ـد'],'ز':['ز','ـز'],'ذ':['ذ','ـذ'],'و':['و','ـو'],'أ':['أ','إ','ء']};
   const formsOf=l=>forms[l]||[l,l+'ـ','ـ'+l+'ـ','ـ'+l];
   const firstLetter=t=>String(t).normalize('NFC').replace(/[\u064b-\u065f\u0670]/g,'')[0];
@@ -70,12 +78,12 @@
     const [letter,name,page]=row,book=term===1?'p1':'p2',unitId=`ar-${book}-${index+1}`;
     const [like1,like2]=lookAlike[letter],[word,icon,sentence,parts]=support[letter],F=formsOf(letter),sound=letter==='أ'?'أَ':letter+'َ';
     const lessons=[];
-    lessons.push({id:`${unitId}-letter-v2`,title:`حرف ${name}`,goal:'أعرف الحرف، وأسمع صوته.',book,page,
+    lessons.push({id:`${unitId}-letter-v3`,title:`حرف ${name}`,goal:'أعرف الحرف، وأسمع صوته.',book,page,
       steps:[step(`هذا حرف ${name}.`,symbol(letter),`هَذَا حَرْفُ ${spoken[letter]}. ${sound}`),{...step('أرسمه بإصبعي.',symbol(F.join('  ')),'أَرْسُمُ الْحَرْفَ بِإِصْبَعِي.'),trace:letter}],
       tasks:[
         listen(sound,letter,[like1,like2],`صوت حرف ${name}: ${sound}`,'أَسْتَمِعُ، وَأَخْتَارُ الْحَرْفَ.'),
-        ask('أختار الحرف نفسه.',letter,[like1],`الحرف نفسه: ${letter}. أنتبه إلى النقاط.`,{scene:symbol(letter),say:'أَخْتَارُ الْحَرْفَ نَفْسَهُ.'}),
-        ask('أختار الحرف في آخر الكلمة.',F.at(-1),[formsOf(like1).at(-1)],`حرف ${name} في آخر الكلمة: ${F.at(-1)}`,{say:'أَخْتَارُ الْحَرْفَ فِي آخِرِ الْكَلِمَةِ.'})
+        ask('أختار الحرف نفسه.',letter,[like1],`الحرف نفسه: ${letter}. ${sameShape(letter,like1)?'أنتبه إلى النقاط.':'أنتبه إلى شكل الحرف.'}`,{scene:symbol(letter),say:'أَخْتَارُ الْحَرْفَ نَفْسَهُ.'}),
+        (letter==='أ'?ask(`أختار آخر حرف في «${endWord[letter]}».`,'ء',['أ'],`آخر حرف في ${endWord[letter]}: الهمزة على السطر ء`,{scene:symbol(endWord[letter]),say:`أَخْتَارُ آخِرَ حَرْفٍ فِي كَلِمَةِ ${endWord[letter]}.`}):ask(`أختار آخر حرف في «${endWord[letter]}».`,F.at(-1),[formsOf(like1).at(-1)],`آخر حرف في ${endWord[letter]}: ${F.at(-1)}`,{scene:symbol(endWord[letter]),say:`أَخْتَارُ آخِرَ حَرْفٍ فِي كَلِمَةِ ${endWord[letter]}.`}))
       ]});
     const long=letter==='أ'?[]:letter==='ي'?['يَا','يُو']:letter==='و'?['وَا','وِي']:[`${letter}َا`,`${letter}ُو`,`${letter}ِي`];
     const short=letter==='أ'?['أَ','أُ','إِ']:[`${letter}َ`,`${letter}ُ`,`${letter}ِ`];
@@ -88,13 +96,13 @@
         ...(letter==='أ'?[listen('ءْ','ء',['أ','إ'],'الهمزة على السطر: ء','أَسْتَمِعُ، وَأَخْتَارُ الْهَمْزَةَ عَلَى السَّطْرِ.')]:[])
       ]});
     if(letter!=='ر'){
-      const order=[...letters1,...letters2].map(r=>r[0]),pos=order.indexOf(letter),otherWord=order.slice(0,pos).reverse().map(l=>support[l][0]).find(w=>firstLetter(w)!==letter)||'رَا';
-      lessons.push({id:`${unitId}-word-v2`,title:'أقرأ كلمة',goal:'أقرأ كلمة فيها الحرف.',book,page:page+3,guidedPractice:practice(word),
+      const order=[...letters1,...letters2].map(r=>r[0]),pos=order.indexOf(letter),otherWord=order.slice(0,pos).reverse().map(wordOf).find(w=>firstLetter(w)!==letter)||'رَامِي';
+      lessons.push({id:`${unitId}-word-v3`,title:'أقرأ كلمة',goal:'أقرأ كلمة فيها الحرف.',book,page:page+3,guidedPractice:practice(word),
         steps:[step(word,icon?items(icon):symbol(word),word),...(sentence?[step(sentence,symbol(sentence),sentence)]:[])],
         tasks:[
           ask(`أختار كلمة تبدأ بحرف ${name}.`,word,[otherWord],`${word} تبدأ بحرف ${name}.`,{say:`أَخْتَارُ كَلِمَةً تَبْدَأُ بِحَرْفِ ${spoken[letter]}.`}),
           listen(word,word,[otherWord],'سمعت: '+word,'أَسْتَمِعُ، وَأَخْتَارُ الْكَلِمَةَ.'),
-          ...(sentence?[listen(sentence,sentence,[sentenceOther(sentence)],'سمعت: '+sentence,'أَسْتَمِعُ، وَأَخْتَارُ الْجُمْلَةَ.')]:[])
+          ...(sentence?[listen(sentence,sentence,[sentenceAlt[letter]||sentenceOther(sentence)],'سمعت: '+sentence,'أَسْتَمِعُ، وَأَخْتَارُ الْجُمْلَةَ.')]:[])
         ]});
     }
     // إملاء: أستمع ثم أختار ترتيب الحروف الصحيح.
@@ -120,8 +128,8 @@
     const task=letter=>listen(letter==='أ'?'أَ':letter+'َ',letter,[lookAlike[letter][0]],'هذا حرف '+letter,'أَسْتَمِعُ، وَأَخْتَارُ الْحَرْفَ.');
     return {id,title:'المراجعة',term,book,page,lessons:[
       {id:`${id}-all-v2`,title:'أراجع الحروف',book,page,reviewTargets:letters,goal:'أسمع الحرف، وأختاره.',steps:[step('أراجع.',symbol(letters.join('  ')),letters.map(l=>spoken[l]).join('، '))],tasks:letters.map(task)},
-      {id:`${id}-words-v2`,title:'أراجع الكلمات',book,page,goal:'أسمع الكلمة، وأختارها.',steps:[step('أقرأ.',symbol(letters.map(l=>support[l][0]).join('  ')),letters.map(l=>support[l][0]).join('، '))],
-        tasks:letters.map((l,i)=>listen(support[l][0],support[l][0],[support[letters[(i+1)%letters.length]][0]],'سمعت: '+support[l][0],'أَسْتَمِعُ، وَأَخْتَارُ الْكَلِمَةَ.'))}]};
+      {id:`${id}-words-${letters.includes('ر')?'v3':'v2'}`,title:'أراجع الكلمات',book,page,goal:'أسمع الكلمة، وأختارها.',steps:[step('أقرأ.',symbol(letters.map(wordOf).join('  ')),letters.map(wordOf).join('، '))],
+        tasks:letters.map((l,i)=>listen(wordOf(l),wordOf(l),[wordOf(letters[(i+1)%letters.length])],'سمعت: '+wordOf(l),'أَسْتَمِعُ، وَأَخْتَارُ الْكَلِمَةَ.'))}]};
   }
   const units=[prep];
   for(const [l] of [...letters1,...letters2])lessonsWords.push(support[l][0]);
@@ -131,7 +139,7 @@
   // إعادة صياغة قصيرة بمستوى الطفل لأحداث نص الكتاب وشخصياته (ليست نقلًا حرفيًا)، مشكولة كاملة، جملة في كل خطوة.
   // v3: الأحداث والشخصيات والأسئلة تطابق نص الكتاب المطبوع (ص٩٦، ١٠٤، ١١٢، ١٢٠، ١٢٨ من الجزء الثاني).
   function storyUnit(id,title,page,sentences,tasks,cause){
-    const reading={id:`${id}-reading-v3`,title:'أقرأ وأفهم',goal:'أسمع النص جملة جملة، وأقرؤه.',book:'p2',page:page+3,
+    const reading={id:`${id}-reading-${id==='ar-help'?'v4':'v3'}`,title:'أقرأ وأفهم',goal:'أسمع النص جملة جملة، وأقرؤه.',book:'p2',page:page+3,
       guidedPractice:[{title:'أحكي',text:'أحكي ما حدث أولًا، ثم بعد ذلك.'},{title:'أكتب',text:'أنسخ جملة من النص.'}],
       passage:sentences.map(s=>s[0]),steps:sentences.map(([text,icons])=>step(text,items(...icons),text)),tasks};
     return {id,title,term:2,book:'p2',page,lessons:[reading,{id:`${id}-cause-v3`,title:'لماذا؟',goal:'أعرف السبب.',book:'p2',page:page+3,steps:[step(sentences.at(-1)[0],items(...sentences.at(-1)[1]),sentences.at(-1)[0])],tasks:[cause]}]};
@@ -141,11 +149,15 @@
     storyUnit('ar-help','نساعد الكبير',93,[
       ['عَادَ ثَابِتٌ وَخِتَامُ مِنَ الْمَدْرَسَةِ.',['boy','girl']],
       ['رَأَتْ خِتَامُ رَجُلًا كَبِيرَ السِّنِّ يَحْمِلُ سَلَّةَ خُضَارٍ.',['girl','basket']],
+      ['قَالَ ثَابِتٌ: هَلْ نُسَاعِدُكَ يَا عَمِّي؟',['boy','girl']],
+      ['قَالَ الرَّجُلُ: تَفَضَّلَا.',['boy','girl']],
       ['حَمَلَتْ خِتَامُ السَّلَّةَ، وَأَمْسَكَ ثَابِتٌ بِيَدِ الرَّجُلِ.',['basket','hand']],
       ['قَالَ الرَّجُلُ: بَارَكَ اللَّهُ فِيكُمَا.',['boy','girl']]
     ],[
       q('مَاذَا كَانَ الرَّجُلُ يَحْمِلُ؟',{label:'سَلَّةَ خُضَارٍ',scene:items('basket')},[{label:'كُرَةً',scene:items('ball')}],'كَانَ الرَّجُلُ يَحْمِلُ سَلَّةَ خُضَارٍ.'),
-      q('مَاذَا فَعَلَتْ خِتَامُ؟','حَمَلَتِ السَّلَّةَ.',['لَعِبَتْ بِالْكُرَةِ.'],'حَمَلَتْ خِتَامُ السَّلَّةَ.')
+      q('مَاذَا فَعَلَتْ خِتَامُ؟','حَمَلَتِ السَّلَّةَ.',['لَعِبَتْ بِالْكُرَةِ.'],'حَمَلَتْ خِتَامُ السَّلَّةَ.'),
+      /* سؤال ثابت الموضع حتى لا يتغيّر تدوير الأجوبة في الدروس التالية. */
+      {prompt:'مَاذَا قَالَ ثَابِتٌ لِلرَّجُلِ؟',say:'مَاذَا قَالَ ثَابِتٌ لِلرَّجُلِ؟',choices:[{label:'أَعْطِنَا الْخُضَارَ.'},{label:'هَلْ نُسَاعِدُكَ يَا عَمِّي؟'}],answer:1,explain:'اسْتَأْذَنَ ثَابِتٌ قَبْلَ أَنْ يُسَاعِدَ.'}
     ],q('لِمَاذَا سَاعَدَ ثَابِتٌ وَخِتَامُ الرَّجُلَ؟','لِأَنَّهُ كَبِيرُ السِّنِّ.','لِيَأْخُذَا الْخُضَارَ.','نُسَاعِدُ الْكَبِيرَ.')),
     storyUnit('ar-country','وطني أجمل',101,[
       ['عَاشَ عُصْفُورٌ صَغِيرٌ فِي شَجَرَةِ زَيْتُونٍ.',['bird','tree']],
@@ -199,8 +211,8 @@
   units.forEach(unit=>{
     const phonics=unit.lessons.find(l=>l.phonics);if(!phonics)return;
     const letter=phonics.phonics.letter,[targets,word]=bookPhonics[letter],page=unit.page+3,like=lookAlike[letter][0];
-    const swap=v=>{const w=v.replace(letter,like);return w!==v?w:targets.find(x=>x!==v);};
-    unit.lessons.splice(1,0,{id:unit.id+'-book-practice-v2',title:'مقاطع الدرس',book:unit.book,page,
+    const swap=v=>{if(letter==='أ')return targets[(targets.indexOf(v)+1)%targets.length];const w=v.replace(letter,like);return w!==v?w:targets.find(x=>x!==v);};
+    unit.lessons.splice(1,0,{id:unit.id+(letter==='أ'?'-book-practice-v3':'-book-practice-v2'),title:'مقاطع الدرس',book:unit.book,page,
       goal:'أقرأ مقاطع صفحة الدرس.',bookTargets:targets,bookWord:word,
       steps:[step('أقرأ المقاطع.',symbol(targets.join('  ')),targets.join('، ')),step('كلمة من الكتاب.',symbol(word),word)],
       tasks:[...targets.slice(0,3).map(v=>listen(v,v,[swap(v)],'سمعت: '+v,'أَسْتَمِعُ، وَأَخْتَارُ الْمَقْطَعَ.')),ask('أختار الكلمة نفسها.',word,[word==='بَاب'?'دَار':'بَاب'],'الكلمة: '+word,{scene:symbol(word),say:'أَخْتَارُ الْكَلِمَةَ نَفْسَهَا.'})]});
@@ -226,6 +238,9 @@
   for(const id of ['ar-help','ar-country','ar-water','ar-butterfly','ar-monkey'])retiredLessonIds.push(id+'-reading',id+'-cause',id+'-reading-v2',id+'-cause-v2');
   for(const u of units)if(u.lessons.some(l=>l.id===u.id+'-dictation-v3'))retiredLessonIds.push(u.id+'-dictation-v2');
   retiredLessonIds.push('ar-found-dir','ar-found-madd','ar-found-sentence');
+  /* مراجعة معلّم الصف الأول (٢٤/١١): تغيّرت أسئلة هذه الدروس، فلا يُحتسب إنجازها القديم. */
+  for(const u of units)if(/^ar-p[12]-\d+$/.test(u.id))retiredLessonIds.push(u.id+'-letter-v2',u.id+'-word-v2');
+  retiredLessonIds.push('ar-p1-review-2-words-v2','ar-p2-8-book-practice-v2','ar-help-reading-v3');
   for(const l of units.flatMap(u=>u.lessons))l.referenceLabel='كتابي:';
   window.G1_COURSE={id:'arabic',title:'لغتنا الجميلة',key:'bustan_g1_arabic_v1',books,retiredLessonIds,traceGroups:[...letters1,...letters2].map(([letter,name])=>({label:'حرف '+name,forms:[...formsOf(letter),...(letter==='أ'?['أَ','أُ','إِ']:[letter+'َ',letter+'ُ',letter+'ِ'])]})),sourceNote:'أنشطة أصلية قصيرة تتبع ترتيب حروف لغتنا الجميلة للصف الأول بجزأيه. نصوص القراءة قصيرة أصلية بمستوى الطفل.',units,foundations:[{...prep.lessons[0],id:'ar-foundation-match'}]};
 })();

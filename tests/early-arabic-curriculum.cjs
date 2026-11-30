@@ -32,16 +32,19 @@ const first=course(1);
 const order=[];for(const u of first.units)if(/^ar-p[12]-\d+$/.test(u.id))order.push(u.lessons.find(l=>l.phonics).phonics.letter);
 const pairs=[['ب','ت','ث'],['ج','ح','خ'],['ر','ز'],['د','ذ'],['س','ش'],['ص','ض'],['ط','ظ'],['ع','غ'],['ف','ق']];
 const teacherNote=/أمثلة دعم|لا تحل محل|الكبير|المصدر|صياغة|إثراء إضافي|مساند/;
+/* كلمات «نقرأ» التي قرأها الطفل في كتابه في دروس سابقة (مثل «رَامِي» ص٢٠) تُعدّ معروفة. */
+const readBookWords=new Set();
 for(const unit of first.units.filter(u=>/^ar-p[12]-\d+$/.test(u.id))){
-  const phonics=unit.lessons.find(l=>l.id.endsWith('-phonics-v2')),word=unit.lessons.find(l=>l.id.endsWith('-word-v2')),letter=phonics.phonics.letter,pos=order.indexOf(letter);
+  const phonics=unit.lessons.find(l=>l.id.endsWith('-phonics-v2')),word=unit.lessons.find(l=>l.id.endsWith('-word-v3')),letter=phonics.phonics.letter,pos=order.indexOf(letter);
   const known=new Set([...order.slice(0,pos+1),'ا','و','ي','ى','ة',' ','.','؟','،']);
   const tanween=/[\u064b-\u064d]/,shadda=/\u0651/,sukoon=/\u0652/;
-  if(unit.term===1)for(const L of unit.lessons)for(const text of [...L.steps.map(s=>s.scene?.value||''),...L.tasks.flatMap(t=>t.choices.map(c=>c.label))].filter(t=>/[\u0621-\u064a]/.test(t)&&!(L.bookWord&&clean(t)===clean(L.bookWord)))){
-    for(const ch of clean(text))if(/[\u0621-\u064a]/.test(ch)&&!known.has(ch)&&!(L.id.endsWith('-letter-v2')||L.id.includes('phonics')||L.id.includes('book-practice')))assert.fail('Book one uses an untaught letter '+ch+' in '+L.id+': '+text);
+  if(unit.term===1)for(const L of unit.lessons)for(const text of [...L.steps.map(s=>s.scene?.value||''),...L.tasks.flatMap(t=>t.choices.map(c=>c.label))].filter(t=>/[\u0621-\u064a]/.test(t)&&!(L.bookWord&&clean(t)===clean(L.bookWord))&&!readBookWords.has(clean(t)))){
+    for(const ch of clean(text))if(/[\u0621-\u064a]/.test(ch)&&!known.has(ch)&&!(L.id.endsWith('-letter-v3')||L.id.includes('phonics')||L.id.includes('book-practice')))assert.fail('Book one uses an untaught letter '+ch+' in '+L.id+': '+text);
     assert.ok(!tanween.test(text)&&!shadda.test(text),'No tanween or shadda before taught: '+L.id+' '+text);
     if(pos<order.indexOf('ح'))assert.ok(!sukoon.test(text),'No sukoon before taught: '+L.id+' '+text);
   }
-  const letterLesson=unit.lessons.find(l=>l.id.endsWith('-letter-v2')),first0=letterLesson.tasks[0];
+  for(const L of unit.lessons)if(L.bookWord)readBookWords.add(clean(L.bookWord));
+  const letterLesson=unit.lessons.find(l=>l.id.endsWith('-letter-v3')),first0=letterLesson.tasks[0];
   assert.ok(first0.listen&&first0.say,'Letter starts with a listening task');
   const group=pairs.find(g=>g.includes(letter));
   if(group)assert.ok(first0.choices.some(c=>c.label!==letter&&group.includes(c.label)),'Distractor is a look-alike letter: '+letter);
