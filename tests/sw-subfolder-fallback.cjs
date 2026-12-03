@@ -14,7 +14,7 @@ function load(){const h={};const asked=[];
 async function nav(p){const {h,asked}=load();let res;const ev={request:{url:SCOPE+p,method:'GET',mode:'navigate'},respondWith:r=>{res=r},waitUntil(){}};
  h.fetch(ev);return {r:res&&await res,asked};}
 (async()=>{
- for(const p of ['kafala/','kafala/?c=AbC','mostawa/','kafala/index.html']){const {r,asked}=await nav(p);
+ for(const p of ['kafala/','kafala/?c=AbC','mostawa/','kafala/index.html','exam-g8-math/','exam-g8-math/?x=1']){const {r,asked}=await nav(p);
   assert.ok(r&&!r.root,p+' offline must not get the root index.html');
   assert.ok(!asked.includes(SCOPE+'index.html'),p+' never falls back to the root index.html');
   assert.equal(r.url,SCOPE+p.split('/')[0]+'/index.html',p+' falls back to its own page');}
