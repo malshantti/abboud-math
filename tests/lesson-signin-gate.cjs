@@ -47,7 +47,9 @@ const tick=()=>new Promise(r=>setTimeout(r,40));
  let gm=new Map();p=page(gm,{online:false});await tick();assert.deepEqual(p.replaced,[]);assert.equal(gm.get('bustan_guest'),'1');
  // 7) Entry pages are not gated.
  p=page(new Map(),{pathname:'/login.html',auth:false});assert.equal(p.hidden,false);await tick();assert.deepEqual(p.replaced,[]);
- // 8) Visitor page sends a signed-in account without an open student to the student picker.
- const html=fs.readFileSync(path.join(root,'index.html'),'utf8');assert.match(html,/bustan_account[\s\S]*location\.replace\('\/login\.html'\)/);
+ // 8) The visitor homepage never forces a signed-in account onto /login.html; legacy #/lesson hashes still go to /g8/math/.
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ assert.doesNotMatch(html,/location\.replace\(['"]\/login\.html['"]\)/);
+ assert.match(html,/location\.replace\('\/g8\/math\/'/);
  console.log('PASS: guests open lessons (2 free per subject), signed-out accounts re-login, return to the lesson, stay open offline for signed-in devices, entry pages stay public');
 })().catch(e=>{console.error(e);process.exitCode=1});

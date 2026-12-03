@@ -1,6 +1,6 @@
 'use strict';
 // A subfolder page (/kafala/, /mostawa/) must never be answered with the ROOT index.html when the network is slow or offline:
-// the root page's account check would then run under /kafala/ and send the family to /kafala/login.html (404).
+// the root page's scripts would then run under /kafala/ or /mostawa/ instead of the subfolder page.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const root=path.join(__dirname,'..'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const SCOPE='https://bustankids.com/';
@@ -23,7 +23,8 @@ async function nav(p){const {h,asked}=load();let res;const ev={request:{url:SCOP
  // Root-level pages keep the root fallback.
  for(const p of ['','privacy.html']){const {r}=await nav(p);assert.ok(r&&r.root,(p||'/')+' offline still gets the root page');}
  // The root page's redirects are root-absolute, so even under a wrong URL they never resolve inside a subfolder.
- assert.match(html,/location\.replace\('\/login\.html'\)/);
+ assert.doesNotMatch(html,/location\.replace\('\/login\.html'\)/);
+ assert.match(html,/location\.replace\('\/g8\/math\/'/);
  assert.doesNotMatch(html,/location\.replace\('(?!\/|https?:)[^']*'/,'no relative location.replace in index.html');
  console.log('sw-subfolder-fallback ok');
 })().catch(e=>{console.error(e);process.exit(1)});
