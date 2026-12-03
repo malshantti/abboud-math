@@ -39,8 +39,7 @@ var D=null,page=1,trees=[],tiers={},q;try{q=new URLSearchParams(location.search)
 
 /* ---- العرض من بيانات الخادم ---- */
 function renderCounts(c){var el=$('#k-count');if(!el||!c)return;
- if(!c.trees){el.innerHTML='<span>لم تُزرع أي شجرة بعد. كن أول من يزرع شجرة 🌱</span>';el.classList.add('is-zero')}
- else{$('[data-c=trees]',el).textContent=ar(c.trees);$('[data-c=children]',el).textContent=ar(c.children||0)}el.hidden=false}
+ if(!c.trees){el.hidden=true;return}$('[data-c=trees]',el).textContent=ar(c.trees);$('[data-c=children]',el).textContent=ar(c.children||0);el.hidden=false}
 function renderTiers(list){var box=$('#k-tiers'),chips=$('#k-tier-chips');tiers={};if(!box)return;
  if(!list||!list.length){box.innerHTML='<p class="k-note">لا توجد مستويات كفالة متاحة الآن. يمكنك دعم المنصة بمبلغ تختاره.</p>';chips.innerHTML='';return}
  box.innerHTML=list.map(function(t,i){tiers[t.key]=t;var st=STAGES.indexOf(t.key)>=0?t.key:STAGES[Math.min(i,3)];
@@ -71,7 +70,7 @@ function renderBars(list){var sec=$('#where');if(!sec)return;if(!list||!list.len
 function renderFaq(list){var sec=$('#faq');if(!sec)return;if(!list||!list.length){sec.hidden=true;return}
  $('#k-faq').innerHTML=list.map(function(f){return '<details><summary>'+esc(f.q)+'</summary><p>'+esc(f.a)+'</p></details>'}).join('');sec.hidden=false}
 function wa(num,text){return 'https://wa.me/'+String(num||'972592945557').replace(/\D+/g,'')+(text?'?text='+encodeURIComponent(text):'')}
-function render(){if(!D)return;renderCounts(D.counts);renderTiers(D.tiers);renderCountries(D.countries);trees=D.trees||[];renderWall();renderBars(D.breakdown);renderFaq(D.faq);
+function render(){if(!D)return;renderCounts(D.counts);renderTiers(D.tiers);renderCountries(D.countries);var fs=$('#k-form-sub');if(fs&&D.payment_methods&&D.payment_methods.length)fs.textContent='بلا حساب. بعد الإرسال يظهر لك رمز الكفالة وطرق الدفع.';trees=D.trees||[];renderWall();renderBars(D.breakdown);renderFaq(D.faq);
  var c=$('#k-cur');if(c&&D.currency)c.textContent=D.currency;var w=$('#k-wa');if(w)w.href=wa(D.whatsapp,'السلام عليكم، عندي سؤال عن بستان الكفلاء 🌿');
  if(D.enabled===false){var f=$('#k-form');if(f){f.hidden=true;var p=document.createElement('p');p.className='k-note k-center';p.textContent='استقبال الكفالات متوقف مؤقتًا. يمكنك مراسلتنا عبر واتساب.';f.parentNode.insertBefore(p,f)}}
  syncType()}
@@ -139,7 +138,7 @@ function drawCert(c){var cv=$('#cert-canvas'),x=cv.getContext('2d'),W=1200,H=850
  x.fillStyle='rgba(91,70,48,.25)';x.beginPath();x.ellipse(0,4,90,9,0,0,Math.PI*2);x.fill();x.restore();
  x.direction='rtl';x.textAlign='center';x.textBaseline='alphabetic';
  x.fillStyle=olive;x.font='700 64px "IBM Plex Sans Arabic", Cairo, sans-serif';x.fillText('شهادة غرس',W/2,345);
- x.fillStyle='#5d6450';x.font='600 30px Cairo, sans-serif';x.fillText('غُرست في بستان التعلّم شجرة زيتون باسم',W/2,405);
+ x.fillStyle='#5d6450';x.font='600 30px Cairo, sans-serif';x.fillText('غُرست في بستان التعلّم شجرة زيتون رمزية باسم',W/2,405);
  x.fillStyle=goldD;var name=c.name||'فاعل خير',fs=76;x.font='700 '+fs+'px "IBM Plex Sans Arabic", Cairo, sans-serif';while(x.measureText(name).width>W-260&&fs>40){fs-=4;x.font='700 '+fs+'px "IBM Plex Sans Arabic", Cairo, sans-serif'}x.fillText(name,W/2,505);
  x.strokeStyle=gold;x.lineWidth=2;x.beginPath();x.moveTo(W/2-220,535);x.lineTo(W/2+220,535);x.stroke();
  var y=590;if(c.dedication_type&&c.dedication_type!=='none'&&c.dedication_name){x.fillStyle=olive;x.font='700 34px Cairo, sans-serif';x.fillText((c.dedication_type==='memory'?'عن روح ':'هدية لـ ')+c.dedication_name,W/2,y);y+=56}

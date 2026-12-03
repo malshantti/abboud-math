@@ -4,7 +4,7 @@
 <script>try{var t=localStorage.getItem('abboud_theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="theme-color" content="#2f3d1f">
 <title>بستان الكفلاء: ازرع زيتونة… يتعلّم طفل | بستان التعلّم</title>
-<meta name="description" content="اكفل اشتراك تعلّم لطفل في بستان التعلّم، أو ادعم المنصة. كل كفالة مؤكّدة تُزرع شجرة زيتون في حائط البستان باسمك أو باسم «فاعل خير». بلا حساب.">
+<meta name="description" content="اكفل اشتراك تعلّم لطفل في بستان التعلّم، أو ادعم المنصة. كل كفالة مؤكّدة تُزرع شجرة زيتون رمزية في حائط البستان باسمك أو باسم «فاعل خير». بلا حساب.">
 <link rel="canonical" href="https://bustankids.com/kafala/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="بستان التعلّم"><meta property="og:locale" content="ar_AR">
 <meta property="og:title" content="بستان الكفلاء — ازرع زيتونة… يتعلّم طفل"><meta property="og:description" content="أهدِ طفلًا اشتراك تعلّم في بستان التعلّم، وتُزرع شجرتك في حائط البستان.">
@@ -15,7 +15,7 @@
 <link rel="preload" href="../assets/kafala/hero-1280.webp" as="image" type="image/webp" media="(min-width:700px)" fetchpriority="high">
 <link rel="preload" href="../assets/fonts/plex-arabic-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="kafala.css?v=3">
+<link rel="stylesheet" href="kafala.css?v=4">
 </head><body class="k">
 <a class="k-skip" href="#main">تخطَّ إلى المحتوى</a>
 <header class="k-top"><div class="k-wrap k-top-in">
@@ -42,8 +42,8 @@
  <div class="k-wrap k-hero-in">
   <p class="k-eyebrow">بستان الكفلاء</p>
   <h1 id="hero-h" class="k-h1">ازرع زيتونة… يتعلّم طفل</h1>
-  <p class="k-lead">كفالة اشتراك تُهدي طفلًا دروس صفّه كاملة بالصوت والصورة في بستان التعلّم. وكل كفالة مؤكّدة تُزرع شجرة زيتون في حائط البستان.</p>
-  <p class="k-count" id="k-count" hidden><span><b data-c="trees"></b> شجرة</span><span class="k-dot" aria-hidden="true"></span><span><b data-c="children"></b> طفل يتعلّم بفضلكم</span></p>
+  <p class="k-lead">كفالة اشتراك تُهدي طفلًا دروس صفّه كاملة بالصوت والصورة في بستان التعلّم. ولكل كفالة مؤكّدة نزرع شجرة زيتون رمزية في حائط البستان.</p>
+  <p class="k-count" id="k-count" hidden><span>كفالات: <b data-c="trees"></b></span><span class="k-dot" aria-hidden="true"></span><span>مقاعد مكفولة: <b data-c="children"></b></span></p>
   <div class="k-row"><a class="k-btn k-btn-gold" href="#form" data-pick="student">اكفل طالبًا</a><a class="k-btn k-btn-light" href="#form" data-pick="platform">ادعم المنصة</a></div>
  </div>
 </section>
@@ -51,7 +51,7 @@
 <section class="k-sec" id="tiers" aria-labelledby="tiers-h">
  <div class="k-wrap">
   <h2 id="tiers-h" class="k-h2">مستويات الكفالة</h2>
-  <p class="k-sub">اختر ما يناسبك. كل مستوى يهدي اشتراك تعلّم كامل لعدد من الأطفال.</p>
+  <p class="k-sub">اختر ما يناسبك. كل مستوى يهدي اشتراك تعلّم لطفل أو أكثر.</p>
   <div class="k-tiers" id="k-tiers" aria-live="polite"><p class="k-note" id="k-tiers-load">نحمّل المستويات…</p></div>
  </div>
 </section>
@@ -59,7 +59,7 @@
 <section class="k-sec k-sec-form" id="form" aria-labelledby="form-h">
  <div class="k-wrap k-narrow">
   <h2 id="form-h" class="k-h2">نموذج الكفالة</h2>
-  <p class="k-sub">بلا حساب، وفي أقل من دقيقة. بعد الإرسال يصلك رمز الكفالة وطرق الدفع.</p>
+  <p class="k-sub" id="k-form-sub">بلا حساب. بعد الإرسال يظهر لك رمز الكفالة، ثم نتفق معك على طريقة الدفع عبر واتساب.</p>
   <form class="k-form" id="k-form" novalidate>
    <fieldset class="k-fs"><legend>نوع الكفالة</legend>
     <div class="k-seg"><label><input type="radio" name="type" value="student" checked><span>اكفل طالبًا</span></label><label><input type="radio" name="type" value="platform"><span>ادعم المنصة</span></label></div>
@@ -100,7 +100,7 @@
 <section class="k-sec" id="wall" aria-labelledby="wall-h">
  <div class="k-wrap">
   <h2 id="wall-h" class="k-h2">حائط البستان</h2>
-  <p class="k-sub">كل شجرة كفالة مؤكّدة. اضغط على أي شجرة لترى صاحبها ورسالته.</p>
+  <p class="k-sub">كل شجرة هنا رمزية، وتمثّل كفالة مؤكّدة. اضغط على أي شجرة لترى صاحبها ورسالته.</p>
   <div class="k-wall" id="k-wall" aria-live="polite"></div>
   <div class="k-empty" id="k-empty" hidden><svg width="80" height="80" viewBox="0 0 80 80" aria-hidden="true"><path d="M40 70V44" stroke="var(--k-bark)" stroke-width="4" stroke-linecap="round"/><path d="M40 48c-12 0-18-8-16-18 10 0 16 6 16 18zm0-6c0-12 7-18 18-18 1 11-6 18-18 18z" fill="var(--k-leafc)"/><ellipse cx="40" cy="71" rx="20" ry="4" fill="var(--k-line)"/></svg><p class="k-h3">كن أول من يزرع شجرة</p><a class="k-btn k-btn-gold" href="#form" data-pick="student">ازرع أول شجرة</a></div>
   <div class="k-row k-center"><button class="k-btn k-btn-ghost" type="button" id="k-more" hidden>حمّل المزيد من الأشجار</button></div>
@@ -109,7 +109,7 @@
 
 <section class="k-sec" id="where" aria-labelledby="where-h" hidden>
  <div class="k-wrap k-narrow">
-  <h2 id="where-h" class="k-h2">وين بتروح كفالتك</h2>
+  <h2 id="where-h" class="k-h2">أين تذهب كفالتك؟</h2>
   <div class="k-bars" id="k-bars"></div>
  </div>
 </section>
@@ -135,5 +135,5 @@
 <footer class="k-foot"><div class="k-wrap"><a href="../">بستان التعلّم</a> · <a href="../privacy.html">سياسة الخصوصية</a> · <a href="../terms.html">شروط الاستخدام</a><p>الكفالة إهداء اشتراك تعلّم في بستان التعلّم. لا نعرض ولا نرسل أي معلومة عن أي طالب.</p></div></footer>
 <noscript><p class="k-note k-wrap">تحتاج هذه الصفحة إلى تفعيل JavaScript في المتصفح.</p></noscript>
 <script src="../track.js?v=kf1" defer></script>
-<script src="kafala.js?v=2" defer></script>
+<script src="kafala.js?v=3" defer></script>
 </body></html>

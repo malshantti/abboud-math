@@ -23,6 +23,10 @@ for(const f of ['plex-arabic-700','plex-latin-700'])assert.ok(fs.existsSync(path
 assert.doesNotMatch(html+css+js,/Amiri|amiri/,'the old display font is gone from the page');
 assert.match(css,/--k-display:"IBM Plex Sans Arabic"/);
 assert.match(js,/document\.fonts\.load\('700 64px "IBM Plex Sans Arabic"','شهادة غرس'\)/,'certificate waits for the heading font (Arabic subset)');
+// Dark colours live in variables, the same in both paths (moon button and device setting), so no element goes dark-on-dark.
+{const btn=/html\[data-theme=dark\]\{([\s\S]*?)\}/.exec(css),dev=/html:not\(\[data-theme=light\]\)\{([\s\S]*?)\}/.exec(css),norm=t=>t.replace(/\s+/g,'').replace(/;$/,'');
+assert.equal(norm(btn[1]),norm(dev[1]),'button dark = device dark');assert.match(dev[1],/--k-title:/);
+assert.equal((css.match(/html\[data-theme=dark\] /g)||[]).length,0,'no dark rule that only the button reaches');}
 assert.match(css,/html\[data-theme=dark\]/);assert.match(css,/prefers-color-scheme:dark/);
 assert.match(css,/@media \(prefers-reduced-motion:reduce\)\{\.k-hero-pic img\{animation:none!important/);
 // Hero: photo with srcset, sizes known (no layout shift), high priority; no SVG growing trees or falling leaves.
