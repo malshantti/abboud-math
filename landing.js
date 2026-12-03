@@ -1,3 +1,37 @@
+/* أزرار الحساب على الرئيسية: من سجّل يرى «دخول لحسابي» أو «متابعة التعلّم»، بلا تحويل إجباري */
+(function(){
+'use strict';
+function applyHomeAccountCtas(doc,ls){
+ if(!doc)return;
+ var account=false,student=false;
+ try{
+  if(ls&&ls.getItem('bustan_account'))account=true;
+  var s=JSON.parse((ls&&ls.getItem('bustan_session'))||'null');
+  student=!!(s&&!s.pending&&s.id&&ls.getItem('bustan_owner')===s.id);
+ }catch(e){}
+ if(!account&&!student)return;
+ var href=student?'/?hub=1':'/login.html';
+ var label=student?'متابعة التعلّم':'دخول لحسابي';
+ function retarget(a,withArrow){
+  if(!a)return;
+  a.href=href;
+  a.textContent=label;
+  if(withArrow)a.innerHTML=label+' <svg width="22" height="22" aria-hidden="true"><use href="#li-arrow"/></svg>';
+  if(a.removeAttribute){a.removeAttribute('data-fm');a.removeAttribute('data-fn')}
+ }
+ var q=function(s){return doc.querySelector(s)};
+ retarget(q('#L-top a.L-btn[href*="login"]'),false);
+ retarget(q('.L-hero-copy .L-cta a.L-btn-ghost'),false);
+ retarget(q('.L-hero-copy .L-cta a.L-btn-main'),true);
+ retarget(q('.L-sticky a.L-btn'),false);
+ retarget(q('.L-foot a[href="/account/login"]')||q('.L-foot a[href*="account/login"]'),false);
+}
+if(typeof window!=='undefined')window.__bustanApplyHomeAccountCtas=applyHomeAccountCtas;
+if(typeof document!=='undefined'&&document.getElementById&&document.getElementById('visitor-home')){
+ try{applyHomeAccountCtas(document,window.localStorage)}catch(e){}
+}
+})();
+
 /* تفاعلات صفحة الزائر: عيّنات من الدروس الحقيقية. كل شيء في الذاكرة فقط؛ لا يُكتب أي شيء في localStorage (عدا تفضيل كتم الجولة الصوتية أدناه). */
 (function(){
 'use strict';
