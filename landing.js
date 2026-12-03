@@ -251,13 +251,12 @@ function fill(d){
  if(!d||!d.groups)return;
  var keys={};d.groups.forEach(function(g){keys[g.key]=1});
  [].forEach.call(document.querySelectorAll('[data-price-group]'),function(c){c.hidden=!keys[c.getAttribute('data-price-group')]});
- var note=document.querySelector('[data-site="pay"]');if(note&&typeof d.payment_instructions==='string'){note.textContent=d.payment_instructions;note.hidden=!d.payment_instructions.trim()}
+ var note=document.querySelector('[data-site="pay"]');if(note&&typeof d.payment_instructions==='string'){note.textContent=d.payment_instructions;note.hidden=!!d.free_now||!d.payment_instructions.trim()}
  d.groups.forEach(function(g){var card=document.querySelector('[data-price-group="'+g.key+'"]');
   // صف مُسعَّر لا بطاقة له في الصفحة: بطاقة جديدة على نمط البطاقة الأولى
   if(!card){var tpl=document.querySelector('[data-price-group]');if(!tpl||!tpl.parentNode)return;card=tpl.cloneNode(true);card.setAttribute('data-price-group',g.key);card.hidden=false;card.classList.remove('L-plan-hot');
    var li=card.querySelector('ul li');if(li){var sv=li.querySelector('svg');li.textContent='';if(sv)li.append(sv);li.append((g.subjects||[]).join('، '))}
    [].slice.call(card.querySelectorAll('ul li')).slice(1).forEach(function(x){x.remove()});tpl.parentNode.append(card)}
-  if(card.hasAttribute('data-free')){var t0=card.querySelector('.L-plan-for');if(t0&&g.title)t0.textContent=g.title;return}
   var t=card.querySelector('.L-plan-for'),b=card.querySelector('.L-price b'),f=card.querySelector('.L-from'),u=card.querySelector('.L-cur'),dd=card.querySelector('[data-days]');
   if(t&&g.title)t.textContent=g.title;if(b)b.textContent=AR(g.min);if(f)f.hidden=!(g.max>g.min);
   // سعران مختلفان في المجموعة: «يبدأ من» + سعر كل صف بوضوح بدل «٨–١٠» الملتبس في الاتجاه العربي
@@ -270,13 +269,15 @@ function fill(d){
  var dy=d.groups.length?Math.min.apply(null,d.groups.map(function(g){return g.days})):0;
  if(dy)document.querySelectorAll('[data-days]').forEach(function(el){if(!el.closest('[data-price-group]'))el.textContent=days(dy)});
  if(typeof d.trial_days==='number'){var on=d.trial_days>0;
-  document.querySelectorAll('[data-trial]').forEach(function(el){if(on)el.textContent=days(d.trial_days)});}
+  document.querySelectorAll('[data-trial]').forEach(function(el){if(on)el.textContent=days(d.trial_days)});
+  document.querySelectorAll('[data-trial-line]').forEach(function(el){el.hidden=!on&&!d.free_now&&!d.free_month})}
  // الشهر المجاني (من لوحة الإدارة free_month_until): نصوص بديلة في data-fm، وتعود النصوص الأصلية تلقائيًا بعد انتهائه.
- // «مجاني الآن» (الدفع متوقف من لوحة الإدارة) يتقدّم على الشهر المجاني: تبقى النصوص الافتراضية غير المؤرّخة.
+ // مفتاح «تفعيل الدفع» في لوحة الإدارة: النص الثابت في الصفحة هو المدفوع، وعند إيقاف الدفع (free_now) تحلّ نصوص data-fn، وهي تتقدّم على الشهر المجاني.
+ if(d.free_now){document.querySelectorAll('[data-fn]').forEach(function(el){el.innerHTML=el.getAttribute('data-fn')});document.querySelectorAll('.L-split').forEach(function(el){el.hidden=true})}
  if(d.free_month&&d.free_month.until_ar&&!d.free_now){var U=d.free_month.until_ar;
   document.querySelectorAll('[data-fm]').forEach(function(el){el.innerHTML=el.getAttribute('data-fm').split('{u}').join(U)});
   var md=document.querySelector('meta[name=description]');if(md)md.setAttribute('content','بستان التعلّم مجاني بالكامل حتى '+U+': دروس تفاعلية بالصوت مطابقة لكتب المنهاج الفلسطيني، جميع مواد الصف بضغطة واحدة.');
-  var st=document.querySelector('.L-sticky .L-btn');if(st)st.textContent='مجاني حتى '+U;}
+  document.querySelectorAll('.L-split').forEach(function(el){el.hidden=true})}
 }
 try{fetch('/admin-api/api/public/prices',{cache:'no-cache',credentials:'omit',headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():null}).then(fill).catch(function(){})}catch(e){}
 window.__bustanPrices=fill;
