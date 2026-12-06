@@ -16,7 +16,7 @@ assert.match(login,/const HUB='\.\/\?hub=1'/);
 assert.ok(login.includes("if(!n||n==='./'||n==='/')return HUB"));
 checks+=2;
 
-function el(href,text){return{href,textContent:text,innerHTML:text,attrs:{},removeAttribute(k){delete this.attrs[k]}}}
+function el(href,text){return{href,textContent:text,innerHTML:text,attrs:{},style:{},removeAttribute(k){delete this.attrs[k]}}}
 function runCtas(store){
  const header=el('/account/login','دخول'),ghost=el('/account/login','دخول'),main=el('/account/register','أنشئ حسابًا وابدأ'),sticky=el('/account/register','جرّب مجانًا'),foot=el('/account/login','دخول');
  main['data-fm']='x';main.attrs['data-fm']='x';
@@ -41,7 +41,8 @@ function runCtas(store){
 let b=runCtas({});
 assert.equal(b.header.href,'/account/login');assert.equal(b.header.textContent,'دخول');
 assert.equal(b.main.href,'/account/register');
-checks+=3;
+assert.equal(b.ghost.style.display,undefined,'guests keep the login button');
+checks+=4;
 
 // Family account, no student session: go to the student picker.
 b=runCtas({bustan_account:JSON.stringify({email:'p@x'})});
@@ -50,6 +51,7 @@ for(const k of ['header','ghost','main','sticky','foot']){
  assert.match(b[k].textContent||b[k].innerHTML,/دخول لحسابي/,k+' label');
 }
 assert.equal(b.main.attrs['data-fm'],undefined,'gift-month attrs stripped so fill() will not overwrite');
+assert.equal(b.ghost.style.display,'none','duplicate ghost button hidden once it matches the main one');
 checks+=11;
 
 // Active student session: continue into the subjects hub.
