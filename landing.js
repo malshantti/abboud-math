@@ -25,6 +25,8 @@ function applyHomeAccountCtas(doc,ls){
  retarget(q('.L-hero-copy .L-cta a.L-btn-main'),true);
  retarget(q('.L-sticky a.L-btn'),false);
  retarget(q('.L-foot a[href="/account/login"]')||q('.L-foot a[href*="account/login"]'),false);
+ // الزر الشبح في الواجهة يصير نسخة مطابقة للرئيسي بعد إعادة التوجيه، فنخفيه.
+ var ghost=q('.L-hero-copy .L-cta a.L-btn-ghost');if(ghost)ghost.style.display='none';
 }
 if(typeof window!=='undefined')window.__bustanApplyHomeAccountCtas=applyHomeAccountCtas;
 if(typeof document!=='undefined'&&document.getElementById&&document.getElementById('visitor-home')){
