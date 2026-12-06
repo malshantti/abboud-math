@@ -21,6 +21,8 @@
         </div>
         @endif
         <dl class="kv">
+          @if ($p['answered'] !== null)<div><dt>الأسئلة المُجابة</dt><dd>{{ $ar::html($p['answered']) }}@if ($p['answered'] > 0 && $p['correct'] !== null) <small>({{ $ar::html($p['correct']) }} صحيحة · {{ $ar::html((int) round(100 * $p['correct'] / $p['answered'])) }}٪)</small>@endif</dd></div>@endif
+          @if ($p['opened'])<div><dt>دروس بدأها ولم يكملها</dt><dd>{{ $ar::html($p['opened']) }}</dd></div>@endif
           <div><dt>متوسط الاختبارات</dt><dd>@if ($p['quiz_avg'] !== null){{ $ar::html($p['quiz_avg']) }}٪ <small>({{ $ar::num($p['quiz_count']) }} {{ $p['quiz_count'] === 1 ? 'اختبار' : 'اختبارات' }})</small>@else<span class="none">لا اختبارات بعد</span>@endif</dd></div>
           @if ($p['quiz_last'])<div><dt>آخر النتائج</dt><dd class="scores">@foreach ($p['quiz_last'] as $sc)<span class="pill {{ $sc >= 80 ? '' : ($sc >= 50 ? 'mid' : 'low') }}">{{ $ar::html($sc) }}٪</span>@endforeach</dd></div>@endif
           <div><dt>النقاط</dt><dd>{{ $p['points'] !== null ? $ar::html($p['points']) : '—' }}</dd></div>

@@ -234,8 +234,18 @@ class Ar
             $last = max($last ?? '', date('c', intdiv($updatedMs, 1000)));
         }
         $int = fn ($k) => isset($data[$k]) && is_numeric($data[$k]) ? (int) $data[$k] : null;
+        // Questions answered / answered correctly, and lessons opened but not finished yet.
+        $answered = ($n = $int('qs')) !== null ? max(0, $n) : null;
+        $correct = $answered !== null && ($ok = $int('ok')) !== null ? max(0, min($answered, $ok)) : null;
+        $opened = null;
+        if (isset($data['seen']) && is_array($data['seen'])) {
+            $d = is_array($data['done'] ?? null) ? $data['done'] : [];
+            $finished = array_is_list($d) ? array_filter($d, 'is_scalar') : array_keys(array_filter($d));
+            $opened = count(array_diff(array_map('strval', array_keys(array_filter($data['seen']))), array_map('strval', $finished)));
+        }
 
         return [
+            'answered' => $answered, 'correct' => $correct, 'opened' => $opened,
             'done' => $done, 'total' => $total, 'pct' => $total && $done !== null ? (int) round(100 * $done / $total) : null,
             'points' => $int('points') ?? $int('xp') ?? $int('stars'), 'streak' => $int('streak'),
             'quiz_avg' => $scores ? (int) round(array_sum($scores) / count($scores)) : null, 'quiz_count' => count($scores),
