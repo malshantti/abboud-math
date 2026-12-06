@@ -18,7 +18,7 @@ use Illuminate\View\View;
 
 class HomeController extends Controller
 {
-    private const MSG = ['name.required' => 'أدخل اسم الطالب.', 'name.max' => 'اسم الطالب أطول من ٢٤ محرفًا.', 'grade.required' => 'اختر الصف.', 'grade.in' => 'اختر صفًا من القائمة.', 'pin.digits' => 'الرقم السري أربعة أرقام.', 'local_id.max' => 'معرّف الملف المحلي أطول من ٤٠ محرفًا.', 'local_id.regex' => 'معرّف الملف المحلي غير صحيح.', 'local_id.unique' => 'هذا الملف المحلي مرتبط بطالب آخر في حسابك.'];
+    private const MSG = ['name.required' => 'أدخل اسم الطالب.', 'name.max' => 'اسم الطالب أطول من ٢٤ محرفًا.', 'grade.required' => 'اختر الصف.', 'grade.in' => 'اختر صفًا من القائمة.', 'pin.digits' => 'الرقم السري أربعة أرقام.', 'local_id.max' => 'معرّف الملف المحلي أطول من ٤٠ محرفًا.', 'local_id.regex' => 'معرّف الملف المحلي غير صحيح.', 'local_id.not_in' => 'لا يمكن ربط ملف الضيف أو المعاينة بطالب.', 'local_id.unique' => 'هذا الملف المحلي مرتبط بطالب آخر في حسابك.'];
 
     public function index(Request $request): View
     {
@@ -47,7 +47,7 @@ class HomeController extends Controller
 
     private function rules(?int $userId = null, ?int $ignoreId = null): array
     {
-        $local = ['nullable', 'string', 'max:40', 'regex:/^p\w+$/'];
+        $local = ['nullable', 'string', 'max:40', 'regex:/^p\w+$/', 'not_in:pguest,padmin']; // the guest and admin-preview profiles are never linked
         if ($userId) {
             $local[] = Rule::unique('students', 'local_id')->where(fn ($q) => $q->where('user_id', $userId))->ignore($ignoreId);
         }

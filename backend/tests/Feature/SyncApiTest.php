@@ -57,6 +57,10 @@ class SyncApiTest extends TestCase
         $u->students()->create(['name' => 'أ', 'grade' => 3, 'local_id' => 'p1']);
         $this->post('/account/students', ['name' => 'ب', 'grade' => 3, 'local_id' => 'p1'])->assertSessionHasErrors('local_id');
         $this->assertSame(1, $u->students()->count(), 'duplicate link rejected, no student created');
+        // The guest and admin-preview profiles can never be linked to a student.
+        $this->post('/account/students', ['name' => 'ض', 'grade' => 3, 'local_id' => 'pguest'])->assertSessionHasErrors('local_id');
+        $this->post('/account/students', ['name' => 'ض', 'grade' => 3, 'local_id' => 'padmin'])->assertSessionHasErrors('local_id');
+        $this->assertSame(1, $u->students()->count());
         // Uniqueness is per account: another family may link the same local profile id on its own device.
         $v = User::factory()->create();
         $this->actingAs($v)->post('/account/students', ['name' => 'ج', 'grade' => 3, 'local_id' => 'p1'])->assertRedirect()->assertSessionHasNoErrors();
@@ -111,7 +115,7 @@ class SyncApiTest extends TestCase
     public function test_access_after_trial_is_per_subject_subscription(): void
     {
         $u = User::factory()->create(['trial_ends_at' => now()->subDay()]);
-        $this->actingAs($u)->getJson('/api/session')->assertJson(['access' => ['allowed' => false, 'kind' => 'expired', 'subjects' => []]);
+        $this->actingAs($u)->getJson('/api/session')->assertJson(['access' => ['allowed' => false, 'kind' => 'expired', 'subjects' => []]]);
         $sub = new Subscription(['code' => 'T-1', 'plan' => 'g6-math', 'plan_name' => 'x', 'days' => 30, 'status' => 'active']);
         $sub->ends_at = now()->addDays(30);
         $u->subscriptions()->save($sub);

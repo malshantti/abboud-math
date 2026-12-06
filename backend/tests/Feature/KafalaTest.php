@@ -334,14 +334,15 @@ class KafalaTest extends TestCase
         $p = $this->pledge(['status' => 'confirmed', 'confirmed_at' => now(), 'seats' => 3]);
         $admin = $this->user('admin');
 
+        // The allocate form offers the uncovered child and hides the covered one. Checked before the
+        // refused POST below, whose flashed error message names the covered child on the next page.
+        $this->actingAs($admin)->get('/admin/manage/kafala?status=confirmed')->assertOk()
+            ->assertSee('بلا اشتراك')->assertDontSee('مغطى');
+
         $this->actingAs($admin)->post('/admin/manage/kafala/'.$p->id.'/allocate', ['student_id' => $covered->id])
             ->assertRedirect()->assertSessionHasErrors('student_id');
         $this->assertSame(0, $p->fresh()->allocated_seats);
         $this->assertSame(0, Subscription::where('gateway', 'kafala')->count());
-
-        // The allocate form offers the uncovered child and hides the covered one.
-        $this->actingAs($admin)->get('/admin/manage/kafala?status=confirmed')->assertOk()
-            ->assertSee('بلا اشتراك')->assertDontSee('مغطى');
     }
 
     public function test_unallocated_seats_stat_counts_correctly(): void
@@ -362,7 +363,7 @@ class KafalaTest extends TestCase
 
     public function test_existing_pledges_keep_null_allocation_fields(): void
     {
-        $p = $this->pledge();
+        $p = $this->pledge()->fresh(); // DB defaults (allocated_seats = 0) are only visible after a reload
         $this->assertNull($p->student_id);
         $this->assertNull($p->user_id);
         $this->assertNull($p->subscription_id);
