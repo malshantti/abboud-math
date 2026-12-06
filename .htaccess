@@ -24,6 +24,8 @@ RewriteRule ^report/([A-Za-z0-9]+)(/.*)?$ /admin-api/report/$1$2 [E=BUSTAN_CLEAN
 RewriteRule ^password-reset/(.+)$ /admin-api/password-reset/$1 [E=BUSTAN_CLEAN:1,QSA,L]
 RewriteRule ^brand/(.+)$ /admin-api/brand/$1 [E=BUSTAN_CLEAN:1,QSA,L]
 RewriteRule ^teacher/login/?$ /admin-api/login [E=BUSTAN_CLEAN:1,QSA,L]
+# صور وخطوط وسكربتات صفحات /account و/s تُطلب من /ui/ بعد المسارات النظيفة، وملفاتها في /admin-api/ui
+RewriteRule ^ui/(.+)$ /admin-api/ui/$1 [L]
 </IfModule>
 
 <IfModule mod_mime.c>
