@@ -14,6 +14,7 @@
 .kf-meta{color:var(--muted);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 14px}.kf-meta a{color:inherit}
 .kf-msg{display:grid;gap:8px;border-top:1px dashed var(--line);padding-top:10px}.kf-msg textarea{width:100%;min-height:70px}
 .kf-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.kf-acts form{margin:0}.kf-cert{font-size:13px;word-break:break-all}
+.kf-alloc{display:grid;gap:8px;border-top:1px dashed var(--line);padding-top:10px}.kf-alloc .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.kf-alloc select{flex:1;min-width:220px}.kf-alloc form{margin:0}
 </style>
 <div class="head"><h1>الكفالات</h1><a class="btn ghost small" href="{{ route('manage.kafala.export') }}">@include('partials.admin-icon',['name'=>'download'])تصدير CSV</a></div>
 <p class="hint" style="margin:-6px 0 14px">طلبات «بستان الكفلاء» من صفحة <a href="/kafala/" target="_blank" rel="noopener" dir="ltr">/kafala/</a>. أكّد الكفالة بعد وصول المبلغ فقط، فتظهر شجرتها في حائط البستان. الاسم والرسالة يظهران بموافقة الكافل، والرسالة بعد اعتمادك. بيانات التواصل لا تظهر للعامة أبدًا. @unless($enabled)<b>استقبال الكفالات متوقف الآن</b> (من <a href="{{ route('manage.settings', ['tab' => 'kafala']) }}">الإعدادات</a>).@endunless</p>
@@ -23,6 +24,7 @@
   <div class="stat t-sky"><span class="ic">@include('partials.admin-icon',['name'=>'users'])</span><span class="txt"><b>{{ $ar::num($stats['sponsors']) }}</b><span>كافل (كفالات مؤكّدة)</span></span></div>
   <div class="stat t-o"><span class="ic">@include('partials.admin-icon',['name'=>'students'])</span><span class="txt"><b>{{ $ar::num($stats['seats']) }}</b><span>مقعد مكفول، منها {{ $ar::num($stats['month_seats']) }} هذا الشهر</span></span></div>
   <div class="stat t-sun"><span class="ic">@include('partials.admin-icon',['name'=>'clock'])</span><span class="txt"><b>{{ $ar::num($stats['pending']) }}</b><span>بانتظار تأكيد الدفع، و{{ $ar::num($stats['messages']) }} رسالة للمراجعة</span></span></div>
+  <div class="stat"><span class="ic">@include('partials.admin-icon',['name'=>'students'])</span><span class="txt"><b>{{ $ar::num($stats['unallocated_seats']) }}</b><span>مقعد مؤكّد بلا تخصيص بعد</span></span></div>
 </div>
 
 <nav class="kf-tabs" aria-label="تصفية الكفالات">
@@ -51,6 +53,34 @@
       <span>طُلبت {{ $ar::date($p->created_at) }}</span>
       @if($p->confirmed_at)<span>أُكّدت {{ $ar::date($p->confirmed_at) }}</span>@endif
     </div>
+    @if($p->type === 'student' && $p->status === 'confirmed')
+    <div class="kf-meta">
+      <span>التخصيص: {{ $ar::num($p->allocated_seats) }} / {{ $ar::num($p->seats) }} مقعد</span>
+      @if($p->student)<span>آخر طفل خُصّص له: <a href="{{ route('manage.student', $p->student) }}">{{ $p->student->name }}</a>@if($p->student->grade) ({{ $ar::grade($p->student->grade) }})@endif</span>@endif
+      @if($p->subscription)<span>رمز الاشتراك: <span class="mono" dir="ltr">{{ $p->subscription->code }}</span></span>@endif
+      @if($p->allocated_at)<span>أول تخصيص {{ $ar::date($p->allocated_at) }}</span>@endif
+    </div>
+    @if($p->unallocatedSeats() > 0)
+    <div class="kf-alloc">
+      @if(count($candidates ?? []))
+      <form method="post" action="{{ route('manage.kafala.allocate', $p) }}" onsubmit="return confirm('تخصيص مقعد من الكفالة {{ $p->code }} للطفل المختار لمدة 30 يومًا؟')">@csrf
+        <label for="alloc{{ $p->id }}"><b>تخصيص مقعد</b> <small class="hint">لطفل بلا اشتراك مفعّل في صفه — يُفعَّل صفه كاملًا 30 يومًا فورًا.</small></label>
+        <div class="row">
+          <select id="alloc{{ $p->id }}" name="student_id" required>
+            <option value="">— اختر الطفل —</option>
+            @foreach (($candidates ?? []) as $c)
+              <option value="{{ $c->id }}">{{ $c->name }} — {{ $ar::grade($c->grade) }} — {{ $c->user?->name }} ({{ $c->user?->email }})</option>
+            @endforeach
+          </select>
+          <button class="btn small" type="submit">@include('partials.admin-icon',['name'=>'check'])خصّص مقعدًا</button>
+        </div>
+      </form>
+      @else
+      <p class="hint" style="margin:0">لا يوجد طفل بلا اشتراك مفعّل في صفه حاليًا.</p>
+      @endif
+    </div>
+    @endif
+    @endif
     <div class="kf-acts">
       @if($p->status !== 'confirmed')
         <form method="post" action="{{ route('manage.kafala.confirm', $p) }}" onsubmit="return confirm('تأكيد وصول {{ $p->amount }} {{ $p->currency }} للكفالة {{ $p->code }}؟')">@csrf<button class="btn small" type="submit">@include('partials.admin-icon',['name'=>'check'])تأكيد الدفع</button></form>

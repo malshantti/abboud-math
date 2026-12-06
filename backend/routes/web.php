@@ -181,6 +181,7 @@ Route::prefix('admin/manage')->middleware(['auth', 'can:access-admin'])->group(f
         Route::get('kafala', [$k, 'index'])->name('manage.kafala');
         Route::get('kafala/export', [$k, 'export'])->name('manage.kafala.export');
         Route::post('kafala/{pledge}/confirm', [$k, 'confirm'])->whereNumber('pledge')->name('manage.kafala.confirm');
+        Route::post('kafala/{pledge}/allocate', [$k, 'allocate'])->whereNumber('pledge')->name('manage.kafala.allocate');
         Route::post('kafala/{pledge}/reject', [$k, 'reject'])->whereNumber('pledge')->name('manage.kafala.reject');
         Route::post('kafala/{pledge}/message', [$k, 'message'])->whereNumber('pledge')->name('manage.kafala.message');
         Route::get('export/{type}', [Manage::class, 'export'])->name('manage.export');

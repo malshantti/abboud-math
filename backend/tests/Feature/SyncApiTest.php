@@ -33,11 +33,49 @@ class SyncApiTest extends TestCase
         $id = $u->students()->create(['name' => 'عبّود', 'grade' => 8, 'local_id' => 'p1'])->id;
         // A local profile the server already knows is linked, not duplicated.
         $this->postJson('/api/students', ['name' => 'عبّود', 'local_id' => 'p1'])->assertOk()->assertJsonPath('student.id', $id);
+        // A brand-new local_id still cannot create a student from the device.
+        $this->postJson('/api/students', ['name' => 'ليلى', 'local_id' => 'p2'])->assertForbidden();
 
         $local = ['abboud_math_v1' => ['value' => '{"points":120,"done":["a","b"]}', 'updated' => 1000], 'bustan_grade' => ['value' => '2', 'updated' => 1000], 'evil_key' => ['value' => 'x', 'updated' => 5]];
         $this->postJson("/api/students/$id/import", ['items' => $local])->assertOk()->assertJsonPath('items.abboud_math_v1.value', '{"points":120,"done":["a","b"]}')->assertJsonMissingPath('items.evil_key')->assertJsonMissingPath('items.bustan_grade')->assertJsonPath('rejected', ['bustan_grade']);
         $this->assertSame(8, $u->students()->first()->grade, 'grade stays as the parent set it');
         $this->assertDatabaseHas('activity_logs', ['action' => 'progress.import']);
+    }
+
+    public function test_account_create_student_can_link_local_profile(): void
+    {
+        $u = User::factory()->create(['trial_ends_at' => now()->addDays(3)]);
+        $this->actingAs($u)->post('/account/students', ['name' => 'عبّود', 'grade' => 8, 'local_id' => 'p1'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(1, $u->students()->count());
+        $this->assertSame('p1', $u->students()->first()->local_id);
+    }
+
+    public function test_account_create_student_rejects_duplicate_local_id(): void
+    {
+        $u = User::factory()->create();
+        $this->actingAs($u);
+        $u->students()->create(['name' => 'أ', 'grade' => 3, 'local_id' => 'p1']);
+        $this->post('/account/students', ['name' => 'ب', 'grade' => 3, 'local_id' => 'p1'])->assertSessionHasErrors('local_id');
+        $this->assertSame(1, $u->students()->count(), 'duplicate link rejected, no student created');
+        // Uniqueness is per account: another family may link the same local profile id on its own device.
+        $v = User::factory()->create();
+        $this->actingAs($v)->post('/account/students', ['name' => 'ج', 'grade' => 3, 'local_id' => 'p1'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('p1', $v->students()->first()->local_id);
+    }
+
+    public function test_account_update_student_can_link_local_profile(): void
+    {
+        $u = User::factory()->create();
+        $s = $u->students()->create(['name' => 'س', 'grade' => 6]);
+        $this->actingAs($u)->put("/account/students/{$s->id}", ['name' => 'س', 'grade' => 6, 'local_id' => 'p7'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('p7', $s->fresh()->local_id);
+        // Leaving it empty keeps the existing link untouched.
+        $this->put("/account/students/{$s->id}", ['name' => 'س', 'grade' => 6, 'local_id' => ''])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('p7', $s->fresh()->local_id);
+        // Another student of the same account cannot take the same link.
+        $t = $u->students()->create(['name' => 'ص', 'grade' => 6]);
+        $this->put("/account/students/{$t->id}", ['name' => 'ص', 'grade' => 6, 'local_id' => 'p7'])->assertSessionHasErrors('local_id');
+        $this->assertNull($t->fresh()->local_id);
     }
 
     public function test_newest_timestamp_wins_per_key(): void
@@ -73,7 +111,7 @@ class SyncApiTest extends TestCase
     public function test_access_after_trial_is_per_subject_subscription(): void
     {
         $u = User::factory()->create(['trial_ends_at' => now()->subDay()]);
-        $this->actingAs($u)->getJson('/api/session')->assertJson(['access' => ['allowed' => false, 'kind' => 'expired', 'subjects' => []]]);
+        $this->actingAs($u)->getJson('/api/session')->assertJson(['access' => ['allowed' => false, 'kind' => 'expired', 'subjects' => []]);
         $sub = new Subscription(['code' => 'T-1', 'plan' => 'g6-math', 'plan_name' => 'x', 'days' => 30, 'status' => 'active']);
         $sub->ends_at = now()->addDays(30);
         $u->subscriptions()->save($sub);

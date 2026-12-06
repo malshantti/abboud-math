@@ -2,12 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Admin\KafalaAdminController;
 use App\Models\KafalaPledge;
 use App\Models\Setting;
+use App\Models\Student;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Support\Kafala;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class KafalaTest extends TestCase
@@ -40,6 +44,25 @@ class KafalaTest extends TestCase
             'display_name' => 'سارة', 'country' => 'PS', 'contact_phone' => '970599111222', 'contact_email' => 'sara@example.com',
             'message' => 'تعلّموا وافرحوا', 'consent_public' => true, 'status' => 'pending', 'message_status' => 'pending',
         ], $over));
+    }
+
+    /** A child (grade 6 by default) under a fresh parent account. */
+    private function student(array $over = []): Student
+    {
+        return $this->user('parent')->students()->create(array_merge(['name' => 'سامي', 'grade' => 6], $over));
+    }
+
+    /** An active grade-pack subscription for the parent's account (the same shape GradeSubscriptionTest builds). */
+    private function activeGradePack(User $user, int $grade = 6, ?int $studentId = null): Subscription
+    {
+        $pack = Setting::gradePlans()[Setting::gradePlanCode($grade)];
+        $sub = $user->subscriptions()->save(new Subscription([
+            'code' => 'P-'.strtoupper(Str::random(4)), 'plan' => $pack['code'], 'plan_name' => $pack['name'], 'price' => 80,
+            'currency' => 'شيكل', 'days' => 30, 'scope' => 'grade', 'gateway' => 'manual', 'status' => 'active', 'student_id' => $studentId,
+        ]));
+        $sub->forceFill(['starts_at' => now(), 'ends_at' => now()->addDays(30)])->save();
+
+        return $sub;
     }
 
     public function test_form_creates_a_pending_pledge_with_a_reference_code_and_no_account(): void
@@ -218,5 +241,143 @@ class KafalaTest extends TestCase
         foreach (['kafala_view', 'kafala_tier_click', 'kafala_submit', 'kafala_wa', 'kafala_certificate_share'] as $e) {
             $this->assertArrayHasKey($e, \App\Support\Funnel::LABELS);
         }
+    }
+
+    public function test_allocating_links_pledge_to_student_and_subscription(): void
+    {
+        $p = $this->pledge(['status' => 'confirmed', 'confirmed_at' => now(), 'tier' => 'olive', 'seats' => 10, 'amount' => 150]);
+        $student = $this->student();
+        $admin = $this->user('admin');
+
+        $this->actingAs($admin)->post('/admin/manage/kafala/'.$p->id.'/allocate', ['student_id' => $student->id])->assertRedirect();
+
+        $p->refresh();
+        $this->assertSame(1, $p->allocated_seats);
+        $this->assertSame($student->id, $p->student_id);
+        $this->assertSame($student->user_id, $p->user_id);
+        $this->assertNotNull($p->subscription_id);
+        $this->assertNotNull($p->allocated_at);
+        $this->assertSame(9, $p->unallocatedSeats());
+
+        $sub = Subscription::findOrFail($p->subscription_id);
+        $this->assertSame('active', $sub->status);
+        $this->assertSame('kafala', $sub->gateway);
+        $this->assertSame(0, $sub->price);
+        $this->assertSame('شيكل', $sub->currency);
+        $this->assertSame('g6-all', $sub->plan);
+        $this->assertSame(30, $sub->days);
+        $this->assertSame('grade', $sub->scope);
+        $this->assertSame($student->id, $sub->student_id);
+        $this->assertSame($student->user_id, $sub->user_id);
+        $this->assertSame('كفالة '.$p->code, $sub->note);
+        $this->assertNotNull($sub->starts_at);
+        $this->assertTrue($sub->ends_at->isFuture());
+        $this->assertTrue($sub->ends_at->gt($sub->starts_at));
+        $this->assertDatabaseHas('activity_logs', ['action' => 'kafala.allocate', 'subject' => $p->code]);
+
+        // A second seat goes to a child of another family (one grade pack covers every
+        // sibling in the same grade on the same account). The pledge link then points at
+        // the LAST allocation only; the first subscription stays active.
+        $firstSubId = $sub->id;
+        $other = $this->student(['name' => 'ليلى']);
+        $this->actingAs($admin)->post('/admin/manage/kafala/'.$p->id.'/allocate', ['student_id' => $other->id])->assertRedirect();
+        $p->refresh();
+        $this->assertSame(2, $p->allocated_seats);
+        $this->assertSame($other->id, $p->student_id);
+        $this->assertNotSame($firstSubId, $p->subscription_id);
+        $this->assertSame(2, Subscription::where('gateway', 'kafala')->count());
+        $this->assertSame('active', Subscription::findOrFail($firstSubId)->status);
+        $this->assertSame(2, DB::table('activity_logs')->where('action', 'kafala.allocate')->count());
+    }
+
+    public function test_allocating_beyond_seats_is_refused(): void
+    {
+        $p = $this->pledge(['status' => 'confirmed', 'confirmed_at' => now(), 'seats' => 1]);
+        $first = $this->student();
+        $second = $this->student(['name' => 'ليلى']);
+        $admin = $this->user('admin');
+
+        // Non-admins cannot allocate at all.
+        $this->actingAs($this->user('teacher'))->post('/admin/manage/kafala/'.$p->id.'/allocate', ['student_id' => $first->id])->assertForbidden();
+        $this->assertSame(0, $p->fresh()->allocated_seats);
+
+        $this->actingAs($admin)->post('/admin/manage/kafala/'.$p->id.'/allocate', ['student_id' => $first->id])->assertRedirect();
+        $this->assertSame(1, $p->fresh()->allocated_seats);
+
+        $this->actingAs($admin)->post('/admin/manage/kafala/'.$p->id.'/allocate', ['student_id' => $second->id])
+            ->assertRedirect()->assertSessionHasErrors('student_id');
+        $this->assertSame(1, $p->fresh()->allocated_seats);
+        $this->assertSame(1, Subscription::where('gateway', 'kafala')->count());
+    }
+
+    public function test_allocate_refuses_unconfirmed_or_platform_pledges(): void
+    {
+        $student = $this->student();
+        $admin = $this->user('admin');
+
+        $pending = $this->pledge(['seats' => 3]);
+        $this->actingAs($admin)->post('/admin/manage/kafala/'.$pending->id.'/allocate', ['student_id' => $student->id])
+            ->assertRedirect()->assertSessionHasErrors('student_id');
+        $this->assertSame(0, $pending->fresh()->allocated_seats);
+
+        $platform = $this->pledge(['type' => 'platform', 'tier' => null, 'seats' => 0, 'status' => 'confirmed', 'confirmed_at' => now()]);
+        $this->actingAs($admin)->post('/admin/manage/kafala/'.$platform->id.'/allocate', ['student_id' => $student->id])
+            ->assertRedirect()->assertSessionHasErrors('student_id');
+        $this->assertSame(0, Subscription::where('gateway', 'kafala')->count());
+    }
+
+    public function test_allocating_to_a_student_with_an_active_grade_subscription_is_refused(): void
+    {
+        $covered = $this->student(['name' => 'مغطى']);
+        $this->activeGradePack($covered->user, 6, $covered->id);
+        $free = $this->student(['name' => 'بلا اشتراك']);
+        $p = $this->pledge(['status' => 'confirmed', 'confirmed_at' => now(), 'seats' => 3]);
+        $admin = $this->user('admin');
+
+        $this->actingAs($admin)->post('/admin/manage/kafala/'.$p->id.'/allocate', ['student_id' => $covered->id])
+            ->assertRedirect()->assertSessionHasErrors('student_id');
+        $this->assertSame(0, $p->fresh()->allocated_seats);
+        $this->assertSame(0, Subscription::where('gateway', 'kafala')->count());
+
+        // The allocate form offers the uncovered child and hides the covered one.
+        $this->actingAs($admin)->get('/admin/manage/kafala?status=confirmed')->assertOk()
+            ->assertSee('بلا اشتراك')->assertDontSee('مغطى');
+    }
+
+    public function test_unallocated_seats_stat_counts_correctly(): void
+    {
+        $p1 = $this->pledge(['status' => 'confirmed', 'confirmed_at' => now(), 'seats' => 3]); // 3 free
+        $p2 = $this->pledge(['status' => 'confirmed', 'confirmed_at' => now(), 'seats' => 3]);
+        $p2->forceFill(['allocated_seats' => 1])->save(); // 2 free
+        $this->pledge(['type' => 'platform', 'tier' => null, 'seats' => 0, 'status' => 'confirmed', 'confirmed_at' => now()]); // 0
+        $this->pledge(['seats' => 5]); // pending: not counted
+
+        $this->assertSame(5, KafalaAdminController::stats()['unallocated_seats']);
+
+        $admin = $this->user('admin');
+        $this->actingAs($admin)->post('/admin/manage/kafala/'.$p1->id.'/allocate', ['student_id' => $this->student()->id])->assertRedirect();
+        $this->assertSame(2, $p1->fresh()->unallocatedSeats());
+        $this->assertSame(4, KafalaAdminController::stats()['unallocated_seats']);
+    }
+
+    public function test_existing_pledges_keep_null_allocation_fields(): void
+    {
+        $p = $this->pledge();
+        $this->assertNull($p->student_id);
+        $this->assertNull($p->user_id);
+        $this->assertNull($p->subscription_id);
+        $this->assertNull($p->allocated_at);
+        $this->assertSame(0, $p->allocated_seats);
+        $this->assertSame(1, $p->unallocatedSeats());
+
+        // Confirming the payment still allocates nothing by itself.
+        $admin = $this->user('admin');
+        $this->actingAs($admin)->post('/admin/manage/kafala/'.$p->id.'/confirm')->assertRedirect();
+        $p->refresh();
+        $this->assertSame('confirmed', $p->status);
+        $this->assertNull($p->student_id);
+        $this->assertNull($p->subscription_id);
+        $this->assertNull($p->allocated_at);
+        $this->assertSame(0, $p->allocated_seats);
     }
 }
