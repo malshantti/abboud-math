@@ -79,7 +79,7 @@ const previewBlock=()=>{if(!isStaff())return '';const n=nextSubject();
  return `<div class="preview"><p class="preview-t">${svg('eye',18)}<span>أنت مشرف: افتح أي صف وأي مادة دون إضافة طالب. لا يُحفظ التقدّم.</span></p><div class="actions">${n?`<button type="button" class="btn" data-preview-go>معاينة هذه المادة</button>`:''}<button type="button" class="btn${n?' ghost':''}" data-preview-all>كل الصفوف والمواد</button></div></div>`};
 function bindPreview(){const n=nextSubject(),go=view.querySelector('[data-preview-go]'),all=view.querySelector('[data-preview-all]');if(go&&n)go.onclick=()=>openPreview(n.path,n.grade);if(all)all.onclick=previewPick}
 function loadCatalog(){if(window.CATALOG)return Promise.resolve(window.CATALOG);
- return new Promise((ok,no)=>{const s=document.createElement('script');s.src='catalog.js?v=20261029g457ar';s.onload=()=>window.CATALOG?ok(window.CATALOG):no(new Error('catalog'));s.onerror=no;document.head.append(s)})}
+ return new Promise((ok,no)=>{const s=document.createElement('script');s.src='catalog.js?v=20261206g3c';s.onload=()=>window.CATALOG?ok(window.CATALOG):no(new Error('catalog'));s.onerror=no;document.head.append(s)})}
 async function previewPick(){picking=false;say('اختر الصف والمادة');
  let C;try{C=await loadCatalog()}catch(e){saveError();return}
  const act=C.entries.filter(e=>e.status==='active'),grades=C.grades.filter(g=>act.some(e=>e.grade===g.id));

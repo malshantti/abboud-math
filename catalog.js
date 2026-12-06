@@ -17,7 +17,7 @@ window.CATALOG = {
     {id: 11, name: 'الصف الحادي عشر',   stage: 'المرحلة الثانوية'},
     {id: 12, name: 'الصف الثاني عشر',   stage: 'المرحلة الثانوية'}
   ],
-  gradeSubjects: {1: ['math','arabic','english','life'],2: ['math','arabic','english','life'],3: ['math','arabic','english','science'],4: ['math','arabic','english','science'],5: ['math','arabic','english','science'],7: ['math','arabic','english','science']},
+  gradeSubjects: {1: ['math','arabic','english','life'],2: ['math','arabic','english','life'],3: ['math','arabic','english','science'],4: ['math','arabic','english','science'],5: ['math','arabic','english','science'],6: ['math','arabic','english','science'],7: ['math','arabic','english','science'],8: ['math','arabic','english','science']},
   subjects: [
     {id: 'math',    name: 'الرياضيات',            icon: 'math',    color: 'g'},
     {id: 'arabic',  name: 'اللغة العربية',         icon: 'arabic',  color: 'o'},
