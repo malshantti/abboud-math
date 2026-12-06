@@ -45,7 +45,7 @@ addEventListener('scroll',onScroll,{passive:true});onScroll();
 var cheer=root.querySelector('.L-cheer');
 function celebrate(){if(!cheer)return;cheer.classList.remove('is-on');void cheer.offsetWidth;cheer.classList.add('is-on')}
 var audio=null;
-function play(src,btn){try{if(window.__bustanVoice&&window.__bustanVoice.pause)window.__bustanVoice.pause();else if(window.__bustanVoice&&window.__bustanVoice.stop)window.__bustanVoice.stop();if(audio)audio.pause();audio=new Audio(src);if(btn){btn.classList.add('is-playing');audio.onended=audio.onerror=function(){btn.classList.remove('is-playing')}}var p=audio.play();if(p&&p.catch)p.catch(function(){if(btn)btn.classList.remove('is-playing')})}catch(e){}}
+function play(src,btn){try{if(typeof localStorage!=='undefined'&&localStorage.getItem('bustan_muted')==='1')return;if(window.__bustanVoice&&window.__bustanVoice.pause)window.__bustanVoice.pause();else if(window.__bustanVoice&&window.__bustanVoice.stop)window.__bustanVoice.stop();if(audio)audio.pause();audio=new Audio(src);if(btn){btn.classList.add('is-playing');audio.onended=audio.onerror=function(){btn.classList.remove('is-playing')}}var p=audio.play();if(p&&p.catch)p.catch(function(){if(btn)btn.classList.remove('is-playing')})}catch(e){}}
 root.querySelectorAll('.L-say').forEach(function(b){b.addEventListener('click',function(){if(document.documentElement.dataset.entry==='student')return;play(b.dataset.audio,b)})});
 window.__bustanDemoStop=function(){if(audio){audio.pause();audio=null}root.querySelectorAll('.L-say.is-playing').forEach(function(b){b.classList.remove('is-playing')})};
 var demo=root.querySelector('[data-demo-group]'),RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
@@ -53,7 +53,7 @@ var AR=function(n){return String(n).replace(/\d/g,function(d){return'٠١٢٣٤�
 // أصوات خفيفة تشبه نقرة الإصبع والتصفيق (لا آلات موسيقية)، تُولَّد من ضجيج قصير
 var actx=null;
 function tap(t,f,g,d){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();var c=actx,n=c.sampleRate*d|0,buf=c.createBuffer(1,n,c.sampleRate),a=buf.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,4);var s=c.createBufferSource(),bp=c.createBiquadFilter(),v=c.createGain();s.buffer=buf;bp.type='bandpass';bp.frequency.value=f;bp.Q.value=1.2;v.gain.value=g;s.connect(bp);bp.connect(v);v.connect(c.destination);s.start(c.currentTime+t)}catch(e){}}
-function sfx(k){if(k==='ok'){tap(0,1400,.5,.09);tap(.13,1500,.55,.09);tap(.26,1300,.6,.12)}else if(k==='no')tap(0,320,.5,.12);else tap(0,2200,.25,.04)}
+function sfx(k){try{if(typeof localStorage!=='undefined'&&localStorage.getItem('bustan_muted')==='1')return}catch(e){}if(k==='ok'){tap(0,1400,.5,.09);tap(.13,1500,.55,.09);tap(.26,1300,.6,.12)}else if(k==='no')tap(0,320,.5,.12);else tap(0,2200,.25,.04)}
 function burst(x,y){if(RM.matches||!demo)return;var cols=['#ffc83d','#6f9e23','#2e9fd8','#f08a3c','#8b6cc9','#e5534b'];
  for(var i=0;i<22;i++){var s=document.createElement('i'),a=Math.PI*2*i/22+Math.random()*.4,d=60+Math.random()*70;s.className='L-spark'+(i%3?'':' is-star');s.style.left=x+'px';s.style.top=y+'px';s.style.background=cols[i%6];s.style.setProperty('--dx',Math.cos(a)*d+'px');s.style.setProperty('--dy',(Math.sin(a)*d-30)+'px');s.style.setProperty('--r',(Math.random()*540-270)+'deg');demo.appendChild(s);setTimeout(s.remove.bind(s),1100)}}
 function rel(el){var b=demo.getBoundingClientRect(),r=el.getBoundingClientRect();return{x:r.left-b.left+r.width/2,y:r.top-b.top+r.height/2,w:r.width,h:r.height}}
@@ -202,7 +202,7 @@ window.__bustanSite.then(fill);window.__bustanSiteFill=fill;
 })();
 
 // جولة صوتية: زرّ «استمع» ظاهر فورًا فوق شريط «جرّب مجانًا»؛ مقطع لكل قسم عند ظهوره (مرّة واحدة، بلا تداخل)، مع ترجمة نصّية.
-// يحفظ اختيار الكتم فقط في المفتاح bustan_landing_voice ("off"/"on")؛ لا يلمس أي مفتاح آخر. الصوت يُحمَّل عند الحاجة (preload=none).
+// يحفظ اختيار الكتم في المفتاح bustan_landing_voice ("off"/"on")، ويشارك مفتاح الكتم العام bustan_muted ("1"/"0") مع الدروس؛ الصوت يُحمَّل عند الحاجة (preload=none).
 (function(){
 'use strict';
 var root=document.getElementById('visitor-home');if(!root||typeof Audio==='undefined')return;
@@ -211,7 +211,7 @@ var CLIPS=[["welcome","#L-top","أَهْلًا وَسَهْلًا بِكَ فِ�
 var KEY='bustan_landing_voice',VOL=0.35,AUTO=true,DIR='assets/landing/voice/';
 function pref(){try{return localStorage.getItem(KEY)}catch(e){return null}}
 function save(v){try{localStorage.setItem(KEY,v)}catch(e){}}
-var muted=pref()==='off',enabled=false,played={},queue=[],cur=null,curId=null,armed=false;
+var muted=pref()==='off'||(function(){try{return localStorage.getItem('bustan_muted')==='1'}catch(e){return false}})(),enabled=false,played={},queue=[],cur=null,curId=null,armed=false;
 var ICON_ON='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
 var ICON_OFF='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>';
 var pill=document.createElement('div');pill.className='L-voice';pill.hidden=true;
@@ -248,8 +248,8 @@ function enable(){if(muted)return Promise.resolve(false);enabled=true;ui();queue
 var visible=[];
 if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){var id=e.target.getAttribute('data-voice');var i=visible.indexOf(id);if(e.isIntersecting){if(i<0)visible.push(id);want(id)}else if(i>=0)visible.splice(i,1)})},{threshold:0.5});
  CLIPS.forEach(function(c){if(c[0]==='welcome')return;var el=sec(c);if(el){el.setAttribute('data-voice',c[0]);io.observe(el)}})}
-playBtn.addEventListener('click',function(){muted=false;save('on');enable()});
-muteBtn.addEventListener('click',function(){muted=!muted;save(muted?'off':'on');if(muted){queue=[];stop();off()}else enable();ui()});
+playBtn.addEventListener('click',function(){muted=false;save('on');try{localStorage.setItem('bustan_muted','0')}catch(e){}enable()});
+muteBtn.addEventListener('click',function(){muted=!muted;save(muted?'off':'on');try{localStorage.setItem('bustan_muted',muted?'1':'0')}catch(e){}if(muted){queue=[];stop();off()}else enable();ui()});
 // أول تفاعل في أي مكان يبدأ الترحيب. التمرير والعجلة ليسا تفعيلًا حقيقيًّا في كروم فتُجرَّب دون ضمان؛ اللمس والنقر والمفاتيح مضمونة.
 var evs=['pointerdown','touchstart','keydown','scroll','wheel','pointerup','click','touchend'];
 function gesture(e){if(e&&e.target&&pill.contains&&pill.contains(e.target))return;if(!isVisitor()){off();return}

@@ -33,18 +33,27 @@ function addXP(n){n=window.BK_XP?window.BK_XP(n):n;S.xp+=n;const t=today();S.day
 const LV=['بذرة','برعم','شتلة','غصن','شجيرة','شجرة','زيتونة','بستان'];
 const lvl=()=>{let l=1,need=100,x=S.xp;while(x>=need&&l<99){x-=need;l++;need=Math.round(need*1.25)}return{l,x,need}};
 function hdr(){const L=lvl();$('#hstreak').textContent=ar(S.streak);$('#hpts').textContent=ar(S.xp);$('#hhearts').textContent=ar(S.hearts);
- $('#hlvl').textContent=ar(L.l);$('#hlvlname').textContent=LV[Math.min(LV.length-1,Math.floor((L.l-1)/2))];$('#hxp').style.width=Math.round(L.x/L.need*100)+'%';$('#hxpt').textContent=ar(L.x)+' / '+ar(L.need)}
-// الصوت: ملفات مسجّلة فقط، ولا قراءة آلية. إن غاب الملفّ يبقى النصّ وحده.
+ $('#hlvl').textContent=ar(L.l);$('#hlvlname').textContent=LV[Math.min(LV.length-1,Math.floor((L.l-1)/2))];$('#hxp').style.width=Math.round(L.x/L.need*100)+'%';$('#hxp').setAttribute('role','progressbar');$('#hxp').setAttribute('aria-valuemin','0');$('#hxp').setAttribute('aria-valuemax','100');$('#hxp').setAttribute('aria-valuenow',String(Math.round(L.x/L.need*100)));$('#hxpt').textContent=ar(L.x)+' / '+ar(L.need)}
+// الصوت: ملفات مسجّلة أوّلًا؛ عند فشل الملفّ تُقرأ قراءة آلية عربية كبديل، ويبقى النصّ ظاهرًا دائمًا.
 const AUD=window.AR_AUDIO||{};let cur=null;
-function say(id){return C.audio&&AUD[id]?'<button class="say" data-say="'+esc(id)+'" aria-label="استمع">'+ic('speaker')+'</button>':''}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(!b)return;const id=b.dataset.say;
+const MUTED_KEY='bustan_muted';
+const isMuted=()=>{try{return localStorage.getItem(MUTED_KEY)==='1'||localStorage.getItem('bustan_landing_voice')==='off'}catch(e){return false}};
+function say(id,text){return C.audio&&AUD[id]?'<button class="say" data-say="'+esc(id)+'"'+(text?' data-say-text="'+esc(String(text).replace(/<[^>]*>/g,' '))+'"':'')+' aria-label="استمع">'+ic('speaker')+'</button>':''}
+function speakFallback(text,btn){try{if(!('speechSynthesis' in window)||!text)return false;const u=new SpeechSynthesisUtterance(text);u.lang='ar-SA';u.rate=0.9;const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('ar'));if(v)u.voice=v;u.onend=u.onerror=()=>btn.classList.remove('playing');btn.classList.add('playing');speechSynthesis.cancel();speechSynthesis.speak(u);return true}catch(e){return false}}
+function sayUnavailable(btn){btn.classList.remove('playing');btn.disabled=true;btn.classList.add('failed');btn.setAttribute('aria-label','الصوت غير متاح الآن');let n=btn.parentElement&&btn.parentElement.querySelector('.say-err');if(!n){n=document.createElement('span');n.className='say-err';n.setAttribute('role','status');btn.insertAdjacentElement('afterend',n)}n.textContent='الصوت غير متاح الآن'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(!b||b.disabled)return;const id=b.dataset.say;
+ if(isMuted()){toast('الصوت مكتوم');return}
+ try{speechSynthesis.cancel()}catch(err){}
  if(cur){cur.pause();$$('.say.playing').forEach(x=>x.classList.remove('playing'))}
- const a=new Audio('audio/'+AUD[id]);cur=a;b.classList.add('playing');a.onended=a.onerror=()=>b.classList.remove('playing');a.play().catch(()=>b.classList.remove('playing'))});
+ const a=new Audio('audio/'+AUD[id]);cur=a;b.classList.add('playing');
+ a.onended=()=>b.classList.remove('playing');
+ a.onerror=()=>{if(!speakFallback(b.dataset.sayText||'',b))sayUnavailable(b)};
+ a.play().catch(()=>{if(!speakFallback(b.dataset.sayText||'',b))sayUnavailable(b)})});
 // أرقام عربية مشرقية في كلّ النصوص إلا ما وُسم ltr
 function digits(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('.ltr,[dir=ltr],script,style,input,textarea')?2:/[0-9]/.test(n.nodeValue)?1:2});const ns=[];while(w.nextNode())ns.push(w.currentNode);ns.forEach(n=>n.nodeValue=ar(n.nodeValue))}
-function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2200)}
+function toast(t){const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.setAttribute('aria-live','polite');d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2200)}
 const R={};let curRoute='';
-function render(){if(window.APP&&window.APP.stopSim)window.APP.stopSim();const h=location.hash.replace(/^#\/?/,'')||'home';const [r,...a]=h.split('/');curRoute=r;
+function render(){if(window.APP&&window.APP.stopSim)window.APP.stopSim();if(cur){cur.pause();cur=null}try{speechSynthesis.cancel()}catch(e){}const h=location.hash.replace(/^#\/?/,'')||'home';const [r,...a]=h.split('/');curRoute=r;
  const app=$('#app');const f=R[r]||R.home;let html=f(...a.map(decodeURIComponent));if(f===R.home&&typeof html==='string')html+=nextGoal();
  if(html!=null){app.innerHTML='<div class="page">'+html+'</div>'}
  const t={home:'home',u:'home',s:'home',test:'home',place:'home',basics:'basics',b:'basics',play:'play',adv:'play',lab:'lab',l:'lab',ach:'ach',report:'report',quiz:''}[r];
@@ -52,32 +61,14 @@ function render(){if(window.APP&&window.APP.stopSim)window.APP.stopSim();const h
  $('#page-label').textContent=({home:'رحلتي',basics:'الأساسيات',play:'المغامرات',lab:'المختبر',ach:'إنجازاتي',report:'تقرير التعلّم'})[t]||'';
  try{app.querySelectorAll('details a[href]:not([aria-label])').forEach(x=>{const t=x.textContent.replace(/\s+/g,' ').trim();if(t)x.setAttribute('aria-label',t)});}catch(e){}digits(app);if(R['after_'+r])R['after_'+r](...a.map(decodeURIComponent));digits(app);if(r!=='quiz')scrollTo(0,0);app.focus({preventScroll:true})}
 addEventListener('hashchange',render);
-function offline(){return '<div class="card row" style="justify-content:space-between"><div><b>العمل دون اتّصال</b><div class="mut small">يمكن فتح الدروس المحفوظة على الجهاز دون إنترنت. نزّل صفحات الكتاب كلّها'+(C.audio?' والتّسجيلات':'')+'، ثمّ انتظر تأكيد اكتمال التنزيل.</div><div id="offstatus" class="small" role="status" aria-live="polite"></div></div><button class="btn alt" id="offbtn">'+ic('check')+' احفظ الكتاب على الجهاز</button></div>'}
-let downloading=false;
-document.addEventListener('click',e=>{if(!e.target.closest('#offbtn'))return;if(downloading){toast('تنزيل الكتاب مستمرّ؛ انتظر ظهور النتيجة.');return}const b=$('#offbtn'),status=$('#offstatus'),sw=navigator.serviceWorker;
- if(!sw||!sw.controller){status.textContent='لم يجهز الحفظ بعد. اتّصل بالإنترنت وأعد فتح الصفحة ثمّ حاول مجدّدًا.';return}
- const worker=sw.controller;if(worker.scriptURL&&new URL(worker.scriptURL).pathname!==new URL('sw.js',location.href).pathname){status.textContent='يجري تجهيز الحفظ لهذه المادة. أعد فتح الصفحة بعد لحظات ثمّ حاول مجدّدًا.';return}
- const token=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),s=document.createElement('script');let timer,ended=false;
- const show=(text,label,busy)=>{const button=$('#offbtn')||b,st=$('#offstatus')||status;st.textContent=text;button.textContent=label;button.disabled=busy};
- const end=(text,complete)=>{if(ended)return;ended=true;downloading=false;clearTimeout(timer);sw.removeEventListener('message',message);s.onload=s.onerror=null;s.remove();show(text,complete?'تحقّق من النسخة المحفوظة':'استكمل تنزيل الكتاب',false);if(complete)try{localStorage.setItem(K+'_off','1')}catch(e){}};
- const wait=ms=>{clearTimeout(timer);timer=setTimeout(()=>end('لم يكتمل التنزيل في الوقت المتاح. ما حُفظ باقٍ؛ حاول الاستكمال عند تحسّن الاتّصال.',false),ms)};
- function message(m){const d=m.data;if(!d||d.type!=='cache-media-progress'||d.token!==token||(m.source&&m.source!==worker))return;
-  if(!Number.isInteger(d.total)||!Number.isInteger(d.saved)||!Number.isInteger(d.remaining)||d.total<0||d.saved<0||d.saved>d.total||d.remaining!==d.total-d.saved)return;
-  wait(65000);const count='حُفظ '+ar(d.saved)+' من '+ar(d.total)+' ملفًّا؛ المتبقّي '+ar(d.remaining)+'.';
-  if(d.done){const complete=!d.error&&d.total>0&&d.remaining===0;end(complete?'اكتمل حفظ الكتاب على هذا الجهاز. يمكنك فتحه دون إنترنت.':count+' لم يكتمل الحفظ. أعد المحاولة لاستكمال الملفات المتبقّية.',complete)}
-  else show(count,'جارٍ الحفظ…',true)}
- downloading=true;show('جارٍ تحميل فهرس الكتاب…','جارٍ الحفظ…',true);sw.addEventListener('message',message);wait(20000);
- s.src='media.js';s.onerror=()=>end('تعذّر تحميل فهرس الكتاب. اتّصل بالإنترنت ثمّ حاول مجدّدًا.',false);
- s.onload=()=>{if(ended)return;if(!Array.isArray(window.MEDIA)||!window.MEDIA.length){end('فهرس الكتاب غير متاح. أعد فتح الصفحة ثمّ حاول مجدّدًا.',false);return}wait(65000);try{worker.postMessage({type:'cache-media',token,files:window.MEDIA})}catch(e){end('تعذّر بدء الحفظ. أعد فتح الصفحة ثمّ حاول مجدّدًا.',false)}};
- document.head.append(s)});
 // الاختبار
 let Q=null;
 function quiz(qs,meta){if(!qs.length){toast('لا تتوافر أسئلة لهذا النشاط في الوحدة المختارة؛ اختر نشاطًا آخر.');return}Q={qs:qs.map(q=>{const o=q.o.map((t,i)=>({t,ok:i===q.a}));return Object.assign({},q,{oo:q.keep?o:shuffle(o)})}),i:0,ok:0,meta,wrong:[]};location.hash='#/quiz';if(curRoute==='quiz')render()}
 R.quiz=function(){if(!Q)return location.hash='#/home',null;const q=Q.qs[Q.i];const pc=Math.round(Q.i/Q.qs.length*100);
- return '<div class="qz"><div class="qbar"><button class="x" id="qx" aria-label="إنهاء">'+ic('x')+'</button><div class="track"><div class="fill" style="width:'+pc+'%"></div></div><span class="pill" style="background:var(--bad-bg);color:var(--bad)">'+ic('heart')+' <b>'+S.hearts+'</b></span></div>'+
- (q.pre?'<div class="mut small">'+q.pre+'</div>':'')+'<div class="qq">'+q.q+(q.say?' '+say(q.say):'')+'</div>'+(q.img?'<figure class="book"><img src="'+q.img+'" alt="" loading="lazy"></figure>':'')+
+ return '<div class="qz"><div class="qbar"><button class="x" id="qx" aria-label="إنهاء">'+ic('x')+'</button><div class="track" role="progressbar" aria-label="التقدّم في الاختبار" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pc+'"><div class="fill" style="width:'+pc+'%"></div></div><span class="pill" style="background:var(--bad-bg);color:var(--bad)">'+ic('heart')+' <b>'+S.hearts+'</b></span></div>'+
+ (q.pre?'<div class="mut small">'+q.pre+'</div>':'')+'<div class="qq">'+q.q+(q.say?' '+say(q.say,q.q):'')+'</div>'+(q.img?'<figure class="book"><img src="'+q.img+'" alt="" loading="lazy"></figure>':'')+
  '<div class="opts">'+q.oo.map((o,i)=>'<button class="opt'+(q.arOpt?' ar':'')+'" data-i="'+i+'">'+(q.html?o.t:esc(o.t))+'</button>').join('')+'</div>'+
- '<div class="chk"><button class="btn big" id="qchk" disabled>تحقّق</button></div></div><div class="fb" id="fb"><div class="in"><div><b id="fbt"></b><div id="fbx" class="small"></div></div><button class="btn" id="qnext">متابعة</button></div></div>'};
+ '<div class="chk"><button class="btn big" id="qchk" disabled>تحقّق</button></div></div><div class="fb" id="fb" aria-live="polite"><div class="in"><div><b id="fbt"></b><div id="fbx" class="small"></div></div><button class="btn" id="qnext">متابعة</button></div></div>'};
 R.after_quiz=function(){if(!Q)return;let sel=-1;const q=Q.qs[Q.i];
  $$('.opt').forEach(b=>b.onclick=()=>{if($('#fb').classList.contains('show'))return;$$('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=+b.dataset.i;$('#qchk').disabled=false});
  $('#qx').onclick=()=>{Q=null;history.back()};
@@ -117,7 +108,20 @@ R.ach=()=>{const L=lvl(),r=Math.min(LV.length,1+Math.floor((L.l-1)/2)),got=ACH.f
  '<div class="bk-stats"><div><b>'+ar(S.xp)+'</b><small>مجموع النقاط</small></div><div><b>'+ar(S.streak)+'</b><small>يوم متتالٍ</small></div><div><b>'+ar(S.qs)+'</b><small>سؤالًا أُجيب عنه</small></div><div><b>'+ar(got)+'</b><small>إنجاز</small></div></div>'+
  '<div class="bk-sec-h"><h2>الإنجازات</h2><span>'+ar(got)+' من '+ar(ACH.length)+'</span></div><div class="ach">'+ACH.map(a=>{const ok=S.ach.includes(a[0]);return '<div class="'+(ok?'on':'lock')+'">'+ic(a[4])+(ok?'':bkLock)+'<b style="display:block">'+a[1]+'</b><small class="mut">'+a[2]+'</small></div>'}).join('')+'</div>'};
 // تقرير الأهل
-R.report=function(){const P=window.PROFILES;let name='';try{const s=JSON.parse(localStorage.getItem('bustan_session')||'null');const p=P&&P.list().find(x=>x.id===(s&&s.id));name=p?p.name:''}catch(e){}
+let reportOk=false;
+function reportUnlocked(){if(reportOk)return true;try{return sessionStorage.getItem('bustan_report_ok')==='1'}catch(e){return false}}
+function reportGateHtml(needSetup){return '<h2>تقرير التعلّم</h2><p class="mut">هذا التقرير للأهل فقط.</p>'+(needSetup
+?'<div class="card"><b>عيّن رقمًا سريًا للأهل</b><p class="mut">لم يُعيَّن رقم بعد على هذا الجهاز. اختر ٤ أرقام واحفظها — ستُطلب عند فتح التقرير.</p><div class="field"><span>الرقم السري</span><input type="password" id="pgSet1" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="الرقم السري للأهل"></div><div class="field"><span>أعد كتابة الرقم</span><input type="password" id="pgSet2" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="أعد كتابة الرقم السري"></div><p class="msg" id="pgMsg"></p><div class="row"><button class="btn" id="pgSave">حفظ الرقم وعرض التقرير</button><a class="btn alt" href="#/home">رجوع</a></div></div>'
+:'<div class="card"><b>أدخل الرقم السري للأهل (٤ أرقام)</b><div class="field"><span>الرقم السري</span><input type="password" id="pgPin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="الرقم السري للأهل"></div><p class="msg" id="pgMsg"></p><div class="row"><button class="btn" id="pgGo">عرض التقرير</button><a class="btn alt" href="#/home">رجوع</a></div></div>')}
+function bindReportGate(){const P=window.PROFILES,msg=$('#pgMsg');
+const unlock=()=>{reportOk=true;try{sessionStorage.setItem('bustan_report_ok','1')}catch(e){}render()};
+const go=$('#pgGo');
+if(go)go.onclick=async()=>{const inp=$('#pgPin'),lk=P.lockedFor('parent');if(lk){msg.className='msg err';msg.textContent='محاولات كثيرة. انتظر '+ar(Math.ceil(lk/1000))+' ثانية.';return}
+if(await P.checkParent(inp.value))unlock();
+else{P.fail('parent');inp.value='';msg.className='msg err';msg.textContent=P.lockedFor('parent')?'محاولات كثيرة. انتظر ٣٠ ثانية ثم حاول.':'الرقم غير صحيح، حاول مرة أخرى.'}};
+const sv=$('#pgSave');
+if(sv)sv.onclick=async()=>{const a=$('#pgSet1').value,b=$('#pgSet2').value;if(!/^\d{4}$/.test(a)||a!==b){msg.className='msg err';msg.textContent=a!==b?'الرقمان غير متطابقين.':'اكتب ٤ أرقام.';return}await P.setParent(a);unlock()};}
+R.report=function(){const P=window.PROFILES;if(!reportUnlocked())return reportGateHtml(!P.hasParent());let name='';try{const s=JSON.parse(localStorage.getItem('bustan_session')||'null');const p=P&&P.list().find(x=>x.id===(s&&s.id));name=p?p.name:''}catch(e){}
  const d=(P&&(()=>{try{const s=JSON.parse(localStorage.getItem('bustan_session'));return P.dataOf(s.id,K)}catch(e){return null}})())||S;
  const items=C.sections(),counts=mastery(d.done);const days=[];for(let i=6;i>=0;i--){const t=new Date(Date.now()-i*864e5);const k=t.getFullYear()+'-'+(t.getMonth()+1)+'-'+t.getDate();days.push([t.toLocaleDateString('ar',{weekday:'short'}),(d.days||{})[k]||0])}
  const mx=Math.max(10,...days.map(x=>x[1]));const acc=d.qs?Math.round(d.ok/d.qs*100):0;
@@ -131,11 +135,14 @@ R.report=function(){const P=window.PROFILES;let name='';try{const s=JSON.parse(l
 function stuRows(){const P=window.PROFILES;if(!P)return[];return P.list().map(p=>{const d=P.dataOf(p.id,K)||{};const m=mastery(d.done);const last=(d.log||[]).slice(-1)[0];return[p.name,d.xp||0,d.streak||0,d.qs?Math.round(d.ok/d.qs*100):0,m.lessons+'/'+m.total,m.extra,last?new Date(last.t).toLocaleDateString('ar'):'—']})}
 function allStudents(){const rows=stuRows();if(rows.length<1)return '';return '<div class="card"><b>كلّ الطّلّاب على هذا الجهاز</b><div class="table-scroll"><table class="rep"><tr><th>الطّالب</th><th>النّقاط</th><th>أيّام متتالية</th><th>الدّقّة</th><th>أقسام المنهاج المتقنة</th><th>أنشطة إضافية بنتيجة ٧٠٪ فأكثر</th><th>آخر نشاط</th></tr>'+rows.map(r=>'<tr>'+r.map((x,i)=>'<td>'+esc(x)+(i===3?'٪':'')+'</td>').join('')+'</tr>').join('')+'</table></div></div>'}
 function csvBlob(){const rows=[['الطالب','النقاط','أيام متتالية','الدقة %','أقسام المنهاج المتقنة','أنشطة إضافية بنتيجة ٧٠٪ فأكثر','آخر نشاط']].concat(stuRows());const txt='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');return new Blob([txt],{type:'text/csv'})}
-R.after_report=function(){const name='report-'+C.ap+'.csv';$('#csv').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(csvBlob());a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+R.after_report=function(){if($('#pgGo')||$('#pgSave')){bindReportGate();return}const name='report-'+C.ap+'.csv';$('#csv').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(csvBlob());a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
  const f=new File([csvBlob()],name,{type:'text/csv'});if(navigator.canShare&&navigator.canShare({files:[f]})){const b=$('#share');b.hidden=false;b.onclick=()=>navigator.share({files:[f],title:C.title}).catch(()=>{})}};
 // صورة من الكتاب
 const fig=(src,pg,cap,eager)=>'<figure class="book"><img src="bookimg/'+src+'" alt="'+esc(cap||('صفحة '+pg+' من كتاب الطالب'))+'" loading="'+(eager?'eager':'lazy')+'" decoding="async"><figcaption>'+ic('book')+'من كتاب الطالب ص '+pg+(cap?' — '+esc(cap):'')+'</figcaption></figure>';
 $('#theme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('abboud_theme',t)}catch(e){}};
+// كتم عام: زرّ في رأس الدرس + نفس المفتاح تقرأه الجولة الصوتية في landing.js
+(function(){const stats=document.querySelector('.top .stats');if(!stats||document.getElementById('muteBtn'))return;const b=document.createElement('button');b.id='muteBtn';b.className='mini';b.type='button';b.setAttribute('aria-pressed',isMuted()?'true':'false');b.setAttribute('aria-label',isMuted()?'إلغاء كتم الصوت':'كتم الصوت');b.innerHTML=ic('speaker');b.classList.toggle('muted',isMuted());stats.append(b);
+b.onclick=()=>{const m=!isMuted();try{localStorage.setItem(MUTED_KEY,m?'1':'0');localStorage.setItem('bustan_landing_voice',m?'off':'on')}catch(e){}if(m){if(cur){cur.pause();cur=null}try{speechSynthesis.cancel()}catch(e){}if(window.__bustanVoice&&window.__bustanVoice.pause)window.__bustanVoice.pause()}b.classList.toggle('muted',m);b.setAttribute('aria-pressed',m?'true':'false');b.setAttribute('aria-label',m?'إلغاء كتم الصوت':'كتم الصوت');toast(m?'تم كتم الصوت':'تم تشغيل الصوت')};})();
 $$('[data-ic]').forEach(e=>e.insertAdjacentHTML('afterbegin',ic(e.dataset.ic)));
 window.APP={$,$$,esc,ar,rnd,pick,shuffle,ic,S,save,addXP,quiz,R,render,say,fig,toast,digits,checkAch,hdr,mastery};
 addEventListener('DOMContentLoaded',()=>{hdr();render()});
