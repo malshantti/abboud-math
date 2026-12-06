@@ -1,6 +1,7 @@
 'use strict';
-// sync.js: opt-in; only the account's students (added by the parent) live on the device; stale local-only profiles are purged;
-// linked progress is imported, pushed, pulled on entry pages; grade is fixed by the parent; harmless offline.
+// sync.js: opt-in; only the account's students (added by the parent) are linked and synced; local-only profiles are never
+// deleted — unlinked ones holding progress are recorded in sync state for the parent to link; linked progress is imported,
+// pushed, pulled on entry pages; grade is fixed by the parent; harmless offline.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const root=path.join(__dirname,'..'),profiles=fs.readFileSync(path.join(root,'profiles.js'),'utf8'),sync=fs.readFileSync(path.join(root,'sync.js'),'utf8');
 function server(){const s={students:[],progress:{},calls:[],auth:true,next:1};
@@ -52,14 +53,21 @@ const tick=()=>new Promise(r=>setTimeout(r,30));
  srv.students.push({id:9,name:'ليلى',grade:1,avatar:'idle',local_id:null});srv.progress[9]={bustan_g1_math_v1:{value:'{"stars":3}',updated:5}};
  c=page(map,srv,'/login.html');await tick();await c.BUSTAN_SYNC.run();
  assert.ok(c.PROFILES.find('ps9'));assert.equal(c.PROFILES.dataOf('ps9','bustan_g1_math_v1').stars,3);
- // A stale local-only profile (made before this change) is purged and never uploaded.
+ // A local-only profile is never deleted by sync: its progress stays on the device and it is recorded as unlinked.
  await c.PROFILES.create('غريب','idle','1234');const stray=c.PROFILES.list().find(p=>p.name==='غريب').id;
+ const w2=c.PROFILES.writer('abboud_math_v1');assert.equal(await w2(JSON.stringify({name:'غريب',points:5})),true);
  c=page(map,srv,'/login.html');await tick();await c.BUSTAN_SYNC.run();
- assert.equal(c.PROFILES.find(stray),null,'local-only profile removed');assert.ok(c.PROFILES.find('p1')&&c.PROFILES.find('ps9'));
- assert.equal([...map.keys()].some(k=>k.startsWith('bustan_p_'+stray+'__')),false,'its local slots removed');
- // The parent removes a student on the server: removed from the device too.
+ assert.ok(c.PROFILES.find(stray),'unlinked local profile kept');assert.ok(c.PROFILES.find('p1')&&c.PROFILES.find('ps9'));
+ assert.equal(c.PROFILES.dataOf(stray).points,5,'its progress kept locally');
+ assert.equal([...map.keys()].some(k=>k.startsWith('bustan_p_'+stray+'__')),true,'its local slots kept');
+ assert.deepEqual(JSON.parse(map.get('bustan_sync_state')).unlinked.map(u=>u.id),[stray],'unlinked profile recorded in sync state');
+ assert.equal(JSON.parse(srv.progress[1].abboud_math_v1.value).points,120,'its progress never uploaded over the linked student');
+ // The parent removes a student on the server: gone from the roster, but the local profile and its progress are kept (unlinked).
  srv.students=srv.students.filter(s=>s.id!==9);c=page(map,srv,'/login.html');await tick();await c.BUSTAN_SYNC.run();
- assert.equal(c.PROFILES.find('ps9'),null);
+ assert.equal(c.PROFILES.roster().students.some(s=>s.sid===9),false,'removed student leaves the roster');
+ assert.ok(c.PROFILES.find('ps9'),'its local profile is kept, not deleted');
+ assert.equal(c.PROFILES.dataOf('ps9','bustan_g1_math_v1').stars,3,'its progress is kept');
+ assert.deepEqual(JSON.parse(map.get('bustan_sync_state')).unlinked.map(u=>u.id).sort(),['ps9',stray].sort(),'both unlinked profiles recorded');
  // Paid plan without this subject: locked; a rejected key is not re-sent in a loop.
  srv.access={allowed:true,kind:'paid',subjects:['g8-science']};
  c=page(map,srv,'/login.html');await tick();await c.BUSTAN_SYNC.run();
@@ -72,5 +80,5 @@ const tick=()=>new Promise(r=>setTimeout(r,30));
  // Logged out on the server: nothing breaks, local keeps working.
  srv.auth=false;c=page(map,srv,'/login.html');await tick();await c.BUSTAN_SYNC.run();
  assert.equal(c.PROFILES.dataOf('p1').points,130);
- console.log('PASS: progress sync is opt-in, keeps only account students (purges local-only), fixes grade, enforces entitlement, pushes, pulls, stays local offline');
+ console.log('PASS: progress sync is opt-in, never deletes local profiles, fixes grade, enforces entitlement, pushes, pulls, stays local offline');
 })().catch(e=>{console.error(e);process.exitCode=1});

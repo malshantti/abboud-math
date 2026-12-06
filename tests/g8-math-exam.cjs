@@ -131,7 +131,7 @@ ok(/min-height:5[0-9]px|min-height:48px/.test(txt['exam.css'])&&/prefers-color-s
 ok(/try\{[^}]*localStorage/.test(txt['exam.js'])&&!/document\.cookie|sessionStorage/.test(txt['exam.js']),'localStorage inside try/catch only');
 /* 7) الخريطة والكاش وعامل الخدمة */
 const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8'),sm=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
-ok(sm.includes('<loc>https://bustankids.com/exam-g8-math/</loc>'),'sitemap lists the exam');ok(/exam1'/.test(sw)&&/\|exam-g8-math\)/.test(sw),'sw.js bumped and knows the exam folder');
+ok(sm.includes('<loc>https://bustankids.com/exam-g8-math/</loc>'),'sitemap lists the exam');ok(/-exam1(?:-|')/.test(sw)&&/\|exam-g8-math\)/.test(sw),'sw.js bumped and knows the exam folder');
 {const SCOPE='https://bustankids.com/';const h={};const asked=[];
  const caches={open:async()=>({put:async()=>{},addAll:async()=>{}}),keys:async()=>[],delete:async()=>true,match:async(req)=>{const u=typeof req==='string'?req:req.url;asked.push(u);return u===SCOPE+'index.html'?{root:true,url:u}:(u.endsWith('/index.html')?{page:true,url:u}:undefined)}};
  const c={URL,Request:class{constructor(u){this.url=u}},Response:{error:()=>({error:true})},Promise,setTimeout,clearTimeout,console,caches,location:{origin:'https://bustankids.com'},fetch:()=>Promise.reject(new Error('offline')),clients:{claim:async()=>{}}};
