@@ -5,8 +5,9 @@ global.window={};require(path.join(root,'catalog.js'));
 const active=window.CATALOG.entries.filter(e=>e.status==='active');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const toW=s=>+s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
-const m=html.match(/<b>([٠-٩0-9]+)<\/b>مادة دراسية متاحة/);
-assert.ok(m,'stat «مادة دراسية متاحة» exists');
+const m=html.match(/<b>([٠-٩0-9]+)<\/b>مادة دراسية (?:متاحة|عبر ([٠-٩0-9]+) صفوف)/);
+assert.ok(m,'stat «مادة دراسية …» exists');
+if(m[2])assert.strictEqual(toW(m[2]),new Set(active.map(e=>e.grade)).size,'landing grade count = active catalog grades');
 assert.strictEqual(toW(m[1]),active.length,'landing subject count = active catalog entries');
 // كل صف مفعّل في الفهرس له بطاقة سعر ثابتة (احتياط عند تعذّر الاتصال)، والمفاتيح مطابقة لـ PRICE_GROUPS في الخادم
 const keys=[...html.matchAll(/data-price-group="([\d-]+)"/g)].map(x=>x[1]);
