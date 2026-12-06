@@ -149,6 +149,21 @@ class ManagePanelTest extends TestCase
             ->assertSeeInOrder(['الصف الأول', 'العربية', 'الصف السادس', 'الرياضيات', '42', '3']);
     }
 
+    public function test_student_view_shows_answered_questions_and_unfinished_lessons(): void
+    {
+        $admin = $this->admin();
+        $s = User::factory()->create()->students()->create(['name' => 'فرح', 'grade' => 6]);
+        $s->progress()->create(['key' => 'bustan_g6_math_v1', 'value' => '{"xp":0,"done":["U1L1"],"seen":{"U1L1":1,"U2L2":1,"U3L1":1},"qs":8,"ok":6}', 'client_updated_at' => 1700000000000]);
+        $this->actingAs($admin)->get("/admin/manage/students/{$s->id}")->assertOk()
+            ->assertSeeInOrder(['الأسئلة المُجابة', '8', '6', 'صحيحة', '75', 'دروس بدأها ولم يكملها', '2']);
+
+        $p = \App\Support\Ar::progress('bustan_g6_math_v1', '{"done":{"U1L1":100},"seen":{"U1L1":1,"U2L2":1},"qs":3,"ok":9}');
+        $this->assertSame([3, 3, 1], [$p['answered'], $p['correct'], $p['opened']]);
+        $p = \App\Support\Ar::progress('bustan_g6_math_v1', '{"points":5}');
+        $this->assertSame([null, null, null], [$p['answered'], $p['correct'], $p['opened']]);
+        $this->get("/admin/manage/students/{$s->id}")->assertOk();
+    }
+
     public function test_bulk_actions(): void
     {
         $admin = $this->admin();
