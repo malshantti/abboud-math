@@ -18,7 +18,7 @@ use Illuminate\View\View;
 
 class HomeController extends Controller
 {
-    private const MSG = ['name.required' => 'أدخل اسم الطالب.', 'name.max' => 'اسم الطالب أطول من ٢٤ محرفًا.', 'grade.required' => 'اختر الصف.', 'grade.in' => 'اختر صفًا من القائمة.', 'pin.digits' => 'الرقم السري أربعة أرقام.'];
+    private const MSG = ['name.required' => 'أدخل اسم الطالب.', 'name.max' => 'اسم الطالب أطول من ٢٤ محرفًا.', 'grade.required' => 'اختر الصف.', 'grade.in' => 'اختر صفًا من القائمة.', 'pin.digits' => 'الرقم السري أربعة أرقام.', 'local_id.max' => 'معرّف الملف المحلي أطول من ٤٠ محرفًا.', 'local_id.regex' => 'معرّف الملف المحلي غير صحيح.', 'local_id.not_in' => 'لا يمكن ربط ملف الضيف أو المعاينة بطالب.', 'local_id.unique' => 'هذا الملف المحلي مرتبط بطالب آخر في حسابك.'];
 
     public function index(Request $request): View
     {
@@ -45,9 +45,14 @@ class HomeController extends Controller
         }
     }
 
-    private function rules(): array
+    private function rules(?int $userId = null, ?int $ignoreId = null): array
     {
-        return ['name' => ['required', 'string', 'max:24'], 'grade' => ['required', Rule::in(array_keys(Setting::gradeOptions()))], 'pin' => ['nullable', 'digits:4']];
+        $local = ['nullable', 'string', 'max:40', 'regex:/^p\w+$/', 'not_in:pguest,padmin']; // the guest and admin-preview profiles are never linked
+        if ($userId) {
+            $local[] = Rule::unique('students', 'local_id')->where(fn ($q) => $q->where('user_id', $userId))->ignore($ignoreId);
+        }
+
+        return ['name' => ['required', 'string', 'max:24'], 'grade' => ['required', Rule::in(array_keys(Setting::gradeOptions()))], 'pin' => ['nullable', 'digits:4'], 'local_id' => $local];
     }
 
     /** Arabic-Indic digits are accepted and normalised. */
@@ -61,11 +66,11 @@ class HomeController extends Controller
     public function storeStudent(Request $request): RedirectResponse
     {
         $request->merge(['pin' => $this->pin($request) ?? ($request->filled('pin') ? 'x' : null)]);
-        $data = $request->validate($this->rules(), self::MSG);
+        $data = $request->validate($this->rules($request->user()->id), self::MSG);
         if ($request->user()->students()->count() >= ($max = Setting::int('max_students', 1, 50))) {
             return back()->withErrors(['name' => 'وصلت إلى الحد الأقصى لعدد الطلاب في الحساب ('.Ar::num($max).').']);
         }
-        $s = $request->user()->students()->make(['name' => trim($data['name']), 'grade' => (int) $data['grade']]);
+        $s = $request->user()->students()->make(['name' => trim($data['name']), 'grade' => (int) $data['grade'], 'local_id' => $data['local_id'] ?? null]);
         if (config('app.child_pin')) {
             $s->setPin($this->pin($request));
         }
@@ -80,8 +85,11 @@ class HomeController extends Controller
     {
         abort_unless($student->user_id === $request->user()->id, 404);
         $request->merge(['pin' => $this->pin($request) ?? ($request->filled('pin') ? 'x' : null)]);
-        $data = $request->validate($this->rules(), self::MSG);
+        $data = $request->validate($this->rules($request->user()->id, $student->id), self::MSG);
         $student->fill(['name' => trim($data['name']), 'grade' => (int) $data['grade']]);
+        if (! empty($data['local_id'])) {
+            $student->local_id = $data['local_id'];
+        }
         if (config('app.child_pin')) {
             $student->setPin($this->pin($request)); // PIN off: the saved PIN is kept untouched
         }

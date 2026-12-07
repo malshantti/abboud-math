@@ -32,7 +32,7 @@ function addXP(n){n=window.BK_XP?window.BK_XP(n):n;S.xp+=n;const t=today();S.day
  if(S.last!==t){const y=new Date(Date.now()-864e5);const ys=y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate();S.streak=S.last===ys?S.streak+1:1;S.last=t}save();hdr()}
 const LV=['بذرة','برعم','شتلة','غصن','شجيرة','شجرة','زيتونة','بستان'];
 const lvl=()=>{let l=1,need=100,x=S.xp;while(x>=need&&l<99){x-=need;l++;need=Math.round(need*1.25)}return{l,x,need}};
-function hdr(){const L=lvl();$('#hstreak').textContent=ar(S.streak);$('#hpts').textContent=ar(S.xp);$('#hhearts').textContent=ar(S.hearts);
+function hdr(){const L=lvl();$('#hstreak').textContent=ar(S.streak);$('#hpts').textContent=ar(S.xp);const hh=$('#hhearts');if(hh){hh.textContent=ar(S.hearts);const pill=hh.closest('.pill');if(pill)pill.setAttribute('aria-label','القلوب: '+ar(S.hearts))}
  $('#hlvl').textContent=ar(L.l);$('#hlvlname').textContent=LV[Math.min(LV.length-1,Math.floor((L.l-1)/2))];$('#hxp').style.width=Math.round(L.x/L.need*100)+'%';$('#hxp').setAttribute('role','progressbar');$('#hxp').setAttribute('aria-valuemin','0');$('#hxp').setAttribute('aria-valuemax','100');$('#hxp').setAttribute('aria-valuenow',String(Math.round(L.x/L.need*100)));$('#hxpt').textContent=ar(L.x)+' / '+ar(L.need)}
 // الصوت: ملفات مسجّلة فقط، ولا قراءة آلية (T20). إن تعذّر الملفّ يبقى النصّ وحده ويُقال ذلك بوضوح.
 const AUD=window.AR_AUDIO||{};let cur=null;
@@ -61,7 +61,7 @@ addEventListener('hashchange',render);
 let Q=null;
 function quiz(qs,meta){if(!qs.length){toast('لا تتوافر أسئلة لهذا النشاط في الوحدة المختارة؛ اختر نشاطًا آخر.');return}Q={qs:qs.map(q=>{const o=q.o.map((t,i)=>({t,ok:i===q.a}));return Object.assign({},q,{oo:q.keep?o:shuffle(o)})}),i:0,ok:0,meta,wrong:[]};location.hash='#/quiz';if(curRoute==='quiz')render()}
 R.quiz=function(){if(!Q)return location.hash='#/home',null;const q=Q.qs[Q.i];const pc=Math.round(Q.i/Q.qs.length*100);
- return '<div class="qz"><div class="qbar"><button class="x" id="qx" aria-label="إنهاء">'+ic('x')+'</button><div class="track" role="progressbar" aria-label="التقدّم في الاختبار" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pc+'"><div class="fill" style="width:'+pc+'%"></div></div><span class="pill" style="background:var(--bad-bg);color:var(--bad)">'+ic('heart')+' <b>'+S.hearts+'</b></span></div>'+
+ return '<div class="qz"><div class="qbar"><button class="x" id="qx" aria-label="إنهاء">'+ic('x')+'</button><div class="track" role="progressbar" aria-label="التقدّم في الاختبار" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pc+'"><div class="fill" style="width:'+pc+'%"></div></div><span class="pill" style="background:var(--bad-bg);color:var(--bad)">'+ic('heart')+' <b>'+ar(S.hearts)+'</b></span></div>'+
  (q.pre?'<div class="mut small">'+q.pre+'</div>':'')+'<div class="qq">'+q.q+(q.say?' '+say(q.say):'')+'</div>'+(q.img?'<figure class="book"><img src="'+q.img+'" alt="" loading="lazy"></figure>':'')+
  '<div class="opts">'+q.oo.map((o,i)=>'<button class="opt'+(q.arOpt?' ar':'')+'" data-i="'+i+'">'+(q.html?o.t:esc(o.t))+'</button>').join('')+'</div>'+
  '<div class="chk"><button class="btn big" id="qchk" disabled>تحقّق</button></div></div><div class="fb" id="fb" aria-live="polite"><div class="in"><div><b id="fbt"></b><div id="fbx" class="small"></div></div><button class="btn" id="qnext">متابعة</button></div></div>'};

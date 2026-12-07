@@ -61,7 +61,7 @@
 .first{border-color:#cfe3a8;box-shadow:0 5px 0 #cfe3a8}
 .first .add{margin-top:12px}
 .kid-h summary{min-height:44px;display:flex;align-items:center}
-.fields.nopin{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto}
+.fields.nopin{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
 .go{display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap;margin:16px 0 0;padding:16px 18px;border-radius:20px;background:linear-gradient(160deg,#fff7d6,#ffeaa8);border:2px solid #f3d36b;box-shadow:0 5px 0 #f0cf5e}
 .go>div{flex:1;min-width:200px}.go b{font:800 22px/1.4 Baloo,Cairo,sans-serif;color:#5a4000}.go p{margin:4px 0 0;color:#6b5410}
 .go .btn.big{min-height:60px;font-size:21px;padding:10px 28px;flex:none}
@@ -86,10 +86,12 @@
     <p class="hint">@if ($user->students->isEmpty())الخطوة الأولى: أضف طالبك مع صفه.@else طلابك المسجّلون. على جهاز طفلك يكفي أن يضغط على اسمه ليبدأ.@endif</p>
     @if ($user->students->isEmpty())
     <form method="post" action="{{ route('account.students.store') }}" class="add" data-tour="add-child">@csrf
-      <div class="kid-h"><span class="av" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="nm"><b>@if ($user->students->isEmpty()) أضف طالبك الأول @else إضافة طالب @endif</b></span></div>
+      <div class="kid-h"><span class="av" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="nm"><b>@if ($user->students->isEmpty()) أضف طالبك الأول @else إضافة طالب @endif</b></span></div>
       <div class="fields{{ $pinOn ? '' : ' nopin' }}">
         <div class="f-name"><label for="new-name">اسم الطالب</label><input id="new-name" name="name" maxlength="24" required value="{{ old('name') }}"></div>
         <div class="f-grade"><label for="new-grade">الصف</label><select id="new-grade" name="grade" required><option value="" disabled @selected(! old('grade'))>اختر الصف</option>@foreach ($grades as $g => $label)<option value="{{ $g }}" @selected((string) old('grade') === (string) $g)>{{ $label }}</option>@endforeach</select></div>
+        <div class="f-link" id="linkWrap" style="grid-column:1/-1" hidden><label for="new-local">اربط ملفًا من هذا الجهاز (اختياري)</label><select id="new-local" name="local_id" data-linked="{{ $user->students->pluck('local_id')->filter()->implode(' ') }}" data-old="{{ old('local_id') }}"><option value="">— بلا ربط —</option></select></div>
+        <script>(function(){var w=document.getElementById('linkWrap'),s=document.getElementById('new-local');if(!w||!s)return;try{var linked=(s.getAttribute('data-linked')||'').split(/\s+/).filter(Boolean),all=JSON.parse(localStorage.getItem('bustan_profiles')||'[]'),n=0;all.forEach(function(p){if(!p||!p.id||p.id==='pguest'||p.id==='padmin'||linked.indexOf(p.id)>-1)return;var o=document.createElement('option');o.value=p.id;o.textContent=p.name||p.id;s.appendChild(o);n++});if(!n)return;w.hidden=false;var old=s.getAttribute('data-old');if(old)s.value=old}catch(e){}})();</script>
         @if ($pinOn)
         <div class="f-pin"><label for="new-pin">الرقم السري</label><input id="new-pin" name="pin" inputmode="numeric" pattern="[0-9٠-٩]{4}" maxlength="4" autocomplete="off" placeholder="اختياري"></div>
         @endif
@@ -130,10 +132,12 @@
     @endforeach
     </ul>
     <form method="post" action="{{ route('account.students.store') }}" class="add" data-tour="add-child">@csrf
-      <div class="kid-h"><span class="av" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="nm"><b>@if ($user->students->isEmpty()) أضف طالبك الأول @else إضافة طالب @endif</b></span></div>
+      <div class="kid-h"><span class="av" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="nm"><b>@if ($user->students->isEmpty()) أضف طالبك الأول @else إضافة طالب @endif</b></span></div>
       <div class="fields{{ $pinOn ? '' : ' nopin' }}">
         <div class="f-name"><label for="new-name">اسم الطالب</label><input id="new-name" name="name" maxlength="24" required value="{{ old('name') }}"></div>
         <div class="f-grade"><label for="new-grade">الصف</label><select id="new-grade" name="grade" required><option value="" disabled @selected(! old('grade'))>اختر الصف</option>@foreach ($grades as $g => $label)<option value="{{ $g }}" @selected((string) old('grade') === (string) $g)>{{ $label }}</option>@endforeach</select></div>
+        <div class="f-link" id="linkWrap" style="grid-column:1/-1" hidden><label for="new-local">اربط ملفًا من هذا الجهاز (اختياري)</label><select id="new-local" name="local_id" data-linked="{{ $user->students->pluck('local_id')->filter()->implode(' ') }}" data-old="{{ old('local_id') }}"><option value="">— بلا ربط —</option></select></div>
+        <script>(function(){var w=document.getElementById('linkWrap'),s=document.getElementById('new-local');if(!w||!s)return;try{var linked=(s.getAttribute('data-linked')||'').split(/\s+/).filter(Boolean),all=JSON.parse(localStorage.getItem('bustan_profiles')||'[]'),n=0;all.forEach(function(p){if(!p||!p.id||p.id==='pguest'||p.id==='padmin'||linked.indexOf(p.id)>-1)return;var o=document.createElement('option');o.value=p.id;o.textContent=p.name||p.id;s.appendChild(o);n++});if(!n)return;w.hidden=false;var old=s.getAttribute('data-old');if(old)s.value=old}catch(e){}})();</script>
         @if ($pinOn)
         <div class="f-pin"><label for="new-pin">الرقم السري</label><input id="new-pin" name="pin" inputmode="numeric" pattern="[0-9٠-٩]{4}" maxlength="4" autocomplete="off" placeholder="اختياري"></div>
         @endif
@@ -152,7 +156,7 @@
         @case('free')<p class="free-now"><span class="chip">🌱 مجاني الآن</span> {{ $freeNow['banner'] ?? 'البستان مجاني بالكامل الآن' }}. كل مواد صف طفلك مفتوحة الآن، فقط ابدأ التعلّم.</p>@break
         @case('trial')<p><span class="chip warn">{{ \App\Models\Setting::freeMonthEnds() ? 'الشهر المجاني' : 'فترة تجريبية' }}</span> كل المواد متاحة حتى {{ $ar::date($access['ends_at']) }}.</p>@break
         @case('paid')<p><span class="chip">مشترك</span> المواد المفعّلة: {{ collect($access['subjects'])->map(fn($c)=>$ar::subject($c))->join('، ') }}.</p>@break
-        @case('expired')@if(\App\Models\Setting::freeMonthEnds())<p><span class="chip warn">الشهر المجاني</span> البستان مجاني حتى {{ \App\Models\Setting::freeMonth()['until_ar'] }}. <a href="{{ route('account.subscribe') }}">اشترك مجانًا لمدة شهر</a> لتفعيل جميع مواد الصف.</p>@else<p><span class="chip bad">انتهت الفترة التجريبية</span> اشترك في صف طفلك لمتابعة الدروس.</p>@endif @break
+        @case('expired')@if(\App\Models\Setting::freeMonthEnds())<p><span class="chip warn">الشهر المجاني</span> البستان مجاني حتى {{ \App\Models\Setting::freeMonth()['until_ar'] }}. <a href="{{ route('account.subscribe') }}">اشترك مجانًا لمدة شهر</a> لتفعيل جميع مواد الصف.</p>@else<p><span class="chip bad">انتهت الفترة التجريبية</span> اشترك في صف طفلك لمتابعة الدروس، والدفع عبر واتساب.</p>@endif @break
         @default<p><span class="chip">وصول كامل</span></p>
       @endswitch
       @foreach ($freeNow ? [] : $expiring as $e)<p class="renew" role="status"><span class="chip warn">{{ $e['grace'] ? 'فترة سماح' : 'يقترب الانتهاء' }}</span> {{ $e['name'] }}: {{ $e['grace'] ? 'انتهى في' : 'ينتهي في' }} {{ $ar::date($e['ends_at'], false) }}. <a href="{{ route('account.subscribe') }}">جدّد الاشتراك</a></p>@endforeach

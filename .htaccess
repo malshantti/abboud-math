@@ -24,6 +24,8 @@ RewriteRule ^report/([A-Za-z0-9]+)(/.*)?$ /admin-api/report/$1$2 [E=BUSTAN_CLEAN
 RewriteRule ^password-reset/(.+)$ /admin-api/password-reset/$1 [E=BUSTAN_CLEAN:1,QSA,L]
 RewriteRule ^brand/(.+)$ /admin-api/brand/$1 [E=BUSTAN_CLEAN:1,QSA,L]
 RewriteRule ^teacher/login/?$ /admin-api/login [E=BUSTAN_CLEAN:1,QSA,L]
+# صور وخطوط وسكربتات صفحات /account و/s تُطلب من /ui/ بعد المسارات النظيفة، وملفاتها في /admin-api/ui
+RewriteRule ^ui/(.+)$ /admin-api/ui/$1 [L]
 </IfModule>
 
 <IfModule mod_mime.c>
@@ -73,6 +75,6 @@ AddOutputFilterByType DEFLATE text/html text/css text/javascript application/jav
 # php -- BEGIN cPanel-generated handler, do not edit
 # Set the “ea-php82” package as the default “PHP” programming language.
 <IfModule mime_module>
-  AddHandler application/x-httpd-ea-php82 .php .php8 .phtml
+  AddHandler application/x-httpd-ea-php82___lsphp .php .php8 .phtml
 </IfModule>
 # php -- END cPanel-generated handler, do not edit

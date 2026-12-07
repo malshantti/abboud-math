@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\MailLog;
 use App\Models\Setting;
 use App\Models\Subscription;
 use App\Models\User;
@@ -19,6 +20,21 @@ class PaymentsSwitchTest extends TestCase
         $u = User::factory()->create(['role' => 'parent', 'email' => 'fam@example.test', 'email_verified_at' => now()]);
         $u->forceFill(['trial_ends_at' => now()->subDays(5)])->save();
         $u->students()->create(['name' => 'سارة', 'grade' => 6]);
+
+        return $u;
+    }
+
+    /** A parent whose only access is a free_promo subscription ending in 5 hours, while the promo runs until tomorrow. */
+    private function parentWithFreeMonthEndingSoon(): User
+    {
+        Setting::put(['payments_enabled' => '1', 'free_month_until' => now()->addDay()->format('Y-m-d')]);
+        $u = User::factory()->create(['role' => 'parent', 'email' => 'fam-free@example.test', 'email_verified_at' => now()]);
+        $s = $u->students()->create(['name' => 'سارة', 'grade' => 6]);
+        $u->subscriptions()->create([
+            'code' => 'FREE-123456', 'plan' => 'g6-all', 'plan_name' => 'الصف السادس', 'price' => 0,
+            'currency' => Setting::get('currency'), 'days' => 30, 'scope' => 'grade', 'student_id' => $s->id,
+            'gateway' => 'free_promo', 'status' => 'active', 'note' => 'عرض الشهر المجاني',
+        ])->forceFill(['starts_at' => now(), 'ends_at' => now()->addHours(5)])->save();
 
         return $u;
     }
@@ -75,6 +91,44 @@ class PaymentsSwitchTest extends TestCase
         $u = User::factory()->create(['role' => 'parent']);
         $u->forceFill(['trial_ends_at' => now()->addHours(5)])->save();
         $this->assertSame(['candidates' => 0, 'emailed' => 0, 'pushed' => 0], TrialReminder::run(24));
+    }
+
+    public function test_free_month_ending_reminder_is_sent_once(): void
+    {
+        $u = $this->parentWithFreeMonthEndingSoon();
+
+        $this->assertSame(['candidates' => 1, 'emailed' => 1, 'pushed' => 0], TrialReminder::run(24));
+        $log = MailLog::where('user_id', $u->id)->where('type', 'free_month_ending')->where('status', 'sent')->where('is_test', false)->first();
+        $this->assertNotNull($log);
+        $this->assertStringContainsString('الشهر المجاني', $log->subject);
+
+        // Once only: a second run sends nothing and logs nothing new.
+        $this->assertSame(['candidates' => 0, 'emailed' => 0, 'pushed' => 0], TrialReminder::run(24));
+        $this->assertSame(1, MailLog::where('user_id', $u->id)->where('type', 'free_month_ending')->count());
+    }
+
+    public function test_free_month_ending_reminder_skipped_with_active_paid_subscription(): void
+    {
+        $u = $this->parentWithFreeMonthEndingSoon();
+        $s = $u->students()->first();
+        // A paid subscription that keeps access after the promo ends.
+        $u->subscriptions()->create([
+            'code' => 'WA-123456', 'plan' => 'g6-all', 'plan_name' => 'الصف السادس', 'price' => 80,
+            'currency' => Setting::get('currency'), 'days' => 30, 'scope' => 'grade', 'student_id' => $s->id,
+            'gateway' => 'manual', 'status' => 'active', 'note' => 'دفع عبر واتساب',
+        ])->forceFill(['starts_at' => now(), 'ends_at' => now()->addDays(30)])->save();
+
+        $this->assertSame(['candidates' => 0, 'emailed' => 0, 'pushed' => 0], TrialReminder::run(24));
+        $this->assertSame(0, MailLog::where('user_id', $u->id)->where('type', 'free_month_ending')->count());
+    }
+
+    public function test_free_month_ending_reminder_sends_nothing_while_payments_off(): void
+    {
+        $this->parentWithFreeMonthEndingSoon();
+        Setting::put(['payments_enabled' => '0']);
+
+        $this->assertSame(['candidates' => 0, 'emailed' => 0, 'pushed' => 0], TrialReminder::run(24));
+        $this->assertSame(0, MailLog::where('type', 'free_month_ending')->count());
     }
 
     public function test_admin_switches_payments_off_and_on_from_settings(): void

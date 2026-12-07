@@ -177,13 +177,26 @@ function guestStars(){if(!subject)return 0;const [gc,sc]=subject.split('-');let 
  return n}
 function guestBox(id,html,wall){if(document.getElementById(id))return;const d=document.createElement('div');d.id=id;d.setAttribute('role',wall?'alertdialog':'status');
  d.style.cssText=wall?'position:fixed;inset:0;z-index:10002;background:rgba(251,248,239,.97);display:grid;place-items:center;padding:20px;direction:rtl':'position:fixed;inset-inline:12px;bottom:14px;z-index:10002;direction:rtl;display:flex;justify-content:center';
- d.innerHTML='<div style="max-width:460px;background:#fff;border:2px solid #e2e7d9;border-radius:22px;padding:20px 22px;text-align:center;font:17px/1.8 inherit;color:#29392b;box-shadow:0 5px 0 #e2e7d9">'+html+'</div>';
- const app=wall&&document.querySelector('#app');if(app)app.inert=true;(document.body||document.documentElement).append(d);return d}
+ d.innerHTML='<div data-box style="position:relative;max-width:460px;background:#fff;border:2px solid #e2e7d9;border-radius:22px;padding:20px 22px;text-align:center;font:17px/1.8 inherit;color:#29392b;box-shadow:0 5px 0 #e2e7d9">'+(wall?'<button type="button" data-x aria-label="إغلاق" style="position:absolute;top:8px;inset-inline-start:8px;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:14px;background:#f2f5ec;color:#3e5729;font:700 26px/1 sans-serif;cursor:pointer">×</button>':'')+html+'</div>';
+ const app=wall&&document.querySelector('#app');if(app)app.inert=true;(document.body||document.documentElement).append(d);
+ if(wall){
+  // إغلاق جدار الضيف: زر × وEscape والنقر خارج الصندوق وزر الرجوع، فلا يُحبس المستخدم.
+  // الإغلاق لا يفتح الدرس: من صفحة درس مقفل يعود إلى الرئيسية، وكل محاولة جديدة تُظهر الجدار من جديد
+  // (والمواد بلا روابط دروس يعود فيها الجدار عند الفحص التالي ما دام حدّ النقاط متجاوَزًا).
+  const openedAt=location.hash;
+  const esc=e=>{if(e.key==='Escape')close()};
+  const onHash=()=>{if(location.hash!==openedAt)close()};
+  const close=()=>{if(!document.getElementById(id))return;removeEventListener('keydown',esc);removeEventListener('hashchange',onHash);if(app){app.inert=false;try{app.focus({preventScroll:true})}catch(e){}}d.remove();try{if(location.hash===openedAt&&LESSON_RE.test(location.hash||''))location.hash='#/home'}catch(e){}};
+  addEventListener('keydown',esc);addEventListener('hashchange',onHash);
+  const x=d.querySelector('[data-x]');if(x){x.addEventListener('click',close);x.focus()}
+  d.addEventListener('click',e=>{if(!e.target.closest('[data-box]'))close()});
+ }
+ return d}
 const btn=(href,t,main)=>`<a href="${href}" style="display:inline-block;margin:6px 4px 0;padding:10px 18px;border-radius:14px;font-weight:800;text-decoration:none;${main?'background:#2f8f46;color:#fff':'background:#eef3e6;color:#29392b'}">${t}</a>`;
 function guestWall(){guestBox('bustan-guest-wall','<h2 style="margin:0 0 6px;font-size:22px">أحسنت! جرّبت الدرسين المجانيين</h2><p style="margin:0 0 10px">أنشئ حسابًا مجانيًا لتكمل كل الدروس وتحفظ نجومك، دون بطاقة دفع.</p>'+btn(regUrl(),'سجّل مجانًا',1)+btn(loginUrl(),'عندي حساب'),true)}
 function guestMode(){
  set(GUEST,'1');reveal();
- try{if(subject&&!LS.getItem('bustan_guest_note')){const n=guestBox('bustan-guest-note','<p style="margin:0 0 6px">أنت تتصفّح كضيف: درسان مجانيان في كل مادة، والتقدّم محفوظ على هذا الجهاز فقط.</p>'+btn(regUrl(),'أنشئ حسابًا مجانيًا لحفظه',1)+'<button type="button" id="bgn-x" style="margin:6px 4px 0;min-height:44px;padding:10px 18px;border-radius:14px;border:0;background:#eef3e6;color:#29392b;font-weight:800;font-size:15px;font-family:inherit">حسنًا</button>');if(n)n.style.bottom='calc(84px + env(safe-area-inset-bottom,0px))';const x=n&&n.querySelector('#bgn-x');if(x)x.onclick=()=>{LS.setItem('bustan_guest_note','1');n.remove()}}}catch(e){}
+ try{if(subject&&!LS.getItem('bustan_guest_note')){const n=guestBox('bustan-guest-note','<p style="margin:0 0 6px">أنت تتصفّح كضيف: درسان مجانيان في كل مادة، والتقدّم محفوظ على هذا الجهاز فقط.</p>'+btn(regUrl(),'أنشئ حسابًا مجانيًا لحفظه',1)+'<button type="button" id="bgn-x" style="margin:6px 4px 0;min-height:44px;padding:10px 18px;border-radius:14px;border:0;background:#eef3e6;color:#29392b;font-weight:800;font-size:15px;font-family:inherit">حسنًا</button>');if(n){n.style.bottom='calc(84px + env(safe-area-inset-bottom,0px))';try{const h=n.offsetHeight||110;document.body.style.paddingBottom=(84+h+16)+'px'}catch(e){}}const x=n&&n.querySelector('#bgn-x');if(x)x.onclick=()=>{LS.setItem('bustan_guest_note','1');try{document.body.style.paddingBottom=''}catch(e){}n.remove()}}}catch(e){}
  const rec=J(GL,{}),mine=Array.isArray(rec[subject])?rec[subject]:(rec[subject]=[]);const base=J(GL+'_xp0',{});
  if(base[subject]==null){base[subject]=guestStars();set(GL+'_xp0',JSON.stringify(base))}
  const check=()=>{const m=(location.hash||'').match(LESSON_RE);
@@ -249,7 +262,8 @@ async function sync(){
   save();
  }
  // ٢) قائمة الطلاب على هذا الجهاز تُستبدل بقائمة الخادم (لا دمج): كل طالب سجّله الأهل يصير له ملف هنا،
- //    وتُحذف الملفات المحلية التي لا ترتبط بطالب من الحساب (من حساب آخر أو من النسخة القديمة)، ولا يُحفظ تقدّمها إلا إن كانت مرتبطة بطالب.
+ //    والملفات المحلية غير المرتبطة بأي طالب لا تُحذف أبدًا: يبقى تقدّمها محفوظًا على الجهاز، وتُسجَّل في حالة المزامنة (st.unlinked)
+ //    ليربطها الأهل لاحقًا بطالب من صفحة الحساب، ولا تُرفع إلى الخادم قبل ربطها.
  for(const [lid,sid] of Object.entries(st.map))if(!servers.has(sid)){delete st.map[lid];delete st.base[lid]}
  const gData=entryPage&&get(GUEST)==='1'?guestProgress(P):null;let gUsed=false;
  if(entryPage){
@@ -273,7 +287,7 @@ async function sync(){
  const roster=Object.entries(st.map).map(([local,sid])=>{const s=servers.get(sid);return {sid,local,name:s.name,grade:s.grade||null,grade_name:s.grade_name||null,streak:+s.streak||0,streak_best:+s.streak_best||0,subjects:Array.isArray(s.subjects)?s.subjects.map(x=>x.name):null}});
  set(K.roster,JSON.stringify({email:session.user.email,access:session.access,students:roster,pin_on:session.pin_required===true,t:Date.now()}));save();
  if(gUsed){set(GUEST,null);set(GL,null);set(GL+'_xp0',null);set(GSEEN,null)}
- if(entryPage){const keep=new Set(Object.keys(st.map));for(const p of P.list())if(!keep.has(p.id)&&!(p.id==='pguest'&&!gUsed))await P.remove(p.id)}
+ if(entryPage){st.unlinked=P.list().filter(p=>!st.map[p.id]&&p.id!=='pguest'&&Object.keys((backup.data||{})[p.id]||{}).length).map(p=>({id:p.id,name:p.name}));save()}
  try{if(typeof CustomEvent==='function')dispatchEvent(new CustomEvent('bustan-roster'))}catch(e){}
  // ٣) رفع ما تغيّر محليًا، وسحب ما تغيّر على الخادم (السحب في صفحات الدخول فقط).
  backup=P.backup();
