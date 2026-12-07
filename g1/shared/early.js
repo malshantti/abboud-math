@@ -62,7 +62,7 @@
   const extraTag=lesson=>lesson.optional&&!/^إثراء/.test(lesson.title||'')?'<span class="g1-extra-tag">اختياري</span>':'';
   const totalDone=()=>curriculum.filter(lesson=>done(lesson.id)).length;
   const dayKey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
-  const dayStreak=()=>{const days=new Set(Object.values(state.completed).map(r=>{const d=new Date(r.at);return Number.isFinite(d)?dayKey(d):null}).filter(Boolean));let n=0;const t=new Date();if(!days.has(dayKey(t)))t.setDate(t.getDate()-1);while(days.has(dayKey(t))){n++;t.setDate(t.getDate()-1)}return n;};
+  const dayStreak=()=>{const days=new Set(Object.values(state.completed).map(r=>{const d=new Date(r.at);return Number.isFinite(d.getTime())?dayKey(d):null}).filter(Boolean));let n=0;const t=new Date();if(!days.has(dayKey(t)))t.setDate(t.getDate()-1);while(days.has(dayKey(t))){n++;t.setDate(t.getDate()-1)}return n;};
   const currentRoute=()=>Object.hasOwn(routeNames,location.hash.slice(2))?location.hash.slice(2):'home';
   const button=(label,action,style='g1-primary',extra='')=>'<button type="button" class="'+style+'" data-action="'+action+'" '+extra+'>'+label+'</button>';
   const AU=window.G1_AUDIO||null,lang=C.id==='english'?undefined:'ar';

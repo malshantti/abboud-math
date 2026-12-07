@@ -20,7 +20,6 @@ h1,h2,h3{font-family:Baloo,Cairo,sans-serif;line-height:1.35;margin:.2em 0 .5em}
 .pill svg,.ic svg{width:18px;height:18px}
 .mini{background:#ffffff26;border:0;color:#fff;border-radius:999px;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;text-decoration:none}
 .mini svg{width:17px;height:17px}
-.mini.muted{opacity:.55;text-decoration:line-through}
 .xpbar{max-width:940px;margin:7px auto 0;display:flex;gap:8px;align-items:center;font-size:13px;font-weight:700}
 .xpbar .track{flex:1;height:9px;background:#ffffff33;border-radius:9px;overflow:hidden}.xpbar .fill{height:100%;background:#ffd36b;border-radius:9px;transition:width .6s}
 main{max-width:940px;margin:0 auto;padding:14px}

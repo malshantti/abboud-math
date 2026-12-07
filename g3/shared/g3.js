@@ -37,7 +37,7 @@ R.after_u=id=>{const l=find(id);const g=A.$('#go');if(g)g.onclick=()=>quiz(lesQs
 R.s=function(id,n){const l=find(id);if(!l)return R.home();n=+n||0;const st=l.steps,s=st[n];if(!s)return location.hash='#/u/'+id,null;
  S.seen[id]=1;A.save();
  const dots='<div class="g3-dots" aria-label="الخطوة '+(n+1)+' من '+st.length+'">'+st.map((_,i)=>'<i class="'+(i<n?'d':i===n?'c':'')+'"></i>').join('')+'</div>';
- let h='<div class="mut small"><a href="#/u/'+id+'">'+esc(l.t)+'</a></div>'+dots+'<div class="card g3-step"><h3>'+esc(s.h)+(s.say?' '+A.say(s.say,s.h+' '+s.b):'')+'</h3>'+s.b+'</div>';
+ let h='<div class="mut small"><a href="#/u/'+id+'">'+esc(l.t)+'</a></div>'+dots+'<div class="card g3-step"><h3>'+esc(s.h)+(s.say?' '+A.say(s.say):'')+'</h3>'+s.b+'</div>';
  if(s.ck)h+='<div class="card g3-ck"><b>'+ic('eye')+' سؤال سريع</b><p class="qq">'+s.ck.q+'</p><div class="chips">'+shuffle(s.ck.o.map((o,i)=>[o,i])).map(([o,i])=>'<button class="chip big" data-ck="'+i+'">'+o+'</button>').join('')+'</div><div class="readout" id="ckr" hidden></div></div>';
  h+='<div class="row g3-nav">'+(n>0?'<a class="btn alt" href="#/s/'+id+'/'+(n-1)+'">السابق</a>':'')+(n<st.length-1?'<a class="btn" href="#/s/'+id+'/'+(n+1)+'">التالي</a>':'<button class="btn acc" id="go">'+ic('compass')+' تدرّب الآن</button>')+'</div>';
  return h};
@@ -60,7 +60,7 @@ R.placed=function(){const log=S.log[S.log.length-1];let rec=G.units[0];
 // ———— الأساسيّات: بطاقات قلّابة ثمّ اختبار ————
 R.basics=()=>'<h2>الأساسيات</h2><div class="grid">'+G.basics.map((b,i)=>'<a class="tile c'+(i%4)+'" href="#/b/'+b.id+'"><span class="ti">'+ic(b.ic||'book')+'</span><b>'+esc(b.t)+'</b><small>'+esc(b.d)+'</small></a>').join('')+'</div>';
 R.b=id=>{const b=G.basics.find(x=>x.id===id);if(!b)return R.basics();
- return '<div class="mut small"><a href="#/basics">الأساسيات</a></div><h2>'+esc(b.t)+'</h2><p class="mut">اضغط البطاقة لترى الجواب.</p><div class="g3-cards">'+b.cards.map((c,i)=>'<button class="g3-flip'+(b.ltr?' ltr':'')+'" data-f="'+i+'"><span class="f">'+c[0]+(c[2]?' '+A.say(c[2],c[0]):'')+'</span><span class="k">'+c[1]+'</span></button>').join('')+'</div><button class="btn big" id="go" style="margin-top:12px">'+ic('play')+' اختبر نفسك</button>'};
+ return '<div class="mut small"><a href="#/basics">الأساسيات</a></div><h2>'+esc(b.t)+'</h2><p class="mut">اضغط البطاقة لترى الجواب.</p><div class="g3-cards">'+b.cards.map((c,i)=>'<button class="g3-flip'+(b.ltr?' ltr':'')+'" data-f="'+i+'"><span class="f">'+c[0]+(c[2]?' '+A.say(c[2]):'')+'</span><span class="k">'+c[1]+'</span></button>').join('')+'</div><button class="btn big" id="go" style="margin-top:12px">'+ic('play')+' اختبر نفسك</button>'};
 R.after_b=id=>{const b=G.basics.find(x=>x.id===id);if(!b)return;A.$$('.g3-flip').forEach(x=>x.onclick=e=>{if(e.target.closest('[data-say]'))return;x.classList.toggle('on')});
  A.$('#go').onclick=()=>{const all=b.cards.map(c=>c[1]);quiz(shuffle(b.cards).slice(0,8).map(c=>({q:(b.ask||'ما الجواب؟')+'<br><b class="'+(b.ltr?'ltr':'')+'">'+c[0]+'</b>',html:true,o:[c[1],...shuffle(all.filter(x=>x!==c[1])).slice(0,3)],a:0})),{key:'b:'+id,title:b.t,back:'#/b/'+id})}};
 // ———— المغامرات ————

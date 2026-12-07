@@ -34,26 +34,22 @@ const LV=['بذرة','برعم','شتلة','غصن','شجيرة','شجرة','ز�
 const lvl=()=>{let l=1,need=100,x=S.xp;while(x>=need&&l<99){x-=need;l++;need=Math.round(need*1.25)}return{l,x,need}};
 function hdr(){const L=lvl();$('#hstreak').textContent=ar(S.streak);$('#hpts').textContent=ar(S.xp);$('#hhearts').textContent=ar(S.hearts);
  $('#hlvl').textContent=ar(L.l);$('#hlvlname').textContent=LV[Math.min(LV.length-1,Math.floor((L.l-1)/2))];$('#hxp').style.width=Math.round(L.x/L.need*100)+'%';$('#hxp').setAttribute('role','progressbar');$('#hxp').setAttribute('aria-valuemin','0');$('#hxp').setAttribute('aria-valuemax','100');$('#hxp').setAttribute('aria-valuenow',String(Math.round(L.x/L.need*100)));$('#hxpt').textContent=ar(L.x)+' / '+ar(L.need)}
-// الصوت: ملفات مسجّلة أوّلًا؛ عند فشل الملفّ تُقرأ قراءة آلية عربية كبديل، ويبقى النصّ ظاهرًا دائمًا.
+// الصوت: ملفات مسجّلة فقط، ولا قراءة آلية (T20). إن تعذّر الملفّ يبقى النصّ وحده ويُقال ذلك بوضوح.
 const AUD=window.AR_AUDIO||{};let cur=null;
-const MUTED_KEY='bustan_muted';
-const isMuted=()=>{try{return localStorage.getItem(MUTED_KEY)==='1'||localStorage.getItem('bustan_landing_voice')==='off'}catch(e){return false}};
-function say(id,text){return C.audio&&AUD[id]?'<button class="say" data-say="'+esc(id)+'"'+(text?' data-say-text="'+esc(String(text).replace(/<[^>]*>/g,' '))+'"':'')+' aria-label="استمع">'+ic('speaker')+'</button>':''}
-function speakFallback(text,btn){try{if(!('speechSynthesis' in window)||!text)return false;const u=new SpeechSynthesisUtterance(text);u.lang='ar-SA';u.rate=0.9;const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('ar'));if(v)u.voice=v;u.onend=u.onerror=()=>btn.classList.remove('playing');btn.classList.add('playing');speechSynthesis.cancel();speechSynthesis.speak(u);return true}catch(e){return false}}
+function say(id){return C.audio&&AUD[id]?'<button class="say" data-say="'+esc(id)+'" aria-label="استمع">'+ic('speaker')+'</button>':''}
 function sayUnavailable(btn){btn.classList.remove('playing');btn.disabled=true;btn.classList.add('failed');btn.setAttribute('aria-label','الصوت غير متاح الآن');let n=btn.parentElement&&btn.parentElement.querySelector('.say-err');if(!n){n=document.createElement('span');n.className='say-err';n.setAttribute('role','status');btn.insertAdjacentElement('afterend',n)}n.textContent='الصوت غير متاح الآن'}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(!b||b.disabled)return;const id=b.dataset.say;
- if(isMuted()){toast('الصوت مكتوم');return}
- try{speechSynthesis.cancel()}catch(err){}
  if(cur){cur.pause();$$('.say.playing').forEach(x=>x.classList.remove('playing'))}
  const a=new Audio('audio/'+AUD[id]);cur=a;b.classList.add('playing');
- a.onended=()=>b.classList.remove('playing');
- a.onerror=()=>{if(!speakFallback(b.dataset.sayText||'',b))sayUnavailable(b)};
- a.play().catch(()=>{if(!speakFallback(b.dataset.sayText||'',b))sayUnavailable(b)})});
+ // إيقاف مقطع بنقر زرّ آخر أو بالانتقال ليس عطلًا: لا يُعطَّل الزرّ إلا إن تعذّر الملفّ نفسه
+ const fail=()=>{if(cur===a)sayUnavailable(b);else b.classList.remove('playing')};
+ a.onended=()=>b.classList.remove('playing');a.onerror=fail;
+ a.play().catch(err=>{if(err&&err.name==='AbortError')b.classList.remove('playing');else fail()})});
 // أرقام عربية مشرقية في كلّ النصوص إلا ما وُسم ltr
 function digits(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('.ltr,[dir=ltr],script,style,input,textarea')?2:/[0-9]/.test(n.nodeValue)?1:2});const ns=[];while(w.nextNode())ns.push(w.currentNode);ns.forEach(n=>n.nodeValue=ar(n.nodeValue))}
 function toast(t){const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.setAttribute('aria-live','polite');d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2200)}
 const R={};let curRoute='';
-function render(){if(window.APP&&window.APP.stopSim)window.APP.stopSim();if(cur){cur.pause();cur=null}try{speechSynthesis.cancel()}catch(e){}const h=location.hash.replace(/^#\/?/,'')||'home';const [r,...a]=h.split('/');curRoute=r;
+function render(){if(window.APP&&window.APP.stopSim)window.APP.stopSim();if(cur){cur.pause();cur=null}const h=location.hash.replace(/^#\/?/,'')||'home';const [r,...a]=h.split('/');curRoute=r;if(r!=='report')reportOk=false;
  const app=$('#app');const f=R[r]||R.home;let html=f(...a.map(decodeURIComponent));if(f===R.home&&typeof html==='string')html+=nextGoal();
  if(html!=null){app.innerHTML='<div class="page">'+html+'</div>'}
  const t={home:'home',u:'home',s:'home',test:'home',place:'home',basics:'basics',b:'basics',play:'play',adv:'play',lab:'lab',l:'lab',ach:'ach',report:'report',quiz:''}[r];
@@ -66,7 +62,7 @@ let Q=null;
 function quiz(qs,meta){if(!qs.length){toast('لا تتوافر أسئلة لهذا النشاط في الوحدة المختارة؛ اختر نشاطًا آخر.');return}Q={qs:qs.map(q=>{const o=q.o.map((t,i)=>({t,ok:i===q.a}));return Object.assign({},q,{oo:q.keep?o:shuffle(o)})}),i:0,ok:0,meta,wrong:[]};location.hash='#/quiz';if(curRoute==='quiz')render()}
 R.quiz=function(){if(!Q)return location.hash='#/home',null;const q=Q.qs[Q.i];const pc=Math.round(Q.i/Q.qs.length*100);
  return '<div class="qz"><div class="qbar"><button class="x" id="qx" aria-label="إنهاء">'+ic('x')+'</button><div class="track" role="progressbar" aria-label="التقدّم في الاختبار" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pc+'"><div class="fill" style="width:'+pc+'%"></div></div><span class="pill" style="background:var(--bad-bg);color:var(--bad)">'+ic('heart')+' <b>'+S.hearts+'</b></span></div>'+
- (q.pre?'<div class="mut small">'+q.pre+'</div>':'')+'<div class="qq">'+q.q+(q.say?' '+say(q.say,q.q):'')+'</div>'+(q.img?'<figure class="book"><img src="'+q.img+'" alt="" loading="lazy"></figure>':'')+
+ (q.pre?'<div class="mut small">'+q.pre+'</div>':'')+'<div class="qq">'+q.q+(q.say?' '+say(q.say):'')+'</div>'+(q.img?'<figure class="book"><img src="'+q.img+'" alt="" loading="lazy"></figure>':'')+
  '<div class="opts">'+q.oo.map((o,i)=>'<button class="opt'+(q.arOpt?' ar':'')+'" data-i="'+i+'">'+(q.html?o.t:esc(o.t))+'</button>').join('')+'</div>'+
  '<div class="chk"><button class="btn big" id="qchk" disabled>تحقّق</button></div></div><div class="fb" id="fb" aria-live="polite"><div class="in"><div><b id="fbt"></b><div id="fbx" class="small"></div></div><button class="btn" id="qnext">متابعة</button></div></div>'};
 R.after_quiz=function(){if(!Q)return;let sel=-1;const q=Q.qs[Q.i];
@@ -108,20 +104,24 @@ R.ach=()=>{const L=lvl(),r=Math.min(LV.length,1+Math.floor((L.l-1)/2)),got=ACH.f
  '<div class="bk-stats"><div><b>'+ar(S.xp)+'</b><small>مجموع النقاط</small></div><div><b>'+ar(S.streak)+'</b><small>يوم متتالٍ</small></div><div><b>'+ar(S.qs)+'</b><small>سؤالًا أُجيب عنه</small></div><div><b>'+ar(got)+'</b><small>إنجاز</small></div></div>'+
  '<div class="bk-sec-h"><h2>الإنجازات</h2><span>'+ar(got)+' من '+ar(ACH.length)+'</span></div><div class="ach">'+ACH.map(a=>{const ok=S.ach.includes(a[0]);return '<div class="'+(ok?'on':'lock')+'">'+ic(a[4])+(ok?'':bkLock)+'<b style="display:block">'+a[1]+'</b><small class="mut">'+a[2]+'</small></div>'}).join('')+'</div>'};
 // تقرير الأهل
+// يُفتح التقرير بالرقم السري للأهل نفسه المستخدم في الصفّين السادس والثامن (bustan_parent، من ٤ إلى ٦ أرقام)،
+// ويُقفل من جديد عند مغادرة صفحة التقرير. قفل خفيف على هذا الجهاز وليس حماية أمنية.
 let reportOk=false;
-function reportUnlocked(){if(reportOk)return true;try{return sessionStorage.getItem('bustan_report_ok')==='1'}catch(e){return false}}
+const latinPin=v=>String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).trim();
+const pinField=(id,label)=>'<div class="field"><span>'+label+'</span><input type="password" id="'+id+'" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="'+label+'"></div>';
 function reportGateHtml(needSetup){return '<h2>تقرير التعلّم</h2><p class="mut">هذا التقرير للأهل فقط.</p>'+(needSetup
-?'<div class="card"><b>عيّن رقمًا سريًا للأهل</b><p class="mut">لم يُعيَّن رقم بعد على هذا الجهاز. اختر ٤ أرقام واحفظها — ستُطلب عند فتح التقرير.</p><div class="field"><span>الرقم السري</span><input type="password" id="pgSet1" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="الرقم السري للأهل"></div><div class="field"><span>أعد كتابة الرقم</span><input type="password" id="pgSet2" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="أعد كتابة الرقم السري"></div><p class="msg" id="pgMsg"></p><div class="row"><button class="btn" id="pgSave">حفظ الرقم وعرض التقرير</button><a class="btn alt" href="#/home">رجوع</a></div></div>'
-:'<div class="card"><b>أدخل الرقم السري للأهل (٤ أرقام)</b><div class="field"><span>الرقم السري</span><input type="password" id="pgPin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="الرقم السري للأهل"></div><p class="msg" id="pgMsg"></p><div class="row"><button class="btn" id="pgGo">عرض التقرير</button><a class="btn alt" href="#/home">رجوع</a></div></div>')}
-function bindReportGate(){const P=window.PROFILES,msg=$('#pgMsg');
-const unlock=()=>{reportOk=true;try{sessionStorage.setItem('bustan_report_ok','1')}catch(e){}render()};
+?'<div class="card"><b>عيّن رقمًا سريًا للأهل</b><p class="mut">لم يُعيَّن رقم للأهل بعد على هذا الجهاز. اختر رقمًا من ٤ إلى ٦ أرقام واحفظه، فسيُطلب عند فتح التقرير وإعدادات الأهل.</p>'+pinField('pgSet1','الرقم السري للأهل')+pinField('pgSet2','أعد كتابة الرقم')+'<p class="msg" id="pgMsg" role="status"></p><div class="row"><button class="btn" id="pgSave">حفظ الرقم وعرض التقرير</button><a class="btn alt" href="#/home">رجوع</a></div></div>'
+:'<div class="card"><b>أدخل الرقم السري للأهل</b>'+pinField('pgPin','الرقم السري للأهل')+'<p class="msg" id="pgMsg" role="status"></p><div class="row"><button class="btn" id="pgGo">عرض التقرير</button><a class="btn alt" href="#/home">رجوع</a></div></div>')}
+function bindReportGate(){const P=window.PROFILES,msg=$('#pgMsg');const err=t=>{msg.className='msg err';msg.textContent=t};
+const unlock=()=>{reportOk=true;render()};
 const go=$('#pgGo');
-if(go)go.onclick=async()=>{const inp=$('#pgPin'),lk=P.lockedFor('parent');if(lk){msg.className='msg err';msg.textContent='محاولات كثيرة. انتظر '+ar(Math.ceil(lk/1000))+' ثانية.';return}
-if(await P.checkParent(inp.value))unlock();
-else{P.fail('parent');inp.value='';msg.className='msg err';msg.textContent=P.lockedFor('parent')?'محاولات كثيرة. انتظر ٣٠ ثانية ثم حاول.':'الرقم غير صحيح، حاول مرة أخرى.'}};
+if(go){const inp=$('#pgPin');const check=async()=>{const lk=P.lockedFor('parent');if(lk){err('محاولات كثيرة. انتظر '+ar(Math.ceil(lk/1000))+' ثانية.');return}
+if(await P.checkParent(latinPin(inp.value)))unlock();
+else{P.fail('parent');inp.value='';err(P.lockedFor('parent')?'محاولات كثيرة. انتظر ٣٠ ثانية ثم حاول.':'الرقم غير صحيح، حاول مرة أخرى.')}};
+go.onclick=check;inp.onkeydown=e=>{if(e.key==='Enter')check()}}
 const sv=$('#pgSave');
-if(sv)sv.onclick=async()=>{const a=$('#pgSet1').value,b=$('#pgSet2').value;if(!/^\d{4}$/.test(a)||a!==b){msg.className='msg err';msg.textContent=a!==b?'الرقمان غير متطابقين.':'اكتب ٤ أرقام.';return}await P.setParent(a);unlock()};}
-R.report=function(){const P=window.PROFILES;if(!reportUnlocked())return reportGateHtml(!P.hasParent());let name='';try{const s=JSON.parse(localStorage.getItem('bustan_session')||'null');const p=P&&P.list().find(x=>x.id===(s&&s.id));name=p?p.name:''}catch(e){}
+if(sv)sv.onclick=async()=>{const a=latinPin($('#pgSet1').value),b=latinPin($('#pgSet2').value);if(!/^[0-9]{4,6}$/.test(a)){err('اكتب من ٤ إلى ٦ أرقام.');return}if(a!==b){err('الرقمان غير متطابقين.');return}await P.setParent(a);unlock()};}
+R.report=function(){const P=window.PROFILES;if(P&&!reportOk)return reportGateHtml(!P.hasParent());let name='';try{const s=JSON.parse(localStorage.getItem('bustan_session')||'null');const p=P&&P.list().find(x=>x.id===(s&&s.id));name=p?p.name:''}catch(e){}
  const d=(P&&(()=>{try{const s=JSON.parse(localStorage.getItem('bustan_session'));return P.dataOf(s.id,K)}catch(e){return null}})())||S;
  const items=C.sections(),counts=mastery(d.done);const days=[];for(let i=6;i>=0;i--){const t=new Date(Date.now()-i*864e5);const k=t.getFullYear()+'-'+(t.getMonth()+1)+'-'+t.getDate();days.push([t.toLocaleDateString('ar',{weekday:'short'}),(d.days||{})[k]||0])}
  const mx=Math.max(10,...days.map(x=>x[1]));const acc=d.qs?Math.round(d.ok/d.qs*100):0;
@@ -140,9 +140,6 @@ R.after_report=function(){if($('#pgGo')||$('#pgSave')){bindReportGate();return}c
 // صورة من الكتاب
 const fig=(src,pg,cap,eager)=>'<figure class="book"><img src="bookimg/'+src+'" alt="'+esc(cap||('صفحة '+pg+' من كتاب الطالب'))+'" loading="'+(eager?'eager':'lazy')+'" decoding="async"><figcaption>'+ic('book')+'من كتاب الطالب ص '+pg+(cap?' — '+esc(cap):'')+'</figcaption></figure>';
 $('#theme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('abboud_theme',t)}catch(e){}};
-// كتم عام: زرّ في رأس الدرس + نفس المفتاح تقرأه الجولة الصوتية في landing.js
-(function(){const stats=document.querySelector('.top .stats');if(!stats||document.getElementById('muteBtn'))return;const b=document.createElement('button');b.id='muteBtn';b.className='mini';b.type='button';b.setAttribute('aria-pressed',isMuted()?'true':'false');b.setAttribute('aria-label',isMuted()?'إلغاء كتم الصوت':'كتم الصوت');b.innerHTML=ic('speaker');b.classList.toggle('muted',isMuted());stats.append(b);
-b.onclick=()=>{const m=!isMuted();try{localStorage.setItem(MUTED_KEY,m?'1':'0');localStorage.setItem('bustan_landing_voice',m?'off':'on')}catch(e){}if(m){if(cur){cur.pause();cur=null}try{speechSynthesis.cancel()}catch(e){}if(window.__bustanVoice&&window.__bustanVoice.pause)window.__bustanVoice.pause()}b.classList.toggle('muted',m);b.setAttribute('aria-pressed',m?'true':'false');b.setAttribute('aria-label',m?'إلغاء كتم الصوت':'كتم الصوت');toast(m?'تم كتم الصوت':'تم تشغيل الصوت')};})();
 $$('[data-ic]').forEach(e=>e.insertAdjacentHTML('afterbegin',ic(e.dataset.ic)));
 window.APP={$,$$,esc,ar,rnd,pick,shuffle,ic,S,save,addXP,quiz,R,render,say,fig,toast,digits,checkAch,hdr,mastery};
 addEventListener('DOMContentLoaded',()=>{hdr();render()});

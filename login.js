@@ -96,7 +96,6 @@ async function openPreview(path,grade){if(!/^g\d+\/[a-z]+\/$/.test(path)||!isSta
 async function freshSync(){try{if(!('caches' in window))return;const r=await fetch('sync.js?v=em1',{cache:'no-store'});if(!r.ok)return;const txt=await r.text();if(txt.indexOf('previewBar')<0)return;
  for(const k of await caches.keys()){const c=await caches.open(k);for(const q of await c.keys())if(/\/sync\.js$/.test(new URL(q.url).pathname))await c.put(q,new Response(txt,{headers:{'Content-Type':'application/javascript; charset=utf-8'}}))}}catch(e){}}
 
-function speakName(n){try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(n);u.lang='ar-SA';u.rate=.9;const v=speechSynthesis.getVoices().find(v=>/^ar/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 function pick(note){
  picking=true;pickNote=note||'';
  const a=accountProfiles();
@@ -124,7 +123,7 @@ addEventListener('bustan-roster',()=>{checked=true;clearTimeout(checkT);if(picki
 function enter(p){
  picking=false;
  say(`أهلًا ${p.name}! اكتب رقمك السري`);setPose('idle');
- show(`<div class="who"><img src="${P.avatarSrc(p.avatar)}" alt="" width="58" height="58"><div><h1>${esc(p.name)}</h1><p class="sub" style="margin:0">اكتب رقمك السري المكوّن من ٤ أرقام</p></div><button type="button" class="btn ghost sm" id="sayName">استمع إلى اسمي</button></div>
+ show(`<div class="who"><img src="${P.avatarSrc(p.avatar)}" alt="" width="58" height="58"><div><h1>${esc(p.name)}</h1><p class="sub" style="margin:0">اكتب رقمك السري المكوّن من ٤ أرقام</p></div></div>
   ${pinBox('pinIn')}<p class="msg" id="msg"></p>
   <p class="forgot-row"><button type="button" class="forgot" id="forgot" aria-expanded="false" aria-controls="forgotPanel">نسيت الرقم السري؟</button></p>
   <div class="forgot-panel" id="forgotPanel" role="region" aria-labelledby="forgotT" hidden><h2 id="forgotT">لا تقلق، يمكن استعادة الدخول بسهولة</h2><p>اطلب من أهلك أن يفتحوا <b>صفحة الحساب</b>، ثم يغيّروا رقمك السري أو يزيلوه. قد يُطلب منهم إدخال كلمة مرور الحساب للتأكيد.</p><div class="forgot-acts"><a class="btn sm" id="forgotGo" href="${esc(ACCOUNT)}">الانتقال إلى صفحة الحساب</a><button type="button" class="btn sm ghost" id="forgotX">إغلاق</button></div></div>
@@ -133,7 +132,6 @@ function enter(p){
  const inp=bindPin(wrap,async v=>{const lock=P.lockedFor(p.id);if(lock){msg.className='msg err';msg.textContent=`محاولات كثيرة. انتظر ${AR(Math.ceil(lock/1000))} ثانية.`;inp.value='';return}
   if(await pinCheck(p,v)){inp.blur();done(p)}else if(lastCheck==='offline'||lastCheck==='locked'){msg.className='msg err';msg.textContent=lastCheck==='offline'?'تحقّق من الاتصال بالإنترنت ثم أعد المحاولة.':'محاولات كثيرة. انتظر خمس دقائق ثم حاول.';inp.value='';wrap.querySelectorAll('.cell').forEach(c=>c.classList.remove('on'))}else{const n=P.fail(p.id);wrap.classList.add('bad');inp.value='';wrap.querySelectorAll('.cell').forEach(c=>c.classList.remove('on'));msg.className='msg err';msg.textContent=n>=5?'محاولات كثيرة. انتظر ٣٠ ثانية ثم حاول.':'الرقم غير صحيح، حاول مرة أخرى.';inp.blur();oops('لا بأس، جرّب مرة أخرى!');if(!RM){wrap.animate([{transform:'translateX(0)'},{transform:'translateX(-10px)'},{transform:'translateX(10px)'},{transform:'translateX(-6px)'},{transform:'translateX(0)'}],{duration:380})}}});
  $('#back').onclick=()=>pick();
- const sn=$('#sayName');if(sn)sn.onclick=()=>speakName(p.name);
  const fb=$('#forgot'),fp=$('#forgotPanel'),tg=o=>{fp.hidden=!o;fb.setAttribute('aria-expanded',o);if(o){say('اطلب المساعدة من أهلك');fp.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'})}else fb.focus()};
  fb.onclick=()=>tg(fp.hidden);$('#forgotX').onclick=()=>tg(false)}
 function twoPins(title,sub,extra,onOk){
