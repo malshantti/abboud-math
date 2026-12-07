@@ -111,6 +111,11 @@ class KafalaAdminController extends Controller
 
     public function reject(KafalaPledge $pledge): RedirectResponse
     {
+        // A pledge whose seats already became children's subscriptions cannot be silently rejected:
+        // the subscriptions would stay active with no paid pledge behind them.
+        if ((int) $pledge->allocated_seats > 0) {
+            return back()->withErrors(['kafala' => 'خُصّص من الكفالة '.$pledge->code.' مقعد أو أكثر، فلا يمكن رفضها الآن. أوقف اشتراكات الكفالة المرتبطة بها أولًا (ملاحظتها «كفالة '.$pledge->code.'»).']);
+        }
         $was = $pledge->status;
         $pledge->forceFill(['status' => 'rejected'])->save();
         ActivityLog::record('kafala.reject', $pledge->code);

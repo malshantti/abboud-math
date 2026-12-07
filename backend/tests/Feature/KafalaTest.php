@@ -308,6 +308,10 @@ class KafalaTest extends TestCase
             ->assertRedirect()->assertSessionHasErrors('student_id');
         $this->assertSame(1, $p->fresh()->allocated_seats);
         $this->assertSame(1, Subscription::where('gateway', 'kafala')->count());
+
+        // Once a seat is allocated the pledge cannot be rejected: its subscription would stay active with no paid pledge behind it.
+        $this->actingAs($admin)->post('/admin/manage/kafala/'.$p->id.'/reject')->assertRedirect()->assertSessionHasErrors('kafala');
+        $this->assertSame('confirmed', $p->fresh()->status);
     }
 
     public function test_allocate_refuses_unconfirmed_or_platform_pledges(): void
