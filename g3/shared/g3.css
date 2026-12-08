@@ -111,3 +111,30 @@ h2{font-size:25px}h3{font-size:21px}
 .g3-bar-cells i{flex:1}.g3-bar-cells i+i{border-inline-start:2px solid var(--tx)}
 .g3-bar-cells i.on{background:var(--acc)}
 .g3-bar>span{font-size:19px;font-weight:700;text-align:center}
+/* meas1: رسوم القياس (الوحدة العاشرة): ساعات بعقارب وقطاعات، وملعب بسياجه، وشبكات وحدات مربّعة للمحيط والمساحة */
+.g3-clocks{display:flex;flex-wrap:wrap;gap:12px 10px;justify-content:center;margin:12px 0}
+.g3-clock{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.g3-clock svg{width:clamp(84px,24vw,132px);height:auto}
+.g3-clock:only-child svg{width:132px}
+.g3-clock .face{fill:var(--card);stroke:var(--tx);stroke-width:2.5}
+.g3-clock .sec{fill:#f6cf8e}
+.g3-clock .t{fill:none;stroke:var(--mut);stroke-width:3;stroke-dasharray:.12 .88;stroke-dashoffset:.06}
+.g3-clock .tt{stroke:var(--tx);stroke-width:2}
+.g3-clock text{font-size:10.5px;font-weight:800;text-anchor:middle;fill:var(--tx)}
+.g3-clock .hr{stroke:var(--tx);stroke-width:4.5;stroke-linecap:round}
+.g3-clock .mn{stroke:var(--blue);stroke-width:3;stroke-linecap:round}
+.g3-clock .pin{fill:var(--tx)}
+.g3-clock figcaption{font-size:17px;line-height:1.5;font-weight:700;text-align:center}
+.g3-measure{display:flex;flex-direction:column;align-items:center;gap:6px;margin:14px 0}
+.g3-measure>svg{max-width:100%;height:auto}
+.g3-measure .field{fill:#6f9f3f}.g3-measure .chalk{fill:none;stroke:#fff;stroke-width:2}
+.g3-measure .fence{fill:none;stroke:var(--acc-d);stroke-width:6;stroke-dasharray:10 4}
+.g3-units .off{fill:var(--card);stroke:var(--line);stroke-width:2}
+.g3-units .on{fill:#cfe0b4;stroke:#647b43;stroke-width:2}
+.g3-units text{font-size:16px;font-weight:800;text-anchor:middle;fill:#2d3320}
+.g3-units .edge{fill:none;stroke:var(--acc-d);stroke-width:5;stroke-linejoin:round}
+.g3-units .len{font-size:20px;fill:var(--acc-d)}
+.g3-key{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;font-size:17px;font-weight:700}
+.g3-key i{display:inline-block;width:22px;height:22px;border-radius:4px}
+.g3-key i.fence{height:0;border-top:5px dashed var(--acc-d);border-radius:0}
+.g3-key i.sq{background:#cfe0b4;border:2px solid #647b43}
