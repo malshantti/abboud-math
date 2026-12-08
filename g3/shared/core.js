@@ -141,6 +141,6 @@ R.after_report=function(){if($('#pgGo')||$('#pgSave')){bindReportGate();return}c
 const fig=(src,pg,cap,eager)=>'<figure class="book"><img src="bookimg/'+src+'" alt="'+esc(cap||('صفحة '+pg+' من كتاب الطالب'))+'" loading="'+(eager?'eager':'lazy')+'" decoding="async"><figcaption>'+ic('book')+'من كتاب الطالب ص '+pg+(cap?' — '+esc(cap):'')+'</figcaption></figure>';
 $('#theme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('abboud_theme',t)}catch(e){}};
 $$('[data-ic]').forEach(e=>e.insertAdjacentHTML('afterbegin',ic(e.dataset.ic)));
-window.APP={$,$$,esc,ar,rnd,pick,shuffle,ic,S,save,addXP,quiz,R,render,say,fig,toast,digits,checkAch,hdr,mastery};
+window.APP={$,$$,esc,ar,rnd,pick,shuffle,ic,S,save,addXP,quiz,R,render,say,fig,toast,digits,checkAch,hdr,mastery,lvl,LV,today};
 addEventListener('DOMContentLoaded',()=>{hdr();render()});
 })();

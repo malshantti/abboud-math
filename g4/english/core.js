@@ -41,7 +41,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(
  if(cur){cur.pause();$$('.say.playing').forEach(x=>x.classList.remove('playing'))}
  const a=new Audio('audio/'+AUD[id]);cur=a;b.classList.add('playing');a.onended=a.onerror=()=>b.classList.remove('playing');a.play().catch(()=>b.classList.remove('playing'))});
 // أرقام عربية مشرقية في كلّ النصوص إلا ما وُسم ltr
-function digits(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('.ltr,[dir=ltr],script,style,input,textarea')?2:/[0-9]/.test(n.nodeValue)?1:2});const ns=[];while(w.nextNode())ns.push(w.currentNode);ns.forEach(n=>n.nodeValue=ar(n.nodeValue))}
+// النصّ الإنجليزيّ داخل صفحة عربيّة: يُعزل كلّ مقطع لاتينيّ في <bdi dir="ltr"> قبل تحويل الأرقام، فتبقى أرقامه لاتينيّة («Unit 10» لا «Unit ١٠») وتبقى علامات ترقيمه في مكانها.
+const EN_RUN=/[A-Za-z][A-Za-z0-9٠-٩\s'’‘"“”.,!?;:()\[\]\/&%+=*×…_\-–—]*/g;
+function isoEn(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>!n.parentElement||n.parentElement.closest('.ltr,[dir=ltr],script,style,input,textarea,select,option,title,svg')||!/[A-Za-z]/.test(n.nodeValue)?2:1});const ns=[];while(w.nextNode())ns.push(w.currentNode);
+ ns.forEach(n=>{const t=n.nodeValue,parts=[];let last=0,m;EN_RUN.lastIndex=0;
+  while((m=EN_RUN.exec(t))){let s=m.index,e=s+m[0].length;while(s>last&&/[("“‘'\[]/.test(t[s-1]))s--;while(e>s&&/[\s\-–—(\[“‘]/.test(t[e-1]))e--;if(e<=s)continue;parts.push([last,s]);parts.push([s,e,1]);last=e}
+  if(!parts.length)return;parts.push([last,t.length]);const f=document.createDocumentFragment();
+  parts.forEach(([a,b,en])=>{if(b<=a)return;const x=t.slice(a,b);if(!en){f.append(x);return}const d=document.createElement('bdi');d.dir='ltr';d.textContent=x.replace(/[٠-٩]/g,c=>c.charCodeAt(0)-0x660);f.append(d)});
+  n.replaceWith(f)})}
+function digits(root){isoEn(root);const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('.ltr,[dir=ltr],script,style,input,textarea')?2:/[0-9]/.test(n.nodeValue)?1:2});const ns=[];while(w.nextNode())ns.push(w.currentNode);ns.forEach(n=>n.nodeValue=ar(n.nodeValue))}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2200)}
 const R={};let curRoute='';
 function render(){if(window.APP&&window.APP.stopSim)window.APP.stopSim();const h=location.hash.replace(/^#\/?/,'')||'home';const [r,...a]=h.split('/');curRoute=r;

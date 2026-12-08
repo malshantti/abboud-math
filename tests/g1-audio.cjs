@@ -10,7 +10,7 @@ for(const s of ['math','life','arabic','english']){
   assert(html.indexOf('audio-index.js')<html.indexOf('shared/audio.js')&&html.indexOf('shared/audio.js')<html.indexOf('shared/early.js'),'Audio scripts load before engine: '+s);
   const ctx={window:{}};vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(root,'g1',s,'audio-index.js'),'utf8'),ctx);
   for(const f of Object.values(ctx.window.G1_AUDIO_INDEX)){assert(/^[0-9a-f]{14}$/.test(f),'Hash name');const p=path.join(root,'g1/shared/audio',f+'.mp3');assert(fs.existsSync(p)&&fs.statSync(p).size>500,'Clip exists: '+s+' '+f);}
-  const sw=fs.readFileSync(path.join(root,'g1',s,'sw.js'),'utf8');assert(sw.includes('"../shared/audio.js"')&&sw.includes('"audio-index.js"'),'Audio player precached: '+s);
+  const sw=fs.readFileSync(path.join(root,'g1',s,'sw.js'),'utf8');assert(/"\.\.\/shared\/audio\.js(\?v=[^"]*)?"/.test(sw)&&/"audio-index\.js(\?v=[^"]*)?"/.test(sw),'Audio player precached: '+s);
 }
 const tools=fs.readFileSync(path.join(root,'g1/shared/voice/build.cjs'),'utf8')+fs.readFileSync(path.join(root,'g1/shared/voice/tts.py'),'utf8');
 assert(tools.includes('ar-SA-HamedNeural')&&tools.includes('en-GB-SoniaNeural')&&tools.includes("'-b:a', '48k'")&&tools.includes("rate='-5%'"),'Voice settings');

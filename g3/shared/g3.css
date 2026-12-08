@@ -4,7 +4,9 @@ h2{font-size:25px}h3{font-size:21px}
 .hero h1{font-size:25px}
 .btn{min-height:54px;font-size:19px;padding:12px 22px;border-radius:16px}
 .btn.big{font-size:21px;min-height:62px}
-.tabs a{font-size:12.5px}.tabs a svg{width:27px;height:27px}
+.tabs a{font-size:12.5px}.tabs a svg{width:27px;height:27px}/* النصّ الأبيض على البرتقاليّ تباينه ٢٫٢:١ فقط؛ النصّ الداكن ٦:١. */
+.btn.acc{color:var(--tx)}
+.big-n{color:var(--acc-d)}
 .qq{font-size:25px;line-height:1.8}
 .opt{min-height:62px;font-size:22px;padding:14px 18px;border-radius:16px}
 .opts{display:grid;gap:12px}
@@ -23,7 +25,8 @@ h2{font-size:25px}h3{font-size:21px}
 .g3-dots{display:flex;gap:8px;justify-content:center;margin:10px 0}
 .g3-dots i{width:14px;height:14px;border-radius:50%;background:var(--line)}.g3-dots i.d{background:var(--acc)}.g3-dots i.c{background:var(--pri);transform:scale(1.3)}
 .g3-step{font-size:21px;line-height:2}
-.g3-step .big-ex{font-size:30px;font-weight:800;text-align:center;margin:10px 0;direction:ltr}
+/* المعادلة تصغر على الشاشة الضيّقة وتتوزّع على السطور بالتساوي، فلا يبقى «١٢» وحده في سطر. */
+.g3-step .big-ex{font-size:clamp(21px,6.4vw,30px);font-weight:800;text-align:center;margin:10px 0;direction:ltr;text-wrap:balance}
 .g3-step .ar-t{font-family:Naskh,serif;font-size:25px;line-height:2.1}
 .g3-step table{border-collapse:collapse;margin:8px auto;font-size:21px}
 .g3-step td,.g3-step th{border:2px solid var(--line);padding:6px 14px;text-align:center}
@@ -54,3 +57,206 @@ h2{font-size:25px}h3{font-size:21px}
 .top .xpbar,.top .xp{color:var(--mut)}
 .top .mini{background:var(--card);color:var(--mut);border:1px solid var(--line)}
 @media(min-width:1000px){.top{background:var(--bg);border-bottom-width:1px;border-radius:0}}
+/* mul1: رسوم الضرب في الرياضيات (الوحدة السابعة): مجموعات متساوية تحت كلّ منها المجموع المتراكم، ومصفوفات صفوف × أعمدة */
+.g3-grp{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px auto;max-width:calc(var(--n)*(var(--w) + 8px));--d:15px}
+@media(max-width:520px){.g3-grp{max-width:calc(var(--m)*(var(--w) + 8px))}}
+.g3-grp-box{box-sizing:border-box;width:var(--w);display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;min-width:54px;min-height:72px;padding:8px 8px 5px;border:2px solid var(--line);border-bottom-width:4px;border-radius:16px;background:var(--pri-l);animation:g3pop .4s ease-out}
+.g3-grp-box.empty{background:var(--card);border-style:dashed}
+.g3-grp-dots{display:grid;grid-template-columns:repeat(var(--c),var(--d));gap:5px;justify-content:center;min-height:var(--d)}
+.g3-grp-dots i{width:var(--d);height:var(--d);border-radius:50%;background:var(--acc)}
+.g3-grp-box>b{font-size:17px;line-height:1.2;color:var(--pri-d)}
+.g3-grp.eye{--d:20px}.g3-grp.eye i{background:radial-gradient(circle at 50% 58%,var(--tx) 0 30%,#fff 33%);border:2px solid var(--tx)}
+.g3-grp.flower{--d:22px}.g3-grp.flower i{background:radial-gradient(circle,var(--acc) 0 28%,#e88fb0 31% 62%,transparent 65%)}
+.g3-arrs{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;align-items:flex-end;margin:14px 0}
+.g3-arr{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+.g3-arr-rows{display:flex;flex-direction:column;gap:5px;padding:10px;border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;background:var(--card)}
+.g3-arr-row{display:flex;gap:5px;align-items:center}
+.g3-arr-row i{width:18px;height:18px;border-radius:5px;background:var(--blue)}
+.g3-arr figcaption{font-size:20px;font-weight:800;unicode-bidi:isolate}
+/* الفندق: الطابق الأوّل في الأسفل، ومجموع الغرف حتّى كلّ طابق بجانبه */
+.g3-arr.totals .g3-arr-rows{flex-direction:column-reverse;background:#f4efe2}
+.g3-arr.totals .g3-arr-row i{width:16px;height:20px;border-radius:3px;background:var(--blue-bg);border:2px solid var(--blue)}
+.g3-arr.totals .g3-arr-row b{min-width:28px;margin-inline-start:6px;font-size:16px;color:var(--pri-d)}
+@keyframes g3pop{from{transform:scale(.7)}}
+@media(prefers-reduced-motion:reduce){.g3-grp-box{animation:none}}
+/* div1: رسوم القسمة (الوحدة الثامنة): فلافل على الصحون، وصحون على الطاولات، وبسكويت في العلب، وعناصر القسمة بالألوان */
+.g3-grp.falafel{--d:18px}.g3-grp.falafel i{background:radial-gradient(circle at 38% 35%,#c9924a 0 22%,#9a6428 60%,#7a4c1c)}
+.g3-grp.plate{--d:18px}.g3-grp.plate i{background:radial-gradient(circle,#fff 0 42%,#c6d0d8 46% 56%,#fff 60% 86%,#9aa8b4 90%)}
+.g3-grp.biscuit i{border-radius:4px;background:#dcaa5f;box-shadow:inset 0 0 0 2px #a8732e}
+.g3-div-parts{display:flex;justify-content:center;align-items:flex-start;gap:6px;margin:14px auto;direction:ltr}
+.g3-div-parts>span{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:64px;max-width:104px;text-align:center}
+.g3-div-parts>span b{display:block;width:100%;padding:4px 10px;border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;font-size:28px;line-height:1.3}
+.g3-div-parts>span small{font-size:15px;line-height:1.4;font-weight:700;color:var(--mut)}
+.g3-div-parts>.a b{background:var(--pri-l)}.g3-div-parts>.b b{background:var(--blue-bg)}.g3-div-parts>.q b{background:#fbe8c8}
+.g3-div-parts>.op{min-width:0;font-size:28px;font-weight:800;line-height:1.3;padding-top:6px}
+/* frac1: رسوم الكسور (الوحدة التاسعة): البسط فوق المقام، وفطائر مقسومة، وأشرطة متساوية الطول للمقارنة */
+.g3-frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.15;font-weight:800;margin:0 3px}
+.g3-frac b{padding:0 5px}.g3-frac b+b{border-top:2.5px solid currentColor}
+.g3-apples{display:flex;gap:10px;justify-content:center;margin:12px 0 4px}
+.g3-frac-parts{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:14px;margin:8px auto 14px}
+.g3-frac-parts>b{min-width:52px;text-align:center;font-size:34px;line-height:1.35}
+.g3-frac-parts>b.d{border-top:3px solid var(--tx)}
+.g3-frac-parts>span{font-size:17px;line-height:1.5;font-weight:700;color:var(--pri-d)}
+.g3-pies{display:flex;flex-wrap:wrap;gap:14px 16px;justify-content:center;margin:14px 0}
+.g3-pie svg{width:clamp(80px,24vw,104px);height:auto}
+.g3-pie{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.g3-pie path{stroke:#8a5a1c;stroke-width:1.8;stroke-linejoin:round}
+.g3-pie .off{fill:#f6e3bd}.g3-pie .on{fill:#6f8f3a}.g3-pie .a{fill:var(--acc)}.g3-pie .b{fill:var(--blue)}
+.g3-pie figcaption{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 6px;font-size:19px;font-weight:700}
+.g3-pie .key{flex-basis:100%;display:flex;justify-content:center;align-items:center;gap:6px}
+.g3-pie .key i{width:16px;height:16px;border-radius:4px}.g3-pie .key i.a{background:var(--acc)}.g3-pie .key i.b{background:var(--blue)}
+.g3-bars{display:grid;grid-template-columns:minmax(0,300px) 44px;gap:10px 12px;justify-content:center;align-items:center;margin:14px auto}
+.g3-bar{display:contents}
+.g3-bar-cells{display:flex;height:34px;border:2px solid var(--tx);border-radius:8px;overflow:hidden;background:var(--card)}
+.g3-bar-cells i{flex:1}.g3-bar-cells i+i{border-inline-start:2px solid var(--tx)}
+.g3-bar-cells i.on{background:var(--acc)}
+.g3-bar>span{font-size:19px;font-weight:700;text-align:center}
+/* meas1: رسوم القياس (الوحدة العاشرة): ساعات بعقارب وقطاعات، وملعب بسياجه، وشبكات وحدات مربّعة للمحيط والمساحة */
+.g3-clocks{display:flex;flex-wrap:wrap;gap:12px 10px;justify-content:center;margin:12px 0}
+.g3-clock{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.g3-clock svg{width:clamp(84px,24vw,132px);height:auto}
+.g3-clock:only-child svg{width:132px}
+.g3-clock .face{fill:var(--card);stroke:var(--tx);stroke-width:2.5}
+.g3-clock .sec{fill:#f6cf8e}
+.g3-clock .t{fill:none;stroke:var(--mut);stroke-width:3;stroke-dasharray:.12 .88;stroke-dashoffset:.06}
+.g3-clock .tt{stroke:var(--tx);stroke-width:2}
+.g3-clock text{font-size:10.5px;font-weight:800;text-anchor:middle;fill:var(--tx)}
+.g3-clock .hr{stroke:var(--tx);stroke-width:4.5;stroke-linecap:round}
+.g3-clock .mn{stroke:var(--blue);stroke-width:3;stroke-linecap:round}
+.g3-clock .pin{fill:var(--tx)}
+.g3-clock figcaption{font-size:17px;line-height:1.5;font-weight:700;text-align:center}
+.g3-measure{display:flex;flex-direction:column;align-items:center;gap:6px;margin:14px 0}
+.g3-measure>svg{max-width:100%;height:auto}
+.g3-measure .field{fill:#6f9f3f}.g3-measure .chalk{fill:none;stroke:#fff;stroke-width:2}
+.g3-measure .fence{fill:none;stroke:var(--acc-d);stroke-width:6;stroke-dasharray:10 4}
+.g3-units .off{fill:var(--card);stroke:var(--line);stroke-width:2}
+.g3-units .on{fill:#cfe0b4;stroke:#647b43;stroke-width:2}
+.g3-units text{font-size:16px;font-weight:800;text-anchor:middle;fill:#2d3320}
+.g3-units .edge{fill:none;stroke:var(--acc-d);stroke-width:5;stroke-linejoin:round}
+.g3-units .len{font-size:20px;fill:var(--acc-d)}
+.g3-key{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;font-size:17px;font-weight:700}
+.g3-key i{display:inline-block;width:22px;height:22px;border-radius:4px}
+.g3-key i.fence{height:0;border-top:5px dashed var(--acc-d);border-radius:0}
+.g3-key i.sq{background:#cfe0b4;border:2px solid #647b43}
+/* col1: الجمع والطرح عموديًّا: لكلّ منزلة لون عمودها (ألوان مكعّبات القيمة المنزليّة)، والحمل والاستلاف بالأحمر فوق المنزلة */
+.g3-col{display:flex;justify-content:center;margin:12px 0;direction:ltr}
+.g3-step .g3-col table{border-collapse:collapse;margin:0;font-size:27px}
+.g3-step .g3-col td,.g3-step .g3-col th{border:0;padding:0 4px;min-width:50px;text-align:center;line-height:1.45;font-weight:800;color:#2d3320}
+.g3-step .g3-col td.op{min-width:30px;color:var(--tx)}
+.g3-col .pl th{font-size:14px;line-height:1.3;padding:6px 2px;border-radius:12px 12px 0 0}
+.g3-col tr.up td{font-size:17px;line-height:1.3;color:#c0392b;vertical-align:bottom;padding-top:4px}
+.g3-col tr.a s{text-decoration:line-through 3px #c0392b;color:#8a8f80}
+.g3-col tr.b td{border-bottom:3px solid var(--tx)}
+.g3-col tr.r td{color:#2e5a1c}.g3-col tr.r td:not(:first-child){border-radius:0 0 12px 12px}
+.g3-col .p0{background:#f3e6ef}.g3-col th.p0{color:#7a3a69}
+.g3-col .p1{background:#e8eedc}.g3-col th.p1{color:#4a5c30}
+.g3-col .p2{background:#f8ecd8}.g3-col th.p2{color:#8a5a1c}
+.g3-col .p3{background:#e2f0fa}.g3-col th.p3{color:#1f5f8c}
+.g3-col .p4{background:#f5e3dc}.g3-col th.p4{color:#8c3a22}
+.g3-col td.hl{background:#ffe9a8}
+/* dash1: الصفحة الرئيسية والشريطان العلويّ والجانبيّ بتصميم الصفّ السادس (بخطّ أكبر للصفّ الثالث) */
+.top{background:var(--bg);border-bottom:1px solid var(--line);padding:12px 18px;backdrop-filter:blur(12px)}
+.top .xpbar{display:none}
+.top .brand{font-size:15px;color:var(--mut)!important;gap:8px;font-weight:600}
+.top .brand .header-label{font-family:Baloo,Cairo,sans-serif;font-size:19px;color:var(--pri);font-weight:800}
+.top .brand .header-divider{opacity:.5}
+.top .brand #page-label{color:var(--tx);font-weight:800}
+.top .stats{gap:14px}
+.top .pill{background:none;padding:0;gap:5px;font-size:16px;color:var(--mut)}
+.top .pill svg{width:21px;height:21px}
+.top .pill.streak{color:var(--acc-d)}.top .pill.gems{color:var(--pri)}.top .pill.hearts{color:var(--bad)}
+.top .pill.streak b{color:var(--acc-d)}.top .pill.gems b{color:var(--pri)}.top .pill.hearts b{color:var(--bad)}
+.top .mini{background:var(--card);border:1px solid var(--line);color:var(--mut)}
+.tabs .side-brand,.tabs .bk-logout{display:none!important}
+@media(min-width:1000px){body{padding-right:228px}
+ .top{padding:16px 34px;min-height:77px}
+ .tabs{width:228px;padding:27px 18px 18px;border-left-width:1px;gap:4px}
+ .tabs a{font-size:16px;padding:12px 16px;border-radius:12px;color:var(--mut)}
+ .tabs a.on{background:var(--pri-l);color:var(--pri-d)}
+ .tabs a svg{width:23px;height:23px}
+ .tabs .side-brand{display:block!important;margin:0 0 12px}
+ .tabs .bk-logout{display:flex!important;margin-top:auto!important}
+ #app:has(.g3-dash){max-width:1200px;padding:26px 30px}}
+@media(max-width:560px){.top .header-divider,.top .brand #page-label{display:none}.top .stats{gap:8px}.top .pill{font-size:15px}.top .brand .header-label{font-size:17px}}
+.welcome-row{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:4px 0 20px}
+.eyebrow{display:flex;align-items:center;gap:5px;color:var(--mut);font-size:15px;font-weight:700}
+.eyebrow svg{width:17px;height:17px;color:var(--pri)}
+.welcome-row h1{font-family:Baloo,Cairo,sans-serif;font-size:32px;line-height:1.35;margin:4px 0}
+.welcome-row h1 span{font-weight:500}
+.welcome-row p{color:var(--mut);margin:2px 0 0;font-size:16px;line-height:1.6}
+.map-link{display:flex;align-items:center;gap:8px;flex:none;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--card);color:var(--tx);font:700 15px Cairo,sans-serif;cursor:pointer}
+.map-link svg{width:19px;height:19px;color:var(--pri)}
+.map-link:hover{background:var(--pri-l)}
+.dashboard-grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:24px;align-items:start}
+.learning-column,.growth-column{min-width:0}
+.growth-column{display:grid;gap:18px}
+.garden-hero{position:relative;isolation:isolate;background:#f0f0e2;border:1px solid #e5e7d5;min-height:310px;border-radius:25px;overflow:hidden}
+.garden-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:40% 57%;z-index:-2}
+.garden-hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to left,#f1f2e5 0%,#f1f2e5f5 30%,#f1f2e58a 52%,transparent 70%)}
+.garden-copy{position:relative;width:60%;padding:28px 30px}
+.hero-label{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:700;color:#55623a;background:#ffffffc7;border:1px solid #ffffffd0;border-radius:50px;padding:3px 12px}
+.hero-label i{width:7px;height:7px;border-radius:50%;background:#809559}
+.garden-copy h2{font-family:Baloo,Cairo,sans-serif;font-size:34px;line-height:1.3;margin:14px 0 18px;color:#33472b}
+.garden-copy h2 span{display:block;font-size:19px;font-weight:600;color:#5f7232;margin-top:6px;line-height:1.5}
+.garden-cta{display:inline-flex;gap:22px;align-items:center;background:#657d43;color:#fff!important;text-decoration:none;border-radius:14px;padding:11px 22px;font-size:18px;font-weight:800;box-shadow:0 3px 0 #4f6235;transition:transform .2s,background .2s}
+.garden-cta:hover{transform:translateY(-2px);background:#566d36}
+.garden-cta>span{font-size:22px;line-height:1}
+.hero-footnote{display:flex;align-items:center;gap:6px;margin-top:14px;font-size:15px;font-weight:700;color:#55623a;text-decoration:underline;text-underline-offset:3px}
+.hero-footnote svg{width:18px;height:18px;flex:none}
+.quick-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.quick-action{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 12px;text-decoration:none;color:var(--tx);transition:transform .2s,border-color .2s}
+.quick-action:hover{transform:translateY(-3px);border-color:#b9c9a5}
+.quick-action>span:last-child{margin-right:auto;color:var(--mut);font-size:19px}
+.quick-icon{width:40px;height:42px;flex:none;display:grid;place-items:center;border-radius:12px}
+.quick-icon svg{width:23px;height:23px}
+.sun-icon{background:#fff4d9;color:#c99c43}.review-icon{background:#f1edf7;color:#9982ad}.lab-icon{background:#edf5f7;color:#5f93a4}
+.quick-action b{display:block;font-family:Baloo,Cairo,sans-serif;font-size:18px;line-height:1.3}
+.quick-action small{display:block;font-size:14px;color:var(--mut);line-height:1.5;margin-top:3px}
+.g3-units-sec{margin-top:26px}
+.section-heading h2{font-family:Baloo,Cairo,sans-serif;font-size:27px;margin:2px 0 0;line-height:1.3}
+.g3-units-sec .unit-band:first-of-type{margin-top:10px}
+.daily-card,.level-card{background:var(--card);border:1px solid var(--line);padding:18px;border-radius:21px}
+.aside-heading{display:flex;align-items:center;justify-content:space-between}
+.aside-heading h2{font-family:Baloo,Cairo,sans-serif;font-size:23px;margin:0;line-height:1.4}
+.aside-icon{display:flex;color:#a9b78e}.aside-icon svg{width:21px;height:21px}
+.daily-card>p{font-size:15px;margin:4px 0 0;color:var(--mut)}
+.daily-ring{width:146px;height:146px;border-radius:50%;padding:10px;background:conic-gradient(#91a76b var(--progress),#edf1e6 0);margin:16px auto 10px}
+.daily-ring>div{width:100%;height:100%;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.daily-ring b{font-family:Baloo,Cairo,sans-serif;font-size:34px;line-height:1.3;color:var(--pri)}
+.daily-ring b span{font-size:20px;color:#a8b394;font-weight:500}
+.daily-ring small{font-size:14px;color:var(--mut)}
+.goal-message{text-align:center;font-size:15px;color:var(--mut);margin:6px 0 14px}
+.aside-button{display:flex;align-items:center;justify-content:center;gap:18px;background:var(--pri-l);color:var(--pri-d);border:1px solid #dde6cf;border-radius:12px;font-size:16px;font-weight:800;text-decoration:none;padding:10px}
+.aside-button:hover{background:#dfeacc}
+.level-detail{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0 10px}
+.level-detail b{display:block;font-size:17px;line-height:1.5}
+.level-detail small{display:block;font-size:14px;color:var(--mut);line-height:1.5}
+.level-detail img{width:56px;height:56px;object-fit:contain;flex:none}
+.level-track{height:8px;background:var(--line);border-radius:50px;overflow:hidden}
+.level-track i{display:block;height:100%;background:#a6b880;border-radius:inherit}
+.growth-stats{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
+.growth-stats>span{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.growth-stats>span+span{border-right:1px solid var(--line)}
+.growth-stats b{font-family:Baloo,Cairo,sans-serif;font-size:26px;line-height:1.3}
+.growth-stats small{font-size:14px;color:var(--mut)}
+[data-theme=dark] .garden-hero{border-color:var(--line)}
+[data-theme=dark] .aside-button{border-color:var(--line)}
+@media(max-width:999px){.dashboard-grid{grid-template-columns:minmax(0,1fr);gap:14px}.learning-column{display:contents}.garden-hero{order:1}.quick-actions{order:2;margin-top:0}.growth-column{order:3;grid-template-columns:1fr 1fr;gap:14px}.g3-units-sec{order:4;margin-top:10px}}
+@media(max-width:600px){.welcome-row{align-items:flex-start}.welcome-row h1{font-size:27px}.welcome-row h1 span{display:block;font-size:24px}.welcome-row p{font-size:15px}
+ .map-link{padding:10px}.map-link span{display:none}.map-link svg{width:22px;height:22px}
+ .garden-hero{min-height:330px;border-radius:21px}.garden-copy{width:84%;padding:22px 18px}.garden-copy h2{font-size:28px}.garden-copy h2 span{font-size:17px}.garden-art{object-position:12% 58%}
+ .garden-hero::before{background:linear-gradient(to left,#f1f2e5 0%,#f1f2e5f0 34%,#f1f2e590 62%,transparent 88%)}
+ .garden-cta{font-size:17px;padding:10px 18px;gap:14px}.hero-footnote{font-size:14px}
+ .quick-actions{gap:8px;margin-top:12px}.quick-action{flex-direction:column;align-items:flex-start;padding:12px 10px;gap:8px}.quick-action>span:last-child{display:none}
+ .quick-icon{width:34px;height:36px}.quick-icon svg{width:20px;height:20px}.quick-action b{font-size:16px}.quick-action small{font-size:13px}
+ .growth-column{gap:10px}.daily-card,.level-card{padding:14px 12px;border-radius:17px}.aside-heading h2{font-size:19px}.daily-card>p{font-size:13px}
+ .daily-ring{width:108px;height:108px;padding:8px;margin:12px auto 6px}.daily-ring b{font-size:26px}.daily-ring b span{font-size:15px}.daily-ring small{font-size:12px}
+ .goal-message{font-size:13px}.aside-button{font-size:14px;gap:8px}
+ .level-detail{flex-direction:column-reverse;align-items:flex-start}.level-detail b{font-size:15px}.level-detail small{font-size:13px}.level-detail img{width:48px;height:48px}
+ .growth-stats b{font-size:22px}.growth-stats small{font-size:12px}}
+@media(max-width:360px){.growth-column{grid-template-columns:1fr}.garden-copy{width:92%}}
+/* comfort.css (يُحمَّل بعد هذا الملف) يجعل هذه العناوين الصغيرة بحجم النصّ (19px)؛ نثبّت حجمها هنا بمحدّد أدقّ */
+.garden-copy .hero-label{font-size:14px;white-space:nowrap;max-width:100%}.garden-copy .hero-label em{font-style:normal}
+.garden-copy .hero-footnote{font-size:15px}.g3-dash .eyebrow{font-size:15px}.daily-card .goal-message{font-size:15px}
+.garden-hero{container-type:inline-size}@container (max-width:640px){.garden-copy .hero-label em{display:none}}
+@media(max-width:600px){.garden-copy .hero-footnote{font-size:14px}.g3-dash .eyebrow,.daily-card .goal-message{font-size:14px}}
