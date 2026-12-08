@@ -54,3 +54,25 @@ h2{font-size:25px}h3{font-size:21px}
 .top .xpbar,.top .xp{color:var(--mut)}
 .top .mini{background:var(--card);color:var(--mut);border:1px solid var(--line)}
 @media(min-width:1000px){.top{background:var(--bg);border-bottom-width:1px;border-radius:0}}
+/* mul1: رسوم الضرب في الرياضيات (الوحدة السابعة): مجموعات متساوية تحت كلّ منها المجموع المتراكم، ومصفوفات صفوف × أعمدة */
+.g3-grp{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px auto;max-width:calc(var(--n)*(var(--w) + 8px));--d:15px}
+@media(max-width:520px){.g3-grp{max-width:calc(var(--m)*(var(--w) + 8px))}}
+.g3-grp-box{box-sizing:border-box;width:var(--w);display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;min-width:54px;min-height:72px;padding:8px 8px 5px;border:2px solid var(--line);border-bottom-width:4px;border-radius:16px;background:var(--pri-l);animation:g3pop .4s ease-out}
+.g3-grp-box.empty{background:var(--card);border-style:dashed}
+.g3-grp-dots{display:grid;grid-template-columns:repeat(var(--c),var(--d));gap:5px;justify-content:center;min-height:var(--d)}
+.g3-grp-dots i{width:var(--d);height:var(--d);border-radius:50%;background:var(--acc)}
+.g3-grp-box>b{font-size:17px;line-height:1.2;color:var(--pri-d)}
+.g3-grp.eye{--d:20px}.g3-grp.eye i{background:radial-gradient(circle at 50% 58%,var(--tx) 0 30%,#fff 33%);border:2px solid var(--tx)}
+.g3-grp.flower{--d:22px}.g3-grp.flower i{background:radial-gradient(circle,var(--acc) 0 28%,#e88fb0 31% 62%,transparent 65%)}
+.g3-arrs{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;align-items:flex-end;margin:14px 0}
+.g3-arr{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+.g3-arr-rows{display:flex;flex-direction:column;gap:5px;padding:10px;border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;background:var(--card)}
+.g3-arr-row{display:flex;gap:5px;align-items:center}
+.g3-arr-row i{width:18px;height:18px;border-radius:5px;background:var(--blue)}
+.g3-arr figcaption{font-size:20px;font-weight:800;unicode-bidi:isolate}
+/* الفندق: الطابق الأوّل في الأسفل، ومجموع الغرف حتّى كلّ طابق بجانبه */
+.g3-arr.totals .g3-arr-rows{flex-direction:column-reverse;background:#f4efe2}
+.g3-arr.totals .g3-arr-row i{width:16px;height:20px;border-radius:3px;background:var(--blue-bg);border:2px solid var(--blue)}
+.g3-arr.totals .g3-arr-row b{min-width:28px;margin-inline-start:6px;font-size:16px;color:var(--pri-d)}
+@keyframes g3pop{from{transform:scale(.7)}}
+@media(prefers-reduced-motion:reduce){.g3-grp-box{animation:none}}
