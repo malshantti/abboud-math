@@ -138,3 +138,19 @@ h2{font-size:25px}h3{font-size:21px}
 .g3-key i{display:inline-block;width:22px;height:22px;border-radius:4px}
 .g3-key i.fence{height:0;border-top:5px dashed var(--acc-d);border-radius:0}
 .g3-key i.sq{background:#cfe0b4;border:2px solid #647b43}
+/* col1: الجمع والطرح عموديًّا: لكلّ منزلة لون عمودها (ألوان مكعّبات القيمة المنزليّة)، والحمل والاستلاف بالأحمر فوق المنزلة */
+.g3-col{display:flex;justify-content:center;margin:12px 0;direction:ltr}
+.g3-step .g3-col table{border-collapse:collapse;margin:0;font-size:27px}
+.g3-step .g3-col td,.g3-step .g3-col th{border:0;padding:0 4px;min-width:50px;text-align:center;line-height:1.45;font-weight:800;color:#2d3320}
+.g3-step .g3-col td.op{min-width:30px;color:var(--tx)}
+.g3-col .pl th{font-size:14px;line-height:1.3;padding:6px 2px;border-radius:12px 12px 0 0}
+.g3-col tr.up td{font-size:17px;line-height:1.3;color:#c0392b;vertical-align:bottom;padding-top:4px}
+.g3-col tr.a s{text-decoration:line-through 3px #c0392b;color:#8a8f80}
+.g3-col tr.b td{border-bottom:3px solid var(--tx)}
+.g3-col tr.r td{color:#2e5a1c}.g3-col tr.r td:not(:first-child){border-radius:0 0 12px 12px}
+.g3-col .p0{background:#f3e6ef}.g3-col th.p0{color:#7a3a69}
+.g3-col .p1{background:#e8eedc}.g3-col th.p1{color:#4a5c30}
+.g3-col .p2{background:#f8ecd8}.g3-col th.p2{color:#8a5a1c}
+.g3-col .p3{background:#e2f0fa}.g3-col th.p3{color:#1f5f8c}
+.g3-col .p4{background:#f5e3dc}.g3-col th.p4{color:#8c3a22}
+.g3-col td.hl{background:#ffe9a8}
