@@ -4,7 +4,9 @@ h2{font-size:25px}h3{font-size:21px}
 .hero h1{font-size:25px}
 .btn{min-height:54px;font-size:19px;padding:12px 22px;border-radius:16px}
 .btn.big{font-size:21px;min-height:62px}
-.tabs a{font-size:12.5px}.tabs a svg{width:27px;height:27px}
+.tabs a{font-size:12.5px}.tabs a svg{width:27px;height:27px}/* النصّ الأبيض على البرتقاليّ تباينه ٢٫٢:١ فقط؛ النصّ الداكن ٦:١. */
+.btn.acc{color:var(--tx)}
+.big-n{color:var(--acc-d)}
 .qq{font-size:25px;line-height:1.8}
 .opt{min-height:62px;font-size:22px;padding:14px 18px;border-radius:16px}
 .opts{display:grid;gap:12px}
@@ -23,7 +25,8 @@ h2{font-size:25px}h3{font-size:21px}
 .g3-dots{display:flex;gap:8px;justify-content:center;margin:10px 0}
 .g3-dots i{width:14px;height:14px;border-radius:50%;background:var(--line)}.g3-dots i.d{background:var(--acc)}.g3-dots i.c{background:var(--pri);transform:scale(1.3)}
 .g3-step{font-size:21px;line-height:2}
-.g3-step .big-ex{font-size:30px;font-weight:800;text-align:center;margin:10px 0;direction:ltr}
+/* المعادلة تصغر على الشاشة الضيّقة وتتوزّع على السطور بالتساوي، فلا يبقى «١٢» وحده في سطر. */
+.g3-step .big-ex{font-size:clamp(21px,6.4vw,30px);font-weight:800;text-align:center;margin:10px 0;direction:ltr;text-wrap:balance}
 .g3-step .ar-t{font-family:Naskh,serif;font-size:25px;line-height:2.1}
 .g3-step table{border-collapse:collapse;margin:8px auto;font-size:21px}
 .g3-step td,.g3-step th{border:2px solid var(--line);padding:6px 14px;text-align:center}
