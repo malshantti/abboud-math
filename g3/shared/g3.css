@@ -89,3 +89,25 @@ h2{font-size:25px}h3{font-size:21px}
 .g3-div-parts>span small{font-size:15px;line-height:1.4;font-weight:700;color:var(--mut)}
 .g3-div-parts>.a b{background:var(--pri-l)}.g3-div-parts>.b b{background:var(--blue-bg)}.g3-div-parts>.q b{background:#fbe8c8}
 .g3-div-parts>.op{min-width:0;font-size:28px;font-weight:800;line-height:1.3;padding-top:6px}
+/* frac1: رسوم الكسور (الوحدة التاسعة): البسط فوق المقام، وفطائر مقسومة، وأشرطة متساوية الطول للمقارنة */
+.g3-frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.15;font-weight:800;margin:0 3px}
+.g3-frac b{padding:0 5px}.g3-frac b+b{border-top:2.5px solid currentColor}
+.g3-apples{display:flex;gap:10px;justify-content:center;margin:12px 0 4px}
+.g3-frac-parts{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:14px;margin:8px auto 14px}
+.g3-frac-parts>b{min-width:52px;text-align:center;font-size:34px;line-height:1.35}
+.g3-frac-parts>b.d{border-top:3px solid var(--tx)}
+.g3-frac-parts>span{font-size:17px;line-height:1.5;font-weight:700;color:var(--pri-d)}
+.g3-pies{display:flex;flex-wrap:wrap;gap:14px 16px;justify-content:center;margin:14px 0}
+.g3-pie svg{width:clamp(80px,24vw,104px);height:auto}
+.g3-pie{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.g3-pie path{stroke:#8a5a1c;stroke-width:1.8;stroke-linejoin:round}
+.g3-pie .off{fill:#f6e3bd}.g3-pie .on{fill:#6f8f3a}.g3-pie .a{fill:var(--acc)}.g3-pie .b{fill:var(--blue)}
+.g3-pie figcaption{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 6px;font-size:19px;font-weight:700}
+.g3-pie .key{flex-basis:100%;display:flex;justify-content:center;align-items:center;gap:6px}
+.g3-pie .key i{width:16px;height:16px;border-radius:4px}.g3-pie .key i.a{background:var(--acc)}.g3-pie .key i.b{background:var(--blue)}
+.g3-bars{display:grid;grid-template-columns:minmax(0,300px) 44px;gap:10px 12px;justify-content:center;align-items:center;margin:14px auto}
+.g3-bar{display:contents}
+.g3-bar-cells{display:flex;height:34px;border:2px solid var(--tx);border-radius:8px;overflow:hidden;background:var(--card)}
+.g3-bar-cells i{flex:1}.g3-bar-cells i+i{border-inline-start:2px solid var(--tx)}
+.g3-bar-cells i.on{background:var(--acc)}
+.g3-bar>span{font-size:19px;font-weight:700;text-align:center}
