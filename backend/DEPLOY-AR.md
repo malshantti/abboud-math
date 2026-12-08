@@ -92,7 +92,42 @@ curl -X POST -d "token=رمزك" -d "name=اسمك" -d "email=you@example.com" \
 
 3. **فورًا** احذف قيمة `SETUP_TOKEN` من `.env` (اتركها فارغة). الرابط يعيد 404 حين يكون الرمز فارغًا أو أقصر من ٣٢ أو خاطئًا، وينشئ المشرف الأول فقط (يرفض إن وُجد مشرف).
 
-## ٧. التحقق
+## ٧. المهام المجدولة (cron)
+
+**بدون cron لا يعمل أي أمر مجدول:** تذكيرات نهاية التجربة والشهر المجاني (`trial:remind`) وانتهاء الاشتراكات (`subscriptions:expire`) لا تعمل أبدًا إن لم يشتغل `schedule:run` كل دقيقة.
+
+cPanel ← **Cron Jobs** ← أضف:
+
+```bash
+* * * * * php /home/huztimedia/bustankids-app/artisan schedule:run >> /dev/null 2>&1
+```
+
+(إن كان `php` في cron أقدم من 8.2، استخدم المسار الكامل كما في الخطوة ٦، مثل `/opt/cpanel/ea-php82/root/usr/bin/php`.)
+
+ما الذي يشغّله `schedule:run` كل ساعة (معرّف في `routes/console.php`):
+
+- `trial:remind` — تذكير بالبريد + Web Push قبل نهاية التجربة المجانية والشهر المجاني بـ ٢٤ ساعة، مرة واحدة لكل حساب.
+- `subscriptions:expire` — إنهاء الاشتراكات المنتهية وإلغاء طلبات الانتظار القديمة.
+
+ملاحظة: `push:daily` (التذكير اليومي بالدروس) **غير مجدول** في `routes/console.php` حاليًا، فلا يشغّله `schedule:run`. حتى يُجدول، شغّله بـ cron مستقل كل ١٥ دقيقة:
+
+```bash
+*/15 * * * * php /home/huztimedia/bustankids-app/artisan push:daily >> /dev/null 2>&1
+```
+
+(يرسل فقط داخل نافذة ما بعد الظهر ومرة واحدة لكل حساب في اليوم، فتشغيله المتكرر آمن.)
+
+### نسخة احتياطية يومية لقاعدة البيانات
+
+cron مستقل مرة في اليوم (مثلًا ٣ فجرًا)، يحفظ نسخة مضغوطة في `storage/app/private/backups/daily` ويحتفظ بآخر ١٤ يومًا:
+
+```bash
+0 3 * * * php /home/huztimedia/bustankids-app/artisan db:backup --keep=14 >> /dev/null 2>&1
+```
+
+تحقق: بعد يوم، تأكد من وجود ملف `db-*.sql.gz` جديد في المجلد، وأن التذكيرات تعمل (شغّل `php artisan trial:remind` يدويًا من الطرفية مرة واحدة وراقب النتيجة).
+
+## ٨. التحقق
 
 - `https://bustankids.com/` ← الموقع الثابت كما هو.
 - `https://bustankids.com/admin-api/up` ← 200.

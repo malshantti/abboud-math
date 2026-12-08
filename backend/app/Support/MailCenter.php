@@ -12,9 +12,9 @@ use Illuminate\Support\Facades\URL;
 /** One place that renders, sends and logs every account email (verify, reset, welcome). */
 class MailCenter
 {
-    public const TYPES = ['verify' => 'تفعيل الحساب', 'reset' => 'إعادة تعيين كلمة المرور', 'welcome' => 'رسالة الترحيب', 'trial_reminder' => 'تذكير قبل نهاية التجربة', 'activated' => 'تفعيل الاشتراك', 'gift' => 'هدية الشهر المجاني'];
+    public const TYPES = ['verify' => 'تفعيل الحساب', 'reset' => 'إعادة تعيين كلمة المرور', 'welcome' => 'رسالة الترحيب', 'trial_reminder' => 'تذكير قبل نهاية التجربة', 'free_month_ending' => 'تذكير قبل نهاية الشهر المجاني', 'activated' => 'تفعيل الاشتراك', 'gift' => 'هدية الشهر المجاني'];
 
-    public const BUTTONS = ['verify' => 'تفعيل الحساب', 'reset' => 'تعيين كلمة مرور جديدة', 'welcome' => 'ادخل إلى الموقع', 'trial_reminder' => 'اختر المواد واشترك', 'activated' => 'ابدأ التعلّم', 'gift' => 'ابدأ التعلّم الآن'];
+    public const BUTTONS = ['verify' => 'تفعيل الحساب', 'reset' => 'تعيين كلمة مرور جديدة', 'welcome' => 'ادخل إلى الموقع', 'trial_reminder' => 'اختر المواد واشترك', 'free_month_ending' => 'اختر المواد واشترك', 'activated' => 'ابدأ التعلّم', 'gift' => 'ابدأ التعلّم الآن'];
 
     public const PLACEHOLDERS = ['{name}' => 'اسم صاحب الحساب', '{site}' => 'اسم الموقع', '{trial_days}' => 'أيام التجربة', '{whatsapp}' => 'رقم واتساب', '{minutes}' => 'صلاحية رابط الاستعادة بالدقائق', '{days}' => 'صلاحية رابط التفعيل بالأيام', '{until}' => 'تاريخ نهاية التجربة أو الاشتراك', '{subjects}' => 'المواد المفعّلة', '{student}' => 'اسم الطالب', '{gift_intro}' => 'جملة الهدية (طفل/أطفال، مشترك أو لا)', '{to_kids}' => 'لطفلكم / لأطفالكم', '{kid}' => 'طفلكم / أطفالكم'];
 
@@ -100,7 +100,7 @@ class MailCenter
         return [
             'type' => $type, 'subject' => trim($fill((string) $subjectTpl)) ?: self::TYPES[$type],
             'paragraphs' => $paragraphs, 'button' => self::BUTTONS[$type], 'link' => $link,
-            'whatsapp' => in_array($type, ['welcome', 'trial_reminder', 'activated', 'gift'], true) ? 'https://wa.me/'.$wa : null, 'whatsapp_label' => $type === 'gift' ? $vars['{whatsapp_local}'] : Ar::num('00'.$wa),
+            'whatsapp' => in_array($type, ['welcome', 'trial_reminder', 'free_month_ending', 'activated', 'gift'], true) ? 'https://wa.me/'.$wa : null, 'whatsapp_label' => $type === 'gift' ? $vars['{whatsapp_local}'] : Ar::num('00'.$wa),
             'show_link' => ! in_array($type, ['welcome', 'gift'], true),
             'site_url' => self::siteUrl(), 'logo' => self::logoUrl(), 'site' => Setting::get('site_name'),
             'note' => match ($type) {

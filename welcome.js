@@ -18,13 +18,13 @@ async function enter(){
  try{raw=localStorage.getItem('bustan_session');s=JSON.parse(raw||'null');owner=localStorage.getItem('bustan_owner');profiles=JSON.parse(localStorage.getItem('bustan_profiles')||'[]');pending=!!(localStorage.getItem('bustan_transition')||localStorage.getItem('bustan_restore'))}catch(e){}
  const plain=()=>{document.documentElement.dataset.entry='visitor'};
  const q=new URLSearchParams(location.search);
- if(q.has('welcome')||!q.has('hub'))return plain();
+ if(q.has('welcome')||(!q.has('hub')&&!q.has('change')))return plain();
  if(!s||s.pending||pending||owner!==s.id||!Array.isArray(profiles)||!profiles.some(p=>p&&p.id===s.id))return plain();
  try{
   await script('profiles.js?v=20261029g457ar');
   if(!await window.PROFILES.ready||!window.PROFILES.current()||window.PROFILES.current().id!==s.id){showVisitor('افتح ملفك من صفحة الدخول للمتابعة. تقدّمك المحفوظ باقٍ على هذا الجهاز.');return}
   activeSession=raw;activeOwner=owner;if(!stillOwns()){changed();return}
-  await script('catalog.js?v=20261029g457ar');
+  await script('catalog.js?v=20261206g3c');
   await script('entry.js?v=20261030t6');
   if(!stillOwns()){changed();return}
   student.querySelectorAll('img[data-src]').forEach(img=>{img.src=img.dataset.src});

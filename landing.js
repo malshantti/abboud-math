@@ -25,6 +25,8 @@ function applyHomeAccountCtas(doc,ls){
  retarget(q('.L-hero-copy .L-cta a.L-btn-main'),true);
  retarget(q('.L-sticky a.L-btn'),false);
  retarget(q('.L-foot a[href="/account/login"]')||q('.L-foot a[href*="account/login"]'),false);
+ // الزر الشبح في الواجهة يصير نسخة مطابقة للرئيسي بعد إعادة التوجيه، فنخفيه.
+ var ghost=q('.L-hero-copy .L-cta a.L-btn-ghost');if(ghost)ghost.style.display='none';
 }
 if(typeof window!=='undefined')window.__bustanApplyHomeAccountCtas=applyHomeAccountCtas;
 if(typeof document!=='undefined'&&document.getElementById&&document.getElementById('visitor-home')){
@@ -202,7 +204,7 @@ window.__bustanSite.then(fill);window.__bustanSiteFill=fill;
 })();
 
 // جولة صوتية: زرّ «استمع» ظاهر فورًا فوق شريط «جرّب مجانًا»؛ مقطع لكل قسم عند ظهوره (مرّة واحدة، بلا تداخل)، مع ترجمة نصّية.
-// يحفظ اختيار الكتم فقط في المفتاح bustan_landing_voice ("off"/"on")؛ لا يلمس أي مفتاح آخر. الصوت يُحمَّل عند الحاجة (preload=none).
+// يحفظ اختيار الكتم والإغلاق فقط في المفتاح bustan_landing_voice ("off"/"on"/"closed")؛ لا يلمس أي مفتاح آخر. الصوت يُحمَّل عند الحاجة (preload=none).
 (function(){
 'use strict';
 var root=document.getElementById('visitor-home');if(!root||typeof Audio==='undefined')return;
@@ -215,10 +217,10 @@ var muted=pref()==='off',enabled=false,played={},queue=[],cur=null,curId=null,ar
 var ICON_ON='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
 var ICON_OFF='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>';
 var pill=document.createElement('div');pill.className='L-voice';pill.hidden=true;
-pill.innerHTML='<button type="button" class="L-voice-play" aria-label="استمع إلى جولة البُستان"><img src="assets/brand/logo-mascot-sm.webp" width="30" height="40" alt=""><span>استمع إلى جولة البُستان</span><i aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M3 1.5v9l7-4.5z" fill="currentColor"/></svg></i></button><button type="button" class="L-voice-mute" aria-pressed="false"></button>';
+pill.innerHTML='<button type="button" class="L-voice-play" aria-label="استمع إلى جولة البُستان"><img src="assets/brand/logo-mascot-sm.webp" width="30" height="40" alt=""><span>استمع إلى جولة البُستان</span><i aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M3 1.5v9l7-4.5z" fill="currentColor"/></svg></i></button><button type="button" class="L-voice-mute" aria-pressed="false"></button><button type="button" class="L-voice-close" aria-label="إغلاق الجولة"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
 var cap=document.createElement('p');cap.className='L-voice-cap';cap.hidden=true;cap.setAttribute('aria-live','polite');
 document.body.appendChild(pill);document.body.appendChild(cap);
-var playBtn=pill.querySelector('.L-voice-play'),muteBtn=pill.querySelector('.L-voice-mute');
+var playBtn=pill.querySelector('.L-voice-play'),muteBtn=pill.querySelector('.L-voice-mute'),closeBtn=pill.querySelector('.L-voice-close');
 // عنصر صوت واحد يُعاد استخدامه: يُفتَح داخل أول لمسة حقيقية فيسمح iOS Safari بتشغيل المقاطع التالية منه.
 var au=new Audio();au.preload='none';
 function ui(){muteBtn.setAttribute('aria-pressed',muted?'true':'false');muteBtn.setAttribute('aria-label',muted?'تشغيل صوت الجولة':'كتم صوت الجولة');muteBtn.innerHTML=muted?ICON_OFF:ICON_ON;playBtn.hidden=enabled&&!muted;pill.classList.toggle('is-on',enabled&&!muted)}
@@ -250,6 +252,8 @@ if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es
  CLIPS.forEach(function(c){if(c[0]==='welcome')return;var el=sec(c);if(el){el.setAttribute('data-voice',c[0]);io.observe(el)}})}
 playBtn.addEventListener('click',function(){muted=false;save('on');enable()});
 muteBtn.addEventListener('click',function(){muted=!muted;save(muted?'off':'on');if(muted){queue=[];stop();off()}else enable();ui()});
+// إغلاق الجولة نهائيًا لهذا المتصفح: يوقف الصوت ويخفي الزر والترجمة، ويُحفظ في المفتاح نفسه بقيمة "closed"
+closeBtn.addEventListener('click',function(){save('closed');pauseTour();pill.hidden=true;cap.hidden=true});
 // أول تفاعل في أي مكان يبدأ الترحيب. التمرير والعجلة ليسا تفعيلًا حقيقيًّا في كروم فتُجرَّب دون ضمان؛ اللمس والنقر والمفاتيح مضمونة.
 var evs=['pointerdown','touchstart','keydown','scroll','wheel','pointerup','click','touchend'];
 function gesture(e){if(e&&e.target&&pill.contains&&pill.contains(e.target))return;if(!isVisitor()){off();return}
@@ -260,7 +264,7 @@ function gesture(e){if(e&&e.target&&pill.contains&&pill.contains(e.target))retur
 function arm(){if(armed||muted||enabled)return;armed=true;evs.forEach(function(t){addEventListener(t,gesture,{capture:true,passive:true})})}
 function off(){if(!armed)return;armed=false;evs.forEach(function(t){removeEventListener(t,gesture,true)})}
 function onLoad(f){if(document.readyState==='complete')f();else addEventListener('load',function(){f()},{once:true})}
-function show(){if(!pill.hidden||!isVisitor())return;pill.hidden=false;ui();if(muted||!AUTO)return;arm();
+function show(){if(!pill.hidden||!isVisitor()||pref()==='closed')return;pill.hidden=false;ui();if(muted||!AUTO)return;arm();
  // بعد اكتمال تحميل الصفحة: محاولة تشغيل الترحيب تلقائيًّا بصوت منخفض؛ إن منعها المتصفح تبقى المستمعات مسلّحة حتى أول تفاعل
  onLoad(function(){if(enabled||muted||played.welcome||curId)return;start('welcome',true).then(function(ok){if(ok&&!enabled){enabled=true;queueVisible();ui();off()}else if(!ok)arm()})})}
 // إعدادات الجولة من لوחة الإدارة: تشغيل/إيقاف، مستوى الصوت، البدء التلقائي. دون اتصال تبقى القيم الافتراضية.
@@ -297,7 +301,8 @@ function fill(d){
   var sp=card.querySelector('.L-split');if(g.max>g.min&&d.plans){var GN={1:'الأول',2:'الثاني',3:'الثالث',4:'الرابع',5:'الخامس',6:'السادس',7:'السابع',8:'الثامن',9:'التاسع'},per={};
    (Array.isArray(d.plans)?d.plans:Object.keys(d.plans).map(function(k){return d.plans[k]})).forEach(function(p){if((g.grades||[]).indexOf(p.grade)>=0)per[p.grade]=per[p.grade]==null?p.price:Math.min(per[p.grade],p.price)});
    if(!sp){sp=document.createElement('p');sp.className='L-split';var pr=card.querySelector('.L-price');if(pr)pr.after(sp)}
-   sp.textContent=Object.keys(per).sort(function(a,b){return a-b}).map(function(k){return 'الصف '+(GN[k]||AR(k))+': '+AR(per[k])+' ₪'}).join(' · ');sp.hidden=false}
+   // كل سعر في <span> لا ينكسر، والنقطة «·» تلازم سعرها فلا تتدلّى وحدها في أول سطر
+   sp.innerHTML=Object.keys(per).sort(function(a,b){return a-b}).map(function(k,i,a){return '<span class="L-split-it">الصف '+(GN[k]||AR(k))+': '+AR(per[k])+' ₪'+(i<a.length-1?' ·':'')+'</span>'}).join(' ');sp.hidden=false}
   else if(sp)sp.hidden=true;if(u)u.textContent='₪';
   var l0=card.querySelector('ul li');if(l0&&g.subjects&&g.subjects.length){var s0=l0.querySelector('svg');l0.textContent='';if(s0)l0.append(s0);l0.append(g.subjects.join('، '))}if(dd)dd.textContent=(g.days_vary?'من ':'')+days(g.days)});
  var dy=d.groups.length?Math.min.apply(null,d.groups.map(function(g){return g.days})):0;
