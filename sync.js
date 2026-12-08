@@ -279,7 +279,7 @@ async function sync(){
    if(s.grade)data.bustan_grade=String(s.grade);
    const cur=P.find(id)||{},pin=s.pin&&s.pin.set?{pin:'srv:'+s.pin.v,salt:null}:{pin:cur.pin||null,salt:cur.salt||null};// الرقم السري الذي حدّده الأهل هو المرجع، ويُتحقّق منه في الخادم فقط (لا يصل الـhash إلى المتصفح)// الرقم السري الذي حدّده الأهل هو المرجع
    if(!have||cur.name!==s.name||cur.pin!==pin.pin||(s.grade&&String(P.dataOf(id,'bustan_grade'))!==data.bustan_grade))
-    await P.restore({app:'bustan-backup-v1',profiles:[{id,name:s.name,avatar:s.avatar||cur.avatar,created:cur.created,...pin}],data:{[id]:data}});
+    await P.restore({app:'bustan-backup-v1',profiles:[{id,name:s.name,avatar:s.avatar||cur.avatar||P.AVATARS[(s.id||1)%P.AVATARS.length],created:cur.created,...pin}],data:{[id]:data}});
    if(!have){st.map[id]=s.id;st.base[id]={};Object.entries(data).forEach(([k,v])=>{if(!gKeys.includes(k))st.base[id][k]=fnv(v)})}// مفاتيح الضيف تُرفع للخادم في الخطوة ٣
    save();
   }

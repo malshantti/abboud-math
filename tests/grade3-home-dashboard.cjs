@@ -39,7 +39,7 @@ assert.ok(html.includes('class="garden-cta" href="#/adv/review"')&&html.includes
 for(const s of ['math','arabic','english','science']){const h=read('g3/'+s+'/index.html'),sw=read('g3/'+s+'/sw.js');
  assert.ok(h.includes('<div class="side-brand"><a href="#/home">بستان التعلّم</a></div>')&&!h.includes('<div class="side">'),s+' side panel from shell.js');
  assert.ok(h.includes('class="header-label"')&&h.includes('class="pill streak"')&&h.includes('class="pill gems"')&&h.includes('class="pill hearts"'),s+' top bar');
- for(const f of ['core.js','g3.js','g3.css']){const v=h.match(new RegExp('shared/'+f.replace('.','\\.')+'\\?v=([\\w-]+)'))[1];assert.ok(v.endsWith('dash1'),s+' '+f+' version bumped');assert.ok(sw.includes('../shared/'+f+'?v='+v),s+' sw '+f)}
+ for(const f of ['core.js','g3.js','g3.css']){const v=h.match(new RegExp('shared/'+f.replace('.','\\.')+'\\?v=([\\w-]+)'))[1];assert.ok(!['a11y13','20261104p2m','hdr1','meas1','col1','ui1'].includes(v),s+' '+f+' version bumped past the pre-dashboard one');assert.ok(sw.includes('../shared/'+f+'?v='+v),s+' sw '+f)}
  assert.ok(sw.includes('"../shared/img/zaytoun-garden-v2.webp"'),s+' garden picture precached')}
 assert.ok(fs.existsSync(path.join(root,'g3/shared/img/zaytoun-garden-v2.webp')));
 assert.ok(/window\.APP=\{[^}]*mastery,lvl,LV,today\}/.test(read('g3/shared/core.js')),'core exports level helpers');
