@@ -79,3 +79,13 @@ h2{font-size:25px}h3{font-size:21px}
 .g3-arr.totals .g3-arr-row b{min-width:28px;margin-inline-start:6px;font-size:16px;color:var(--pri-d)}
 @keyframes g3pop{from{transform:scale(.7)}}
 @media(prefers-reduced-motion:reduce){.g3-grp-box{animation:none}}
+/* div1: رسوم القسمة (الوحدة الثامنة): فلافل على الصحون، وصحون على الطاولات، وبسكويت في العلب، وعناصر القسمة بالألوان */
+.g3-grp.falafel{--d:18px}.g3-grp.falafel i{background:radial-gradient(circle at 38% 35%,#c9924a 0 22%,#9a6428 60%,#7a4c1c)}
+.g3-grp.plate{--d:18px}.g3-grp.plate i{background:radial-gradient(circle,#fff 0 42%,#c6d0d8 46% 56%,#fff 60% 86%,#9aa8b4 90%)}
+.g3-grp.biscuit i{border-radius:4px;background:#dcaa5f;box-shadow:inset 0 0 0 2px #a8732e}
+.g3-div-parts{display:flex;justify-content:center;align-items:flex-start;gap:6px;margin:14px auto;direction:ltr}
+.g3-div-parts>span{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:64px;max-width:104px;text-align:center}
+.g3-div-parts>span b{display:block;width:100%;padding:4px 10px;border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;font-size:28px;line-height:1.3}
+.g3-div-parts>span small{font-size:15px;line-height:1.4;font-weight:700;color:var(--mut)}
+.g3-div-parts>.a b{background:var(--pri-l)}.g3-div-parts>.b b{background:var(--blue-bg)}.g3-div-parts>.q b{background:#fbe8c8}
+.g3-div-parts>.op{min-width:0;font-size:28px;font-weight:800;line-height:1.3;padding-top:6px}
