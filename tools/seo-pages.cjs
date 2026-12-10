@@ -300,7 +300,7 @@ for (const p of pages) {
 }
 
 const lastmod = f => cp.execSync(`git log -1 --format=%cs -- "${f}"`, { cwd: ROOT, encoding: 'utf8' }).trim() || new Date().toISOString().slice(0, 10);
-const urls = [['', 'index.html'], ['privacy.html', 'privacy.html'], ['terms.html', 'terms.html'], ...pages.map(p => [p.rel, p.rel])];
+const urls = [['', 'index.html'], ['privacy.html', 'privacy.html'], ['terms.html', 'terms.html'], ...pages.map(p => [p.rel, p.rel]), ['kafala/', 'kafala/'], ['exam-g8-math/', 'exam-g8-math/']];
 fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
   urls.map(([u, f]) => `  <url><loc>${SITE}${u}</loc><lastmod>${lastmod(f)}</lastmod></url>`).join('\n') + '\n</urlset>\n');
 console.log(`sitemap.xml: ${urls.length} رابط`);
