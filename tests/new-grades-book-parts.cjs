@@ -23,9 +23,19 @@ for(const grade of [4,5,7])for(const subject of ['math','arabic','english','scie
   const noEncodedPages=text=>{for(const m of String(text).matchAll(/ص\s*([0-9٠-٩]+)/g)){const n=+m[1].replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));assert.ok(n<1000,dir+'must not show encoded page '+m[1]);}};
   for(const part of [1,2]){
     const selected=units.filter(u=>u.part===part),ids=selected.flatMap(u=>u.les.map(l=>l.id)),html=app.R.home(String(part));
-    assert.ok(html.includes(`href="#/home/${part}" aria-current="page"`),dir+'selected part is identified');
-    assert.ok(html.includes(`aria-valuemax="${ids.length}"`)&&html.includes('aria-valuenow="1"'),dir+'counts selected part progress');
-    const lessonLinks=[...html.matchAll(/<li><a href="#\/u\/([^"]+)"/g)].map(m=>m[1]);assert.deepEqual(lessonLinks,plain(ids),dir+'journey shows only selected part lessons');noEncodedPages(html);
+    if(html.includes('data-part="')){
+      // Grade 8 dashboard design: part buttons, one mastery bar per unit, unit cards instead of a lesson list.
+      assert.ok(html.includes(`data-part="${part}" aria-pressed="true"`),dir+'selected part is identified');
+      const bars=[...html.matchAll(/role="progressbar"[^>]*aria-valuenow="(\d+)"/g)].map(m=>+m[1]);
+      assert.equal(bars.length,selected.length,dir+'one mastery bar per selected part unit');
+      assert.ok(bars.some(n=>n>0),dir+'counts selected part progress');
+      const unitLinks=[...new Set([...html.matchAll(/href="#\/unit\/([^"]+)"/g)].map(m=>m[1]))];assert.deepEqual(unitLinks,plain(selected.map(u=>u.id)),dir+'journey shows only selected part units');
+    }else{
+      assert.ok(html.includes(`href="#/home/${part}" aria-current="page"`),dir+'selected part is identified');
+      assert.ok(html.includes(`aria-valuemax="${ids.length}"`)&&html.includes('aria-valuenow="1"'),dir+'counts selected part progress');
+      const lessonLinks=[...html.matchAll(/<li><a href="#\/u\/([^"]+)"/g)].map(m=>m[1]);assert.deepEqual(lessonLinks,plain(ids),dir+'journey shows only selected part lessons');
+    }
+    noEncodedPages(html);
   }
   assert.deepEqual(app.S.done,savedDone,dir+'switching book parts preserves mastery');
   for(const l of app.gen.LES){
