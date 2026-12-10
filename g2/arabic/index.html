@@ -9,7 +9,41 @@
 <link rel="stylesheet" href="../shared/early.css?v=pr1126"><link rel="stylesheet" href="../../assets/early/early-ui.css?v=20261026rul2">
 <!-- seo-guard:start -->
 <style>.seo-intro{display:none}html[data-guest] body>*{display:none!important}html[data-guest] body{display:block!important;margin:0;padding:0;background:#fbf9f0!important;min-height:0!important}html[data-guest] body>.seo-intro{display:block!important}
-.seo-intro{max-width:760px;margin:0 auto;padding:20px 16px 48px;color:#24331c;font:16px/1.75 Cairo,Baloo,G1Cairo,Tahoma,sans-serif;text-align:right}.seo-intro a{color:#507a12}.si-crumbs{font-size:14px;color:#5b6b5d}.si-top{display:flex;gap:14px;align-items:center;margin:14px 0 4px}.si-top img{flex:none}.seo-intro h1{font-size:clamp(24px,5vw,34px);line-height:1.35;margin:0}.si-lead{font-size:17px;margin:10px 0 8px}.si-about{margin:0 0 18px;color:#3d4c35}.si-cta{display:inline-block;background:#6f9e23;color:#fff!important;text-decoration:none;font-weight:700;padding:12px 26px;border-radius:999px;font-size:18px}.si-cta:hover{background:#507a12}.seo-intro h2{font-size:21px;margin:34px 0 12px}.si-units{list-style:none;padding:0;margin:0;display:grid;gap:10px}.si-units>li{background:#fff;border:1px solid #e8e6d6;border-radius:14px;padding:12px 16px}.si-units h3{font-size:17px;margin:0}.si-units ul{margin:6px 0 0;padding:0 20px 0 0;color:#3d4c35;font-size:15px}.si-subj{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}.si-subj a{display:inline-block;border:1px solid #e8e6d6;background:#fff;border-radius:999px;padding:6px 14px;text-decoration:none}.si-foot{margin-top:30px;font-size:14px;color:#5b6b5d}</style>
+.seo-intro{max-width:880px;margin:0 auto;padding:28px 20px 56px;color:#24331c;font:16px/1.8 Cairo,Baloo,G1Cairo,Tahoma,sans-serif;text-align:right}
+.seo-intro a{color:#3f6410}
+.si-crumbs{font-size:14px;color:#6b7a63;margin:2px 4px 16px}
+.si-crumbs a{text-decoration:none;font-weight:700}
+.si-hero{background:linear-gradient(150deg,#1c2f14 0%,#2e4d1e 55%,#527a24 100%);border-radius:28px;padding:30px 28px 32px;color:#f4f1e4;box-shadow:0 18px 40px -18px rgba(28,47,20,.55);position:relative;overflow:hidden}
+.si-hero::before{content:"";position:absolute;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(233,197,111,.28),transparent 65%);top:-140px;left:-90px}
+.si-hero::after{content:"";position:absolute;width:220px;height:220px;border-radius:50%;border:34px solid rgba(255,255,255,.06);bottom:-110px;left:38%}
+.si-top{position:relative;display:flex;gap:22px;align-items:center;margin:0 0 6px}
+.si-top img{flex:none;width:110px;height:145px;object-fit:contain;background:#fbf9f0;border-radius:24px;padding:6px 8px;box-shadow:0 12px 26px rgba(0,0,0,.35)}
+.seo-intro h1{font-size:clamp(26px,5vw,38px);line-height:1.3;margin:0;color:#fdfcf3}
+.si-lead{position:relative;font-size:18px;line-height:1.8;margin:16px 0 8px;color:#eef3df}
+.si-about{position:relative;margin:0 0 20px;color:#d5e0c2;font-size:16px}
+.si-cta{position:relative;display:inline-block;background:#e9c56f;color:#22331a!important;text-decoration:none;font-weight:800;padding:13px 28px;border-radius:999px;font-size:18px;box-shadow:0 10px 22px -8px rgba(0,0,0,.45)}
+.si-cta:hover{background:#f4d488}
+.si-cta::after{content:"←";margin-right:8px}
+.seo-intro h2{font-size:23px;margin:40px 4px 6px;color:#22331a}
+.seo-intro h2::after{content:"";display:block;width:56px;height:4px;border-radius:99px;background:#e9c56f;margin-top:8px}
+.si-part{margin:24px 4px 0;font-weight:800;font-size:18px;color:#33511f;display:flex;align-items:center;gap:12px}
+.si-part::after{content:"";flex:1;height:1px;background:#d8d2b8}
+.si-part.p2{color:#8a5f0e}
+.si-units{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;counter-reset:unit}
+.si-units>li{counter-increment:unit;background:#fff;border:1px solid #e7e4d2;border-radius:18px;padding:14px 16px;position:relative;box-shadow:0 4px 14px -8px rgba(36,51,28,.18);display:flex;gap:12px;align-items:flex-start}
+.si-units>li::before{content:counter(unit,arabic-indic);position:absolute;top:12px;left:12px;width:30px;height:30px;border-radius:50%;background:#eef3df;color:#3f6410;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:15px}
+.si-units.p2>li::before{background:#faf0d3;color:#8a5f0e}
+.si-ic{flex:none;width:48px;height:48px;border-radius:14px;background:#eef3df;color:#3f6410;display:flex;align-items:center;justify-content:center}
+.si-units.p2 .si-ic{background:#faf0d3;color:#8a5f0e}
+.si-ic svg{width:26px;height:26px}
+.si-units h3{font-size:17px;margin:0;padding-left:38px;line-height:1.5}
+.si-units ul{margin:8px 0 0;padding:0 20px 0 0;color:#4c5a44;font-size:15px}
+.si-subj{display:flex;flex-wrap:wrap;gap:10px;padding:0;list-style:none;margin-top:14px}
+.si-subj a{display:inline-block;border:1.5px solid #cdd8bd;background:#fff;border-radius:999px;padding:9px 18px;text-decoration:none;font-weight:700;color:#33511f}
+.si-subj a:hover{background:#33511f;color:#fff;border-color:#33511f}
+.si-foot{margin-top:36px;padding-top:20px;border-top:1px solid #e2ddc8;font-size:14px;color:#6b7a63;text-align:center}
+@media(max-width:560px){.seo-intro{padding:18px 14px 44px}.si-hero{padding:24px 20px}.si-top{flex-direction:column;align-items:flex-start;gap:12px}.si-top img{width:84px;height:111px}}
+</style>
 <script>(function(){var d=document.documentElement,s=null;try{s=JSON.parse(localStorage.getItem('bustan_session')||'null')}catch(e){}if(!s){d.setAttribute('data-guest','');var k=function(n){if(n.tagName==='SCRIPT'&&(!n.type||/(java|ecma)script|module/i.test(n.type)))n.type='text/plain'};new MutationObserver(function(r){for(var i=0;i<r.length;i++)for(var j=0;j<r[i].addedNodes.length;j++)k(r[i].addedNodes[j])}).observe(d,{childList:true,subtree:true});return}d.setAttribute('data-member','');})();</script>
 <!-- seo-guard:end -->
 <script src="../../profiles.js?v=em1" defer></script><script src="content.js?v=20261026rul2" defer></script><script src="book-skills.js?v=20261026rul2" defer></script><script src="foundations.js?v=20261026rul2" defer></script><script src="skill-drills.js?v=20261126pr1126" defer></script><script src="practice.js?v=20261128vw3" defer></script><script src="../shared/art.js?v=20261126pr1126" defer></script><script src="../shared/early.js?v=vw3" defer></script>
@@ -18,42 +52,44 @@
 <!-- seo-intro:start -->
 <section class="seo-intro" lang="ar" dir="rtl" aria-labelledby="si-h1">
 <nav class="si-crumbs" aria-label="مسار الصفحة"><a href="../../">بستان التعلّم</a> › الصف الثاني › اللغة العربية</nav>
+<div class="si-hero">
 <div class="si-top"><img src="../../assets/brand/logo-mascot-sm.webp" width="44" height="58" alt="زيتون، رفيق بستان التعلّم"><h1 id="si-h1">اللغة العربية للصف الثاني — المنهاج الفلسطيني</h1></div>
 <p class="si-lead">اللغة العربية للصف الثاني: خطوات قصيرة ورسوم وأنشطة تأسيسية داعمة للمنهاج الفلسطيني.</p>
 <p class="si-about">في اللغة العربية للصف الثاني يتدرّب طفلك على دروس الكتاب ومنها «الحرية أجمل»، «الأسد والفأر»، و«صباح جديد»، قراءةً وفهمًا ومفرداتٍ وتدريبات. تسير الدروس بترتيب الكتاب المدرسي في 30 وحدة، ويتابع وليّ الأمر تقدّم طفله من تقرير التعلّم.</p>
 <a class="si-cta" href="../../login.html?next=g2%2Farabic%2F">ابدأ التعلّم</a>
+</div>
 <h2>وحدات الكتاب ودروسه</h2>
 <ol class="si-units">
-<li><h3>الحرية أجمل</h3></li>
-<li><h3>الرسامة الصغيرة</h3></li>
-<li><h3>عودة الطائر</h3></li>
-<li><h3>الأرض</h3></li>
-<li><h3>الغراب والجرة</h3></li>
-<li><h3>مصنع الألبان</h3></li>
-<li><h3>جحا وحميره العشرة</h3></li>
-<li><h3>يوم المرور</h3></li>
-<li><h3>الخروف والذئب</h3></li>
-<li><h3>طبيبة القرية</h3></li>
-<li><h3>الأسد والفأر</h3></li>
-<li><h3>الصَّيَّادُ</h3></li>
-<li><h3>الباحثات الصغيرات</h3></li>
-<li><h3>الديك الذكي</h3></li>
-<li><h3>النظافة</h3></li>
-<li><h3>وطن يسكن فينا</h3></li>
-<li><h3>النمر والحطاب</h3></li>
-<li><h3>نبني ونبني</h3></li>
-<li><h3>العصفورة والأفعى</h3></li>
-<li><h3>في مدينة الخليل</h3></li>
-<li><h3>صباح جديد</h3></li>
-<li><h3>حيلة فلاح</h3></li>
-<li><h3>يوم الطفل الفلسطيني</h3></li>
-<li><h3>عمر والغلام</h3></li>
-<li><h3>لدي حلم</h3></li>
-<li><h3>والدي الحبيب</h3></li>
-<li><h3>الببغاء الثرثار</h3></li>
-<li><h3>سعيد والصقر</h3></li>
-<li><h3>في البقالة</h3></li>
-<li><h3>من نوادر أشعب</h3></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>الحرية أجمل</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>الرسامة الصغيرة</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>عودة الطائر</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5.5"/><ellipse cx="12" cy="12" rx="10" ry="3.5"/></svg></span><div><h3>الأرض</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>الغراب والجرة</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>مصنع الألبان</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>جحا وحميره العشرة</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>يوم المرور</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>الخروف والذئب</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21c1-4 3.5-6 7-6s6 2 7 6"/></svg></span><div><h3>طبيبة القرية</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>الأسد والفأر</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>الصَّيَّادُ</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>الباحثات الصغيرات</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>الديك الذكي</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>النظافة</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>وطن يسكن فينا</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>النمر والحطاب</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>نبني ونبني</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>العصفورة والأفعى</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V10l5-2.5V21M9 21V4h6v17M15 21v-8h5v8M2 21h20"/></svg></span><div><h3>في مدينة الخليل</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>صباح جديد</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>حيلة فلاح</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21c1-4 3.5-6 7-6s6 2 7 6"/></svg></span><div><h3>يوم الطفل الفلسطيني</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>عمر والغلام</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>لدي حلم</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>والدي الحبيب</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>الببغاء الثرثار</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>سعيد والصقر</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>في البقالة</h3></div></li>
+<li><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span><div><h3>من نوادر أشعب</h3></div></li>
 </ol>
 <h2>مواد الصف الثاني الأخرى</h2>
 <ul class="si-subj"><li><a href="../math/">الرياضيات</a></li><li><a href="../english/">اللغة الإنجليزية</a></li><li><a href="../life/">التربية الوطنية والحياتية</a></li></ul>
