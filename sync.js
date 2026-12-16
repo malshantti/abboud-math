@@ -264,7 +264,7 @@ async function sync(){
  // ٢) قائمة الطلاب على هذا الجهاز تُستبدل بقائمة الخادم (لا دمج): كل طالب سجّله الأهل يصير له ملف هنا،
  //    والملفات المحلية غير المرتبطة بأي طالب لا تُحذف أبدًا: يبقى تقدّمها محفوظًا على الجهاز، وتُسجَّل في حالة المزامنة (st.unlinked)
  //    ليربطها الأهل لاحقًا بطالب من صفحة الحساب، ولا تُرفع إلى الخادم قبل ربطها.
- for(const [lid,sid] of Object.entries(st.map))if(!servers.has(sid)){delete st.map[lid];delete st.base[lid]}
+ for(const [lid,sid] of Object.entries(st.map))if(!servers.has(sid)){delete st.map[lid];delete st.base[lid];if(st.rej)delete st.rej[lid]}
  const gData=entryPage&&get(GUEST)==='1'?guestProgress(P):null;let gUsed=false;
  if(entryPage){
   const bySid=new Map(Object.entries(st.map).map(([l,s])=>[s,l]));
@@ -292,21 +292,30 @@ async function sync(){
  // ٣) رفع ما تغيّر محليًا، وسحب ما تغيّر على الخادم (السحب في صفحات الدخول فقط).
  backup=P.backup();
  for(const [lid,sid] of Object.entries(st.map)){
-  const p=P.find(lid);if(!p){delete st.map[lid];delete st.base[lid];save();continue}
+  const p=P.find(lid);if(!p){delete st.map[lid];delete st.base[lid];if(st.rej)delete st.rej[lid];save();continue}
   const data=backup.data[lid]||{},base=st.base[lid]||(st.base[lid]={}),items={},now=Date.now();
   // وقت التغيير الحقيقي لكل مفتاح (أول مرة لاحظنا القيمة الجديدة)، لا وقت الرفع: جهاز كان بلا إنترنت لا يغلب تقدّمًا أحدث منه.
   const chg=(st.chg||(st.chg={}))[lid]||(st.chg[lid]={});
-  Object.entries(data).forEach(([k,v])=>{if(k!=='bustan_grade'&&typeof v==='string'&&base[k]!==fnv(v)){const h=fnv(v);if(!chg[k]||chg[k][0]!==h)chg[k]=[h,now];items[k]={value:v,updated:chg[k][1]}}});
+  // مفتاح رفضه الخادم (اشتراك لا يشمل المادة) لا يُعدّ مُزامَنًا: يبقى معلّقًا هنا، ولا يُعاد إرساله في كل جولة،
+  // بل حين يتغيّر الاشتراك أو بعد ساعة، أو إن تغيّرت قيمته.
+  const rej=(st.rej||(st.rej={}))[lid]||(st.rej[lid]={}),sig=JSON.stringify(session.access||null);
+  const pending=k=>typeof data[k]==='string'&&base[k]!==fnv(data[k]);
+  Object.entries(data).forEach(([k,v])=>{if(k!=='bustan_grade'&&typeof v==='string'&&base[k]!==fnv(v)){const h=fnv(v);if(!chg[k]||chg[k][0]!==h)chg[k]=[h,now];
+   const r=rej[k];if(r&&r[0]===h&&r[1]===sig&&now-r[2]<3600000)return;
+   items[k]={value:v,updated:chg[k][1]}}});
   // السحب في كل الصفحات (صفحات المواد أيضًا، كل دقيقة على الأكثر) حتى يظهر تقدّم الجهاز الآخر
   const pullDue=entryPage||!st.pt||!st.pt[lid]||now-st.pt[lid]>60000;
   const res=Object.keys(items).length?await api('students/'+sid+'/progress',{method:'PUT',body:{items}}):(pullDue?await api('students/'+sid+'/progress'):null);
   if(res)(st.pt||(st.pt={}))[lid]=now;
   if(!res)continue;
-  const pull={};(res.rejected||[]).forEach(k=>{if(items[k])base[k]=fnv(items[k].value)});// رفضه الخادم (صف آخر أو مادة غير مشمولة): لا يُعاد إرساله، ويبقى محليًا
+  const pull={},refused=res.rejected||[];
+  // رفضه الخادم (صف آخر أو مادة غير مشمولة): يبقى محليًا ومعلّقًا (لا يُعلَّم مُزامَنًا) ويُعاد حين يعود الاشتراك.
+  refused.forEach(k=>{if(items[k])rej[k]=[fnv(items[k].value),sig,now]});
   Object.entries(res.items||{}).forEach(([k,v])=>{if(typeof v.value!=='string'||k==='bustan_grade')return;
-   if(items[k]&&items[k].value===v.value){base[k]=fnv(v.value);delete chg[k];return}
-   // الخادم دمج تقدّم الجهازين: نأخذ النسخة المدمجة. أو قيمة أحدث من جهاز آخر لم تتغيّر هنا.
-   if(data[k]!==v.value&&!(res.rejected||[]).includes(k)&&(items[k]||(v.updated||0)>=(chg[k]?chg[k][1]:0)))pull[k]=v.value;});
+   const sent=items[k]&&!refused.includes(k);
+   if(sent&&items[k].value===v.value){base[k]=fnv(v.value);delete chg[k];delete rej[k];return}
+   // الخادم دمج تقدّم الجهازين: نأخذ النسخة المدمجة. أو قيمة أحدث من جهاز آخر، بشرط ألّا يكون هنا تقدّم لم يُرسَل بعد.
+   if(data[k]!==v.value&&(sent||(!pending(k)&&(v.updated||0)>=(chg[k]?chg[k][1]:0)))){pull[k]=v.value;delete rej[k]}});
   Object.keys(pull).forEach(k=>delete chg[k]);
   if(Object.keys(pull).length){await P.restore({app:'bustan-backup-v1',profiles:[p],data:{[lid]:pull}},{sync:true});Object.entries(pull).forEach(([k,v])=>base[k]=fnv(v))}
   save();
