@@ -44,12 +44,12 @@ eq(P.score([]),0,'Empty session scores 0');eq(P.score([{credit:7}]),100,'Credit 
 
 /* 4. جدول «نتذكّر»: ١ ثم ٣ ثم ٧ أيام. */
 const now=new Date(2026,11,16,15,30).getTime(),day=(d)=>{const x=new Date(now);x.setHours(0,0,0,0);x.setDate(x.getDate()+d);return x.getTime();};
-let e=P.schedule(null,'weak',now);eq(e,{box:0,due:day(1),n:1},'Weak lesson: tomorrow');
-eq(P.schedule(null,'strong',now),{box:1,due:day(3),n:1},'Mastered with a miss: in 3 days');
-e=P.schedule(e,'pass',now);eq(e,{box:1,due:day(3),n:2},'Pass from box 0 → 3 days');
-e=P.schedule(e,'pass',now);eq(e,{box:2,due:day(7),n:3},'Pass from box 1 → 7 days');
+let e=P.schedule(null,'weak',now);eq(e,{box:0,due:day(1),n:1,t:now},'Weak lesson: tomorrow');
+eq(P.schedule(null,'strong',now),{box:1,due:day(3),n:1,t:now},'Mastered with a miss: in 3 days');
+e=P.schedule(e,'pass',now);eq(e,{box:1,due:day(3),n:2,t:now},'Pass from box 0 → 3 days');
+e=P.schedule(e,'pass',now);eq(e,{box:2,due:day(7),n:3,t:now},'Pass from box 1 → 7 days');
 eq(P.schedule(e,'pass',now),null,'Pass from the last box graduates');
-eq(P.schedule(e,'fail',now),{box:0,due:day(1),n:4},'Fail resets to tomorrow');
+eq(P.schedule(e,'fail',now),{box:0,due:day(1),n:4,t:now},'Fail resets to tomorrow');
 eq(P.dueList({review:{x:{box:0,due:now-5,n:1},y:{box:1,due:now+86400000,n:1},z:{box:0,due:now-50,n:1}}},now),['z','x'],'Due list: only due, oldest first');
 eq(P.dueList({version:1,completed:{},rounds:0,last:null},now),[],'Legacy save has nothing due');
 
@@ -95,23 +95,23 @@ const T0=now;
 /* 6.5 plan(): الدرس، والإعادة، والمغامرة، والتذكّر. */
 {const L=['L','M','N'],res=(...c)=>c.map(x=>({first:x===1,credit:x})),its=n=>items(n);
   const base={version:1,completed:{},rounds:0,last:null};
-  let o=P.plan(base,{mode:'lesson',lessonId:'L',items:its(2),results:res(1,0),now,ids:L});eq([o.points,o.stars,o.mastered],[50,1,false],'Plan: 50 = 1 star, not mastered');eq(o.next.review.L,{box:0,due:day(1),n:1},'Weak lesson: review tomorrow');eq(o.next.completed.L.best,50,'best stored');eq(o.next.last,'L','last stored');
+  let o=P.plan(base,{mode:'lesson',lessonId:'L',items:its(2),results:res(1,0),now,ids:L});eq([o.points,o.stars,o.mastered],[50,1,false],'Plan: 50 = 1 star, not mastered');eq(o.next.review.L,{box:0,due:day(1),n:1,t:now},'Weak lesson: review tomorrow');eq(o.next.completed.L.best,50,'best stored');eq(o.next.last,'L','last stored');
   const weak=o.next;
-  o=P.plan(weak,{mode:'lesson',lessonId:'L',items:its(2),results:res(1,1),now:now+3600e3,ids:L});eq(o.next.review.L,{box:1,due:day(3),n:1},'Weak lesson redone well the same day: normal 3-day check, not a pass');eq([o.next.completed.L.best,o.next.completed.L.plays],[100,2],'best and plays updated');ok(o.next.completed.L.masteredAt,'masteredAt set');
-  const again=P.plan(o.next,{mode:'lesson',lessonId:'L',items:its(2),results:res(1,1),now:now+7200e3,ids:L});eq(again.next.review.L,{box:1,due:day(3),n:1},'Replay before the review is due: the box does not move');ok(again.entry,'Replay keeps the lesson in review');
+  o=P.plan(weak,{mode:'lesson',lessonId:'L',items:its(2),results:res(1,1),now:now+3600e3,ids:L});eq(o.next.review.L,{box:1,due:day(3),n:1,t:now+3600e3},'Weak lesson redone well the same day: normal 3-day check, not a pass');eq([o.next.completed.L.best,o.next.completed.L.plays],[100,2],'best and plays updated');ok(o.next.completed.L.masteredAt,'masteredAt set');
+  const again=P.plan(o.next,{mode:'lesson',lessonId:'L',items:its(2),results:res(1,1),now:now+7200e3,ids:L});eq(again.next.review.L,{box:1,due:day(3),n:1,t:now+3600e3},'Replay before the review is due: the box does not move');ok(again.entry,'Replay keeps the lesson in review');
   const later=P.plan(o.next,{mode:'lesson',lessonId:'L',items:its(2),results:res(1,1),now:day(3)+3600e3,ids:L});eq(later.next.review.L.box,2,'Replay once the review is due counts as a pass');
   const pending={version:1,completed:{L:{at:'2026-12-01T10:00:00Z',attempts:1,best:90}},rounds:0,last:null,review:{L:{box:2,due:day(5),n:3}}};
   eq(P.plan(pending,{mode:'lesson',lessonId:'L',items:its(2),results:res(1,1),now,ids:L}).next.review.L,{box:2,due:day(5),n:3},'Replay of a box-2 lesson not due: unchanged (never graduates early)');
-  eq(P.plan(pending,{mode:'lesson',lessonId:'L',items:its(2),results:res(1,0),now,ids:L}).next.review.L,{box:0,due:day(1),n:4},'A weak replay sends it back to tomorrow');
+  eq(P.plan(pending,{mode:'lesson',lessonId:'L',items:its(2),results:res(1,0),now,ids:L}).next.review.L,{box:0,due:day(1),n:4,t:now},'A weak replay sends it back to tomorrow');
   o=P.plan(base,{mode:'lesson',lessonId:'L',items:its(1),results:[{first:false,credit:P.SHORT_CREDIT}],now,ids:L});eq([o.points,o.stars,o.mastered],[75,2,false],'One-task lesson, recovered slip: 2 stars, not mastered');eq(o.next.review.L.box,0,'…and back tomorrow');
   o=P.plan(base,{mode:'lesson',lessonId:'L',items:its(4),results:res(1,1,1,1),now,ids:L});ok(!('review' in o.next)&&o.entry===null,'100 with no entry: nothing to review');
-  o=P.plan(base,{mode:'lesson',lessonId:'L',items:its(5),results:res(1,1,1,1,.5),now,ids:L});eq([o.points,o.stars],[90,3],'90 = 3 stars');eq(o.next.review.L,{box:1,due:day(3),n:1},'Mastered with a miss: in 3 days');
+  o=P.plan(base,{mode:'lesson',lessonId:'L',items:its(5),results:res(1,1,1,1,.5),now,ids:L});eq([o.points,o.stars],[90,3],'90 = 3 stars');eq(o.next.review.L,{box:1,due:day(3),n:1,t:now},'Mastered with a miss: in 3 days');
   const done={version:1,completed:{L:{at:'2026-12-01T10:00:00Z',attempts:1,best:100}},rounds:2,last:'L'};
   o=P.plan(done,{mode:'adventure',items:[{idx:0,from:'L'},{idx:1,from:'M'},{idx:2,from:null}],results:res(0,0,1),now,ids:L});
   eq(o.next.rounds,3,'Adventure counts a round');eq(o.queued,['L'],'Adventure queues only completed lessons');eq(Object.keys(o.next.review),['L'],'Unstarted lesson and bank item not queued');ok(o.anyMiss,'anyMiss reported');ok(!o.next.completed.M,'Adventure never completes a lesson');
   const due={version:1,completed:{L:{at:'2026-12-01T10:00:00Z',attempts:1,best:60},M:{at:'2026-12-01T10:00:00Z',attempts:1,best:85}},rounds:0,last:null,review:{L:{box:0,due:now-1,n:1},M:{box:1,due:now-1,n:1}}};
   o=P.plan(due,{mode:'review',items:[{idx:0,from:'L'},{idx:1,from:'L'},{idx:2,from:'M'}],results:res(1,1,0),now,ids:L});
-  eq(o.next.review.L,{box:1,due:day(3),n:2},'Review round: all right = pass');eq(o.next.review.M,{box:0,due:day(1),n:2},'Review round: a miss = back to tomorrow');eq(o.next.completed,due.completed,'Review round never changes completed or best');
+  eq(o.next.review.L,{box:1,due:day(3),n:2,t:now},'Review round: all right = pass');eq(o.next.review.M,{box:0,due:day(1),n:2,t:now},'Review round: a miss = back to tomorrow');eq(o.next.completed,due.completed,'Review round never changes completed or best');
   const skew={version:1,completed:{},rounds:0,last:null,review:{L:{box:0,due:now+400*86400000,n:1}}};eq(P.normalize(skew,L,now).review.L.due,day(8),'A far-future due (clock skew) is clamped');}
 /* 6.6 recallPlan(): شرح حقيقي فقط. */
 {const task={prompt:'كم؟',choices:[{label:'٣'},{label:'٤'}],answer:0,explain:'نعدّ: واحد، اثنان، ثلاثة.'};
@@ -200,5 +200,23 @@ eq(loop.done3,'رائع! أتممنا الخطوة.','Three-star line reuses the
     ok(/audio-index\.js\?v=ll1/.test(read('g1/'+subject+'/index.html'))&&/audio-index\.js\?v=ll1/.test(read('g1/'+subject+'/sw.js')),'audio-index.js cache bumped: '+subject);}
   for(const key of ['goOn','partDone','good','done','retry'])ok(!unrecorded.has(key),'Recorded in every subject: '+key);
   const listed=(read('g1/shared/AUDIO.md').match(/Not yet recorded[^:]*:([^\n]*)/)||[])[1]||'';eq([...listed.matchAll(/`([a-zA-Z0-9]+)`/g)].map(m=>m[1]).sort(),[...unrecorded].sort(),'AUDIO.md lists exactly the phrases still unrecorded');}
+
+/* علامات الدمج في الخادم (W11، I3): t وقت آخر تغيير لمدخل «نتذكّر»، وrgone{id:وقت} للدروس التي انتهى تذكّرها. */
+{const L=['L','M'],res=(...c)=>c.map(x=>({first:x===1,credit:x})),D=86400000;
+  const base={version:1,completed:{},rounds:0,last:null};
+  let o=P.plan(base,{mode:'lesson',lessonId:'L',items:items(2),results:res(1,0),now,ids:L});
+  eq([o.next.review.L.t,o.next.rgone],[now,{}],'Markers: a new entry carries t; plan writes rgone (empty) so the server knows removals are recorded');
+  const last={version:1,completed:{L:{at:'2026-12-01T10:00:00Z',attempts:1,best:90}},rounds:0,last:null,review:{L:{box:2,due:now-1,n:3,t:now-7*D}}};
+  o=P.plan(last,{mode:'review',items:items(2),results:res(1,1),now,ids:L});
+  ok(!('review' in o.next),'Markers: passing the last box graduates');eq(o.next.rgone,{L:now},'Markers: the removal is recorded at its time');
+  o=P.plan(Object.assign({},last,{rgone:{L:now-9*D}}),{mode:'lesson',lessonId:'L',items:items(2),results:res(1,0),now,ids:L});
+  eq([o.next.review.L.t,o.next.rgone.L],[now,now-9*D],'Markers: a lesson back in review is newer than its old removal (the server compares times)');
+  o=P.plan(Object.assign({},last,{review:{L:{box:1,due:day(2),n:2,t:now-D}}}),{mode:'lesson',lessonId:'L',items:items(2),results:res(1,1),now,ids:L});
+  eq(o.next.review.L,{box:1,due:day(2),n:2,t:now-D},'Markers: an entry that does not change keeps its t');
+  const n=P.normalize({version:1,completed:{},review:{L:{box:0,due:day(1),n:1,t:now},M:{box:0,due:day(1),n:1,t:-1}},rgone:{L:now-1,M:'x',zz:5,N:0}},L,now);
+  eq([n.review,n.rgone],[{L:{box:0,due:day(1),n:1,t:now},M:{box:0,due:day(1),n:1}},{L:now-1}],'Markers: normalize keeps a valid t and valid removal times of course lessons only');
+  eq(P.normalize(n,L,now),n,'Markers: normalize is idempotent');eq(P.normalize({version:1,rgone:{}},L,now).rgone,{},'Markers: an empty rgone is kept');
+  ok(!('rgone' in P.normalize({version:1,completed:{}},L,now)),'Markers: none invented for an old save');
+  for(const bad of ['x',[],null,7])eq(P.normalize({version:1,rgone:bad},L,now).rgone,{},'Markers: malformed rgone loads as empty: '+JSON.stringify(bad));}
 
 console.log('early-learning-loop ok: '+checks+' checks');
