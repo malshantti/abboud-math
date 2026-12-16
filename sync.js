@@ -265,7 +265,11 @@ async function sync(){
   st.map[p.id]=s.id;st.base[p.id]={};
   const items={},now=Date.now();Object.entries(data).forEach(([k,v])=>{if(typeof v==='string'&&bytes(v)<=MAX_VALUE)items[k]={value:v,updated:now}});
   let res;try{res=await putAll('students/'+s.id+'/import','POST',items)}catch(e){if(e.message==='auth')throw e;continue}// يُعاد في الجولة التالية
-  Object.keys(items).forEach(k=>{if(res&&res.items&&res.items[k]&&res.items[k].value===items[k].value)st.base[p.id][k]=fnv(items[k].value)});
+  // الخادم دمج نسخة الجهاز مع نسخة الحساب: نأخذ المدمجة فورًا، فلا تُرفع النسخة المحلية القديمة (ومعها epoch قديم) مرة أخرى.
+  const got={},refusedI=(res&&res.rejected)||[];
+  Object.keys(items).forEach(k=>{const v=res&&res.items&&res.items[k];if(!v||typeof v.value!=='string'||refusedI.includes(k)||k==='bustan_grade')return;
+   if(v.value===items[k].value)st.base[p.id][k]=fnv(v.value);else got[k]=v.value});
+  if(Object.keys(got).length){try{await P.restore({app:'bustan-backup-v1',profiles:[P.find(p.id)||p],data:{[p.id]:got}},{sync:true});Object.entries(got).forEach(([k,v])=>st.base[p.id][k]=fnv(v))}catch(e){}}
   save();
  }
  // ٢) قائمة الطلاب على هذا الجهاز تُستبدل بقائمة الخادم (لا دمج): كل طالب سجّله الأهل يصير له ملف هنا،

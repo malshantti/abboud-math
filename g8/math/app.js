@@ -59,8 +59,9 @@ function addReview(id,mis){if(!window.hasGen(id)&&!/^S\d-\d-/.test(id))return;co
 const dueReviews=()=>Object.entries(S.review).filter(([,r])=>r.due<=Date.now()).map(([id])=>id);
 // t: وقت آخر تغيير لعنصر المراجعة، وrgone: وقت إنهائه؛ بهما يعرف الخادم أن المراجعة انتهت فلا يعيدها جهاز آخر.
 function reviewResult(id,ok){const r=S.review[id];if(!r)return;r.t=Date.now();if(ok){r.box++;S.reviewed++;if(r.box>=BOXD.length){delete S.review[id];(S.rgone||(S.rgone={}))[id]=r.t;FX.toast(I('check')+' أتقنت مراجعة: '+esc(short(title(id))))}else r.due=Date.now()+BOXD[r.box]*864e5}else{r.box=0;r.due=Date.now()}}
-// المسح واستعادة نسخة احتياطية يستبدلان التقدّم كله عن قصد: epoch أكبر يجعل الخادم يأخذ هذه النسخة كما هي بدل دمجها مع نسخة الأجهزة الأخرى.
-function stampEpoch(d){const t=Date.now();Object.values(d.data||{}).forEach(x=>{if(!x||typeof x!=='object')return;['abboud_math_v1','bustan_g6_math_v1'].forEach(k=>{if(typeof x[k]!=='string')return;try{const o=JSON.parse(x[k]);if(o&&typeof o==='object'&&!Array.isArray(o)){o.epoch=t;x[k]=JSON.stringify(o)}}catch(e){}})})}
+// «مسح» وحده يكتب epoch جديدًا (Date.now()) فيأخذ الخادم النسخة الممسوحة كما هي. استعادة نسخة احتياطية لا تكتب epoch جديدًا:
+// تحتفظ بأكبر epoch يعرفه هذا الجهاز أو الملف، فيدمجها الخادم مع تقدّم الأجهزة الأخرى ولا يمحو تقدّمًا أحدث من الملف.
+function carryEpoch(d,P){Object.entries(d.data||{}).forEach(([id,x])=>{if(!x||typeof x!=='object')return;['abboud_math_v1','bustan_g6_math_v1'].forEach(k=>{if(typeof x[k]!=='string')return;try{const o=JSON.parse(x[k]);if(!o||typeof o!=='object'||Array.isArray(o))return;let cur=null;try{cur=P&&P.dataOf(id,k)}catch(e){}const e=Math.max(+o.epoch||0,cur&&+cur.epoch||0);if(e>0)o.epoch=e;else delete o.epoch;x[k]=JSON.stringify(o)}catch(e){}})})}
 // ---------- الإنجازات ----------
 const totCor=()=>Object.values(S.skills).reduce((a,s)=>a+(s.cor||0),0);
 const nMast=()=>ALLSK.filter(i=>sk(i).status==='mastered').length;
@@ -383,8 +384,8 @@ ${(()=>{const nx=ALLSK.find(i=>!S.skills[i]||!(S.skills[i].att||S.skills[i].best
    $('#nm').onchange=e=>{const v=e.target.value.trim();if(!v)return;S.name=v;save();const c=P&&P.current();if(c)P.rename(c.id,v);FX.toast(I('check')+' حُفظ الاسم')};
    $('#cmode').value=cf.mode;$('#cep').value=cf.endpoint||'';$('#csave').onclick=()=>{localStorage.setItem('abboud_coach_cfg',JSON.stringify({mode:$('#cmode').value,endpoint:$('#cep').value.trim()}));FX.toast(I('check')+' حُفظ الإعداد')};
    $('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(async t=>{let d;try{d=JSON.parse(t)}catch(x){alert('الملف غير صالح.');return}
-     if(d&&d.app==='bustan-backup-v1'&&P){if(!confirm('ستُستعاد نسخة فيها '+d.profiles.length+' من ملفات الطلاب. متابعة؟'))return;await save();stampEpoch(d);try{await P.restore(d)}catch(x){alert('الملف غير صالح.');return}window.__noSave=true;location.reload();return}
-     if(!confirm('هذا ملف طالب واحد (إصدار سابق). هل تريد استبدال تقدّم «'+S.name+'» به؟'))return;S=d.progress||d;S.epoch=Date.now();norm();LOADH.forEach(f=>f());save();route();FX.toast(I('check')+' تمت الاستعادة')})};
+     if(d&&d.app==='bustan-backup-v1'&&P){if(!confirm('ستُستعاد نسخة فيها '+d.profiles.length+' من ملفات الطلاب. متابعة؟'))return;await save();carryEpoch(d,P);try{await P.restore(d)}catch(x){alert('الملف غير صالح.');return}window.__noSave=true;location.reload();return}
+     if(!confirm('هذا ملف طالب واحد (إصدار سابق). هل تريد استبدال تقدّم «'+S.name+'» به؟'))return;{const e=Math.max(+S.epoch||0,+(d.progress||d).epoch||0);S=d.progress||d;if(e>0)S.epoch=e;else delete S.epoch}norm();LOADH.forEach(f=>f());save();route();FX.toast(I('check')+' تمت الاستعادة')})};
    $('#rst').onclick=()=>{if(!confirm('هل تريد مسح كل تقدّم «'+S.name+'»؟'))return;const t=prompt('للتأكيد اكتب اسم الطالب كما هو: '+S.name);if(t===null)return;if(t.trim()!==S.name.trim()){alert('الاسم غير مطابق، لم يُمسح شيء.');return}const nm=S.name;S=fresh();S.name=nm;S.epoch=Date.now();norm();LOADH.forEach(f=>f());save();route();FX.toast('مُسح التقدّم')}};
   locked()})};
 // ---------- التوجيه ----------

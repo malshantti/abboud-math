@@ -20,8 +20,8 @@ namespace App\Support;
  * Only data that can only grow is unioned (mastery, best scores, quizzes, achievements, logs). Data the apps shrink on purpose
  * (the ui7 math review queue, the ui7 English mistake list) is merged per entry with the entry's change time `t` and the
  * deletion times the apps record (`rgone`, `wfix`), so a finished review or a corrected mistake stays gone (see queue()).
- * The practice run (reset to 0 on a wrong answer) comes from the side with more attempts. A deliberate reset of a ui7 math blob writes a
- * larger `epoch`; the side with the larger epoch replaces the other whole (see resets()).
+ * The practice run (reset to 0 on a wrong answer) comes from the side with more attempts. A parent's «مسح» of a ui7 math blob writes a
+ * larger `epoch`; a fresh reset replaces the other side whole, an old one is merged like any upload (see resetWins()).
  *
  * Known limitation: counters (points, time, xp, minutes, attempts) take the larger value, so points earned on two devices
  * offline are not added (80 + 50 offline gives the larger total, not the sum). Making them additive needs per-device counters
@@ -39,8 +39,20 @@ class ProgressMerge
     /** ui7 skill status, worst to best. "locked" is derived by the app and never better than untested. */
     private const RANK = ['locked' => 0, 'untested' => 0, 'weak' => 1, 'learning' => 2, 'mastered' => 3];
 
-    /** Merge $new into $old. $newIsNewer decides scalar fields that cannot be combined. Returns null when not mergeable. */
-    public static function merge(string $key, ?string $old, ?string $new, bool $newIsNewer): ?string
+    /**
+     * How late a reset may reach the server and still replace the stored copy whole: its `epoch` (device time of the «مسح») may be at
+     * most this much older than the stored copy's last change. Covers the 20-second sync rounds, short offline gaps and small clock
+     * differences. A reset that arrives later than that, after another device kept playing, is merged instead: it must never wipe
+     * progress made after it. The parent can repeat it; lost progress cannot be brought back.
+     */
+    public const RESET_GRACE_MS = 600_000;
+
+    /**
+     * Merge $new into $old. $newIsNewer decides scalar fields that cannot be combined. Returns null when not mergeable.
+     * $oldUpdated is the stored copy's change time (client_updated_at; null: not known, any newer epoch wins) and $allowReset is
+     * false for an import (first link of a device), whose epochs come from resets made while the device was not linked.
+     */
+    public static function merge(string $key, ?string $old, ?string $new, bool $newIsNewer, ?int $oldUpdated = null, bool $allowReset = true): ?string
     {
         if ($old === null || $new === null || $old === $new) {
             return null;
@@ -50,8 +62,15 @@ class ProgressMerge
         if (! is_array($a) || ! is_array($b) || array_is_list($a) || array_is_list($b)) {
             return null;
         }
+        $staleReset = false;
         if (in_array($key, self::CURR_KEYS, true) && ($e = self::epochCmp($a, $b)) !== 0) {
-            return $e > 0 ? $old : $new; // a reset (or a restored backup) replaces the other side whole, never merged
+            if ($e > 0) {
+                return $old; // an upload that has not seen the stored reset: the reset stays
+            }
+            if (self::resetWins($b, $oldUpdated, $allowReset)) {
+                return $new; // a fresh reset replaces the stored copy whole, never merged
+            }
+            $staleReset = true; // an old or imported epoch: merged below, and the stored epoch is kept
         }
         if ($key === 'bustan_report_v1') {
             $m = self::deep($a, $b, $newIsNewer);
@@ -66,6 +85,13 @@ class ProgressMerge
         } else {
             return null;
         }
+        if ($staleReset) {
+            if (array_key_exists('epoch', $a)) {
+                $m['epoch'] = $a['epoch'];
+            } else {
+                unset($m['epoch']);
+            }
+        }
         $objects = [];
         self::objectPaths(json_decode($old), '', $objects);
         self::objectPaths(json_decode($new), '', $objects);
@@ -74,10 +100,11 @@ class ProgressMerge
     }
 
     /**
-     * True when $new replaces $old whole because of a newer reset: ui7 math apps write `epoch` (ms) when a parent clears the
-     * child's progress or restores a backup. A blob without `epoch` counts as 0, so old blobs and old clients merge as before.
+     * True when $new replaces $old whole because of a fresh reset: the ui7 math apps write `epoch` (ms) only when a parent clears the
+     * child's progress («مسح», with the child's name typed). Restoring a backup keeps the epoch the device already had, so it merges.
+     * A blob without `epoch` counts as 0, so old blobs and old clients merge as before. Same arguments as merge().
      */
-    public static function resets(string $key, ?string $old, ?string $new): bool
+    public static function resets(string $key, ?string $old, ?string $new, ?int $oldUpdated = null, bool $allowReset = true): bool
     {
         if (! in_array($key, self::CURR_KEYS, true) || $old === null || $new === null || $old === $new) {
             return false;
@@ -85,16 +112,33 @@ class ProgressMerge
         $a = json_decode($old, true);
         $b = json_decode($new, true);
 
-        return is_array($a) && is_array($b) && self::epochCmp($a, $b) < 0;
+        return is_array($a) && is_array($b) && ! array_is_list($a) && ! array_is_list($b) && self::epochCmp($a, $b) < 0
+            && self::resetWins($b, $oldUpdated, $allowReset);
+    }
+
+    /**
+     * Whether the newer epoch of $b may replace the stored copy whole. Never on import. Otherwise only when the reset is not older
+     * than the stored copy's last change by more than RESET_GRACE_MS: a stale epoch (a device that reset long ago, offline or before
+     * it was linked) must not wipe what other devices did since.
+     */
+    private static function resetWins(array $b, ?int $oldUpdated, bool $allowReset): bool
+    {
+        if (! $allowReset) {
+            return false;
+        }
+
+        return $oldUpdated === null || self::epochOf($b) + self::RESET_GRACE_MS >= $oldUpdated;
+    }
+
+    private static function epochOf(array $x): int|float
+    {
+        return is_int($x['epoch'] ?? null) || is_float($x['epoch'] ?? null) ? $x['epoch'] : 0;
     }
 
     /** <0 when $b has the larger reset epoch, >0 when $a has it, 0 when equal (a missing or non-numeric epoch is 0). */
     private static function epochCmp(array $a, array $b): int
     {
-        $ea = is_int($a['epoch'] ?? null) || is_float($a['epoch'] ?? null) ? $a['epoch'] : 0;
-        $eb = is_int($b['epoch'] ?? null) || is_float($b['epoch'] ?? null) ? $b['epoch'] : 0;
-
-        return $ea <=> $eb;
+        return self::epochOf($a) <=> self::epochOf($b);
     }
 
     /** core.js blob: per-lesson best score, union of seen/days/achievements/log, counters keep the larger value. */
