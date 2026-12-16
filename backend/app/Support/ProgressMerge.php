@@ -11,6 +11,8 @@ namespace App\Support;
  * - ui7 math apps (`abboud_math_v1`, `bustan_g6_math_v1`: skills/quizzes/points): curr().
  * - ui7 English apps (`bustan_g6_english_v1`, `bustan_g8_english_v1`: units/skills/xp/log): en().
  * - learner journal `bustan_journal_v1`: journal() (shared contract: per-device days, events, last).
+ * - grades 1–2 (`bustan_g1_*_v1`, `bustan_g2_*_v1`, early.js: version 1 with `completed`): early().
+ * - grade 3 (`bustan_g3_*_v1`, g3/shared/core.js: `done`, xp, streak, log…): g3().
  * Every other key (settings such as `en_rate`, `bustan_last`) keeps last-write-wins.
  *
  * Merges are idempotent (merging the same two blobs again changes nothing), because each device keeps
@@ -19,7 +21,9 @@ namespace App\Support;
  *
  * Only data that can only grow is unioned (mastery, best scores, quizzes, achievements, logs). Data the apps shrink on purpose
  * (the ui7 math review queue, the ui7 English mistake list) is merged per entry with the entry's change time `t` and the
- * deletion times the apps record (`rgone`, `wfix`), so a finished review or a corrected mistake stays gone (see queue()).
+ * deletion times the apps record (`rgone`, `wfix`), so a finished review or a corrected mistake stays gone (see queue()). The grade 1–3
+ * review queues use the same `t` and `rgone` when the app writes them, and otherwise the day an entry was scheduled and the rule
+ * that only an entry in the last box can leave the queue (see lessonQueue()).
  * The practice run (reset to 0 on a wrong answer) comes from the side with more attempts. A parent's «مسح» of a ui7 math blob writes a
  * larger `epoch`; a fresh reset replaces the other side whole, an old one is merged like any upload (see resetWins()).
  *
@@ -46,6 +50,16 @@ class ProgressMerge
      * progress made after it. The parent can repeat it; lost progress cannot be brought back.
      */
     public const RESET_GRACE_MS = 600_000;
+
+    /**
+     * Review boxes of the grade 1–3 learning loops (early.js BOX_DAYS: a lesson comes back after 1, 3, then 7 days and leaves the
+     * queue when it passes the last box). An entry is `{box, due, n}`; `due` is the start of the device's day + BOX_DAYS[box] days,
+     * so the day the entry was last scheduled is `due − BOX_DAYS[box]` days. That day orders two versions of one entry when the
+     * client wrote no `t` (see lessonQueue()).
+     */
+    public const EARLY_BOX_DAYS = [1, 3, 7];
+
+    private const DAY_MS = 86_400_000;
 
     /**
      * Merge $new into $old. $newIsNewer decides scalar fields that cannot be combined. Returns null when not mergeable.
@@ -80,6 +94,10 @@ class ProgressMerge
             $m = self::en($a, $b, $newIsNewer);
         } elseif ($key === self::JOURNAL_KEY) {
             $m = self::journal($a, $b, $newIsNewer);
+        } elseif (preg_match('/^bustan_g[12]_[a-z]+_v1$/', $key) && self::isEarly($a) && self::isEarly($b)) {
+            $m = self::early($a, $b, $newIsNewer);
+        } elseif (preg_match('/^bustan_g3_[a-z]+_v1$/', $key) && is_array($a['done'] ?? null) && is_array($b['done'] ?? null)) {
+            $m = self::g3($a, $b, $newIsNewer);
         } elseif (preg_match('/^bustan_g\d+_[a-z]+_v1$/', $key) && is_array($a['done'] ?? null) && is_array($b['done'] ?? null)) {
             $m = self::engine($a, $b, $newIsNewer);
         } else {
@@ -162,6 +180,313 @@ class ProgressMerge
         }
 
         return $out;
+    }
+
+    /** An early.js blob (g1/g2): `version` 1 and a `completed` map. Anything else (an old version, a broken value) keeps last-writer-wins. */
+    private static function isEarly(array $x): bool
+    {
+        return ($x['version'] ?? null) === 1 && self::isMap($x['completed'] ?? null);
+    }
+
+    /**
+     * Grades 1–2 (g1/shared/early.js and g2/shared/early.js): {version:1, completed{id:{at, attempts, best?, plays?, masteredAt?}}, rounds,
+     * last, review?{id:{box, due, n, t?}}, rgone?{id:ms}}. `best`, `plays`, `masteredAt` and `review` come from the learning loop; old
+     * app versions drop them on their next save, so a side without them has simply not seen them.
+     * - completed: union. Per lesson: the first completion (`at`, with its `attempts`), best = max, plays = max, masteredAt = the
+     *   earliest. A completion is never lost.
+     * - rounds: max (a counter, not additive; see the class docblock). last: the newer side's lesson.
+     * - review: per lesson, see lessonQueue(). Finished reviews recorded in `rgone` (same marker as the ui7 math app) stay finished.
+     * - fields this merge does not know are kept (maps unioned, numbers max, booleans or, lists multiset-unioned, other values from
+     *   the newer side), so a later app version's optional fields survive an older device's upload on the server.
+     */
+    private static function early(array $a, array $b, bool $newIsNewer): array
+    {
+        $out = self::maxDeep($a, $b, $newIsNewer);
+        $out['version'] = 1;
+        $ca = $a['completed'];
+        $cb = $b['completed'];
+        $done = $ca;
+        foreach ($cb as $id => $r) {
+            $done[$id] = array_key_exists($id, $done) ? self::completion($done[$id], $r, $newIsNewer) : $r;
+        }
+        $out['completed'] = $done; // rounds: maxDeep already keeps the larger count
+        if (array_key_exists('last', $a) || array_key_exists('last', $b)) {
+            $la = is_string($a['last'] ?? null) ? $a['last'] : null;
+            $lb = is_string($b['last'] ?? null) ? $b['last'] : null;
+            $out['last'] = $newIsNewer ? ($lb ?? $la) : ($la ?? $lb);
+        }
+        self::queueField($out, $a, $b, $newIsNewer, array_keys($ca), array_keys($cb), self::knowsEarlyQueue($a), self::knowsEarlyQueue($b));
+
+        return $out;
+    }
+
+    /** One lesson's completion record: the first completion, the best score, the most plays, the first mastery; other fields kept. */
+    private static function completion(mixed $x, mixed $y, bool $newIsNewer): mixed
+    {
+        if (! self::isMap($x) || ! self::isMap($y)) {
+            return self::isMap($x) ? $x : (self::isMap($y) ? $y : ($newIsNewer ? $y : $x));
+        }
+        $out = self::maxDeep($x, $y, $newIsNewer);
+        $tx = self::isoMs($x['at'] ?? null);
+        $ty = self::isoMs($y['at'] ?? null);
+        if ($tx !== null || $ty !== null) {
+            // the record of the first completion keeps its `at` and `attempts` (taps in that session); a tie keeps the fewer taps
+            $first = $ty === null || ($tx !== null && ($tx < $ty || ($tx === $ty && self::num($x['attempts'] ?? null) <= self::num($y['attempts'] ?? null)))) ? $x : $y;
+            foreach (['at', 'attempts'] as $f) {
+                if (array_key_exists($f, $first)) {
+                    $out[$f] = $first[$f];
+                }
+            }
+        }
+        // best and plays: maxDeep already keeps the larger number, and a side without one (an old app version) does not count
+        $mx = self::isoMs($x['masteredAt'] ?? null);
+        $my = self::isoMs($y['masteredAt'] ?? null);
+        if ($mx !== null || $my !== null) {
+            $out['masteredAt'] = $my === null || ($mx !== null && ($mx < $my || ($mx === $my && strcmp($x['masteredAt'], $y['masteredAt']) <= 0))) ? $x['masteredAt'] : $y['masteredAt'];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Whether an early.js blob was written by an app version that keeps a review queue. Old versions drop `review`, `best`, `plays`
+     * and `masteredAt` on every save, so a missing `review` there says nothing about the queue; the learning loop removes `review`
+     * only when it empties it, and by then a lesson it played has a `best`.
+     */
+    private static function knowsEarlyQueue(array $x): bool
+    {
+        if (array_key_exists('review', $x) || array_key_exists('rgone', $x)) {
+            return true;
+        }
+        foreach ($x['completed'] as $r) {
+            if (is_array($r) && (array_key_exists('best', $r) || array_key_exists('plays', $r) || array_key_exists('masteredAt', $r))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Grade 3 (g3/shared/core.js, `blank()`): {xp, streak, last:'Y-M-D', hearts, hday:'Y-M-D', done{lesson:pc}, seen{}, ach[],
+     * days{'Y-M-D':xp}, log[{t,k,n,pc,review?}] (the app keeps 200), qs, ok}. The grade-3 learning loop is being built in parallel, so
+     * every field this merge does not know is kept as in early(), and an optional `review` queue with `rgone` is merged like grades 1–2.
+     * - done: per lesson the best score (mastery is never taken back); seen, days: max per key; xp, qs, ok: max.
+     * - ach: union (sorted). log: union by content, in time order, the last 200.
+     * - streak belongs to the later `last` day (the larger streak on the same day); hearts belong to the later `hday` (the newer
+     *   side's on the same day).
+     */
+    private static function g3(array $a, array $b, bool $newIsNewer): array
+    {
+        $out = self::maxDeep($a, $b, $newIsNewer);
+        foreach (['ach', 'log'] as $f) {
+            if (self::isList($a[$f] ?? null) && self::isList($b[$f] ?? null)) {
+                // by content, in a fixed order (the app only asks whether an achievement is in the list; the log by time), so both
+                // merge orders give the same list
+                $u = [];
+                foreach (array_merge($a[$f], $b[$f]) as $x) {
+                    $u[json_encode($x, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)] = $x;
+                }
+                ksort($u, SORT_STRING);
+                $u = array_values($u);
+                if ($f === 'log') {
+                    usort($u, fn ($x, $y) => (is_array($x) ? self::num($x['t'] ?? null) : 0) <=> (is_array($y) ? self::num($y['t'] ?? null) : 0));
+                    $u = array_slice($u, -200); // the app keeps the last 200
+                }
+                $out[$f] = $u;
+            }
+        }
+        foreach ([['last', ['streak']], ['hday', ['hearts']]] as [$day, $fields]) {
+            $da = self::dayNum($a[$day] ?? null);
+            $db = self::dayNum($b[$day] ?? null);
+            if ($da === null && $db === null) {
+                continue;
+            }
+            if ($da === $db) {
+                foreach ($fields as $f) { // same day: streak keeps the larger value (maxDeep); hearts come from the newer side
+                    if ($f === 'hearts' && array_key_exists($f, $newIsNewer ? $b : $a)) {
+                        $out[$f] = ($newIsNewer ? $b : $a)[$f];
+                    }
+                }
+
+                continue;
+            }
+            $w = $db === null || ($da !== null && $da > $db) ? $a : $b;
+            $out[$day] = $w[$day];
+            foreach ($fields as $f) {
+                if (array_key_exists($f, $w)) {
+                    $out[$f] = $w[$f];
+                }
+            }
+        }
+        $ka = array_key_exists('review', $a) || array_key_exists('rgone', $a);
+        $kb = array_key_exists('review', $b) || array_key_exists('rgone', $b);
+        self::queueField($out, $a, $b, $newIsNewer, self::isMap($a['done']) ? array_keys($a['done']) : [], self::isMap($b['done']) ? array_keys($b['done']) : [], $ka, $kb);
+
+        return $out;
+    }
+
+    /** Sets $out['review'] and $out['rgone'] from both sides (early(), g3()). A queue that ends up empty is left out, as the apps do. */
+    private static function queueField(array &$out, array $a, array $b, bool $newIsNewer, array $doneA, array $doneB, bool $knowsA, bool $knowsB): void
+    {
+        $tombs = self::tombs($a['rgone'] ?? null, $b['rgone'] ?? null);
+        if (array_key_exists('rgone', $a) || array_key_exists('rgone', $b)) {
+            $out['rgone'] = $tombs; // (updated below when the queue adds removals)
+        }
+        if (! array_key_exists('review', $a) && ! array_key_exists('review', $b)) {
+            return;
+        }
+        $ra = self::isMap($a['review'] ?? null) ? $a['review'] : [];
+        $rb = self::isMap($b['review'] ?? null) ? $b['review'] : [];
+        if ((array_key_exists('review', $a) && ! self::isMap($a['review'])) || (array_key_exists('review', $b) && ! self::isMap($b['review']))) {
+            return; // not a queue this merge understands: maxDeep's result stands
+        }
+        $marks = fn (array $x, array $r) => array_key_exists('rgone', $x) || array_filter($r, fn ($e) => self::hasT($e)) !== [];
+        $q = self::lessonQueue($ra, $rb, $tombs, ['knows' => $knowsA, 'marks' => $marks($a, $ra), 'done' => array_flip(array_map('strval', $doneA))],
+            ['knows' => $knowsB, 'marks' => $marks($b, $rb), 'done' => array_flip(array_map('strval', $doneB))], $newIsNewer);
+        if ($q) {
+            $out['review'] = $q;
+        } else {
+            unset($out['review']);
+        }
+        if ($tombs || array_key_exists('rgone', $a) || array_key_exists('rgone', $b)) {
+            $out['rgone'] = $tombs;
+        }
+    }
+
+    /**
+     * The review queue of the grade 1–3 learning loops, per lesson id. The app adds a lesson, moves it between boxes, and removes it
+     * when it passes the last box (the only removal). $sideA/$sideB: ['knows' => keeps a queue (see knowsEarlyQueue()),
+     * 'marks' => written by an app version that records removals (it has `rgone` or an entry with `t`), 'done' => set of lessons it
+     * has completed].
+     *
+     * An entry's time is its `t` (ms of its last change, written by app versions that also record removals in `rgone`), otherwise the
+     * day it was scheduled (`due − EARLY_BOX_DAYS[box]` days), otherwise unknown.
+     * - On both sides: the later time; the same time (same day): more scheduling steps (`n`), then the lower box, the earlier due,
+     *   and finally the smaller JSON text, so both merge orders agree. Unknown times: the newer side's.
+     * - On one side only, it is kept when:
+     *   - the other side keeps no queue (an old app version that drops it), or
+     *   - it carries `t` and the other side records removals too (an app version without markers drops `t` and `rgone` on load,
+     *     so its removals are judged by the rules below), or
+     *   - the other side never completed that lesson, so it never had the entry and cannot have removed it, or
+     *   - it has a time and is below the last box: only an entry in the last box can have been removed;
+     *   - it has no time: only when it comes from the newer side (as for ui7 entries without `t`).
+     *   So an entry in the last box that the other side lacks after completing the lesson is taken as finished there.
+     * - Dropped when `rgone` records its removal at or after its time.
+     * An entry with `t` that the rules take as removed is added to `rgone` with its `t`, so merging the result again agrees.
+     */
+    private static function lessonQueue(array $ea, array $eb, array &$tombs, array $sideA, array $sideB, bool $newIsNewer): array
+    {
+        $last = count(self::EARLY_BOX_DAYS) - 1;
+        $out = [];
+        foreach (array_keys($ea + $eb) as $id) {
+            $inA = array_key_exists($id, $ea);
+            $inB = array_key_exists($id, $eb);
+            if ($inA && $inB) {
+                $e = self::laterEntry($ea[$id], $eb[$id], $newIsNewer);
+            } else {
+                [$e, $x, $y, $fromNewer] = $inA ? [$ea[$id], $sideA, $sideB, ! $newIsNewer] : [$eb[$id], $sideB, $sideA, $newIsNewer];
+                $t = self::entryTime($e);
+                $keep = ! $y['knows'] || (self::hasT($e) && $y['marks']) || (isset($x['done'][(string) $id]) && ! isset($y['done'][(string) $id]))
+                    || ($t !== null ? is_int($e['box'] ?? null) && $e['box'] < $last : $fromNewer);
+                if (! $keep) {
+                    if (self::hasT($e)) {
+                        // taken as removed by an app version that keeps no markers: recorded, so the merged copy (which has markers)
+                        // decides the same way when this entry is offered again
+                        $tombs[$id] = max($tombs[$id] ?? $e['t'], $e['t']);
+                    }
+
+                    continue;
+                }
+            }
+            if (isset($tombs[$id]) && $tombs[$id] >= (self::entryTime($e) ?? 0)) {
+                continue;
+            }
+            $out[$id] = $e;
+        }
+
+        return $out;
+    }
+
+    /** Of two versions of one review entry, the later (see lessonQueue()). */
+    private static function laterEntry(mixed $x, mixed $y, bool $newIsNewer): mixed
+    {
+        $tx = self::entryTime($x);
+        $ty = self::entryTime($y);
+        if ($tx === null || $ty === null) {
+            return $tx !== null ? $x : ($ty !== null ? $y : ($newIsNewer ? $y : $x));
+        }
+        $key = fn ($e, $t) => [$t, self::num($e['n'] ?? null), -self::num($e['box'] ?? null), -self::num($e['due'] ?? null)];
+        $c = $key($x, $tx) <=> $key($y, $ty);
+        if ($c === 0) {
+            $c = strcmp(self::canon($y), self::canon($x)); // the smaller text wins, whichever side it is on
+        }
+
+        return $c >= 0 ? $x : $y;
+    }
+
+    private static function hasT(mixed $e): bool
+    {
+        return is_array($e) && (is_int($e['t'] ?? null) || is_float($e['t'] ?? null));
+    }
+
+    /** `t`, else the day the entry was scheduled (due − BOX_DAYS[box] days), else null. */
+    private static function entryTime(mixed $e): int|float|null
+    {
+        if (! is_array($e)) {
+            return null;
+        }
+        if (self::hasT($e)) {
+            return $e['t'];
+        }
+        $box = $e['box'] ?? null;
+        $due = $e['due'] ?? null;
+
+        return is_int($box) && $box >= 0 && $box < count(self::EARLY_BOX_DAYS) && (is_int($due) || is_float($due))
+            ? $due - self::EARLY_BOX_DAYS[$box] * self::DAY_MS : null;
+    }
+
+    private static function num(mixed $v): int|float
+    {
+        return is_int($v) || is_float($v) ? $v : 0;
+    }
+
+    /** JSON text with map keys sorted, for a deterministic tie-break. */
+    private static function canon(mixed $v): string
+    {
+        $f = function ($x) use (&$f) {
+            if (! is_array($x)) {
+                return $x;
+            }
+            if (! array_is_list($x)) {
+                ksort($x, SORT_STRING);
+            }
+
+            return array_map($f, $x);
+        };
+
+        return (string) json_encode($f($v));
+    }
+
+    /** Milliseconds of an ISO date string (early.js `at`, `masteredAt`), or null. */
+    private static function isoMs(mixed $s): ?int
+    {
+        if (! is_string($s) || $s === '') {
+            return null;
+        }
+        try {
+            $d = new \DateTimeImmutable($s);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return (int) $d->format('Uv');
+    }
+
+    /** g3 day strings ('2026-12-5', not zero-padded) as a sortable number, or null. */
+    private static function dayNum(mixed $s): ?int
+    {
+        return is_string($s) && preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})$/', $s, $m) ? (int) $m[1] * 10000 + (int) $m[2] * 100 + (int) $m[3] : null;
     }
 
     /**
