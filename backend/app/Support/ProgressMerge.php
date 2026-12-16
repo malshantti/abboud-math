@@ -11,12 +11,21 @@ namespace App\Support;
  * - ui7 math apps (`abboud_math_v1`, `bustan_g6_math_v1`: skills/quizzes/points): curr().
  * - ui7 English apps (`bustan_g6_english_v1`, `bustan_g8_english_v1`: units/skills/xp/log): en().
  * - learner journal `bustan_journal_v1`: journal() (shared contract: per-device days, events, last).
- * - reading check `bk_mostawa_v1` and the G8 exam result `g8exam:u1u2:v1:last`.
  * Every other key (settings such as `en_rate`, `bustan_last`) keeps last-write-wins.
  *
  * Merges are idempotent (merging the same two blobs again changes nothing), because each device keeps
  * re-sending its own copy until it has pulled the merged one. So counters take the larger value (never a sum),
  * and lists are unioned as multisets (the larger count of each identical entry).
+ *
+ * Only data that can only grow is unioned (mastery, best scores, quizzes, achievements, logs). Data the apps shrink on purpose
+ * (the ui7 math review queue, the ui7 English mistake list) is merged per entry with the entry's change time `t` and the
+ * deletion times the apps record (`rgone`, `wfix`), so a finished review or a corrected mistake stays gone (see queue()).
+ * The practice run (reset to 0 on a wrong answer) comes from the side with more attempts. A deliberate reset of a ui7 math blob writes a
+ * larger `epoch`; the side with the larger epoch replaces the other whole (see resets()).
+ *
+ * Known limitation: counters (points, time, xp, minutes, attempts) take the larger value, so points earned on two devices
+ * offline are not added (80 + 50 offline gives the larger total, not the sum). Making them additive needs per-device counters
+ * in every app; nothing mastered or recorded is lost.
  * JSON objects stay objects: PHP decodes `{}` and `[]` alike, so object paths of both inputs are re-applied on output.
  */
 class ProgressMerge
@@ -26,10 +35,6 @@ class ProgressMerge
     public const EN_KEYS = ['bustan_g6_english_v1', 'bustan_g8_english_v1'];
 
     public const JOURNAL_KEY = 'bustan_journal_v1';
-
-    public const MOSTAWA_KEY = 'bk_mostawa_v1';
-
-    public const EXAM_KEY = 'g8exam:u1u2:v1:last';
 
     /** ui7 skill status, worst to best. "locked" is derived by the app and never better than untested. */
     private const RANK = ['locked' => 0, 'untested' => 0, 'weak' => 1, 'learning' => 2, 'mastered' => 3];
@@ -45,6 +50,9 @@ class ProgressMerge
         if (! is_array($a) || ! is_array($b) || array_is_list($a) || array_is_list($b)) {
             return null;
         }
+        if (in_array($key, self::CURR_KEYS, true) && ($e = self::epochCmp($a, $b)) !== 0) {
+            return $e > 0 ? $old : $new; // a reset (or a restored backup) replaces the other side whole, never merged
+        }
         if ($key === 'bustan_report_v1') {
             $m = self::deep($a, $b, $newIsNewer);
         } elseif (in_array($key, self::CURR_KEYS, true)) {
@@ -53,10 +61,6 @@ class ProgressMerge
             $m = self::en($a, $b, $newIsNewer);
         } elseif ($key === self::JOURNAL_KEY) {
             $m = self::journal($a, $b, $newIsNewer);
-        } elseif ($key === self::MOSTAWA_KEY) {
-            $m = self::mostawa($a, $b, $newIsNewer);
-        } elseif ($key === self::EXAM_KEY) {
-            $m = self::later($a, $b, 'date', $newIsNewer);
         } elseif (preg_match('/^bustan_g\d+_[a-z]+_v1$/', $key) && is_array($a['done'] ?? null) && is_array($b['done'] ?? null)) {
             $m = self::engine($a, $b, $newIsNewer);
         } else {
@@ -67,6 +71,30 @@ class ProgressMerge
         self::objectPaths(json_decode($new), '', $objects);
 
         return json_encode(self::asObjects($m, '', $objects), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * True when $new replaces $old whole because of a newer reset: ui7 math apps write `epoch` (ms) when a parent clears the
+     * child's progress or restores a backup. A blob without `epoch` counts as 0, so old blobs and old clients merge as before.
+     */
+    public static function resets(string $key, ?string $old, ?string $new): bool
+    {
+        if (! in_array($key, self::CURR_KEYS, true) || $old === null || $new === null || $old === $new) {
+            return false;
+        }
+        $a = json_decode($old, true);
+        $b = json_decode($new, true);
+
+        return is_array($a) && is_array($b) && self::epochCmp($a, $b) < 0;
+    }
+
+    /** <0 when $b has the larger reset epoch, >0 when $a has it, 0 when equal (a missing or non-numeric epoch is 0). */
+    private static function epochCmp(array $a, array $b): int
+    {
+        $ea = is_int($a['epoch'] ?? null) || is_float($a['epoch'] ?? null) ? $a['epoch'] : 0;
+        $eb = is_int($b['epoch'] ?? null) || is_float($b['epoch'] ?? null) ? $b['epoch'] : 0;
+
+        return $ea <=> $eb;
     }
 
     /** core.js blob: per-lesson best score, union of seen/days/achievements/log, counters keep the larger value. */
@@ -114,7 +142,16 @@ class ProgressMerge
             }
             $out['skills'] = $skills;
         }
-        foreach (['mis', 'review', 'games', 'labs'] as $f) {
+        // `review` (the spaced-repetition queue) is not unioned: the app deletes a finished item (recording it in `rgone`) and
+        // resets `box` on a wrong answer (stamping the entry's `t`). Unioning it brought finished reviews back.
+        if (self::isMap($a['review'] ?? null) && self::isMap($b['review'] ?? null)) {
+            $tombs = self::tombs($a['rgone'] ?? null, $b['rgone'] ?? null);
+            $out['review'] = self::queue($a['review'], $b['review'], $tombs, $newIsNewer);
+            if (array_key_exists('rgone', $a) || array_key_exists('rgone', $b)) {
+                $out['rgone'] = $tombs;
+            }
+        }
+        foreach (['mis', 'games', 'labs'] as $f) {
             if (self::isMap($a[$f] ?? null) && self::isMap($b[$f] ?? null)) {
                 $out[$f] = self::maxDeep($a[$f], $b[$f], $newIsNewer);
             }
@@ -143,7 +180,11 @@ class ProgressMerge
         return $out;
     }
 
-    /** One ui7 skill: best status, larger counters, unlocked if either device unlocked it. */
+    /**
+     * One ui7 skill: best status, larger counters, unlocked if either device unlocked it. `run` (correct answers in a row, reset
+     * to 0 on a wrong answer) comes from the side that answered more often (larger `att`), the larger run on a tie, so a reset
+     * run is not replaced by an older, longer one and the merge stays order-independent.
+     */
     private static function skill(array $a, array $b, bool $newIsNewer): array
     {
         $out = $newIsNewer ? array_replace($a, $b) : array_replace($b, $a);
@@ -154,7 +195,14 @@ class ProgressMerge
         if ($ra !== $rb) {
             $out['status'] = $ra > $rb ? $sa : $sb;
         }
-        foreach (['att', 'cor', 'best', 'time', 'run', 'lastAt'] as $f) {
+        $n = fn ($x) => is_int($x) || is_float($x) ? $x : null;
+        if ($n($a['run'] ?? null) !== null || $n($b['run'] ?? null) !== null) {
+            $pa = [$n($a['att'] ?? null) ?? 0, $n($a['run'] ?? null) ?? -1];
+            $pb = [$n($b['att'] ?? null) ?? 0, $n($b['run'] ?? null) ?? -1];
+            $w = $pa <=> $pb;
+            $out['run'] = $w > 0 ? ($n($a['run'] ?? null) ?? $b['run']) : ($w < 0 ? ($n($b['run'] ?? null) ?? $a['run']) : $a['run']);
+        }
+        foreach (['att', 'cor', 'best', 'time', 'lastAt'] as $f) {
             self::maxField($out, $a, $b, $f);
         }
         if (! empty($a['unlocked']) || ! empty($b['unlocked'])) {
@@ -204,20 +252,28 @@ class ProgressMerge
             $out['place'] = self::later($a['place'] ?? null, $b['place'] ?? null, 'd', $newIsNewer);
         }
         if (self::isList($a['wrong'] ?? null) && self::isList($b['wrong'] ?? null)) {
-            // one entry per (unit, skill), the most recent mistake kept, oldest first, at most 40 like the app
-            $w = [];
-            foreach (array_merge($a['wrong'], $b['wrong']) as $x) {
-                if (! is_array($x)) {
-                    continue;
+            // one entry per (unit, skill). A mistake corrected in review mode is removed by the app and recorded in `wfix`
+            // ("unit|skill" => ms), so it stays removed; unioning without that made «راجع أخطائي» never empty.
+            $keyed = function (array $list): array {
+                $m = [];
+                foreach ($list as $x) {
+                    if (is_array($x)) {
+                        $id = (string) ($x['u'] ?? '').'|'.(string) ($x['s'] ?? '');
+                        $m[$id] = isset($m[$id]) && (float) ($m[$id]['t'] ?? 0) >= (float) ($x['t'] ?? 0) ? $m[$id] : $x;
+                    }
                 }
-                $id = json_encode([$x['u'] ?? null, $x['s'] ?? null]);
-                if (! isset($w[$id]) || (float) ($x['t'] ?? 0) > (float) ($w[$id]['t'] ?? 0)) {
-                    $w[$id] = $x;
-                }
-            }
+
+                return $m;
+            };
+            $tombs = self::tombs($a['wfix'] ?? null, $b['wfix'] ?? null);
+            $w = self::queue($keyed($a['wrong']), $keyed($b['wrong']), $tombs, $newIsNewer);
+            ksort($w, SORT_STRING);
             $w = array_values($w);
             usort($w, fn ($x, $y) => ((float) ($x['t'] ?? 0)) <=> ((float) ($y['t'] ?? 0)));
-            $out['wrong'] = array_slice($w, -40);
+            $out['wrong'] = array_slice($w, -40); // oldest first, at most 40 like the app
+            if (array_key_exists('wfix', $a) || array_key_exists('wfix', $b)) {
+                $out['wfix'] = $tombs;
+            }
         }
         if (self::isList($a['log'] ?? null) && self::isList($b['log'] ?? null)) {
             $out['log'] = array_slice(self::bag($a['log'], $b['log'], ['d']), -300);
@@ -275,6 +331,8 @@ class ProgressMerge
                     $ev[json_encode([$e['t'] ?? null, $e['dev'] ?? null, $e['type'] ?? null, $e['subject'] ?? null, $e['lesson'] ?? null])] ??= $e;
                 }
             }
+            // order by t, then by the dedup key, so both merge orders give the same list (and keep the same 300 at the cap)
+            ksort($ev, SORT_STRING);
             $ev = array_values($ev);
             usort($ev, fn ($x, $y) => ((float) ($x['t'] ?? 0)) <=> ((float) ($y['t'] ?? 0)));
             $out['events'] = array_slice($ev, -300);
@@ -286,20 +344,59 @@ class ProgressMerge
         return $out;
     }
 
-    /** mostawa/mostawa.js: {name, grade, history[{at, code, …}] (the page keeps 10)}. History of both devices by time, last 10. */
-    private static function mostawa(array $a, array $b, bool $newIsNewer): array
+    /**
+     * A keyed queue that the app both grows and shrinks (review items, mistakes). Entries may carry `t`, the ms of their last
+     * change; $tombs maps an id to the ms it was removed. Per id:
+     * - on both sides: the entry with the larger `t` (one with `t` beats one without; neither has one: the newer side's);
+     * - on one side only: kept when it has a `t` (apps that write `t` record every removal, so the other side never had it);
+     *   kept without `t` only from the newer side (older app versions record no removals: last-writer-wins, as before);
+     * - dropped when its id was removed at or after its `t`.
+     */
+    private static function queue(array $ea, array $eb, array $tombs, bool $newIsNewer): array
     {
-        $out = $newIsNewer ? array_replace($a, $b) : array_replace($b, $a);
-        if (self::isList($a['history'] ?? null) && self::isList($b['history'] ?? null)) {
-            $h = [];
-            foreach (array_merge($a['history'], $b['history']) as $e) {
-                if (is_array($e)) {
-                    $h[json_encode([$e['at'] ?? null, $e['code'] ?? null])] ??= $e;
+        $t = fn ($e) => is_array($e) && (is_int($e['t'] ?? null) || is_float($e['t'] ?? null)) ? $e['t'] : null;
+        $out = [];
+        foreach (array_keys($ea + $eb) as $id) {
+            $inA = array_key_exists($id, $ea);
+            $inB = array_key_exists($id, $eb);
+            if ($inA && $inB) {
+                $ta = $t($ea[$id]);
+                $tb = $t($eb[$id]);
+                if ($ta !== null && $tb !== null && $ta != $tb) {
+                    $e = $ta > $tb ? $ea[$id] : $eb[$id];
+                } elseif (($ta === null) !== ($tb === null)) {
+                    $e = $ta !== null ? $ea[$id] : $eb[$id];
+                } else {
+                    $e = $newIsNewer ? $eb[$id] : $ea[$id];
+                }
+            } elseif ($inA) {
+                $e = $t($ea[$id]) !== null || ! $newIsNewer ? $ea[$id] : null;
+            } else {
+                $e = $t($eb[$id]) !== null || $newIsNewer ? $eb[$id] : null;
+            }
+            if ($e !== null && isset($tombs[$id]) && $tombs[$id] >= ($t($e) ?? 0)) {
+                $e = null;
+            }
+            if ($e !== null) {
+                $out[$id] = $e;
+            }
+        }
+
+        return $out;
+    }
+
+    /** Removal times of both sides (id => ms), the later one per id. */
+    private static function tombs(mixed $a, mixed $b): array
+    {
+        $out = [];
+        foreach ([$a, $b] as $m) {
+            if (self::isMap($m)) {
+                foreach ($m as $id => $v) {
+                    if (is_int($v) || is_float($v)) {
+                        $out[$id] = isset($out[$id]) ? max($out[$id], $v) : $v;
+                    }
                 }
             }
-            $h = array_values($h);
-            usort($h, fn ($x, $y) => ((float) ($x['at'] ?? 0)) <=> ((float) ($y['at'] ?? 0)));
-            $out['history'] = array_slice($h, -10);
         }
 
         return $out;

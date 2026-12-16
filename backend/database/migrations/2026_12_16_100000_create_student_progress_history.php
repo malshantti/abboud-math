@@ -5,8 +5,10 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * New table only: the previous versions of a student's progress value (the last 10 per student and key), written by the sync API
- * just before a stored value is replaced or merged. Support can restore a lost value from here without the daily DB dump.
+ * New table only: earlier versions of a student's progress value (the last 10 per student and key, at most one an hour, always
+ * one before a reset), written by the sync API just before a stored value is replaced or merged. Support can restore a lost value
+ * from here without the daily DB dump. The sync API works without this table (history is skipped), but run the migration
+ * before or together with deploying the code so history is kept from the start.
  */
 return new class extends Migration
 {
@@ -27,8 +29,9 @@ return new class extends Migration
         });
     }
 
+    /** Reversible: the table only holds backup copies of values that are still in student_progress. */
     public function down(): void
     {
-        // Intentionally empty: never drop data.
+        Schema::dropIfExists('student_progress_history');
     }
 };

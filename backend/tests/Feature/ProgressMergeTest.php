@@ -70,7 +70,9 @@ class ProgressMergeTest extends TestCase
         $this->assertSame(7, $m['skills']['S1-1-2']['att']);
         $this->assertSame(90, $m['skills']['S1-1-2']['best'], 'best score of either device');
         $this->assertTrue($m['skills']['S1-1-2']['unlocked']);
-        $this->assertSame(180, $m['points'], 'points keep the larger value');
+        // KNOWN LIMITATION (R5 P1-1), not a goal: counters take the larger value, so 80 + 50 points earned offline on two
+        // devices give 180, not 230. Making them additive needs per-device counters in every app (see the Round 2 report).
+        $this->assertSame(180, $m['points'], 'known limitation: offline points of two devices are not added');
         $this->assertSame(['S1-1-1', 'S1-1-2'], array_column($m['quizzes'], 'id'), 'quizzes of both devices, by date');
         $this->assertSame('2026-12-10T09:00:00.000Z', $m['ach']['first'], 'earliest achievement date');
         $this->assertArrayHasKey('lab', $m['ach']);
@@ -162,17 +164,18 @@ class ProgressMergeTest extends TestCase
         $this->assertSame(6000, $m2['last']['t']);
     }
 
-    public function test_reading_check_and_exam_result_merge(): void
+    public function test_reading_check_and_exam_result_stay_on_the_device(): void
     {
+        // R5 P0-2: the reading check keeps children's names and the pages promise it stays on the device: never synced.
         $s = $this->student(8);
-        $h = fn ($at, $code) => ['at' => $at, 'code' => $code, 'level' => 2];
-        $this->sync($s, 'bk_mostawa_v1', ['name' => 'زيتون', 'grade' => 2, 'history' => [$h(100, 'A'), $h(300, 'C')]], 1000);
-        $m = $this->sync($s, 'bk_mostawa_v1', ['name' => 'زيتون', 'grade' => 3, 'history' => [$h(100, 'A'), $h(200, 'B')]], 2000);
-        $this->assertSame(['A', 'B', 'C'], array_column($m['history'], 'code'));
-        $this->assertSame(3, $m['grade']);
-        $this->sync($s, 'g8exam:u1u2:v1:last', ['date' => 5000, 'pct' => 90, 'total' => 27], 1000);
-        $e = $this->sync($s, 'g8exam:u1u2:v1:last', ['date' => 4000, 'pct' => 40, 'total' => 12], 2000);
-        $this->assertSame(90, $e['pct'], 'the most recent exam result, not the most recent upload');
+        $r = $this->putJson("/api/students/{$s->id}/progress", ['items' => [
+            'bk_mostawa_v1' => ['value' => json_encode(['name' => 'جار', 'history' => [['at' => 1, 'name' => 'جار']]]), 'updated' => 1000],
+            'g8exam:u1u2:v1:last' => ['value' => json_encode(['name' => 'جار', 'pct' => 90]), 'updated' => 1000],
+        ]])->assertOk();
+        $this->assertEqualsCanonicalizing(['bk_mostawa_v1', 'g8exam:u1u2:v1:last'], $r->json('rejected'));
+        $this->assertSame(0, $s->progress()->count());
+        $this->assertNotContains('bk_mostawa_v1', \App\Support\Ar::SYNC_KEYS);
+        $this->assertNotContains('g8exam:u1u2:v1:last', \App\Support\Ar::SYNC_KEYS);
     }
 
     public function test_unknown_keys_come_back_as_rejected(): void
@@ -186,32 +189,35 @@ class ProgressMergeTest extends TestCase
         $this->assertSame(['en_rate'], $s->progress()->pluck('key')->all());
     }
 
-    public function test_history_keeps_the_last_ten_versions_before_each_overwrite(): void
+    public function test_history_keeps_the_last_ten_versions_at_most_hourly(): void
     {
+        StudentProgressHistory::forgetAvailability();
         $s = $this->student(8);
-        $this->sync($s, 'bustan_last', '{"n":0}', 1000);
+        $key = 'bustan_g8_arabic_v1';
+        $v = fn ($n) => json_encode(['done' => ['L'.$n => 100], 'xp' => $n]);
+        $this->sync($s, $key, $v(0), 1000);
         $this->assertSame(0, StudentProgressHistory::count(), 'a first value has nothing to keep');
-        $this->sync($s, 'bustan_last', '{"n":0}', 1500);
+        $this->sync($s, $key, $v(0), 1500);
         $this->assertSame(0, StudentProgressHistory::count(), 'an unchanged value writes no history');
-        for ($i = 1; $i <= 12; $i++) {
-            $this->sync($s, 'bustan_last', '{"n":'.$i.'}', 1000 + 1000 * $i);
+        // R5 P1-4: a child playing changes the key every 20 s; one version an hour is kept, so 10 versions cover days
+        for ($i = 1; $i <= 5; $i++) {
+            $this->sync($s, $key, $v($i), 1000 + 1000 * $i);
         }
-        $rows = $s->progressHistory()->where('key', 'bustan_last')->orderBy('id')->get();
+        $this->assertSame(1, $s->progressHistory()->where('key', $key)->count(), 'one version within the hour');
+        for ($i = 6; $i <= 17; $i++) {
+            $this->travel(61)->minutes();
+            $this->sync($s, $key, $v($i), 1000 + 1000 * $i);
+        }
+        $rows = $s->progressHistory()->where('key', $key)->orderBy('id')->get();
         $this->assertCount(10, $rows, 'only the newest 10 versions per key');
-        $this->assertSame(['{"n":2}', '{"n":11}'], [$rows->first()->value, $rows->last()->value]);
-        $this->assertSame(12000, $rows->last()->client_updated_at);
-        $this->assertSame('replace', $rows->last()->reason);
-        // an older upload that loses last-write-wins changes nothing and keeps nothing
-        $this->sync($s, 'bustan_last', '{"n":99}', 500);
-        $this->assertSame(10, $s->progressHistory()->where('key', 'bustan_last')->count());
-        $this->assertSame('{"n":11}', $s->progressHistory()->where('key', 'bustan_last')->orderByDesc('id')->value('value'));
-
-        // a merge keeps the value from before the merge
-        $this->sync($s, 'abboud_math_v1', $this->curr(['points' => 5]), 1000);
-        $before = $s->progress()->where('key', 'abboud_math_v1')->value('value');
-        $this->sync($s, 'abboud_math_v1', $this->curr(['points' => 9]), 2000);
-        $snap = $s->progressHistory()->where('key', 'abboud_math_v1')->sole();
-        $this->assertSame([$before, 'merge', 1000], [$snap->value, $snap->reason, $snap->client_updated_at]);
+        $this->assertStringContainsString('"L16"', $rows->last()->value, 'the version from before the last change');
+        $this->assertSame('merge', $rows->last()->reason);
+        $this->assertGreaterThan(8, abs($rows->last()->created_at->diffInHours($rows->first()->created_at)), 'history spans many hours');
+        // settings and the last-lesson pointer keep no history
+        $this->sync($s, 'bustan_last', '{"n":1}', 1000);
+        $this->travel(61)->minutes();
+        $this->sync($s, 'bustan_last', '{"n":2}', 2000);
+        $this->assertSame(0, $s->progressHistory()->where('key', 'bustan_last')->count());
 
         // deleting the student removes the history with the progress (same cascade)
         $s->delete();

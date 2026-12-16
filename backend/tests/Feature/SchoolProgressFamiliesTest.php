@@ -63,7 +63,7 @@ class SchoolProgressFamiliesTest extends TestCase
             'U3' => ['lesson' => 2, 'prac' => ['n' => 4, 'ok' => 3], 'quiz' => ['best' => 85, 'last' => 85, 'n' => 1], 'speak' => ['n' => 0, 'best' => 0]],
         ], 'skills' => ['listen' => ['n' => 3, 'ok' => 3]]])]);
         $kids[1]->progress()->create(['key' => 'bustan_g6_english_v1', 'value' => json_encode(['units' => [
-            'U3' => ['lesson' => 1, 'prac' => ['n' => 4, 'ok' => 2], 'quiz' => ['best' => null, 'last' => null, 'n' => 0], 'speak' => ['n' => 0, 'best' => 0]],
+            'U3' => ['lesson' => 1, 'prac' => ['n' => 6, 'ok' => 3], 'quiz' => ['best' => null, 'last' => null, 'n' => 0], 'speak' => ['n' => 0, 'best' => 0]],
         ]])]);
         $rows = collect(SchoolTasks::homeworkRows($hw, SchoolStats::section($sec)['rows']))->keyBy('id');
         $this->assertSame(['U3L1' => 85, 'T:U3' => 85], $rows[$kids[0]->id]['items']);
@@ -71,6 +71,11 @@ class SchoolProgressFamiliesTest extends TestCase
         $this->assertSame(['U3L1' => 50, 'T:U3' => null], $rows[$kids[1]->id]['items']);
         $this->assertSame('partial', $rows[$kids[1]->id]['state']);
         $this->assertStringContainsString(rawurlencode('g6/english/#/q/U3'), SchoolTasks::link('g6-english', 'T:U3'));
+        // R5 P2-4: one practice answer (even a wrong one) does not finish a lesson; 5 do
+        $one = ['units' => ['U3' => ['prac' => ['n' => 1, 'ok' => 0], 'quiz' => ['best' => null, 'n' => 0]]]];
+        $this->assertSame([], Ar::doneItems('bustan_g6_english_v1', $one));
+        $one['units']['U3']['prac'] = ['n' => 5, 'ok' => 4];
+        $this->assertSame(['U3' => 80], Ar::doneItems('bustan_g6_english_v1', $one));
     }
 
     public function test_progress_numbers_for_each_engine_family(): void
