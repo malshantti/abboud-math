@@ -2,7 +2,9 @@
 // - الدرجة من المحاولة الأولى، والإتقان ٨٠٪ فأكثر. لا يُسحب إتقان محفوظ: درس بلغ ٧٠٪ بالقاعدة القديمة يبقى متقنًا (علامة seen['ms:'+key]).
 // - السؤال الخاطئ يعود مرّة واحدة في آخر الاختبار بترتيب خيارات جديد، ولمسة خلال ٣٥٠ ملّ ثانية من ظهور السؤال تُهمل.
 // - مراجعة متباعدة «نراجع»: الدرس دون الإتقان أو فيه خطأ يعود بعد ١ ثمّ ٣ ثمّ ٧ أيّام (S.rv).
-// كلّ الحقول الجديدة اختياريّة: ll (وقت أوّل تحميل بهذه الحلقة)، rv، وعلامات ms: داخل seen. البيانات القديمة تُقرأ كما هي.
+// كلّ الحقول الجديدة اختياريّة: ll (وقت أوّل تحميل بهذه الحلقة)، rv، rgone، وعلامات ms: داخل seen. البيانات القديمة تُقرأ كما هي.
+// علامات الدمج (كما في g1/g2، W11): كلّ مدخل في rv يحمل وقت آخر تغيير له t، وانتهاء مراجعة درس يُسجَّل في rgone{id:وقت}،
+// فيدمج الخادم نسختَي جهازين دون أن يُرجع مراجعة انتهت (ProgressMerge.php). rgone يُكتب في كلّ حفظ ولو فارغًا: علامة أنّ هذه النسخة تسجّل الانتهاء.
 (function(root){
 'use strict';
 const MASTERY=80,LEGACY=70,BOX_DAYS=[1,3,7],QUIZ_N=10,ANSWER_GAP=350,TAP_GAP=700,REVIEW_LESSONS=3,REVIEW_PER_LESSON=3,MISS_KEEP=6,MARK='ms:';
@@ -26,16 +28,22 @@ const masteredCount=(S,keys)=>keys.filter(k=>mastered(S,k)).length;
 // لا يغيّر done ولا log. يضيف ll وعلامات الإتقان القديم مرّة، وينظّف rv. يعيد نسخة ولا يعدّل المدخل.
 function cleanRv(rv,now){const out={},latest=dayStart(now,BOX_DAYS[BOX_DAYS.length-1]+1);if(!isObj(rv))return out;
  for(const k of Object.keys(rv)){const e=rv[k];if(!k||!isObj(e)||!intIn(e.box,0,BOX_DAYS.length-1)||!intIn(e.due,0,8640000000000000)||!intIn(e.n,0,10000))continue;
-  const x={box:e.box,due:Math.min(e.due,latest),n:e.n};
+  const x={box:e.box,due:Math.min(e.due,latest),n:e.n};if(intIn(e.t,1,8640000000000000))x.t=e.t;
   if(Array.isArray(e.q)){const q=[...new Set(e.q.filter(t=>typeof t==='string'&&t&&t.length<=400))].slice(-MISS_KEEP);if(q.length)x.q=q}
   out[k]=x}
  return out}
+// rgone: {درس: وقت انتهاء مراجعته}، أعداد صحيحة موجبة فقط.
+function cleanGone(g){const out={};if(!isObj(g))return out;for(const k of Object.keys(g))if(k&&k.length<=200&&intIn(g[k],1,8640000000000000))out[k]=g[k];return out}
 function normalize(raw,now){now=num(now)?now:Date.now();const S=Object.assign({},isObj(raw)?raw:{});
  S.seen=isObj(S.seen)?Object.assign({},S.seen):{};
  const done=isObj(S.done)?S.done:{};
  for(const k of legacyKeys(S))if(!(num(done[k])&&done[k]>=MASTERY))S.seen[MARK+k]=1;
  if(!num(S.ll)||S.ll<=0)S.ll=now;
- if('rv' in S){const rv=cleanRv(S.rv,now);if(Object.keys(rv).length)S.rv=rv;else delete S.rv}
+ if('rgone' in S)S.rgone=cleanGone(S.rgone);
+ if('rv' in S){const rv=cleanRv(S.rv,now),g=S.rgone||{};
+  // مدخل انتهت مراجعته بعد آخر تغيير له (من جهاز آخر عبر الخادم) لا يعود.
+  for(const k of Object.keys(rv))if(rv[k].t&&g[k]>=rv[k].t)delete rv[k];
+  if(Object.keys(rv).length)S.rv=rv;else delete S.rv}
  return S}
 
 // ———— جدول «نراجع» ————
@@ -44,11 +52,11 @@ function schedule(entry,outcome,now){const n=Math.min(10000,((entry&&entry.n)||0
  if(outcome==='weak'||outcome==='fail')box=0;else if(outcome==='strong')box=1;
  else if(outcome==='pass'){box=(entry?entry.box:0)+1;if(box>=BOX_DAYS.length)return null}
  else return entry||null;
- const e={box,due:dayStart(now,BOX_DAYS[box]),n};if(entry&&Array.isArray(entry.q)&&entry.q.length)e.q=entry.q.slice();return e}
+ const e={box,due:dayStart(now,BOX_DAYS[box]),n,t:now};if(entry&&Array.isArray(entry.q)&&entry.q.length)e.q=entry.q.slice();return e}
 // الأسئلة الخاطئة تبقى مع المدخل (نصوص الأسئلة الثابتة فقط)، وما أُجيب عنه صحيحًا يُحذف منها.
 function withQ(entry,missed,right){if(!entry)return null;const ok=new Set(right||[]);
  const q=[...new Set([...(entry.q||[]).filter(t=>!ok.has(t)),...(missed||[])])].slice(-MISS_KEEP);
- const e={box:entry.box,due:entry.due,n:entry.n};if(q.length)e.q=q;return e}
+ const e={box:entry.box,due:entry.due,n:entry.n};if(entry.t)e.t=entry.t;if(q.length)e.q=q;return e}
 const dueList=(S,now,keys)=>{const rv=isObj(S&&S.rv)?S.rv:{},ok=keys?new Set(keys):null;
  return Object.keys(rv).filter(k=>(!ok||ok.has(k))&&rv[k]&&rv[k].due<=now).sort((a,b)=>rv[a].due-rv[b].due||(a<b?-1:1))};
 const daysUntil=(due,now)=>Math.max(0,Math.round((dayStart(due,0)-dayStart(now,0))/864e5));
@@ -85,7 +93,9 @@ function plan(S,o){const now=o.now,N=normalize(S,now),items=o.items||[],res=o.re
  const firstOk=originals.filter(x=>res[x.idx]&&res[x.idx].first===true).length,pc=score(originals.map(x=>res[x.idx]||{first:null}));
  const wasMastered=o.key?mastered(N,o.key):false;
  if(o.key&&o.record){N.done=Object.assign({},isObj(N.done)?N.done:{});N.done[o.key]=Math.max(num(N.done[o.key])?N.done[o.key]:0,pc)}
- const rv=Object.assign({},N.rv||{}),changed={},put=(id,e)=>{if(e)rv[id]=e;else delete rv[id];changed[id]=e||null};
+ // put: مدخل تغيّر يأخذ t=now (وما لم يتغيّر يبقى كما هو)، ومدخل حُذف يُسجَّل في rgone. rgone يُكتب دائمًا (ولو فارغًا).
+ const rv=Object.assign({},N.rv||{}),gone=Object.assign({},N.rgone||{}),changed={},same=(a,b)=>{const c=x=>JSON.stringify([x.box,x.due,x.n,x.q||[]]);return !!a&&!!b&&c(a)===c(b)};
+ const put=(id,e)=>{const old=rv[id];if(e){if(same(old,e))e=old;else{e=Object.assign({},e,{t:now});rv[id]=e}}else if(old){delete rv[id];gone[id]=now}changed[id]=e||null};
  const missed=new Map(),right=new Map(),add=(m,id,x)=>{if(!m.has(id))m.set(id,[]);if(!x.g&&typeof x.q==='string'&&x.q)m.get(id).push(x.q)};
  for(const x of originals){const id=x.from||(o.mode==='lesson'?o.key:null);if(!id)continue;add(res[x.idx]&&res[x.idx].first===true?right:missed,id,x)}
  if(o.mode==='lesson'&&o.key){const id=o.key,e=rv[id]||null,m=missed.get(id)||[],r=right.get(id)||[];
@@ -96,7 +106,7 @@ function plan(S,o){const now=o.now,N=normalize(S,now),items=o.items||[],res=o.re
  else if(o.mode==='mixed'){const started=o.started||(id=>isObj(N.done)&&N.done[id]!=null);
   for(const [id,m] of missed)if(started(id)){const e=rv[id]||null;put(id,withQ(schedule(e,e?'fail':'weak',now),m,right.get(id)||[]))}
   for(const [id,r] of right)if(!missed.has(id)&&rv[id]&&rv[id].q)put(id,withQ(rv[id],[],r))}
- if(Object.keys(rv).length)N.rv=rv;else delete N.rv;
+ if(Object.keys(rv).length)N.rv=rv;else delete N.rv;N.rgone=gone;
  const nowMastered=o.key?mastered(N,o.key):false,newly=!!o.record&&!wasMastered&&nowMastered;
  return {next:N,pc,firstOk,n:originals.length,mastered:pc>=MASTERY,wasMastered,nowMastered,newly,xp:firstOk*10+(newly?20:0),changed}}
 // جولة «نراجع»: حتّى ٣ دروس حان موعدها، ومن كلّ درس حتّى ٣ أسئلة: الأسئلة التي أخطأ فيها أوّلًا ثمّ أسئلة أخرى من الدرس.
@@ -160,6 +170,6 @@ const lessonsLabel=n=>{const r=n%100;return n===1?'درس واحد':n===2?'در�
 const daysLabel=n=>{const r=n%100;return n<=0?'اليوم':n===1?'غدًا':n===2?'بعد يومين':'بعد '+ar(n)+' '+(n>=100&&r<=2?'يوم':r>=3&&r<=10?'أيّام':'يومًا')};
 
 root.G3LOOP=Object.freeze({MASTERY,LEGACY,BOX_DAYS:Object.freeze(BOX_DAYS.slice()),QUIZ_N,ANSWER_GAP,TAP_GAP,REVIEW_LESSONS,REVIEW_PER_LESSON,MISS_KEEP,MARK,
- mastered,masteredCount,legacyKeys,normalize,schedule,withQ,dueList,daysUntil,score,settled,answer,reorder,pickQuiz,plan,reviewPick,
+ mastered,masteredCount,legacyKeys,normalize,cleanGone,schedule,withQ,dueList,daysUntil,score,settled,answer,reorder,pickQuiz,plan,reviewPick,
  plain,fold,toks,stepFor,blocks,recall,method,check,lessonsLabel,daysLabel,dayStart});
 })(typeof window!=='undefined'?window:globalThis);
