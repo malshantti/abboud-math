@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Setting;
 use App\Models\Student;
+use App\Models\StudentProgressHistory;
 use App\Support\Access;
 use App\Support\Ar;
 use Illuminate\Http\JsonResponse;
@@ -15,7 +16,9 @@ use Illuminate\Validation\Rule;
 
 /**
  * Progress sync for the static site (same origin, session cookie + CSRF header).
- * Conflict rule: per key, the newest client timestamp wins.
+ * Conflict rule: per key, progress blobs of two devices are merged (ProgressMerge); other keys keep the newest client timestamp.
+ * The stored value is copied to student_progress_history before it is replaced or merged.
+ * Keys the server does not take (unknown key, the fixed grade, no entitlement) come back in `rejected`, so the client keeps them.
  */
 class SyncController extends Controller
 {
@@ -199,9 +202,11 @@ class SyncController extends Controller
         $items = $request->input('items', []);
         $rejected = [];
         foreach (array_keys($items) as $key) {
-            $code = is_string($key) ? static::subjectOf($key) : null;
+            $key = (string) $key;
+            $code = static::subjectOf($key);
+            // Unknown keys are reported, never skipped silently (a key missing from Ar::SYNC_KEYS would otherwise look saved).
             // The grade is fixed by the parent; subject progress needs grade + entitlement.
-            if ($key === 'bustan_grade' || ($code !== null && ! $this->entitled($student, $code))) {
+            if (! in_array($key, Ar::SYNC_KEYS, true) || $key === 'bustan_grade' || ($code !== null && ! $this->entitled($student, $code))) {
                 $rejected[] = $key;
                 unset($items[$key]);
             }
@@ -229,10 +234,14 @@ class SyncController extends Controller
                     // Two devices: combine both instead of the newer upload replacing the other device's lessons.
                     if ($merged !== $row->value) {
                         $learned = $learned || static::subjectOf($key) !== null;
+                        StudentProgressHistory::snapshot($row, 'merge');
                         $row->update(['value' => $merged, 'client_updated_at' => max($updated, (int) $row->client_updated_at)]);
                     }
                 } elseif ($updated > $row->client_updated_at) {
                     $learned = $learned || (static::subjectOf($key) !== null && $row->value !== $value);
+                    if ($row->value !== $value) {
+                        StudentProgressHistory::snapshot($row, 'replace');
+                    }
                     $row->update(['value' => $value, 'client_updated_at' => $updated]);
                 }
             }
