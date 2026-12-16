@@ -74,15 +74,22 @@ check(STATE.HUMAN_STATUSES.every(s => /^(needs_human|human_)/.test(s)) && STATE.
 const humanFile = 'content/review/human/records.json';
 const human = JSON.parse(read(humanFile));
 check(Array.isArray(human), humanFile + ' is an array');
-// An older hash is accepted only if a committed registry.json had exactly that hash for that lesson.
-const git = args => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 });
-const knownHash = (key, hash) => {
-  try {
-    for (const c of git(['log', '--all', '--format=%H', '-S', hash, '--', REG.OUT]).split('\n').filter(Boolean))
-      if (JSON.parse(git(['show', c + ':' + REG.OUT])).lessons.some(l => l.key === key && l.hash === hash)) return true;
-  } catch (e) { /* not a git checkout: only current hashes are accepted */ }
-  return false;
-};
+// An older hash is accepted only if the grow-only hash history lists it for that key
+// (content/review/hash-history.json, written by the generator; no git history needed).
+const histText = read(REG.HISTORY);
+check(histText === REG.serializeHistory(registry, REG.readHistory(root)), REG.HISTORY + ' lists every current hash. Run: node tools/review-registry.cjs');
+const history = REG.readHistory(root);
+const histLessons = new Set(history.lessons), histCode = new Set(history.code);
+const knownHash = (key, hash) => histLessons.has(key + '\t' + hash);
+// Grow-only: nothing listed on the base branch may disappear.
+const baseRef = process.env.CACHE_BASE_REF || 'origin/main';
+let baseHist = null;
+try { baseHist = execFileSync('git', ['show', baseRef + ':' + REG.HISTORY], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 }); } catch (e) { /* no base ref or no file there yet */ }
+if (baseHist) {
+  const b = REG.readHistory(root, baseHist);
+  const lost = b.lessons.filter(x => !histLessons.has(x)).concat(b.code.filter(x => !histCode.has(x)));
+  check(lost.length === 0, REG.HISTORY + ' is grow-only; lines removed since ' + baseRef + ': ' + lost.slice(0, 5).join(', '));
+} else console.log('review-registry: ' + REG.HISTORY + ' not on ' + baseRef + ' yet; grow-only check skipped');
 assert.deepEqual(STATE.validateHuman(human, registry, knownHash), [], 'human records are valid');
 checks++;
 
