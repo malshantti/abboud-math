@@ -1,6 +1,6 @@
 'use strict';
-/* اختبارات عيّنة الصفين الخامس والسابع على المحرك المشترك
-   (P3 الخطوة 5 وP4-1 ترحيل خامس):
+/* اختبارات عيّنة الصفوف الرابع والخامس والسابع على المحرك المشترك
+   (P3 الخطوة 5 وP4-1 ترحيل خامس وP4-2 ترحيل رابع):
    - بيان كل مادة (manifest.json) يطابق CFG في index.html وبادئة sw.js.
    - مسار الإقلاع: محتوى المادة الحقيقي ← المحوّل ← createEngine بالبيان
      ← رسم الرئيسية/الوحدة/الدرس/الاختبار دون خطأ، للمواد الأربع.
@@ -9,8 +9,9 @@
    - توصيل العيّنة ثابتًا: وسم pilot.js بعد explore.js، وأصول المحرك
      والبيان في قائمة F، وإصدار عامل الخدمة مرفوع، وعلامتا SEO باقيتان.
    - صورة زيتون في بطاقة الترحيب: heroImage في البيان يطابق صورة
-     garden-art في explore.js القديم، وتظهر في HTML الرئيسية.
-   قيم خامس (وحدات/دروس/أوّل وحدة) مستخرجة آليًا من content.js
+     بطل explore.js القديم (garden-art في خامس وسابع؛ لوحة رابع
+     بلا حديقة وبطلها zaytoun-discovery-v2)، وتظهر في HTML الرئيسية.
+   قيم رابع وخامس (وحدات/دروس/أوّل وحدة) مستخرجة آليًا من content.js
    الفعلي؛ والقيم المثبّتة عمومًا من الملفات الفعلية؛ إن تغيّر المحتوى قصدًا حدّثها
    في الالتزام نفسه. التشغيل: node tests/engine-pilot.cjs */
 const assert = require('node:assert/strict');
@@ -60,6 +61,16 @@ const SUBJECTS = [
   { grade: 5, id: 'english', units: 18, lessons: 25, firstUnit: 'Unit 1: New friends',
     features: ['lab', 'adventures', 'basics', 'audio'] },
   { grade: 5, id: 'science', units: 6, lessons: 17, firstUnit: 'الوحدة الأولى: الخلية',
+    features: ['lab', 'adventures', 'basics'] },
+  { grade: 4, id: 'math', units: 11, lessons: 52, firstUnit: 'الأعداد الكبيرة',
+    features: ['lab', 'adventures', 'basics'] },
+  { grade: 4, id: 'arabic', units: 10, lessons: 30,
+    firstUnit: 'الدّروس ١–٣: الفضل لمعلّمتي، السّمكة والحرّيّة، يا رمز العطاء والصّمود',
+    features: ['lab', 'adventures', 'basics', 'audio'] },
+  { grade: 4, id: 'english', units: 18, lessons: 25, firstUnit: 'Unit 1: A new friend',
+    features: ['lab', 'adventures', 'basics', 'audio'] },
+  { grade: 4, id: 'science', units: 6, lessons: 29,
+    firstUnit: 'الوحدة الأولى: أجهزة جسم الإنسان',
     features: ['lab', 'adventures', 'basics'] }
 ];
 
@@ -85,24 +96,42 @@ for (const s of SUBJECTS) {
   equal(manifest.preset, 'core', tag + ': manifest preset core (XP/hearts of core generation)');
   equal(manifest.features, s.features, tag + ': manifest features');
   const oldExplore = fs.readFileSync(path.join(dir, 'explore.js'), 'utf8');
-  const oldHero = oldExplore.match(
-    /class="garden-art" src="([^"]+)" alt="([^"]*)" width="(\d+)" height="(\d+)"/);
-  check(oldHero, tag + ': old dashboard garden-art image found');
-  const expectedHero = {
-    src: oldHero[1], alt: oldHero[2],
-    width: Number(oldHero[3]), height: Number(oldHero[4])
-  };
+  let expectedHero;
+  if (s.grade === 4) {
+    /* لوحة رابع بلا garden-art: بطلها banner بصورة اكتشاف زيتون
+       (lesmode يجعل science صدقًا في المواد الأربع) بأبعاد ثابتة
+       في دالة banner نفسها — تُستخرج آليًا من explore.js. */
+    check(!oldExplore.includes('garden-art'),
+      tag + ': old dashboard has no garden-art (G4 banner hero)');
+    const bannerFn = oldExplore.match(
+      /<img src="img\/'\+image\+'\.webp" alt="([^"]*)" width="(\d+)" height="(\d+)">/);
+    const homeBanner = oldExplore.match(
+      /science\?'(zaytoun-[a-z0-9-]+)':'zaytoun-read'/);
+    check(bannerFn && homeBanner, tag + ': old dashboard banner hero found');
+    expectedHero = {
+      src: 'img/' + homeBanner[1] + '.webp', alt: bannerFn[1],
+      width: Number(bannerFn[2]), height: Number(bannerFn[3])
+    };
+  } else {
+    const oldHero = oldExplore.match(
+      /class="garden-art" src="([^"]+)" alt="([^"]*)" width="(\d+)" height="(\d+)"/);
+    check(oldHero, tag + ': old dashboard garden-art image found');
+    expectedHero = {
+      src: oldHero[1], alt: oldHero[2],
+      width: Number(oldHero[3]), height: Number(oldHero[4])
+    };
+  }
   equal(manifest.heroImage, expectedHero,
-    tag + ': manifest heroImage = old dashboard garden-art');
+    tag + ': manifest heroImage = old dashboard hero image');
 
   /* --- توصيل العيّنة في index.html وsw.js --- */
   const exploreAt = html.indexOf('src="explore.js?v=');
   const pilotTag = s.grade === 5
-    ? '<script defer src="../../assets/engine/pilot.js?v=pilot4">'
-    : '<script src="../../assets/engine/pilot.js?v=pilot4">';
+    ? '<script defer src="../../assets/engine/pilot.js?v=pilot5">'
+    : '<script src="../../assets/engine/pilot.js?v=pilot5">';
   const pilotAt = html.indexOf(pilotTag);
   check(exploreAt >= 0 && pilotAt > exploreAt,
-    tag + ': pilot.js?v=pilot4 loads after explore.js' +
+    tag + ': pilot.js?v=pilot5 loads after explore.js' +
     (s.grade === 5 ? ' with defer (G5 scripts are deferred)' : ''));
   check(html.includes('<!-- seo-guard:start -->') &&
         html.includes('<!-- seo-guard:end -->') &&
@@ -111,7 +140,7 @@ for (const s of SUBJECTS) {
     tag + ': seo guard/intro markers intact');
   const F = JSON.parse(sw.slice(sw.indexOf('F=[') + 2,
     sw.indexOf(']', sw.indexOf('F=[')) + 1));
-  for (const asset of ['../../assets/engine/pilot.js?v=pilot4',
+  for (const asset of ['../../assets/engine/pilot.js?v=pilot5',
                        '../../assets/engine/tokens.css?v=engine1',
                        '../../assets/engine/components.css?v=engine1',
                        '../../assets/engine/engine.css?v=engine3',
@@ -119,9 +148,11 @@ for (const s of SUBJECTS) {
                        '../../assets/engine/engine.js?v=engine2',
                        'manifest.json'])
     check(F.includes(asset), tag + ': sw.js precaches ' + asset);
-  const vSuffix = s.grade === 5
+  const vSuffix = s.grade === 4
     ? /const V='[^']*-20261216own1-20261216pilot1'/
-    : /const V='[^']*-20261216pilot3-20261216pilot4'/;
+    : s.grade === 5
+      ? /const V='[^']*-20261216pilot1-20261216pilot5'/
+      : /const V='[^']*-20261216pilot4-20261216pilot5'/;
   check(vSuffix.test(sw), tag + ': sw.js version bumped for the pilot');
 
   /* --- مسار الإقلاع بالمحتوى الحقيقي --- */
@@ -170,7 +201,7 @@ for (const s of SUBJECTS) {
 }
 
 /* --- سلامة التقدّم: الشكل القديم يُقرأ ويُكتب كما هو --- */
-for (const grade of [7, 5]) {
+for (const grade of [7, 5, 4]) {
   const manifest = JSON.parse(fs.readFileSync(
     path.join(root, 'g' + grade + '/math/manifest.json'), 'utf8'));
   const { UNITS } = loadWindow(['g' + grade + '/math/content.js']);
@@ -222,6 +253,16 @@ for (const grade of [7, 5]) {
     { grade: 5, subject: 'english', title: 't', key: 'bustan_g5_english_v1',
       ap: 'g5en', audio: false }, true);
   equal(fbEn.swPrefix, 'g5en-', 'fallbackManifest G5 swPrefix from CFG.ap');
+  const fbG4 = PILOT.fallbackManifest(
+    { grade: 4, subject: 'math', title: 't', key: 'bustan_g4_math_v1',
+      ap: 'g4math', audio: false });
+  equal(fbG4.swPrefix, 'g4math-', 'fallbackManifest G4 swPrefix from CFG.ap');
+  check(!fbG4.features.includes('audio'),
+    'fallbackManifest G4 math has no audio feature');
+  const g4Manifest = JSON.parse(fs.readFileSync(
+    path.join(root, 'g4/math/manifest.json'), 'utf8'));
+  equal(fbG4.heroImage, g4Manifest.heroImage,
+    'fallbackManifest G4 heroImage = G4 manifest heroImage (discovery banner)');
   check(fbEn.features.includes('audio'),
     'fallbackManifest audio from existing pronunciation files (CFG.audio false)');
   equal(PILOT.lessonExtraNames(

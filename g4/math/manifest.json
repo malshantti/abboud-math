@@ -1,0 +1,25 @@
+{
+  "grade": 4,
+  "subject": "math",
+  "title": "الرّياضيّات — الصّفّ الرّابع",
+  "progressKey": "bustan_g4_math_v1",
+  "swPrefix": "g4math-",
+  "parts": true,
+  "features": [
+    "lab",
+    "adventures",
+    "basics"
+  ],
+  "theme": {
+    "part1": "green",
+    "part2": "gold"
+  },
+  "heroImage": {
+    "src": "img/zaytoun-discovery-v2.webp",
+    "alt": "",
+    "width": 148,
+    "height": 148
+  },
+  "preset": "core",
+  "ap": "g4math"
+}
