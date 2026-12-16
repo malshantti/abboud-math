@@ -1,0 +1,12 @@
+{
+  "grade": 7,
+  "subject": "math",
+  "title": "الرّياضيّات — الصّفّ السّابع",
+  "progressKey": "bustan_g7_math_v1",
+  "swPrefix": "g7math-",
+  "parts": true,
+  "features": ["lab", "adventures", "basics"],
+  "theme": {"part1": "green", "part2": "gold"},
+  "preset": "core",
+  "ap": "g7math"
+}

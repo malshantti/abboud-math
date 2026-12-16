@@ -1,0 +1,345 @@
+/* عيّنة الصف السابع على المحرك المشترك — P3 الخطوة 5 من خطة التوحيد.
+   --------------------------------------------------------------------------
+   يُحمَّل بعد explore.js في مواد سابع الأربع (وسم واحد في index.html،
+   خارج علامتي seo-guard/seo-intro فلا يمسّه مولّد tools/seo-pages.cjs).
+   بلا علامة ?engine=2 يعود فورًا: سلوك الصفحة كما هو حرفيًا.
+   للزائر بلا جلسة لا يعمل أصلًا: حارس SEO يحوّل وسمه إلى text/plain
+   ككل سكربتات التطبيق، فلا تتسرّب العيّنة إلى صفحة التعريف.
+
+   مع العلامة (طالب مسجّل فقط):
+     1) يستولي فورًا على جدول مسارات المحرك القديم (APP.R) بصفحة انتظار،
+        حتى لا يرسم core.js اللوحة القديمة عند DOMContentLoaded أو
+        hashchange أثناء تحميل أصول المحرك.
+     2) يحمّل tokens.css ثم components.css ثم engine.css (الترتيب الموثّق
+        في engine.css)، ثم adapters.js ثم engine.js، ويجلب manifest.json
+        الخاص بالمادة (مخزَّن في قائمة F لعامل الخدمة، فيعمل دون اتصال).
+     3) يحوّل window.UNITS عبر ADAPTERS.fromUNITS، وينشئ المحرك ببيان
+        المادة (preset: core — سلّم XP سابع 100×1.25 وقلوب التصفير
+        اليومي كما هما)، ثم يوجّه كل مسار قديم إلى engine.render،
+        فيبقى هيكل الصفحة (الترويسة/التنقّل/بطاقة الحفظ دون اتصال التي
+        يضيفها core.js في الرئيسية) كما هو، والمحتوى من المحرك الجديد.
+
+   سلامة التقدّم: مفتاح التقدّم نفسه (manifest.progressKey = CFG.key،
+   يُتحقَّق منه قبل الإقلاع وإلا يُبنى بيان احتياطي من CFG). المحرك يقرأ
+   الشكلين ويكتب الشكل الأصلي مع مرآة xp=points (engine.js الخطوة 4)،
+   فإطفاء العلامة يعيد المحرك القديم إلى تقدّم سليم كما كان. لا يُستدعى
+   APP.save أبدًا هنا حتى لا يكتب المحرك القديم حالته البالية فوق
+   كتابات المحرك الجديد؛ تُزامَن حالة APP.S في الذاكرة فقط لتبقى
+   الترويسة وبطاقة «هدفك التالي» حديثتين.
+
+   حدود العيّنة الموثّقة (تُستكمل عند ترحيل كل صف في P4):
+     - ألعاب المغامرات (مطابقة/سباق/تحدّي/مراجعة) تبقى إضافات محرك
+       قديم: قائمتها تُعرض كما هي، وفتح لعبة يعرض بطاقة توضيح بدل
+       تشغيل اختبار المحرك القديم الذي يكتب حالته فوق تقدّم المحرك.
+     - الورشة (lab) قائمتها كما هي، وفتح درس فيها يوجّه إلى تدريب
+       المحرك الجديد (#/practice) بدل اختبار المحرك القديم.
+     - صوت العربية المسجّل مفاتيحه نقاط قواعد (g7ar-U10L2-gr-0) لا
+       معرّفات دروس، فلا يُوصَل بزرّ استماع المحرك بعد؛ صوت نطق
+       الإنجليزية يبقى كما هو خارج المحرك.
+     - اختبار الوحدة يُسجَّل إتقانه تحت معرّف الوحدة (U1) لا T:U1 كما
+       في المحرك القديم؛ إتقان الدروس بمفاتيحها نفسها في الحالين.
+     - صور صفحات الكتاب داخل الأسئلة (bmc img) لا يعرضها مشغّل
+       اختبار المحرك بعد.
+   الاختبارات: tests/engine-pilot.cjs (تُشغَّل بيد محمد؛ لا تُشغَّل هنا). */
+(function () {
+  'use strict';
+
+  /* ---------- أدوات نقية (تُختبر في Node) ---------- */
+  const strip = s => String(s).replace(/[\u064B-\u0652\u0640]/g, '').trim();
+
+  /* إنجازات جيل core.js حرفيًا (core.js:102) — تُحقن في بيان المحرك
+     وقت الإنشاء؛ شروط منحها في checkAchievements أدناه. */
+  const ACH = [
+    { id: 'first', title: 'أوّل خطوة', desc: 'أنهِ أوّل تمرين' },
+    { id: 'x100', title: 'مئة نقطة', desc: 'اجمع ١٠٠ نقطة' },
+    { id: 'x1000', title: 'ألف نقطة', desc: 'اجمع ١٠٠٠ نقطة' },
+    { id: 'st3', title: 'ثلاثة أيّام', desc: 'واظب ٣ أيّام' },
+    { id: 'st7', title: 'أسبوع كامل', desc: 'واظب ٧ أيّام' },
+    { id: 'p100', title: 'علامة كاملة', desc: 'أنهِ تمرينًا دون خطأ' },
+    { id: 'u5', title: 'خمس محطّات', desc: 'أتقن ٥ أقسام' },
+    { id: 'u20', title: 'عشرون محطّة', desc: 'أتقن ٢٠ قسمًا' },
+    { id: 'lab', title: 'مجرّب', desc: 'جرّب ٣ أنشطة في المختبر' },
+    { id: 'q200', title: 'مثابر', desc: 'أجب عن ٢٠٠ سؤال' }
+  ];
+
+  /* خلط خيارات الأسئلة كما يفعل quiz() في core.js: الإجابة الصحيحة
+     تأتي أولًا في مولّدات les.js/mgen.js (a=0) ما لم تحمل keep. */
+  function shuffleOpts(qs, shuffle) {
+    return (qs || []).map(q => {
+      if (!q || q.keep || !Array.isArray(q.o)) return q;
+      const opts = shuffle(q.o.map((t, i) => ({ t, ok: i === q.a })));
+      return Object.assign({}, q, {
+        o: opts.map(x => x.t),
+        a: opts.findIndex(x => x.ok)
+      });
+    });
+  }
+
+  /* الأساسيّات كما في les.js (معجم المفاهيم + خلاصة الفصل)، مبنية من
+     UNITS الخام: المعجم مصطلحات فريدة، والخلاصة تُرسم مجمّعة عبر
+     renderLessonExtra فلا تحمل pts مسطّحة هنا. */
+  function buildBasics(units) {
+    const seen = {}, terms = [];
+    (units || []).forEach(u => (u.les || []).forEach(l =>
+      (l.terms || []).forEach(t => {
+        const k = strip(t[0]);
+        if (!seen[k]) { seen[k] = 1; terms.push(t); }
+      })));
+    return [
+      { id: 'glossary', title: 'معجم المفاهيم', skills: [], terms },
+      { id: 'ideas', title: 'خلاصة الفصل', skills: [], pts: [] }
+    ];
+  }
+
+  /* بيان احتياطي من CFG إن تعذّر جلب manifest.json أو خالف CFG:
+     مفتاح التقدّم من CFG دائمًا (هو السلطة)، وبادئة الكاش ap+'-'
+     كما هي في مواد سابع الأربع (g7math-/g7ar-/g7en-/g7sc-). */
+  function fallbackManifest(cfg) {
+    const features = ['lab', 'adventures', 'basics'];
+    if (cfg.audio) features.push('audio');
+    return {
+      grade: cfg.grade, subject: cfg.subject, title: cfg.title,
+      progressKey: cfg.key, swPrefix: (cfg.ap || '') + '-',
+      parts: true, features,
+      theme: { part1: 'green', part2: 'gold' },
+      preset: 'core', ap: cfg.ap
+    };
+  }
+
+  const PILOT = { ACH, shuffleOpts, buildBasics, fallbackManifest };
+  if (typeof module !== 'undefined' && module.exports) module.exports = PILOT;
+  if (typeof window !== 'undefined') window.ENGINE_PILOT = PILOT;
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (new URLSearchParams(location.search).get('engine') !== '2') return;
+
+  const A = window.APP, C = window.CFG, U = window.UNITS;
+  /* بلا APP/CFG/UNITS لا إقلاع: إما زائر نُزعت سكربتاته، أو صفحة ليست
+     مادة سابع — في الحالين لا نلمس شيئًا. */
+  if (!A || !C || !Array.isArray(U) || !A.R) return;
+
+  const R = A.R;
+  const oldRoutes = Object.assign({}, R);
+  const ROUTES = ['home', 'unit', 'u', 'lesson', 'practice', 'quiz', 'test',
+    'basics', 'b', 'play', 'adv', 'lab', 'l', 'ach', 'report',
+    'review', 'daily', 'diag', 'game'];
+  const loading = () => '<p class="mut">جارٍ تحميل المحرك الجديد…</p>';
+  /* الاستيلاء الفوري: لا لوحة قديمة تومض، ولا after_* قديم يعمل
+     (after_report مثلًا يربط #csv غير الموجود في عرض المحرك فيرمي). */
+  Object.keys(R).forEach(k => { if (k.indexOf('after_') === 0) delete R[k]; });
+  ROUTES.forEach(r => { R[r] = loading; });
+
+  const ENGINE_BASE = '../../assets/engine/';
+  ['tokens.css', 'components.css', 'engine.css'].forEach(f => {
+    const l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = ENGINE_BASE + f + '?v=engine1';
+    document.head.appendChild(l);
+  });
+  const loadScript = src => new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error(src));
+    document.head.appendChild(s);
+  });
+  const manifestP = fetch('manifest.json')
+    .then(r => { if (!r.ok) throw new Error('manifest.json ' + r.status); return r.json(); })
+    .then(m => (m && m.progressKey === C.key && m.grade === C.grade &&
+      m.subject === C.subject) ? m : fallbackManifest(C))
+    .catch(() => fallbackManifest(C));
+
+  loadScript(ENGINE_BASE + 'adapters.js?v=engine1')
+    .then(() => loadScript(ENGINE_BASE + 'engine.js?v=engine1'))
+    .then(() => manifestP)
+    .then(boot)
+    .catch(fail);
+
+  function fail() {
+    const off = location.pathname + location.hash;
+    const card = () => '<div class="card empty"><h2>تعذّر تحميل المحرك الجديد</h2>' +
+      '<p class="mut">تحقّق من الاتصال ثم أعد المحاولة، أو ارجع إلى المحرك الحالي.</p>' +
+      '<p><a class="btn" href="' + off + '">المحرك الحالي</a></p></div>';
+    ROUTES.forEach(r => { R[r] = card; });
+    if (A.render) A.render();
+  }
+
+  function boot(manifest) {
+    const content = window.ADAPTERS.fromUNITS(U,
+      { grade: C.grade, id: C.subject, title: C.title });
+    content.basics = buildBasics(U);
+    const rawLesson = {}, rawUnit = {};
+    U.forEach(u => {
+      rawUnit[u.id] = u;
+      (u.les || []).forEach(l => { rawLesson[l.id] = l; });
+    });
+    const lessonIds = Object.keys(rawLesson);
+    const gen = A.gen || {};
+    const shuffle = A.shuffle || (a => a.slice());
+
+    function unitPool(u) {
+      let q = [];
+      (u.les || []).forEach(l => { q = q.concat(gen.lesQs(l).slice(0, 4)); });
+      return shuffle(q).slice(0, 12); /* كما R.test في les.js */
+    }
+    function reviewPool(api) {
+      const done = api.state.done || {};
+      const weak = lessonIds.filter(id => (done[id] || 0) < 70);
+      let q = [];
+      if (weak.length) weak.forEach(id => { q = q.concat(gen.lesQs(rawLesson[id]).slice(0, 3)); });
+      else lessonIds.forEach(id => { q = q.concat(gen.lesQs(rawLesson[id]).slice(0, 2)); });
+      return shuffle(q).slice(0, 10); /* كما مراجعة المغامرات في les.js */
+    }
+    function questionsFor(id, mode, api) {
+      if (!gen.lesQs) return null;
+      let qs = null;
+      if (id === 'glossary') {
+        const terms = content.basics[0].terms;
+        qs = shuffle(terms.slice()).slice(0, 10).map(t => ({
+          q: 'أيّ مفهوم يدلّ عليه التّعريف الآتي؟<br>' + A.esc(t[1]),
+          o: [t[0]].concat(shuffle(terms.map(x => x[0])
+            .filter(x => strip(x) !== strip(t[0]))).slice(0, 3)),
+          a: 0
+        })).filter(q => q.o.length >= 3);
+      } else if (id === 'ideas') {
+        qs = shuffle(lessonIds.flatMap(lid => gen.factQs(rawLesson[lid], 1))).slice(0, 10);
+      } else if (rawLesson[id]) {
+        qs = gen.lesQs(rawLesson[id]);
+      } else if (rawUnit[id]) {
+        qs = unitPool(rawUnit[id]);
+      } else if (mode === 'review' || mode === 'daily' || !id) {
+        qs = reviewPool(api);
+      }
+      return qs && qs.length ? shuffleOpts(qs, shuffle) : null;
+    }
+
+    let api = null, granting = false;
+    function syncShell() {
+      if (!api) return;
+      A.S.xp = api.state.points;
+      A.S.done = api.state.done;
+      A.S.hearts = api.state.hearts;
+      A.S.streak = api.state.streak;
+      A.S.qs = api.state.qs;
+      A.S.ok = api.state.ok;
+      A.S.ach = Object.keys(api.state.ach || {});
+      if (A.hdr) A.hdr();
+    }
+    function checkAchievements() {
+      if (!api || granting) return;
+      const s = api.state;
+      const mastered = lessonIds.filter(id => (s.done[id] || 0) >= 70).length;
+      const tests = {
+        first: s.log.length > 0,
+        x100: s.points >= 100,
+        x1000: s.points >= 1000,
+        st3: s.streak >= 3,
+        st7: s.streak >= 7,
+        p100: s.log.some(l => l.pc === 100),
+        u5: mastered >= 5,
+        u20: mastered >= 20,
+        lab: Object.keys(s.seen || {}).filter(k => k.indexOf('lab:') === 0).length >= 3,
+        q200: s.qs >= 200
+      };
+      granting = true;
+      try {
+        ACH.forEach(a => {
+          if (tests[a.id] && api.grantAch(a.id) && A.toast)
+            A.toast('إنجاز جديد: ' + a.title);
+        });
+      } finally { granting = false; }
+    }
+
+    api = window.ENGINE.createEngine({
+      manifest: Object.assign({}, manifest, { achievements: ACH }),
+      content,
+      /* أسئلة les.js تحمل HTML موثوقًا من بيانات المنهاج نفسها
+         (كما يعرضها quiz() في core.js) — بلا هذا تُهرَّب مرتين. */
+      trustContentHtml: true,
+      hooks: {
+        questionsFor,
+        renderLab(id) {
+          if (!id) return oldRoutes.lab ? oldRoutes.lab() : '';
+          const l = rawLesson[id];
+          return '<div class="card empty"><h2>الورشة: ' +
+            A.esc(l ? l.t : id) + '</h2>' +
+            '<p class="mut">تدريب متجدّد على هذا الدرس بمشغّل المحرك الجديد.</p>' +
+            '<p><a class="btn" href="#/practice/' + A.esc(id) + '">ابدأ التدريب</a> ' +
+            '<a class="btn alt" href="#/lab">الورشة</a></p></div>';
+        },
+        renderAdventure(id) {
+          if (!id || id === 'all' || rawUnit[id])
+            return oldRoutes.play ? oldRoutes.play(id) : '';
+          return '<div class="card empty"><h2>المغامرات</h2>' +
+            '<p class="mut">ألعاب المغامرات ما زالت إضافات المحرك القديم، ' +
+            'وتُوصَل عند ترحيل الصف (P4) حتى لا تكتب حالتها فوق تقدّم المحرك الجديد.</p>' +
+            '<p><a class="btn alt" href="#/play">المغامرات</a></p></div>';
+        },
+        renderLessonExtra(l) {
+          if (!l || l.id !== 'ideas') return '';
+          return U.map(u => '<div class="card"><b>' + A.esc(u.t) + '</b>' +
+            (u.les || []).map(x => '<p style="margin:.6em 0 .2em">' +
+              '<a href="#/lesson/' + A.esc(x.id) + '">' + A.esc(x.t) + '</a></p>' +
+              '<ul class="pts">' + (x.pts || []).map(p =>
+                '<li>' + A.esc(p) + '</li>').join('') + '</ul>').join('') +
+            '</div>').join('');
+        },
+        onSave() { syncShell(); checkAchievements(); }
+      }
+    });
+
+    /* كل مسار قديم يرسم عبر المحرك؛ core.js يبقى موزّعًا وهيكلًا
+       (ترويسة/تبويبات/بطاقة حفظ دون اتصال/هدف تالٍ) كما هو. */
+    const LABELS = {
+      home: 'رحلتي', unit: 'دروس الوحدة', lesson: 'الدرس',
+      practice: 'تدريب', quiz: 'اختبار', basics: 'الأساسيّات',
+      play: 'المغامرات', adv: 'المغامرات', lab: 'المختبر',
+      ach: 'إنجازاتي', report: 'تقرير التعلّم',
+      review: 'مراجعة', daily: 'تحدّي اليوم'
+    };
+    ROUTES.forEach(r => {
+      R[r] = function () {
+        const out = api.render(location.hash);
+        /* core.js يضبط العنوان والتبويب بعد عودة الدالة بخريطة قديمة
+           لا تعرف مسارات المحرك — نصحّح بعده مباشرة. */
+        queueMicrotask(() => {
+          const lbl = document.querySelector('#page-label');
+          if (lbl && LABELS[out.route.name]) lbl.textContent = LABELS[out.route.name];
+          document.querySelectorAll('.tabs a[data-t]').forEach(a =>
+            a.classList.toggle('on', a.dataset.t === out.tab));
+        });
+        return out.html;
+      };
+    });
+
+    /* ربط نقرات/بحث المحرك (نظير mount في engine.js، لكن إعادة الرسم
+       عبر APP.render حتى يبقى موزّع core.js هو الطريق الوحيد). */
+    document.addEventListener('click', e => {
+      const choice = e.target.closest('[data-eng-choice]');
+      if (choice) { api.answerQuiz(+choice.dataset.engChoice); A.render(); return; }
+      if (e.target.closest('[data-eng-csv]')) {
+        const blob = new Blob(['\ufeff' + window.ENGINE.csvOf(api.reportRows())],
+          { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'report-' + (manifest.ap || C.ap || 'subject') + '.csv';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
+    });
+    document.addEventListener('input', e => {
+      if (!e.target.matches || !e.target.matches('[data-eng-search]')) return;
+      const q = e.target.value.trim();
+      let visible = 0;
+      document.querySelectorAll('#app [data-search]').forEach(card => {
+        const show = !q || card.dataset.search.includes(q);
+        card.hidden = !show;
+        if (show) visible++;
+      });
+      const empty = document.querySelector('#app [data-eng-empty]');
+      if (empty) empty.hidden = visible > 0;
+    });
+
+    syncShell();
+    A.render();
+  }
+})();
