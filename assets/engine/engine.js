@@ -1,0 +1,723 @@
+/* المحرك المشترك لمنصة بستان — P3 الخطوة 4 من خطة التوحيد.
+   --------------------------------------------------------------------------
+   استخراج وتعميم من محرك ui7 (g8/math/app.js — معيار محمد في الصفين
+   السادس والثامن) ومحرك core.js (g7/math/core.js + explore.js + les.js)،
+   على أساس العقدين والجرد في هذا المجلد:
+     - CONTENT-SCHEMA.md   (المحتوى الذي يقرأه المحرك: ناتج المحوّلات)
+     - SUBJECT-MANIFEST.md (هوية المادة ومعاملاتها)
+     - ENGINE-INVENTORY.md (جدول المعاملة في §4 هو مواصفة هذا الملف)
+   لا مادة موصولة بهذا المحرك بعد (العينة في الخطوة 5)؛ تحميله في صفحة
+   لا يغيّر شيئًا حتى يُستدعى ENGINE.createEngine(...).mount(...).
+
+   ما يُعامَل ولا يُوحَّد بصمت (لأن تغييره يغيّر تجربة طلاب قائمين):
+     - سلّم المستوى: سابع حاجة 100 وتكبر ×1.25 بسقف 99 (core.js:34)،
+       ثامن ثابت 200 بلا سقف (app.js:42).
+     - القلوب: سابع 5 بتصفير يومي وبلا منع (core.js:30)، ثامن 5 باسترداد
+       +1 كل 20 دقيقة ومنع اختبار/تحدٍّ عند الصفر (app.js:51,233-235).
+     - مفتاح التقدّم من البيان (progressKey) — لا يُخترع هنا أبدًا؛
+       استثناء رياضيات ثامن الإرثي abboud_math_v1 يبقى كما هو في بيانها.
+     - ألوان الجزأين (الأول أخضر/الثاني ذهبي) وقدرات المادة (features).
+   التقدّم يُقرأ ويُكتب عبر PROFILES.readProgress/writer كما هما
+   (profiles.js) مع سقوط إلى localStorage — لا إعادة تنفيذ للحفظ هنا.
+   الحقول المجهولة في التقدّم المحفوظ (بيانات إضافات مثل teach/village
+   من v4.js) تمرّ كما هي ولا تُحذف.
+
+   إضافات المادة (plugins): وحدات مثل v4.js (teach/detective/village/
+   board/sky/coach/friends) وzaytoun.js (طبقة بصرية فوق CURR/LAB) تبقى
+   على مستوى المادة لأنها مربوطة بمحتوى وأصول مادة بعينها؛ المحرك يوفّر
+   نقطة الحقن نفسها التي وفّرها app.js:399-401 عبر registerRoute/plugin،
+   فتُسجَّل مساراتها فوق المسارات القياسية دون تكديس استبدالات صامت.
+   الاختبارات: tests/engine-core.cjs (تُشغَّل بيد محمد؛ لا تُشغَّل هنا). */
+(function () {
+  'use strict';
+
+  /* ---------- أدوات نقية ---------- */
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const DIG = '٠١٢٣٤٥٦٧٨٩';
+  const arDigits = n => String(n).replace(/(\d)\.(\d)/g, '$1٫$2').replace(/[0-9]/g, d => DIG[d]);
+
+  /* تاريخ ISO مُصفَّر (صيغة app.js) مع قبول صيغة core.js القديمة
+     غير المُصفَّرة (2026-12-3) عند القراءة — الجرد §4. */
+  function normalizeDate(s) {
+    if (!s) return '';
+    const m = String(s).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (!m) return '';
+    return m[1] + '-' + String(+m[2]).padStart(2, '0') + '-' + String(+m[3]).padStart(2, '0');
+  }
+  const legacyDate = iso => {
+    const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? m[1] + '-' + (+m[2]) + '-' + (+m[3]) : (iso || '');
+  };
+  const isoToday = now => new Date(now == null ? Date.now() : now).toISOString().slice(0, 10);
+  const dayBefore = iso => new Date(Date.parse(iso + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
+
+  /* ---------- المعاملات الافتراضية لكل جيل محرك ---------- */
+  const PRESETS = {
+    /* جيل core.js (سابع وأخواته): القيم حرفيًا من core.js/explore.js. */
+    core: {
+      xpScale: { type: 'growing', base: 100, growth: 1.25, cap: 99 },
+      hearts: { max: 5, refill: 'daily', blockAtZero: false },
+      masteryThreshold: 70,
+      digits: 'arabic',
+      scoring: { practice: 10, practiceHint: 5, quiz: 10, quizPerfectBonus: 20, review: 10 },
+      ranks: ['بذرة', 'برعم', 'شتلة', 'غصن', 'شجيرة', 'شجرة', 'زيتونة', 'بستان'],
+      rankEvery: 2
+    },
+    /* جيل ui7 (سادس/ثامن رياضيات وإنجليزي): القيم حرفيًا من app.js. */
+    ui7: {
+      xpScale: { type: 'flat', per: 200 },
+      hearts: { max: 5, refill: 'timed', refillMinutes: 20, blockAtZero: true, instantEvery: 3 },
+      masteryThreshold: 80,
+      digits: 'western',
+      scoring: { practice: 10, practiceHint: 5, quiz: 15, review: 12, dailyPer: 5, dailyBase: 20 },
+      ranks: ['البذرة الصاعدة', 'المستكشف', 'المحارب', 'صانع الأدوات', 'الفارس', 'المهندس', 'العبقري', 'البطل'],
+      rankEvery: 1
+    }
+  };
+
+  function manifestOf(m) {
+    if (!m || !m.progressKey) throw new TypeError('ENGINE: manifest.progressKey is required (see SUBJECT-MANIFEST.md)');
+    const preset = PRESETS[m.preset] || {};
+    const out = Object.assign({}, preset, m);
+    out.xpScale = Object.assign({}, preset.xpScale, m.xpScale);
+    out.hearts = Object.assign({}, preset.hearts, m.hearts);
+    out.scoring = Object.assign({}, preset.scoring, m.scoring);
+    out.features = m.features || [];
+    out.theme = Object.assign({ part1: 'green', part2: 'gold' }, m.theme);
+    return out;
+  }
+
+  /* ---------- المستوى: سلّمان، لا توحيد صامت ---------- */
+  function levelFor(points, scale) {
+    const p = Math.max(0, +points || 0);
+    if (scale && scale.type === 'flat') {
+      const per = scale.per || 200;
+      return { level: 1 + Math.floor(p / per), into: p % per, need: per };
+    }
+    /* growing: حرفيًا core.js:34 — need تبدأ 100 وتكبر round(need*1.25). */
+    let level = 1, need = (scale && scale.base) || 100, x = p;
+    const growth = (scale && scale.growth) || 1.25, cap = (scale && scale.cap) || 99;
+    while (x >= need && level < cap) { x -= need; level++; need = Math.round(need * growth); }
+    return { level, into: x, need };
+  }
+  function rankName(level, manifest) {
+    const ranks = manifest.ranks || PRESETS.core.ranks;
+    const every = manifest.rankEvery || 1;
+    return ranks[Math.min(ranks.length - 1, Math.floor((level - 1) / every))];
+  }
+
+  /* ---------- القلوب: سياستان ---------- */
+  /* يعيد القلوب الفعّالة وحقول الحفظ المحدّثة دون تعديل الحالة الممرّرة.
+     timed يطابق app.js:51 حرفيًا، بما فيه إعادة ضبط hLost إلى الآن
+     (بقية الفترة الجزئية تضيع — سلوك قائم لا يُصلَح بصمت في الاستخراج). */
+  function heartsAfter(state, policy, nowMs, todayIso) {
+    const max = policy.max == null ? 5 : policy.max;
+    let hearts = state.hearts == null ? max : +state.hearts;
+    let hday = state.hday || '', hLost = state.hLost || 0, changed = false;
+    if (policy.refill === 'daily') {
+      if (hday !== todayIso) { hearts = max; hday = todayIso; changed = true; }
+    } else if (policy.refill === 'timed') {
+      const step = (policy.refillMinutes || 20) * 60e3;
+      const k = Math.floor((nowMs - (hLost || 0)) / step);
+      if (k > 0 && hearts < max) { hearts = Math.min(max, hearts + k); hLost = nowMs; changed = true; }
+    }
+    return { hearts: Math.max(0, Math.min(max, hearts)), hday, hLost, changed };
+  }
+  /* المنع عند الصفر للاختبار/التحدّي فقط، وحيث تفعّله السياسة (ui7). */
+  function canPlayHearts(hearts, policy, mode) {
+    if (!policy.blockAtZero) return true;
+    if (mode !== 'quiz' && mode !== 'daily' && mode !== 'test') return true;
+    return hearts > 0;
+  }
+
+  /* ---------- التوجيه: جدول واحد يخدم الجيلين ---------- */
+  /* أسماء سابع القديمة (u/b/l/test) أسماء بديلة دائمة حتى لا تنكسر
+     الروابط المحفوظة؛ map/journey من ui7 بديلان للوحة. مسارات الإضافات
+     (sky/coach/friends/teach/...) لا تُعرف هنا: تُسجَّل عبر plugin،
+     وما لم يُسجَّل يسقط إلى اللوحة مع بقاء requested للتشخيص. */
+  const ALIASES = { u: 'lesson', b: 'basics', l: 'lab', test: 'quiz', map: 'home', journey: 'home' };
+  const KNOWN = ['home', 'unit', 'lesson', 'practice', 'quiz', 'basics', 'play', 'adv',
+    'lab', 'ach', 'report', 'review', 'daily', 'diag', 'game'];
+  const TABS = {
+    home: 'home', unit: 'home', lesson: 'home', practice: 'home', quiz: 'home',
+    basics: 'basics', play: 'play', adv: 'play', lab: 'lab', game: 'lab',
+    ach: 'ach', report: 'report', review: 'home', daily: 'home', diag: 'diag'
+  };
+  function parseRoute(hash) {
+    const raw = String(hash == null ? '' : hash).replace(/^#\/?/, '') || 'home';
+    const parts = raw.split('/').filter((x, i) => i === 0 || x !== '');
+    const requested = parts[0] || 'home';
+    const args = parts.slice(1).map(x => { try { return decodeURIComponent(x); } catch (e) { return x; } });
+    const name = ALIASES[requested] || requested;
+    return { name, requested, args, alias: ALIASES[requested] ? requested : null,
+             known: KNOWN.includes(name), tab: TABS[name] || 'home' };
+  }
+
+  /* ---------- حالة التقدّم: قراءة الشكلين، كتابة متوافقة مع الاثنين ---------- */
+  function blankState() {
+    return {
+      name: '', created: null, points: 0, xp: 0, streak: 0, last: '', lastDay: '',
+      hearts: 5, hday: '', hLost: 0, time: 0,
+      done: {}, seen: {}, skills: {}, mis: {}, review: {}, ach: {},
+      days: {}, log: [], qs: 0, ok: 0,
+      daily: null, goal: 10, diag: null, dch: null,
+      quizzes: [], sessions: [], games: {}, labs: {}, reviewed: 0
+    };
+  }
+  function normalizeProgress(raw, manifest) {
+    let data = raw;
+    if (typeof raw === 'string') { try { data = JSON.parse(raw || '{}'); } catch (e) { data = {}; } }
+    if (!data || typeof data !== 'object') data = {};
+    /* الحقول المجهولة أولًا حتى لا تضيع بيانات الإضافات عند إعادة الحفظ. */
+    const s = Object.assign(blankState(), data);
+    s.points = +(data.points != null ? data.points : data.xp) || 0;
+    s.xp = s.points;
+    s.lastDay = normalizeDate(data.lastDay || data.last);
+    s.last = legacyDate(s.lastDay);
+    s.hearts = data.hearts == null ? 5 : +data.hearts;
+    s.done = data.done || {}; s.seen = data.seen || {}; s.skills = data.skills || {};
+    s.days = data.days || {}; s.log = data.log || [];
+    s.mis = data.mis || {}; s.review = data.review || {};
+    s.games = data.games || {}; s.labs = data.labs || {};
+    s.quizzes = data.quizzes || []; s.sessions = data.sessions || [];
+    /* الإنجازات: مصفوفة معرّفات (core) أو كائن بتاريخ (ui7) — القراءة
+       تقبل الاثنين، والكتابة تعيد الشكل الأصلي حتى لا ينكسر محرك قديم
+       ما زال يعمل على المفتاح نفسه أثناء العينة. */
+    if (Array.isArray(data.ach)) {
+      s.ach = {}; data.ach.forEach(id => { s.ach[id] = true; });
+      s._achShape = 'array';
+    } else {
+      s.ach = data.ach || {};
+      s._achShape = manifest && manifest.preset === 'core' ? 'array' : 'object';
+    }
+    return s;
+  }
+  function serializeProgress(state) {
+    const out = Object.assign({}, state);
+    out.points = +state.points || 0;
+    out.xp = out.points; /* مرآة xp حتى يقرأها core.js القديم كما هي */
+    out.lastDay = normalizeDate(state.lastDay || state.last);
+    out.last = legacyDate(out.lastDay);
+    if (state._achShape === 'array') out.ach = Object.keys(state.ach || {});
+    delete out._achShape;
+    delete out._quiz;
+    return out;
+  }
+  /* السلسلة: منطق واحد (addXP/addPts) بتاريخ ISO وقبول القديم عند القراءة. */
+  function updateStreak(state, todayIso) {
+    if (state.lastDay === todayIso) return state.streak;
+    state.streak = state.lastDay === dayBefore(todayIso) ? (state.streak || 0) + 1 : 1;
+    state.lastDay = todayIso;
+    state.last = legacyDate(todayIso);
+    return state.streak;
+  }
+  function csvOf(rows) {
+    const cell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    return rows.map(r => r.map(cell).join(',')).join('\r\n');
+  }
+
+  /* ---------- إنشاء محرك لمادة واحدة ---------- */
+  function createEngine(opts) {
+    opts = opts || {};
+    const manifest = manifestOf(opts.manifest);
+    const content = opts.content;
+    if (!content || !Array.isArray(content.units))
+      throw new TypeError('ENGINE: content in ContentSchema shape {subject, units[]} is required (adapter output)');
+    const hooks = opts.hooks || {};
+    const now = opts.now || (() => Date.now());
+    const today = () => isoToday(now());
+    const num = n => manifest.digits === 'arabic' ? arDigits(n) : String(n);
+    const has = f => manifest.features.includes(f);
+
+    /* فهارس المحتوى */
+    const units = content.units, unitById = {}, lessonById = {}, lessonUnit = {};
+    units.forEach(u => {
+      unitById[u.id] = u;
+      (u.lessons || []).forEach(l => { lessonById[l.id] = l; lessonUnit[l.id] = u; });
+    });
+    const basics = content.basics || [];
+    const basicById = {}; basics.forEach(b => { basicById[b.id] = b; });
+
+    /* مخزن التقدّم: PROFILES كما هو، وإلا localStorage، وإلا ذاكرة (اختبار). */
+    const profiles = opts.profiles ||
+      (typeof window !== 'undefined' ? window.PROFILES : null);
+    const storage = opts.storage ||
+      (typeof localStorage !== 'undefined' ? localStorage : null);
+    const key = manifest.progressKey;
+    const readRaw = () => {
+      if (profiles && profiles.readProgress) return profiles.readProgress(key);
+      return storage ? storage.getItem(key) : null;
+    };
+    const writeRaw = profiles && profiles.writer
+      ? profiles.writer(key)
+      : v => { try { if (storage) storage.setItem(key, v); return true; } catch (e) { return false; } };
+
+    const state = normalizeProgress(readRaw(), manifest);
+    if (!state.name && profiles && profiles.current) {
+      try { const c = profiles.current(); if (c && c.name) state.name = c.name; } catch (e) { /* الاسم تجميلي */ }
+    }
+    function save() {
+      const ok = writeRaw(JSON.stringify(serializeProgress(state)));
+      if (hooks.onSave) hooks.onSave(state, ok);
+      return ok;
+    }
+    /* تصفير/استرداد القلوب عند الإنشاء كما يفعل المحركان عند التحميل. */
+    (function applyHearts() {
+      const h = heartsAfter(state, manifest.hearts, now(), today());
+      state.hearts = h.hearts; state.hday = h.hday; state.hLost = h.hLost;
+      if (h.changed) save();
+    })();
+
+    const level = () => levelFor(state.points, manifest.xpScale);
+    function hearts() {
+      const h = heartsAfter(state, manifest.hearts, now(), today());
+      if (h.changed) { state.hearts = h.hearts; state.hday = h.hday; state.hLost = h.hLost; save(); }
+      return state.hearts;
+    }
+    function addXP(n) {
+      const hook = hooks.xpHook || (typeof window !== 'undefined' ? window.BK_XP : null);
+      const amount = hook ? hook(n) : n;
+      state.points += amount;
+      state.xp = state.points;
+      const t = today();
+      state.days[t] = (state.days[t] || 0) + amount;
+      updateStreak(state, t);
+      save();
+      return amount;
+    }
+    function loseHeart() {
+      state.hearts = Math.max(0, hearts() - 1);
+      if (manifest.hearts.refill === 'timed') state.hLost = now();
+      save();
+      return state.hearts;
+    }
+    function gainHeart(n) {
+      state.hearts = Math.min(manifest.hearts.max, hearts() + (n || 1));
+      save();
+      return state.hearts;
+    }
+    const canPlay = mode => canPlayHearts(hearts(), manifest.hearts, mode);
+
+    /* الإتقان: نموذجا done% وskills.status يتعايشان خلف واجهة واحدة. */
+    function statusOf(id) {
+      const sk = state.skills[id];
+      if (sk && sk.status) return sk.status;
+      const done = state.done[id];
+      if (done != null) return done >= manifest.masteryThreshold ? 'mastered' : 'learning';
+      return 'untested';
+    }
+    function markDone(id, pct) {
+      const value = Math.max(0, Math.min(100, Math.round(pct)));
+      state.done[id] = Math.max(state.done[id] || 0, value);
+      const sk = state.skills[id] || (state.skills[id] =
+        { status: 'untested', att: 0, cor: 0, best: null, time: 0, run: 0 });
+      sk.best = Math.max(sk.best || 0, value);
+      sk.status = value >= manifest.masteryThreshold ? 'mastered' : 'learning';
+      sk.lastAt = now();
+      save();
+      return sk.status;
+    }
+    function grantAch(id) {
+      if (state.ach[id]) return false;
+      state.ach[id] = new Date(now()).toISOString();
+      save();
+      return true;
+    }
+
+    /* ---------- العروض (نصوص HTML؛ الربط في mount) ---------- */
+    const partName = p => p === 2 ? 'الجزء الثاني' : 'الجزء الأول';
+    const partClass = p => 'part-' + (p === 2 ? 2 : 1) + ' theme-' +
+      (p === 2 ? manifest.theme.part2 : manifest.theme.part1);
+    const lessonPct = l => state.done[l.id] != null ? state.done[l.id]
+      : (state.skills[l.id] && state.skills[l.id].best) || 0;
+    function unitStats(u) {
+      const lessons = u.lessons || [];
+      const mastered = lessons.filter(l => statusOf(l.id) === 'mastered').length;
+      return { total: lessons.length, mastered,
+               percent: lessons.length ? Math.round(mastered / lessons.length * 100) : 0 };
+    }
+    function nextLesson() {
+      for (const u of units)
+        for (const l of u.lessons || [])
+          if (statusOf(l.id) !== 'mastered') return { unit: u, lesson: l };
+      return null;
+    }
+    function courseCard(u, i) {
+      const st = unitStats(u);
+      return '<a class="course-card course-' + (i % 4) + ' ' + partClass(u.part) +
+        '" href="#/unit/' + esc(u.id) + '" data-search="' + esc(u.title) + '">' +
+        '<span class="course-top"><span class="course-number">' + num(i + 1) + '</span></span>' +
+        '<b>' + esc(u.title) + '</b>' +
+        '<span class="course-progress"><i style="width:' + st.percent + '%"></i></span>' +
+        '<span class="course-foot">' + num(st.mastered) + ' / ' + num(st.total) + ' دروس متقنة</span></a>';
+    }
+    function viewHome(args) {
+      const part = manifest.parts ? (+args[0] === 2 ? 2 : 1) : null;
+      const shown = part ? units.filter(u => (u.part || 1) === part) : units;
+      const next = nextLesson();
+      const L = level();
+      let h = '<section class="dashboard">';
+      h += '<div class="welcome-row"><div><span class="eyebrow">' + esc(manifest.title || '') +
+        '</span><h1>أهلًا ' + esc(state.name || 'ضيف') + '، ما الدرس التالي؟</h1></div>' +
+        '<div class="pill">المستوى ' + num(L.level) + ' · ' + esc(rankName(L.level, manifest)) +
+        ' · ' + num(state.points) + ' نقطة · ♥ ' + num(hearts()) + '</div></div>';
+      if (next) h += '<div class="garden-hero"><div class="garden-copy">' +
+        '<span class="hero-label">' + esc(next.unit.title) + '</span>' +
+        '<h2>' + esc(next.lesson.title) + '</h2>' +
+        '<a class="garden-cta" href="#/lesson/' + esc(next.lesson.id) + '">ابدأ الدرس</a>' +
+        '</div></div>';
+      h += '<div class="quick-actions">' +
+        (has('basics') ? '<a class="quick-action" href="#/basics"><b>الأساسيات</b></a>' : '') +
+        (has('adventures') ? '<a class="quick-action" href="#/play"><b>المغامرات</b></a>' : '') +
+        (has('lab') ? '<a class="quick-action" href="#/lab"><b>المختبر</b></a>' : '') +
+        '<a class="quick-action" href="#/ach"><b>إنجازاتي</b></a>' +
+        '<a class="quick-action" href="#/report"><b>تقرير التعلّم</b></a></div>';
+      h += '<section class="courses-section"><div class="section-heading"><h2>وحدات الكتاب</h2></div>';
+      if (manifest.parts) h += '<div class="semester-tabs" role="tablist">' +
+        [1, 2].map(p => '<a class="' + (p === part ? 'active' : '') + '" href="#/home/' + p +
+          '">' + partName(p) + '</a>').join('') + '</div>';
+      h += '<label class="course-search"><input type="search" data-eng-search ' +
+        'placeholder="ابحث في الوحدات" aria-label="ابحث في الوحدات"></label>';
+      h += '<div class="course-grid">' + shown.map(courseCard).join('') + '</div>';
+      h += '<p class="course-empty" data-eng-empty hidden>لا وحدات مطابقة لبحثك.</p></section></section>';
+      return h;
+    }
+    function viewUnit(args) {
+      const u = unitById[args[0]];
+      if (!u) return '<p class="card">لم نجد هذه الوحدة. <a href="#/home">ارجع إلى الدروس</a></p>';
+      const st = unitStats(u);
+      const next = (u.lessons || []).find(l => statusOf(l.id) !== 'mastered');
+      let h = '<section class="unit-hub ' + partClass(u.part) + '">' +
+        '<div class="unit-breadcrumb"><a href="#/home">رحلتي</a><span aria-hidden="true">/</span>' +
+        (manifest.parts ? '<span>' + partName(u.part || 1) + '</span><span aria-hidden="true">/</span>' : '') +
+        '<b>' + esc(u.title) + '</b></div>' +
+        '<header class="unit-intro"><div class="unit-intro-copy">' +
+        '<span class="unit-kicker">' + num(st.mastered) + ' / ' + num(st.total) + ' دروس متقنة</span>' +
+        '<h1>' + esc(u.title) + '</h1>' +
+        (next ? '<a class="unit-start" href="#/lesson/' + esc(next.id) + '">أكمل الوحدة</a>'
+              : '<a class="unit-start" href="#/quiz/' + esc(u.id) + '">اختبار الوحدة</a>') +
+        '</div></header><div class="unit-layout"><section class="unit-lessons">' +
+        '<div class="unit-lesson-list">';
+      h += (u.lessons || []).map((l, i) => {
+        const status = statusOf(l.id);
+        return '<a class="unit-lesson-row' + (status === 'mastered' ? ' lesson-mastered' : '') +
+          '" href="#/lesson/' + esc(l.id) + '">' +
+          '<span class="lesson-step">' + (status === 'mastered' ? '✓' : num(i + 1)) + '</span>' +
+          '<span class="lesson-row-copy"><b>' + esc(l.title) + '</b>' +
+          (l.pages != null ? '<small>كتاب الطالب ص ' + num(l.pages) +
+            (manifest.parts ? ' ج' + num(u.part || 1) : '') + '</small>' : '') +
+          '</span><span class="lesson-state state-' + status + '">' + num(lessonPct(l)) + '%</span></a>';
+      }).join('');
+      h += '</div></section></div>' +
+        '<p><a class="btn alt" href="#/quiz/' + esc(u.id) + '">اختبار الوحدة</a> ' +
+        '<a class="btn ghost" href="#/practice/' + esc(u.id) + '">تدرّب</a></p></section>';
+      return h;
+    }
+    function payloadList(items, render) {
+      if (!Array.isArray(items) || !items.length) return '';
+      return '<ul class="pts">' + items.map(x => '<li>' + render(x) + '</li>').join('') + '</ul>';
+    }
+    function viewLesson(args) {
+      const l = lessonById[args[0]] || basicById[args[0]];
+      if (!l) return '<p class="card">لم نجد هذا الدرس. <a href="#/home">ارجع إلى الدروس</a></p>';
+      const u = lessonUnit[l.id];
+      state.seen[l.id] = 1;
+      let h = '<div class="mut small"><a href="#/home">رحلتي</a>' +
+        (u ? ' / <a href="#/unit/' + esc(u.id) + '">' + esc(u.title) + '</a>' : '') +
+        '</div><h2>' + esc(l.title) + '</h2>';
+      if (u) h += '<nav class="tabsec">' + (u.lessons || []).map(x =>
+        '<a href="#/lesson/' + esc(x.id) + '" class="' + (x.id === l.id ? 'on' : '') + '">' +
+        esc(x.title) + '</a>').join('') + '</nav>';
+      h += '<div class="card"><div class="row" style="justify-content:space-between">' +
+        '<b>الأفكار الرّئيسة</b>' +
+        (l.pages != null ? '<span class="tag">كتاب الطالب ص ' + num(l.pages) +
+          (u && manifest.parts ? ' ج' + num(u.part || 1) : '') + '</span>' : '') + '</div>';
+      if (typeof l.content === 'string' && l.content)
+        h += '<div class="txt">' + (opts.trustContentHtml ? l.content : esc(l.content)) + '</div>';
+      h += payloadList(l.pts, p => esc(p));
+      h += payloadList(l.terms, t => '<b>' + esc(t[0]) + '</b>: ' + esc(t[1]));
+      h += payloadList(l.facts, f => esc(f[0]));
+      h += payloadList(l.ex, x => esc(typeof x === 'string' ? x : (x.q || x.t || '')));
+      if (Array.isArray(l.skillDefs) && l.skillDefs.length)
+        h += '<h3>مهارات الدرس</h3>' + payloadList(l.skillDefs, s => esc(s.text || s.id));
+      if (has('audio') && content.audio && content.audio.map && content.audio.map[l.id])
+        h += '<button class="say" data-eng-say="' + esc(l.id) + '" aria-label="استمع">استمع</button>';
+      h += '</div>';
+      h += '<p><a class="btn" href="#/practice/' + esc(l.id) + '">تدرّب على الدرس</a> ' +
+        '<a class="btn alt" href="#/quiz/' + esc(l.id) + '">اختبار الدرس</a></p>';
+      if (hooks.renderLessonExtra) h += hooks.renderLessonExtra(l, u, api) || '';
+      return h;
+    }
+    function viewBasics(args) {
+      if (args[0]) return viewLesson(args);
+      if (!basics.length)
+        return '<div class="card empty"><h2>الأساسيات</h2><p class="mut">لا أساسيات في هذه المادة.</p></div>';
+      return '<h2>الأساسيات</h2><div class="grid">' + basics.map(b =>
+        '<a class="tile" href="#/basics/' + esc(b.id) + '"><b>' + esc(b.title || b.id) + '</b>' +
+        '<span class="mut small">' + num(lessonPct(b)) + '%</span></a>').join('') + '</div>';
+    }
+    /* المختبر والمغامرات: القوائم من المحتوى، والمحاكاة نفسها إضافة مادة
+       (adv.js/lab.js الحاليان) تُحقن عبر hooks — لا تُنسخ هنا. */
+    function viewCollection(kind, args) {
+      const items = kind === 'lab' ? (content.labs || []) : (content.adventures || []);
+      const title = kind === 'lab' ? 'المختبر' : 'المغامرات';
+      const hook = kind === 'lab' ? hooks.renderLab : hooks.renderAdventure;
+      if (args[0] && hook) return hook(args[0], api) || '';
+      if (!items.length && !hook)
+        return '<div class="card empty"><h2>' + title + '</h2>' +
+          '<p class="mut">أنشطة ' + title + ' تُوصَل عند ترحيل المادة (إضافة مادة).</p></div>';
+      return '<h2>' + title + '</h2><div class="grid">' + items.map((x, i) => {
+        const id = x.id || String(i), t = x.title || x.t || id;
+        return '<a class="tile" href="#/' + (kind === 'lab' ? 'lab' : 'adv') + '/' + esc(id) +
+          '"><b>' + esc(t) + '</b></a>';
+      }).join('') + '</div>';
+    }
+    function viewAch() {
+      const L = level();
+      const rows = (manifest.achievements || []).map(a =>
+        '<li class="badge' + (state.ach[a.id] ? ' on' : '') + '"><b>' + esc(a.title || a.id) +
+        '</b>' + (a.desc ? '<span class="mut small">' + esc(a.desc) + '</span>' : '') + '</li>').join('');
+      return '<h2>إنجازاتي</h2><div class="card"><p>المستوى ' + num(L.level) + ' · ' +
+        esc(rankName(L.level, manifest)) + ' · ' + num(state.points) + ' نقطة · سلسلة ' +
+        num(state.streak) + ' يوم</p><div class="xpbar"><div class="track">' +
+        '<i style="width:' + Math.round(L.into / L.need * 100) + '%"></i></div>' +
+        '<span>' + num(L.into) + ' / ' + num(L.need) + '</span></div></div>' +
+        (rows ? '<ul class="ach-list">' + rows + '</ul>' : '');
+    }
+    function summary() {
+      const lessons = units.flatMap(u => u.lessons || []);
+      const mastered = lessons.filter(l => statusOf(l.id) === 'mastered').length;
+      return {
+        name: state.name, points: state.points, level: level().level,
+        streak: state.streak, hearts: hearts(),
+        lessons: lessons.length, mastered,
+        percent: lessons.length ? Math.round(mastered / lessons.length * 100) : 0,
+        questions: state.qs || 0, correct: state.ok || 0
+      };
+    }
+    function reportRows() {
+      const head = ['الطالب', 'المادة', 'النقاط', 'المستوى', 'دروس متقنة', 'من', 'النسبة', 'السلسلة'];
+      const row = (name, st) => {
+        const s = normalizeProgress(st, manifest);
+        const lessons = units.flatMap(u => u.lessons || []);
+        const mastered = lessons.filter(l =>
+          (s.skills[l.id] && s.skills[l.id].status === 'mastered') ||
+          (s.done[l.id] || 0) >= manifest.masteryThreshold).length;
+        return [name, manifest.title || '', s.points, levelFor(s.points, manifest.xpScale).level,
+          mastered, lessons.length,
+          lessons.length ? Math.round(mastered / lessons.length * 100) + '%' : '0%', s.streak];
+      };
+      const rows = [head];
+      if (profiles && profiles.list && profiles.dataOf) {
+        const list = profiles.list() || [];
+        if (list.length) list.forEach(p => rows.push(row(p.name, profiles.dataOf(p.id, key) || {})));
+        else rows.push(row(state.name, state));
+      } else rows.push(row(state.name, state));
+      return rows;
+    }
+    function viewReport() {
+      const s = summary();
+      return '<h2>تقرير التعلّم</h2><div class="card report-card">' +
+        '<p><b>' + esc(s.name || 'الطالب') + '</b> · ' + esc(manifest.title || '') + '</p>' +
+        '<div class="grid">' +
+        '<div class="tile"><b>' + num(s.points) + '</b><span class="mut small">نقطة</span></div>' +
+        '<div class="tile"><b>' + num(s.level) + '</b><span class="mut small">المستوى</span></div>' +
+        '<div class="tile"><b>' + num(s.mastered) + ' / ' + num(s.lessons) +
+        '</b><span class="mut small">دروس متقنة (' + num(s.percent) + '%)</span></div>' +
+        '<div class="tile"><b>' + num(s.streak) + '</b><span class="mut small">أيام متتالية</span></div>' +
+        '</div><p><button class="btn alt" data-eng-csv>تنزيل CSV</button></p></div>';
+    }
+
+    /* ---------- التدريب والاختبار ----------
+       الأسئلة تأتي من hooks.questionsFor(id, mode, api) — مولّدات المادة
+       الحالية (mgen/genFor/lesQs...) تبقى على مستوى المادة وتُحقن هنا.
+       شكل السؤال: {q, o:[...], a:index, ex?} كما في core.js/app.js. */
+    let quiz = null;
+    function startQuiz(mode, id) {
+      if (!canPlay(mode)) return null;
+      const questions = hooks.questionsFor ? hooks.questionsFor(id, mode, api) : null;
+      if (!Array.isArray(questions) || !questions.length) return null;
+      quiz = { mode, id, questions, i: 0, ok: 0, wrong: [], correctRun: 0, resultHtml: null };
+      return quiz;
+    }
+    function viewQuiz(mode, args) {
+      const id = args[0] || '';
+      if (!canPlay(mode))
+        return '<div class="card empty"><h2>استنفدت محاولات الاختبار مؤقتًا</h2>' +
+          '<p class="mut">التدريب متاح دائمًا، والقلوب تُسترد مع الوقت أو بإجابات صحيحة.</p>' +
+          '<a class="btn" href="#/practice/' + esc(id) + '">تدرّب الآن</a></div>';
+      if (!quiz || quiz.mode !== mode || quiz.id !== id) startQuiz(mode, id);
+      if (!quiz)
+        return '<div class="card empty"><h2>' + (mode === 'practice' ? 'التدريب' : 'الاختبار') +
+          '</h2><p class="mut">مولّد أسئلة هذه المادة يُوصَل عند ترحيلها (إضافة مادة).</p></div>';
+      if (quiz.i >= quiz.questions.length) return finishQuiz();
+      const q = quiz.questions[quiz.i];
+      const pc = Math.round(quiz.i / quiz.questions.length * 100);
+      return '<div class="qz"><div class="qbar"><div class="track">' +
+        '<div class="fill" style="width:' + pc + '%"></div></div>' +
+        '<span class="pill">♥ <b>' + num(hearts()) + '</b></span></div>' +
+        '<div class="q">' + (opts.trustContentHtml ? q.q : esc(q.q)) + '</div>' +
+        '<div class="choices">' + q.o.map((o, i) =>
+          '<button class="choice" data-eng-choice="' + i + '">' +
+          (opts.trustContentHtml ? o : esc(o)) + '</button>').join('') + '</div>' +
+        '<p class="mut small">السؤال ' + num(quiz.i + 1) + ' من ' + num(quiz.questions.length) + '</p></div>';
+    }
+    function answerQuiz(choice) {
+      if (!quiz || quiz.i >= quiz.questions.length) return null;
+      const q = quiz.questions[quiz.i];
+      const ok = choice === q.a;
+      state.qs = (state.qs || 0) + 1;
+      if (ok) {
+        state.ok = (state.ok || 0) + 1;
+        quiz.ok++; quiz.correctRun++;
+        /* اليومي يُحسب عند الإنهاء فقط (score*5+20 في app.js:255). */
+        const per = quiz.mode === 'daily' ? 0
+          : quiz.mode === 'practice' ? manifest.scoring.practice
+          : quiz.mode === 'review' ? manifest.scoring.review : manifest.scoring.quiz;
+        if (per) addXP(per);
+        /* استرداد فوري (ui7): كل instantEvery إجابات صحيحة متتالية +1 قلب. */
+        const every = manifest.hearts.instantEvery;
+        if (every && quiz.correctRun % every === 0 && hearts() < manifest.hearts.max) gainHeart(1);
+      } else {
+        quiz.correctRun = 0;
+        quiz.wrong.push(q);
+        if (quiz.mode === 'quiz' || quiz.mode === 'daily') loseHeart();
+      }
+      quiz.i++;
+      save();
+      return { ok, explain: q.ex || '', done: quiz.i >= quiz.questions.length };
+    }
+    function finishQuiz() {
+      if (quiz.resultHtml) return quiz.resultHtml; /* الإنهاء مرة واحدة لا مع كل رسم */
+      const total = quiz.questions.length;
+      const pc = total ? Math.round(quiz.ok / total * 100) : 0;
+      if (quiz.mode === 'quiz' && pc === 100 && manifest.scoring.quizPerfectBonus)
+        addXP(manifest.scoring.quizPerfectBonus);
+      if (quiz.mode === 'daily' && manifest.scoring.dailyPer)
+        addXP(quiz.ok * manifest.scoring.dailyPer + (manifest.scoring.dailyBase || 0));
+      if (unitById[quiz.id] || lessonById[quiz.id]) markDone(quiz.id, pc);
+      state.quizzes.push({ id: quiz.id, mode: quiz.mode, score: pc, at: new Date(now()).toISOString() });
+      state.log.push({ id: quiz.id, score: pc, at: today() });
+      const done = { ok: quiz.ok, total, percent: pc, wrong: quiz.wrong.slice() };
+      save();
+      quiz.resultHtml = '<div class="card empty"><h2>أحسنت!</h2><p>نتيجتك ' + num(done.ok) +
+        ' من ' + num(done.total) + ' (' + num(done.percent) + '%)</p>' +
+        '<a class="btn" href="#/home">العودة إلى رحلتي</a></div>';
+      return quiz.resultHtml;
+    }
+
+    /* ---------- سجلّ المسارات والإضافات ---------- */
+    const routes = {
+      home: viewHome,
+      unit: viewUnit,
+      lesson: viewLesson,
+      basics: viewBasics,
+      practice: args => viewQuiz('practice', args),
+      quiz: args => viewQuiz('quiz', args),
+      review: args => viewQuiz('review', args),
+      daily: args => viewQuiz('daily', args),
+      play: args => viewCollection('adventures', args),
+      adv: args => viewCollection('adventures', args),
+      lab: args => viewCollection('lab', args),
+      ach: viewAch,
+      report: viewReport,
+      /* diag/game قدرتان خاصتان بمادة (رحلة تحديد مستوى/سباق أعداد في
+         ui7) — بلا إضافة مسجّلة يعرضان بطاقة توضيح لا صفحة مكسورة. */
+      diag: () => pluginCard('رحلة تحديد المستوى'),
+      game: () => pluginCard('سباق الأعداد')
+    };
+    function pluginCard(title) {
+      return '<div class="card empty"><h2>' + esc(title) + '</h2>' +
+        '<p class="mut">هذه القدرة خاصة بالمادة وتُوصَل كإضافة عند ترحيلها.</p>' +
+        '<a class="btn" href="#/home">العودة إلى رحلتي</a></div>';
+    }
+    const tabs = Object.assign({}, TABS);
+    function registerRoute(name, fn, tab) {
+      routes[name] = fn;
+      if (tab) tabs[name] = tab;
+    }
+    /* نقطة حقن الإضافات — مقابل window.V4/ZAYTOUN_UI في app.js:399-401،
+       لكن صريحة: الإضافة تستلم واجهة المحرك وتسجّل مساراتها. */
+    function plugin(fn) { if (typeof fn === 'function') fn(api); }
+
+    function render(hash) {
+      const route = parseRoute(hash == null
+        ? (typeof location !== 'undefined' ? location.hash : '#/home') : hash);
+      const fn = routes[route.requested] || routes[route.name] || routes.home;
+      const html = fn(route.args, api);
+      return { route, tab: tabs[route.requested] || tabs[route.name] || 'home',
+               html: html == null ? '' : String(html) };
+    }
+
+    /* الربط بالمتصفح: hashchange + نقرات الاختبار/البحث/الصوت/CSV.
+       لا يُستدعى إلا من صفحة المادة عند الترحيل (الخطوة 5). */
+    function mount(el) {
+      if (typeof document === 'undefined') throw new Error('ENGINE.mount requires a browser document');
+      const root = typeof el === 'string' ? document.querySelector(el) : el;
+      if (!root) throw new Error('ENGINE.mount: root element not found');
+      const paint = () => {
+        const out = render();
+        root.innerHTML = '<div class="page">' + out.html + '</div>';
+        document.querySelectorAll('.tabs a[data-t]').forEach(a =>
+          a.classList.toggle('on', a.dataset.t === out.tab));
+        if (hooks.afterRender) hooks.afterRender(out, api);
+      };
+      root.addEventListener('click', e => {
+        const choice = e.target.closest('[data-eng-choice]');
+        if (choice) { answerQuiz(+choice.dataset.engChoice); paint(); return; }
+        const sayBtn = e.target.closest('[data-eng-say]');
+        if (sayBtn && content.audio && content.audio.map) {
+          const file = content.audio.map[sayBtn.dataset.engSay];
+          if (file) new Audio((content.audio.base || 'audio/') + file).play().catch(() => {});
+          return;
+        }
+        if (e.target.closest('[data-eng-csv]')) {
+          const blob = new Blob(['\ufeff' + csvOf(reportRows())], { type: 'text/csv;charset=utf-8' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'report-' + (manifest.ap || manifest.subject || 'subject') + '.csv';
+          a.click();
+          URL.revokeObjectURL(a.href);
+        }
+      });
+      root.addEventListener('input', e => {
+        if (!e.target.matches('[data-eng-search]')) return;
+        const q = e.target.value.trim();
+        let visible = 0;
+        root.querySelectorAll('[data-search]').forEach(card => {
+          const show = !q || card.dataset.search.includes(q);
+          card.hidden = !show;
+          if (show) visible++;
+        });
+        const empty = root.querySelector('[data-eng-empty]');
+        if (empty) empty.hidden = visible > 0;
+      });
+      window.addEventListener('hashchange', paint);
+      paint();
+      return api;
+    }
+
+    const api = {
+      manifest, content, state, units, unitById, lessonById,
+      save, addXP, hearts, loseHeart, gainHeart, canPlay, level,
+      rankName: () => rankName(level().level, manifest),
+      statusOf, markDone, grantAch, summary, reportRows,
+      parseRoute, render, mount, registerRoute, plugin,
+      startQuiz, answerQuiz,
+      esc, num
+    };
+    (opts.plugins || []).forEach(plugin);
+    return api;
+  }
+
+  const ENGINE = {
+    VERSION: 'p3-step4-1',
+    PRESETS, ALIASES, KNOWN, TABS,
+    parseRoute, levelFor, rankName, heartsAfter, canPlayHearts,
+    normalizeProgress, serializeProgress, updateStreak, normalizeDate,
+    csvOf, esc, arDigits, createEngine
+  };
+  if (typeof window !== 'undefined') window.ENGINE = ENGINE;
+  if (typeof module !== 'undefined' && module.exports) module.exports = ENGINE;
+})();
