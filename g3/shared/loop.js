@@ -14,10 +14,17 @@ const intIn=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
 const dayStart=(now,days)=>{const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()+days);return d.getTime()};
 
 // ———— الإتقان ————
-// مفاتيح أُتقنت بالقاعدة القديمة (٧٠٪ أفضل نتيجة): كلّ نتيجة ٧٠–٧٩ قبل أوّل تحميل بهذه الحلقة، ومن السجلّ ما سُجّل قبل ll (بيانات جهاز آخر دُمجت لاحقًا).
-function legacyKeys(S){const out=new Set(),done=isObj(S&&S.done)?S.done:{},ll=num(S&&S.ll)?S.ll:null;
+// مفاتيح أُتقنت بالقاعدة القديمة (٧٠٪ أفضل نتيجة). هذه الحلقة تَسِم مدخلات السجلّ التي تكتبها بـ lp:1 (core.js finish، وسباق الدقيقة)،
+// فكلّ مدخل غير موسوم نتيجته ٧٠ فأكثر كتبته النسخة القديمة (ولو على جهاز آخر بعد أن تحوّل هذا الجهاز، ثمّ دُمج عبر الخادم: R10 P1-2)،
+// فهو إتقان قديم مهما كان ll. وعند أوّل تحميل (لا ll) كلّ نتيجة ٧٠–٧٩ في done قديمة. وإن امتلأ السجلّ (٢٠٠ مدخل، فقد تكون مدخلات قديمة
+// خرجت منه) فنتيجة ٧٠–٧٩ في done لا يفسّرها مدخل موسوم بالدرجة نفسها تُعدّ قديمة أيضًا (تساهل: قد يُعطى الإتقان، ولا يُسحب أبدًا).
+const LOG_MAX=200;
+function legacyKeys(S){const out=new Set(),done=isObj(S&&S.done)?S.done:{},ll=num(S&&S.ll)&&S.ll>0?S.ll:null,log=Array.isArray(S&&S.log)?S.log:[];
+ const real=e=>e&&typeof e.k==='string'&&e.k&&num(e.pc)&&!e.review;
  if(ll===null)for(const k of Object.keys(done))if(num(done[k])&&done[k]>=LEGACY)out.add(k);
- if(Array.isArray(S&&S.log))for(const e of S.log)if(e&&typeof e.k==='string'&&e.k&&num(e.pc)&&e.pc>=LEGACY&&!e.review&&num(e.t)&&(ll===null||e.t<ll))out.add(e.k);
+ for(const e of log)if(real(e)&&!e.lp&&e.pc>=LEGACY)out.add(e.k);
+ if(log.length>=LOG_MAX){const own=new Set(log.filter(e=>real(e)&&e.lp).map(e=>e.k+'\u0000'+e.pc));
+  for(const k of Object.keys(done))if(num(done[k])&&done[k]>=LEGACY&&done[k]<MASTERY&&!own.has(k+'\u0000'+done[k]))out.add(k)}
  return out}
 // متقن: ٨٠٪ فأكثر، أو علامة إتقان قديمة، أو بيانات لم تفتحها هذه الحلقة بعد (لا ll) ونتيجتها ٧٠٪ فأكثر.
 function mastered(S,k){const d=isObj(S&&S.done)?S.done:{},v=d[k];if(num(v)&&v>=MASTERY)return true;
@@ -94,8 +101,11 @@ function plan(S,o){const now=o.now,N=normalize(S,now),items=o.items||[],res=o.re
  const wasMastered=o.key?mastered(N,o.key):false;
  if(o.key&&o.record){N.done=Object.assign({},isObj(N.done)?N.done:{});N.done[o.key]=Math.max(num(N.done[o.key])?N.done[o.key]:0,pc)}
  // put: مدخل تغيّر يأخذ t=now (وما لم يتغيّر يبقى كما هو)، ومدخل حُذف يُسجَّل في rgone. rgone يُكتب دائمًا (ولو فارغًا).
+ // تغيير الأسئلة الخاطئة وحدها (q) لا يغيّر t: نسخة قديمة في تبويب مفتوح منذ أيّام تصحّح سؤالًا فلا تغلب انتهاء المراجعة على جهاز آخر (R10 P1-1).
+ // ومدخل يعود بعد انتهائه يأخذ وقتًا بعد وقت الانتهاء ولو في الملّي ثانية نفسها (أو رجعت الساعة)، فلا يحذفه التحميل التالي (R9 P2-2).
  const rv=Object.assign({},N.rv||{}),gone=Object.assign({},N.rgone||{}),changed={},same=(a,b)=>{const c=x=>JSON.stringify([x.box,x.due,x.n,x.q||[]]);return !!a&&!!b&&c(a)===c(b)};
- const put=(id,e)=>{const old=rv[id];if(e){if(same(old,e))e=old;else{e=Object.assign({},e,{t:now});rv[id]=e}}else if(old){delete rv[id];gone[id]=now}changed[id]=e||null};
+ const sched=(a,b)=>!!a&&!!b&&a.box===b.box&&a.due===b.due&&a.n===b.n;
+ const put=(id,e)=>{const old=rv[id];if(e){if(same(old,e))e=old;else{e=Object.assign({},e,{t:sched(old,e)&&old.t?old.t:Math.max(now,(gone[id]||0)+1)});rv[id]=e}}else if(old){delete rv[id];gone[id]=now}changed[id]=e||null};
  const missed=new Map(),right=new Map(),add=(m,id,x)=>{if(!m.has(id))m.set(id,[]);if(!x.g&&typeof x.q==='string'&&x.q)m.get(id).push(x.q)};
  for(const x of originals){const id=x.from||(o.mode==='lesson'?o.key:null);if(!id)continue;add(res[x.idx]&&res[x.idx].first===true?right:missed,id,x)}
  if(o.mode==='lesson'&&o.key){const id=o.key,e=rv[id]||null,m=missed.get(id)||[],r=right.get(id)||[];
@@ -124,8 +134,21 @@ const fold=s=>plain(s).replace(/[ً-ٰٟـ]/g,'').replace(/[٠-٩]/g,d=>String(D
 const STOP=new Set('في من الى على عن ما ماذا كم اي هو هي هم التي الذي ثم او و لا هل هذا هذه ذلك تلك كل مع عند بين قد لم لن ان كان كانت نختار اختر الجواب الصحيح السوال the a an is are of to and in on it what which'.split(' '));
 const toks=s=>fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(w=>w.length>5&&w.startsWith('وال')?w.slice(3):w.length>4&&w.startsWith('ال')?w.slice(2):w).filter(w=>(w.length>1||/\d/.test(w))&&!STOP.has(w));
 const stepText=s=>[s&&s.h,s&&s.b,s&&s.ck?s.ck.q+' '+(s.ck.o||[]).join(' '):''].join(' ');
-// الخطوة التي تشرح السؤال: سؤال الخطوة نفسه أوّلًا، ثمّ أكثر الخطوات اشتراكًا في الكلمات (الكلمة النادرة بين الخطوات أثقل).
-function stepFor(lesson,q){const st=(lesson&&Array.isArray(lesson.steps))?lesson.steps:[];if(!st.length)return -1;const qt=q&&q.q;
+// خطوة لا تعلّم بنفسها: سطر تعليمات قصير فقط («اقرأ السؤال واختر الجواب.»، «نختار الكلمة المناسبة (…)»، «صواب أم خطأ؟ نقرأ العبارة…»)، بلا رسم أو جدول.
+const THIN=/^(اقرأ السؤال واختر الجواب|اختر الجواب|اضغط|نختار الكلمة المناسبة|صواب أم خطأ)/;
+const thin=s=>{const b=String((s&&s.b)||''),t=plain(b);return !visual(b)&&(t.length<20||THIN.test(t)&&t.length<60)};
+const isStory=s=>!!s&&/class="ar-t"/.test(String(s.b||''))&&plain(s.b).length>=80;
+// الخطوة التي يفتحها «اقرأ الشرح مرّة أخرى» في الاختبار: خطوة السؤال (stepAt)، فإن كانت تعليمات فقط فأقرب قصّة قبلها في الدرس،
+// وإلّا -1 (لا زرّ؛ ويبقى شرح الجواب). فسؤال الفهم في دروس القراءة يعيد القصّة لا «اقرأ السؤال واختر الجواب» (R9 P1-1).
+function stepFor(lesson,q){const st=(lesson&&Array.isArray(lesson.steps))?lesson.steps:[],i=stepAt(lesson,q);if(i<0||!thin(st[i]))return i;
+ for(let j=i-1;j>=0;j--)if(isStory(st[j]))return j;return -1}
+// قصّة الوحدة لسؤال لا خطوة له في درسه (مثل «صواب أم خطأ» في درس المفردات عن قصّة درس القراءة): أكثر قصص الدروس المعطاة اشتراكًا
+// في الكلمات مع السؤال وجوابه، بكلمتين على الأقلّ. يعيد {id,st} أو null.
+function storyFor(lessons,q){const want=new Set(toks(((q&&q.q)||'')+' '+((q&&q.o&&q.o[q.a])||'')));let best=null,bs=1;
+ for(const l of lessons||[])((l&&l.steps)||[]).forEach((s,i)=>{if(!isStory(s))return;const t=new Set(toks(s.b));let v=0;for(const w of want)if(t.has(w))v++;if(v>bs){bs=v;best={id:l.id,st:i}}});
+ return best}
+// خطوة السؤال: سؤال الخطوة نفسه أوّلًا، ثمّ أكثر الخطوات اشتراكًا في الكلمات (الكلمة النادرة بين الخطوات أثقل).
+function stepAt(lesson,q){const st=(lesson&&Array.isArray(lesson.steps))?lesson.steps:[];if(!st.length)return -1;const qt=q&&q.q;
  const exact=st.findIndex(s=>s&&s.ck&&s.ck.q===qt);if(exact>=0)return exact;
  const want=new Set(toks((qt||'')+' '+((q&&q.o&&q.o[q.a])||''))),docs=st.map(s=>new Set(toks(stepText(s))));
  let best=-1,bs=0;docs.forEach((d,i)=>{let sc=0;for(const w of want)if(d.has(w))sc+=1/docs.filter(x=>x.has(w)).length;if(sc>bs+1e-9){bs=sc;best=i}});
@@ -153,7 +176,11 @@ function recall(lesson,n){const st=(lesson&&lesson.steps)||[],s=st[n];if(!s||!s.
  else list=plain(own.join(' ')).length<=320&&own.length<=3?own:rank(own,2);
  const strip=h=>String(h).replace(/\sid="[^"]*"/g,'');
  const head=String(st[from]&&st[from].h||s.h||''),textual=/النصّ|النص/.test(s.h||'')?'النصّ':'القصّة';
- const hint=typeof ck.hint==='string'&&ck.hint?ck.hint:story?'اقرأ هذه الفقرة من '+textual+' مرّة أخرى، ثمّ اختر.':!GENERIC.test(s.h||'')&&s.h?'ارجع إلى فكرة «'+s.h+'».':'اقرأ الشرح في «نتذكّر» مرّة أخرى، ثمّ اختر.';
+ // عنوان الخطوة تلميح إلّا إن دلّ على الجواب وحده (s12: «الجمل سفينة الصحراء» وجوابه «سفينة الصحراء»؛ R9 P2-7).
+ // عنوان يذكر خيارين أو أكثر («اللام الشمسيّة واللام القمريّة») يبقى تلميحًا: يذكّر بالفكرة ولا يختار.
+ const inH=t=>{const a=fold(s.h||''),b=fold(t==null?'':t);return !!a&&!!b&&(a.includes(b)||b.includes(a))};
+ const named=!!(ck.o&&inH(ck.o[ck.a])&&!ck.o.some((t,i)=>i!==ck.a&&inH(t)));
+ const hint=typeof ck.hint==='string'&&ck.hint?ck.hint:story?'اقرأ هذه الفقرة من '+textual+' مرّة أخرى، ثمّ اختر.':!GENERIC.test(s.h||'')&&s.h&&!named?'ارجع إلى فكرة «'+s.h+'».':'اقرأ الشرح في «نتذكّر» مرّة أخرى، ثمّ اختر.';
  return {hint,html:list.map(strip).map(b=>story?'<div class="ar-t">'+b+'</div>':b).join(''),from,back:from!==n?from:null,story,head}}
 // طريقة الحلّ بعد الخطأ الثاني: ck.ex، أو شرح سؤال الدرس الذي له النصّ نفسه.
 function method(lesson,n){const s=lesson&&lesson.steps&&lesson.steps[n];if(!s||!s.ck)return '';if(typeof s.ck.ex==='string'&&s.ck.ex)return s.ck.ex;
@@ -169,7 +196,7 @@ const ar=n=>String(n).replace(/[0-9]/g,d=>DIG[d]);
 const lessonsLabel=n=>{const r=n%100;return n===1?'درس واحد':n===2?'درسان':r>=3&&r<=10?ar(n)+' دروس':n>=100&&r<=2?ar(n)+' درس':ar(n)+' درسًا'};
 const daysLabel=n=>{const r=n%100;return n<=0?'اليوم':n===1?'غدًا':n===2?'بعد يومين':'بعد '+ar(n)+' '+(n>=100&&r<=2?'يوم':r>=3&&r<=10?'أيّام':'يومًا')};
 
-root.G3LOOP=Object.freeze({MASTERY,LEGACY,BOX_DAYS:Object.freeze(BOX_DAYS.slice()),QUIZ_N,ANSWER_GAP,TAP_GAP,REVIEW_LESSONS,REVIEW_PER_LESSON,MISS_KEEP,MARK,
+root.G3LOOP=Object.freeze({MASTERY,LEGACY,BOX_DAYS:Object.freeze(BOX_DAYS.slice()),QUIZ_N,ANSWER_GAP,TAP_GAP,REVIEW_LESSONS,REVIEW_PER_LESSON,MISS_KEEP,MARK,LOG_MAX,
  mastered,masteredCount,legacyKeys,normalize,cleanGone,schedule,withQ,dueList,daysUntil,score,settled,answer,reorder,pickQuiz,plan,reviewPick,
- plain,fold,toks,stepFor,blocks,recall,method,check,lessonsLabel,daysLabel,dayStart});
+ plain,fold,toks,stepFor,stepAt,storyFor,thin,blocks,recall,method,check,lessonsLabel,daysLabel,dayStart});
 })(typeof window!=='undefined'?window:globalThis);

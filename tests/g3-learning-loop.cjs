@@ -24,9 +24,9 @@ const clone=x=>JSON.parse(JSON.stringify(x));
  const N2=P.normalize(N,T0+DAY);eq(N2,N,'normalize is idempotent (ll is not moved)');
  const fresh=P.normalize({done:{x:75}},T0);const after=P.normalize(Object.assign({},fresh,{done:{x:75,y:76}}),T0+DAY);
  ok(P.mastered(after,'x')&&!P.mastered(after,'y'),'after the switch a new 76 is not mastered; the old 75 stays mastered');
- // سجلّ دُمج من جهاز آخر: نتيجة سُجّلت قبل ll تبقى متقنة.
- const merged=P.normalize({done:{z:73,w:74},ll:T0,log:[{t:T0-DAY,k:'z',pc:73},{t:T0+DAY,k:'w',pc:74},{t:T0-DAY,k:'w',pc:74,review:true}]},T0+2*DAY);
- ok(P.mastered(merged,'z')&&!P.mastered(merged,'w'),'log entries before ll are grandfathered; later or review ones are not');
+ // سجلّ دُمج من جهاز آخر: كلّ نتيجة ٧٠–٧٩ كتبتها النسخة القديمة (مدخل غير موسوم) تبقى متقنة، قبل ll أو بعده؛ وما كتبته الحلقة (lp:1) أو المراجعة لا.
+ const merged=P.normalize({done:{z:73,w:74,v:76},ll:T0,log:[{t:T0-DAY,k:'z',pc:73},{t:T0+DAY,k:'w',pc:74,lp:1},{t:T0-DAY,k:'w',pc:74,review:true},{t:T0+DAY,k:'v',pc:76}]},T0+2*DAY);
+ ok(P.mastered(merged,'z')&&P.mastered(merged,'v')&&!P.mastered(merged,'w'),'untagged (old-version) log entries are grandfathered before or after ll; the loop\'s own (lp:1) and review ones are not');
  for(const bad of [null,undefined,'x',[],{done:[]},{done:{a:'90'}},{seen:'x',rv:[]},{rv:{a:{box:9,due:1,n:1}}}]){const n=P.normalize(bad,T0);ok(n&&typeof n==='object'&&!n.rv&&typeof n.seen==='object','malformed input loads: '+JSON.stringify(bad))}
  const rv=P.normalize({rv:{a:{box:1,due:T0+400*DAY,n:2,q:['q1','q1',7,'q2','q3','q4','q5','q6','q7']},b:{box:3,due:1,n:1},c:'x'}},T0).rv;
  eq(Object.keys(rv),['a'],'invalid review entries dropped');ok(rv.a.due<=start(T0,8),'future due clamped (clock skew)');eq(rv.a.q,['q2','q3','q4','q5','q6','q7'],'missed questions deduped, strings only, last 6');}
@@ -106,8 +106,8 @@ const stats={};
 for(const sub of SUBJECTS){const {G,X}=loadSubject(sub),L=G.units.flatMap(u=>u.les);let ck=0,back=0;
  for(const l of L){const gen=l.gen&&X.gen&&X.gen[l.gen];const n=(l.qs||[]).length;
   const quizLen=P.pickQuiz(l.qs||[],gen||null).length;checks++;assert.equal(quizLen,gen||n>=10?10:n,l.id+' quiz length');
-  for(const q of (l.qs||[]).concat(gen?Array.from({length:8},gen):[])){const i=P.stepFor(l,q);checks++;assert.ok(i>=0&&i<l.steps.length,l.id+' step for '+q.q)}
-  l.steps.forEach((s,i)=>{if(!s.ck)return;ck++;checks++;assert.equal(P.stepFor(l,s.ck),i,l.id+' a step check maps to its own step');
+  for(const q of (l.qs||[]).concat(gen?Array.from({length:8},gen):[])){const i=P.stepFor(l,q);checks++;assert.ok(i>=-1&&i<l.steps.length&&(i<0||!P.thin(l.steps[i])),l.id+' step for '+q.q+' (never an instruction-only step)');checks++;assert.ok(P.stepAt(l,q)>=0,l.id+' own step for '+q.q)}
+  l.steps.forEach((s,i)=>{if(!s.ck)return;ck++;checks++;assert.equal(P.stepAt(l,s.ck),i,l.id+' a step check maps to its own step');
    const r=P.recall(l,i);checks++;assert.ok(r&&r.hint&&(P.plain(r.html)||r.back!=null),l.id+'/'+i+' hint and re-shown content');
    checks++;assert.notEqual(P.plain(r.html),P.plain(r.hint),l.id+'/'+i+' the hint says something other than the re-shown box');
    checks++;assert.ok(!/<(button|input|select|textarea)\b|\sid="/.test(r.html),l.id+'/'+i+' re-shown content has no controls or ids');
@@ -159,7 +159,7 @@ function boot(sub,saved){const html=read('g3/'+sub+'/index.html');
  const go=async h=>{w.location.hash=h;await tick();await tick()};
  return {w,$,$$,click,go,tick,data:()=>JSON.parse(store.value||'{}'),adv:ms=>{clock+=ms},lastQuiz:()=>quizzes[quizzes.length-1]||[]}}
 const F=t=>P.fold(t).replace(/\s+/g,'');
-(async()=>{const tally={lessons:0,steps:0,questions:0,returned:0,recovered:0,stepButtons:0,unknown:0};
+(async()=>{const tally={lessons:0,steps:0,questions:0,returned:0,recovered:0,stepButtons:0,noStep:0,unknown:0};
  for(const sub of SUBJECTS){const B0=boot(sub,null),L=B0.w.G3.units.flatMap(u=>u.les);
   const legacy={xp:40,done:{[L[0].id]:75,[L[1].id]:65},seen:{}};const B=boot(sub,legacy),{w,$,$$,click,go,data}=B;
   ok(w.APP.mastered(L[0].id)&&!w.APP.mastered(L[1].id),sub+': legacy 75 mastered on load, 65 not');
@@ -173,18 +173,25 @@ const F=t=>P.fold(t).replace(/\s+/g,'');
     click(wrong[1],200);ok(!wrong[1].classList.contains('bad'),at+' a double tap is ignored');
     click(wrong[1]);ok(/الجواب الصحيح/.test(r.textContent)&&right.classList.contains('reveal')&&!PRAISE.test(r.textContent),at+' second miss: the answer and how');
     click(right);ok(/هذا هو الجواب/.test(r.textContent)&&!PRAISE.test(r.textContent),at+' tapping the shown answer: no praise')}
-   await go('#/u/'+l.id);click($('#go'));await B.tick();await B.tick();const items=B.lastQuiz(),answers={};let guard=0;
+   await go('#/u/'+l.id);click($('#go'));await B.tick();await B.tick();const items=B.lastQuiz(),answers=new Map(),backs=[];let guard=0,oi=0;
    ok(items.length===((l.gen&&w.G3X&&w.G3X.gen&&w.G3X.gen[l.gen])||(l.qs||[]).length>=10?10:(l.qs||[]).length),l.id+' quiz length');
+   // الأسئلة تُعرض بترتيب الاختبار، والعائد منها في آخره بترتيب الخطأ؛ فنعرف كلّ سؤال بموضعه لا بنصّه
+   // (في بعض الدروس أسئلة صور بنصّ واحد وأجوبة مختلفة، مثل «What's the weather?»؛ R9 P1-2).
    while($('#qq')&&guard++<40){const qt=F($('#qq').textContent),opts=$$('.opt'),back=!!$('.qback');tally.questions++;
-    const it=items.filter(x=>F(x.q)===qt),good=t=>it.some(x=>F(x.o[x.a])===F(t));let ri=opts.findIndex(o=>good(o.textContent));
+    const at=back?backs.shift():oi++,x=items[at];ok(x&&F(x.q)===qt,l.id+' question '+at+' shown in quiz order');
+    const good=t=>F(x.o[x.a])===F(t);let ri=opts.findIndex(o=>good(o.textContent));
     if(ri<0||opts.filter(o=>good(o.textContent)).length>1)ri=-1;
     click(opts[0],50);ok(!opts[0].classList.contains('sel'),l.id+' an option tap within 350 ms is ignored');
-    if(!back){if(ri<0)tally.unknown++;click(opts[ri<0?0:(ri+1)%opts.length]);click($('#qchk'));const t=$('#fbt').textContent;
-     if(ri>=0){ok(/الإجابة الصحيحة/.test(t)&&!PRAISE.test(t),l.id+' miss: the correct answer, no praise');answers[qt]=F(opts[ri].textContent);
-      const sb=$('#qstepb');ok(sb,l.id+' miss: one tap back to the teaching step');tally.stepButtons++;click(sb);
+    if(!back){if(ri<0)tally.unknown++;click(opts[ri<0?0:(ri+1)%opts.length]);click($('#qchk'));const t=$('#fbt').textContent,shown=$('#qq').innerHTML;
+     click($('#qnext'),100);ok($('#fb').classList.contains('show')&&$('#qq')&&$('#qq').innerHTML===shown,l.id+' «متابعة» within 350 ms of the feedback is ignored (R9 P2-3)');
+     if($('.fbnote'))backs.push(at);
+     if(ri>=0){ok(/الإجابة الصحيحة/.test(t)&&!PRAISE.test(t),l.id+' miss: the correct answer, no praise');answers.set(at,F(opts[ri].textContent));
+      const sb=$('#qstepb'),has=P.stepFor(l,x)>=0||!!P.storyFor(l.u.les,x);ok(has?sb:!sb,l.id+' miss: one tap back to the teaching step (none when the lesson has only an instruction line for it)');
+      if(sb){tally.stepButtons++;click(sb);
       ok(!$('#qstep').hidden&&$('#qsteph')&&sb.getAttribute('aria-expanded')==='true'&&w.document.activeElement===$('#qsteph'),l.id+' the step opens in the quiz and takes focus');
-      click(sb);ok($('#qstep').hidden&&w.document.activeElement===sb,l.id+' the step closes and focus returns')}}
-    else{tally.returned++;const want=answers[qt],pos=want==null?-1:opts.findIndex(o=>F(o.textContent)===want);
+      const pt=P.plain($('.qstep-b').innerHTML);ok(!/^اقرأ السؤال/.test(pt)&&(!/^a\d+r$/.test(l.id)||pt.length>=80),l.id+' the re-read panel teaches (reading lessons: the story), not an instruction line (R9 P1-1)');
+      click(sb);ok($('#qstep').hidden&&w.document.activeElement===sb,l.id+' the step closes and focus returns')}else tally.noStep++}}
+    else{tally.returned++;const want=answers.get(at),pos=want==null?-1:opts.findIndex(o=>F(o.textContent)===want);
      if(pos>=0){tally.recovered++;click(opts[pos]);click($('#qchk'));ok(/تذكّرتها/.test($('#fbt').textContent)&&!PRAISE.test($('#fbt').textContent),l.id+' returned and right: “correct”, no praise')}
      else{click(opts[0]);click($('#qchk'))}}
     click($('#qnext'));await B.tick();await B.tick()}

@@ -99,8 +99,9 @@ R.after_quiz=function(){if(!Q)return;let sel=-1;const q=Q.qs[Q.i];Q.shownAt=Date
   let x=q.ex?'<p class="fbex">'+esc(q.ex)+'</p>':'';if(v.requeued)x+='<p class="fbnote">سيعود هذا السؤال بعد قليل.</p>';
   const st=!ok&&stepOf(q);if(st)x+='<p class="fbstepw"><button type="button" class="fbstep" id="qstepb" aria-expanded="false" aria-controls="qstep">'+ic('book')+'<span>اقرأ الشرح مرّة أخرى</span></button> <span class="fbfrom">'+esc(st.h)+'</span></p>';
   $('#fbx').innerHTML=x;digits(fb);const sb=$('#qstepb');if(sb)sb.onclick=()=>showStep(q,sb);
-  $('#qnext').className='btn '+(ok?'ok':'bad');$('#qchk').disabled=true;$('#qnext').focus()};
- $('#qnext').onclick=()=>{if(!$('#fb').classList.contains('show'))return;Q.i++;if(Q.i>=Q.qs.length)return finish();render()}};
+  $('#qnext').className='btn '+(ok?'ok':'bad');$('#qchk').disabled=true;Q.fbAt=Date.now();$('#qnext').focus()};
+ // «متابعة» تظهر تحت الإصبع بعد «تحقّق»، فلمسة خلال ٣٥٠ ملّ ثانية من ظهور التصحيح تُهمل (لمسة مزدوجة لا تتخطّى الشرح؛ R9 P2-3).
+ $('#qnext').onclick=()=>{if(!$('#fb').classList.contains('show')||LP&&!LP.settled(Q.fbAt,Date.now()))return;Q.i++;if(Q.i>=Q.qs.length)return finish();render()}};
 // يسجّل الإجابة في تقرير الأهل (report-log.js). الاسم logAnswer وليس report حتى لا يتعارض مع دالّة عامّة.
 function logAnswer(b,ok,q){try{const RL=window.BUSTAN_REPORT;if(!RL||!RL.record||!b)return;const txt=x=>String(x==null?'':x).replace(/<[^>]*>/g,' ');const good=q.oo.find(o=>o.ok);RL.record(b,ok,{l:txt((Q.meta&&Q.meta.title)||''),q:txt(q.q),c:ok?'':txt(good&&good.t)})}catch(e){}}
 // نهاية الاختبار: LP.plan يقرّر كلّ شيء (الدرجة من المحاولة الأولى، أفضل نتيجة، الإتقان، «نراجع»، النقاط)، وهنا العرض فقط.
@@ -108,7 +109,8 @@ function logAnswer(b,ok,q){try{const RL=window.BUSTAN_REPORT;if(!RL||!RL.record|
 function finish(){const m=Q.meta||{},now=Date.now(),originals=Q.qs.filter(x=>!x.back);
  const r=LP?LP.plan(S,{mode:m.loop||'none',key:m.key||null,record:!!m.key&&!m.review,items:Q.qs,res:Q.res,now}):(()=>{const ok=originals.filter(x=>Q.res[x.idx].first).length,pc=Math.round(ok/originals.length*100),next=Object.assign({},S);if(m.key&&!m.review){next.done=Object.assign({},S.done);next.done[m.key]=Math.max(S.done[m.key]||0,pc)}return{next,pc,firstOk:ok,xp:ok*10,nowMastered:pc>=70,wasMastered:false,newly:false,changed:{}}})();
  for(const k of Object.keys(r.next))S[k]=r.next[k];if(!('rv' in r.next))delete S.rv;
- const pc=r.pc,xp=r.xp,log={t:now,k:m.key||'',n:m.title||'',pc};if(m.review)log.review=true;S.log.push(log);if(S.log.length>200)S.log.shift();addXP(xp);checkAch();
+ // lp:1 يَسِم ما تكتبه هذه الحلقة في السجلّ، فما لم يُوسَم كتبته النسخة القديمة (إتقان ٧٠٪ يبقى؛ loop.js legacyKeys).
+ const pc=r.pc,xp=r.xp,log={t:now,k:m.key||'',n:m.title||'',pc};if(m.review)log.review=true;if(LP)log.lp=1;S.log.push(log);if(S.log.length>200)S.log.shift();addXP(xp);checkAch();
  const wrong=Q.wrong;window.__g3wrong=wrong;Q=null;const names=m.names||{},days=e=>LP&&e?LP.daysLabel(LP.daysUntil(e.due,now)):'';
  const recorded=!!m.key&&!m.review,lesson=m.loop==='lesson',good=recorded?r.nowMastered&&pc>=80:pc>=80;
  let note='';
@@ -124,7 +126,7 @@ function finish(){const m=Q.meta||{},now=Date.now(),originals=Q.qs.filter(x=>!x.
  (wrong.length?'<div class="card" style="text-align:right"><b>راجع هذه:</b><ul>'+wrong.map(q=>'<li>'+q.q.replace(/<[^>]+>/g,'')+' — <b>'+(q.html?q.o[q.a]:esc(q.o[q.a]))+'</b></li>').join('')+'</ul></div>':'')+
  '<div class="row" style="justify-content:center;margin-top:12px">'+(wrong.length?'<button class="btn acc" id="again">أعِد الأخطاء</button>':'')+'<a class="btn" href="'+(m.back||'#/home')+'">متابعة</a></div></div>';digits($('#app'));
  const eh=$('#endh');if(eh)eh.focus();
- const ag=$('#again');if(ag)ag.onclick=()=>quiz(wrong.map(q=>({q:q.q,o:q.o,a:q.a,ex:q.ex,html:q.html,keep:q.keep,arOpt:q.arOpt,pre:q.pre,img:q.img,say:q.say,from:q.from,st:q.st})),Object.assign({},m,{review:true,loop:null}))}
+ const ag=$('#again');if(ag)ag.onclick=()=>quiz(wrong.map(q=>({q:q.q,o:q.o,a:q.a,ex:q.ex,html:q.html,keep:q.keep,arOpt:q.arOpt,pre:q.pre,img:q.img,say:q.say,from:q.from,st:q.st,sl:q.sl})),Object.assign({},m,{review:true,loop:null}))}
 // نتائج الأنشطة تبقى محفوظة، ويُقاس إتقان المنهاج من أقسامه وحدها.
 // أقسام المنهاج: متقن عند ٨٠٪ من المحاولة الأولى، وما أُتقن بالقاعدة القديمة (٧٠٪) يبقى متقنًا. الأنشطة الإضافيّة تبقى بقاعدة ٧٠٪.
 function isMastered(d,k){return LP?LP.mastered(d,k):((d&&d.done)||{})[k]>=70}

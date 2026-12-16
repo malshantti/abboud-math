@@ -66,7 +66,7 @@ const EX={
   ["It has no legs. = ؟","ليس له أرجل.","«legs» تعني أرجل، و«no» تعني لا يوجد؛ فـ«It has no legs» تعني ليس له أرجل."]],
  e4l:[
   ["It has no legs. It's a ___ .","snake","الأفعى «snake» تزحف وليس لها أرجل، أمّا القرد والنمر فلهما أرجل."],
-  ["It's big and grey. It's an ___ .","elephant","الفيل كبير ورماديّ «big and grey». ونقول «an» لا «a» لأنّ «elephant» تبدأ بحرف «e»."],
+  ["It's big and grey. It's an ___ .","elephant","الفيل كبير ورماديّ «big and grey». ونقول «an» لا «a» لأنّ «elephant» تبدأ بصوت متحرّك، مثل «a, e, i, o, u»."],
   ["It has a long neck. It's a ___ .","giraffe","«a long neck» تعني رقبة طويلة، والزرافة «giraffe» صاحبة الرقبة الطويلة."],
   ["What is it?","monkey","في الصورة قرد، وبالإنجليزيّة «monkey»؛ أمّا «tiger» فنمر و«giraffe» زرافة."],
   ["What is it?","fox","في الصورة ثعلب، وبالإنجليزيّة «fox»؛ أمّا «elephant» ففيل و«snake» أفعى."],
@@ -217,7 +217,7 @@ const EX={
   ["We fly a ___ .","kite","الشيء الذي نطيّره «fly» هو الطائرة الورقيّة «kite»."],
   ["I play the ___ .","drums","نعزف على الطبل: «play the drums»."],
   ["I listen ___ music.","to","بعد «listen» نضع «to»: «listen to music» أي أستمع إلى الموسيقى."],
-  ["Hamzah – jump: He ___ .","jumps","مع «He» في الجملة البسيطة نضيف «s» إلى الفعل: «He jumps» أي يقفز."],
+  ["Hamzah – jump: He ___ .","jumps","مع «He» في المضارع البسيط نضيف «s» إلى الفعل: «He jumps» أي يقفز."],
   ["She's ___ computer games.","playing","بعد «She's» نستعمل الفعل مع «ing»: «She's playing»."],
   ["يقفز = ?","jump","يقفز بالإنجليزيّة «jump»؛ أمّا «run» فيركض و«fly» يطيّر."]],
  e16w:[
@@ -237,7 +237,7 @@ const EX={
   ["Where does Anna live?","She lives in London.","«live» تعني تسكن، وآنا من بريطانيا وتسكن في لندن «London»."],
   ["Is Anna Palestinian?","No, she's British.","آنا من بريطانيا، فهي «British» لا «Palestinian»، لذلك نجيب بـ«No»."],
   ["Nour is ___ .","Palestinian","نور من فلسطين، فنقول «Palestinian». أمّا «London» فاسم مدينة."],
-  ["Nour lives in ___ .","Bethlehem","بعد «lives in» نذكر مدينة السكن: «Bethlehem» بيت لحم مدينة في فلسطين، أمّا «Britain» فبلد."],
+  ["Nour lives in ___ .","Bethlehem","نور من فلسطين «Nour is Palestinian»، و«Bethlehem» (بيت لحم) وحدها مدينة في فلسطين؛ «London» مدينة في بريطانيا، و«Britain» بلد لا مدينة."],
   ["مصر = ?","Egypt","مصر بالإنجليزيّة «Egypt»؛ أمّا «Jordan» فالأردن و«Britain» بريطانيا."],
   ["In Palestine we speak ___ .","Arabic","نتكلّم في فلسطين اللغة العربيّة «Arabic». أمّا «British» فتعني بريطانيّ و«London» مدينة."],
   ["عاصمة = ?","capital","العاصمة بالإنجليزيّة «capital»؛ أمّا «city» فمدينة و«country» بلد."]],

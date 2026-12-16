@@ -13,7 +13,9 @@ const img=n=>'../shared/img/zaytoun-'+n+'.webp';
 // أسئلة الدرس: الثابتة من المحتوى + المولَّدة (للرياضيات)
 // اختبار الدرس عشرة أسئلة: أسئلة الكتاب أوّلًا، ويكمّلها مولّد الدرس إن وُجد (الرياضيات)، وإلّا فكلّ أسئلة الدرس.
 // كلّ سؤال يحمل درسه (from) وخطوة الشرح التي تعلّمه (st)، ليعرضها الاختبار بعد الخطأ ولتعود في «نراجع».
-const tagQ=l=>q=>Object.assign({},q,{from:l.id,st:LP?LP.stepFor(l,q):-1});
+// إن لم يكن في درسه خطوة تشرحه (خطوات تعليمات فقط) فقصّة الوحدة التي يسأل عنها (sl: درس القصّة، st: خطوتها)، وإلّا st=-1 بلا زرّ.
+const tagQ=l=>q=>{const o=Object.assign({},q,{from:l.id,st:LP?LP.stepFor(l,q):-1});
+ if(LP&&o.st<0&&l.u){const s=LP.storyFor(l.u.les,q);if(s){o.st=s.st;if(s.id!==l.id)o.sl=s.id}}return o};
 function lesQs(l,n){const g=l.gen&&X.gen&&X.gen[l.gen];
  if(LP)return LP.pickQuiz(l.qs||[],g||null,n||LP.QUIZ_N).map(tagQ(l));
  let q=(l.qs||[]).slice();if(g){for(let i=0;i<12;i++)q.push(g())}
@@ -21,7 +23,7 @@ function lesQs(l,n){const g=l.gen&&X.gen&&X.gen[l.gen];
 // كلّ أسئلة الدرس الثابتة وثلاثة مولَّدة: مخزون جولة «نراجع» (الأسئلة الخاطئة تُختار منه أوّلًا).
 function poolOf(l){const g=l.gen&&X.gen&&X.gen[l.gen],out=shuffle(l.qs||[]);if(g)for(let i=0;i<3;i++){try{out.push(Object.assign({},g(),{g:1}))}catch(e){}}return out.map(tagQ(l))}
 // خطوة الشرح التي يفتحها زرّ «اقرأ الشرح مرّة أخرى» في الاختبار.
-C.stepOf=q=>{const l=q&&find(q.from),s=l&&Number.isInteger(q.st)&&q.st>=0?l.steps[q.st]:null;return s?{h:s.h,b:s.b,say:s.say}:null};
+C.stepOf=q=>{const l=q&&find(q.sl||q.from),s=l&&Number.isInteger(q.st)&&q.st>=0?l.steps[q.st]:null;return s?{h:s.h,b:s.b,say:s.say}:null};
 const lessonQuiz=l=>quiz(lesQs(l),{key:l.id,title:l.t,back:'#/u/'+l.id,loop:'lesson'});
 // «نراجع»: الدروس التي حان موعد مراجعتها (دون الإتقان، أو فيها خطأ) بعد ١ ثمّ ٣ ثمّ ٧ أيّام.
 const dueLes=()=>LP?LP.dueList(S,Date.now(),LES.map(l=>l.id)).map(find).filter(Boolean):[];
@@ -144,7 +146,7 @@ R.after_adv=id=>{
  if(id==='race'){A.$('#rgo').onclick=()=>{let q=[];LES.forEach(l=>q=q.concat(lesQs(l,4)));q=shuffle(q);let i=0,ok=0,t=60;const box=A.$('#rbox');A.$('#rgo').hidden=true;
   const show=()=>{const x=q[i%q.length],oo=shuffle(x.o.map((o,j)=>({o,ok:j===x.a})));box.innerHTML='<div class="card"><div class="row" style="justify-content:space-between"><b>'+ic('bolt')+' <span id="rt">'+ar(t)+'</span> ثانية</b><b>'+ic('trophy')+' '+ar(ok)+'</b></div><div class="qq">'+x.q+'</div><div class="opts">'+oo.map((o,j)=>'<button class="opt" data-r="'+j+'">'+(x.html?o.o:esc(o.o))+'</button>').join('')+'</div></div>';A.digits(box);
    A.$$('[data-r]').forEach(b=>b.onclick=()=>{const good=oo[+b.dataset.r].ok;S.qs++;if(good){ok++;S.ok++}b.classList.add(good?'ok':'bad');setTimeout(()=>{i++;if(t>0)show()},good?250:700)})};
-  show();const tm=setInterval(()=>{t--;const e=A.$('#rt');if(e)e.textContent=ar(t);if(t<=0||!A.$('#rbox')){clearInterval(tm);if(!A.$('#rbox'))return;S.seen.race=Math.max(S.seen.race||0,ok);A.addXP(ok*5);S.done['adv:race']=Math.min(100,ok*10);S.log.push({t:Date.now(),k:'adv:race',n:'سباق الدقيقة',pc:Math.min(100,ok*10)});A.save();A.checkAch();
+  show();const tm=setInterval(()=>{t--;const e=A.$('#rt');if(e)e.textContent=ar(t);if(t<=0||!A.$('#rbox')){clearInterval(tm);if(!A.$('#rbox'))return;S.seen.race=Math.max(S.seen.race||0,ok);A.addXP(ok*5);S.done['adv:race']=Math.min(100,ok*10);S.log.push({t:Date.now(),k:'adv:race',n:'سباق الدقيقة',pc:Math.min(100,ok*10),lp:1});A.save();A.checkAch();
    box.innerHTML='<div class="card end qz"><img src="'+img('celebrate')+'" alt="" width="110"><h2>انتهى الوقت!</h2><div class="big-n">'+ar(ok)+'</div><p>إجابة صحيحة</p><a class="btn" href="#/play">متابعة</a></div>'}},1000)}}};
 // ———— المختبر «أجرّب» ————
 R.lab=()=>{const L=X.labs||{};return '<h2>المختبر: أجرّب بنفسي</h2><div class="grid">'+Object.keys(L).map((k,i)=>'<a class="tile c'+(i%4)+'" href="#/l/'+k+'"><span class="ti">'+ic(L[k].ic||'lab')+'</span><b>'+esc(L[k].t)+'</b><small>'+esc(L[k].d)+'</small></a>').join('')+'</div>'};
