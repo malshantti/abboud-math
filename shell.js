@@ -55,7 +55,7 @@ function earlyTop(){const t=document.querySelector('.g1-topbar');if(!t||t.datase
  const ttl=t.querySelector('.j-topbar-title'),cur=document.querySelector('.g1-nav a[aria-current] .g1-nav-full');
  const page=(cur&&cur.textContent)||(ttl&&ttl.firstChild&&ttl.firstChild.textContent.trim())||'رحلتي';
  const crumb=document.createElement('a');crumb.className='bk-crumb';crumb.href='#/home';
- crumb.innerHTML='<img class="bk-logo-sm" src="'+root+'assets/brand/logo-mascot-sm.webp" width="30" height="40" alt=""><span class="bk-crumb-home">بستان التعلّم</span><span class="bk-crumb-sep" aria-hidden="true">/</span><span class="bk-crumb-page">'+esc(page)+'</span>';
+ crumb.setAttribute('aria-label','بستان التعلّم: '+page);crumb.innerHTML='<img class="bk-logo-sm" src="'+root+'assets/brand/logo-mascot-sm.webp" width="30" height="40" alt=""><span class="bk-crumb-home">بستان التعلّم</span><span class="bk-crumb-sep" aria-hidden="true">/</span><span class="bk-crumb-page">'+esc(page)+'</span>';
  if(ttl)ttl.replaceWith(crumb);else t.prepend(crumb);
  const acts=t.querySelector('.g1-actions')||t;acts.querySelectorAll('.g1-switch').forEach(x=>x.remove());
  const con=acts.querySelector('.g1-connection');if(con&&navigator.onLine)con.hidden=true;
@@ -66,9 +66,10 @@ function earlyTop(){const t=document.querySelector('.g1-topbar');if(!t||t.datase
 const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const daysW=n=>n<=0?'لم تبدأ بعد':n===1?'يوم واحد':n===2?'يومان':n<=10?AD(n)+' أيام':AD(n)+' يومًا';
 const starsW=n=>n<=0?'لا نجوم بعد':n===1?'نجمة واحدة':n===2?'نجمتان':n<=10?AD(n)+' نجوم':AD(n)+' نجمة';
-const learnStats=()=>{try{return window.JOURNAL&&JOURNAL.summary?JOURNAL.summary():null}catch(e){return null}};
+// view(): السجلّ، ولا يقلّ عن سلسلة الطفل ونجومه في مواده قبل السجلّ (فلا تظهر ٠ لطفل له سلسلة يوم يصل السجلّ).
+const learnStats=()=>{try{const J=window.JOURNAL;return J?(J.view?J.view():J.summary()):null}catch(e){return null}};
 function paintLearn(a){const st=learnStats()||{streak:0,stars:0,activeToday:false};
- a.innerHTML='<span class="bk-learn-f" aria-hidden="true">🔥</span><b>'+AD(st.streak)+'</b><span class="bk-learn-s" aria-hidden="true">⭐</span><b>'+AD(st.stars)+'</b>';
+ a.innerHTML='<span class="bk-learn-f" aria-hidden="true">🔥</span><b>'+AD(st.streak)+'</b><span class="bk-learn-s" aria-hidden="true">⭐</span><b class="bk-learn-n">'+AD(st.stars)+'</b>';
  a.classList.toggle('bk-learn-today',!!st.activeToday);
  const l='سلسلة التعلّم: '+daysW(st.streak)+'. نجومك: '+starsW(st.stars)+'. افتح صفحتي';a.setAttribute('aria-label',l);a.title=l}
 function learnBadge(){
@@ -97,17 +98,20 @@ function apply(){
 }
 // «ماذا بعد»: بعد إكمال درس في هذه المادة (حدث lesson_complete من journal.js) نعرض لوحة سفلية مرّة واحدة لكل إكمال:
 // الدرس التالي هنا بضغطة، واقتراح من مادة أخرى في الصف نفسه، وتشجيع على السلسلة. لا تظهر أثناء سؤال جارٍ ولا فوق نافذة أخرى.
-const CODE='g'+m[1]+'-'+m[2],NX='bustan_ln_next',WAIT=3*60e3;
+const CODE='g'+m[1]+'-'+m[2],NX='bustan_ln_next',WAIT=3*60e3,DELAY=window.BUSTAN_NEXT_DELAY!=null?+window.BUSTAN_NEXT_DELAY:2500;
 const ssList=()=>{try{const v=JSON.parse(sessionStorage.getItem(NX)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}};
 const ssMark=k=>{try{sessionStorage.setItem(NX,JSON.stringify(ssList().concat(k).slice(-50)))}catch(e){}};
 const shownEl=el=>!el.closest('[hidden]')&&getComputedStyle(el).display!=='none';
+// نوافذ أخرى: حوارات المواد، وجدران sync.js (القفل، الخروج من جهاز آخر، الدخول، الصيانة، الضيف)، وتنبيه profiles.js «تغيّر ملف الطالب».
+const OVERLAY='dialog[open],.g1-modal[open],[role=dialog],[role=alertdialog],[aria-modal=true],aside[role=alert],#bWarm,.bt-ov,.gm-back,.bk-sheet,#bk-pub';
+const overlay=()=>[...document.querySelectorAll(OVERLAY)].some(el=>!el.closest('.bk-next')&&shownEl(el));
 // سؤال جارٍ: اختبار المحرّك (.qz غير المنتهي)، أو تدريب ui7 (body.focus، ومسارات p/q/s في الإنجليزية) قبل شاشة النتيجة.
 function busy(){const d=document,b=d.body;if(!b||d.documentElement.dataset.gate==='checking')return true;// الصفحة ما زالت تنتظر فحص الدخول (profiles.js/sync.js)
 
  if(d.querySelector('.qz:not(.end)'))return true;
  if(b.classList.contains('focus')&&!d.querySelector('.done-screen'))return true;
  if(/^[pqs]$/.test(b.dataset.route||'')&&!d.querySelector('.done-en'))return true;
- return [...d.querySelectorAll('dialog[open],.g1-modal[open],[role=dialog],[role=alertdialog],[aria-modal=true],#bWarm,.bt-ov,.gm-back,.bk-sheet,#bk-pub')].some(el=>!el.closest('.bk-next')&&shownEl(el))}
+ return overlay()}
 function allowed(c){const x=/^g(\d+)-([a-z]+)$/.exec(c);if(!x)return false;
  try{const r=window.BUSTAN_RULES||JSON.parse(localStorage.getItem('bustan_rules')||'null');if(r&&Array.isArray(r.hidden)&&r.hidden.includes(c))return false}catch(e){}
  try{const P=window.PROFILES,p=P&&P.current&&P.current();if(p&&P.roster&&P.roster()&&P.accountStudent&&P.accountStudent(p.id))return P.entitlement(p.id,+x[1],x[2])==='ok'}catch(e){}
@@ -115,37 +119,42 @@ function allowed(c){const x=/^g(\d+)-([a-z]+)$/.exec(c);if(!x)return false;
 let pending=null,timer=0,sheet=null;
 function nextSheet(ev){
  const L=window.LEARNER,J=window.JOURNAL;if(!L||!J)return;
- const sum=L.summary(CODE),nx=sum.nextLesson,st=J.summary(),done=L.lessonTitle(CODE,ev.lesson)||'';
+ const sum=L.summary(CODE),nx=sum.nextLesson,st=J.view?J.view():J.summary(),done=L.lessonTitle(CODE,ev.lesson)||'',SN=L.SU||SU;
  const sib=L.codes().filter(c=>c!==CODE&&c.indexOf('g'+m[1]+'-')===0&&allowed(c)).map(c=>{try{return L.summary(c)}catch(e){return null}}).filter(x=>x&&x.nextLesson)
   .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))[0];
  const hash=h=>{h=String(h||'');const i=h.indexOf('#');return i<0?'#/':h.slice(i)};
- const nudge=st.streak>1?'🔥 سلسلة أيامك الآن '+daysW(st.streak)+'. عُد غدًا لتطول أكثر.':'🔥 بدأتَ سلسلة أيامك اليوم. عُد غدًا لتطول.';
+ const nudge=st.streak>1?'🔥 سلسلة أيامك الآن '+daysW(st.streak)+'. عُد غدًا لتطول أكثر.':'🔥 بدأت سلسلة أيامك اليوم. عُد غدًا لتطول.';
  const prev=document.activeElement;
  const w=document.createElement('div');w.className='bk-next';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','bk-next-t');w.setAttribute('aria-describedby','bk-next-d');w.dir='rtl';
  w.innerHTML='<div class="bk-next-back" data-x></div><div class="bk-next-in"><button type="button" class="bk-next-x" data-x aria-label="إغلاق">×</button>'
-  +'<h2 id="bk-next-t">أحسنتَ! أتممتَ الدرس'+(ev.stars>0?' <span class="bk-next-stars" aria-label="'+esc(starsW(ev.stars))+'">'+'⭐'.repeat(Math.min(3,ev.stars))+'</span>':'')+'</h2>'
+  +'<h2 id="bk-next-t">أحسنت! أتممت الدرس'+(ev.stars>0?' <span class="bk-next-stars" role="img" aria-label="'+esc(starsW(ev.stars))+'">'+'⭐'.repeat(Math.min(3,ev.stars))+'</span>':'')+'</h2>'
   +'<p id="bk-next-d" class="bk-next-l" dir="auto">'+esc(done)+'</p>'
-  +(nx?'<a class="bk-next-go" data-x href="'+esc(hash(nx.href))+'"><small>الدرس التالي</small><b dir="auto">'+esc(nx.title)+'</b></a>':'<p class="bk-next-all">أتممتَ كل دروس '+esc(SU[m[2]]||'المادة')+'! 🌳</p>')
-  +(sib?'<a class="bk-next-alt" href="'+esc(root+String(sib.nextLesson.href).replace(/^\/+/,''))+'"><small>أو جرّب '+esc(SU[sib.subject.split('-')[1]]||'')+'</small><b dir="auto">'+esc(sib.nextLesson.title)+'</b></a>':'')
+  +(nx?'<a class="bk-next-go" data-x href="'+esc(hash(nx.href))+'"><small>الدرس التالي</small><b dir="auto">'+esc(nx.title)+'</b></a>':'<p class="bk-next-all">أتممت كل دروس '+esc(SN[m[2]]||'المادة')+'! 🌳</p>')
+  +(sib?'<a class="bk-next-alt" href="'+esc(root+String(sib.nextLesson.href).replace(/^\/+/,''))+'"><small>أو جرّب '+esc(SN[sib.subject.split('-')[1]]||'')+'</small><b dir="auto">'+esc(sib.nextLesson.title)+'</b></a>':'')
   +'<p class="bk-next-s">'+nudge+'</p>'
   +'<button type="button" class="bk-next-later" data-x>لاحقًا</button></div>';
- const close=()=>{if(!w.isConnected)return;w.remove();sheet=null;document.removeEventListener('keydown',key,true);if(prev&&prev.isConnected&&prev.focus)try{prev.focus({preventScroll:true})}catch(e){}};
- const key=e=>{if(e.key==='Escape'){e.preventDefault();close()}
+ // refocus=false حين تُفسح اللوحة لنافذة أخرى ظهرت فوقها (يبقى التركيز لتلك النافذة).
+ const close=(refocus=true)=>{if(!w.isConnected)return;w.remove();sheet=null;document.removeEventListener('keydown',key,true);if(refocus&&prev&&prev.isConnected&&prev.focus)try{prev.focus({preventScroll:true})}catch(e){}};
+ const key=e=>{if(overlay()){close(false);return}
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}
   else if(e.key==='Tab'){const f=[...w.querySelectorAll('a[href],button')];const i=f.indexOf(document.activeElement);
    if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}else if(i<0){e.preventDefault();f[0].focus()}}};
  w.addEventListener('click',e=>{if(e.target.closest('[data-x]'))close()});
  document.addEventListener('keydown',key,true);
- document.body.append(w);sheet=w;
+ document.body.append(w);sheet=w;w.bkClose=close;
  (w.querySelector('.bk-next-go')||w.querySelector('.bk-next-alt')||w.querySelector('.bk-next-later')).focus({preventScroll:true})}
 function tryNext(){clearTimeout(timer);timer=0;if(!pending||sheet)return;
  if(Date.now()-pending.at>WAIT){pending=null;return}
  if(busy()){timer=setTimeout(tryNext,700);return}
  const ev=pending.ev,k=ev.subject+'|'+ev.lesson;pending=null;
  if(ssList().includes(k))return;ssMark(k);
+ // درس خارج فهرس المادة (مثل «الأساسيات» في الصفين الأول والثاني): لا عنوان له ولا «تالٍ»، فلا لوحة.
+ if(window.LEARNER&&!LEARNER.lessonTitle(CODE,ev.lesson))return;
  try{nextSheet(ev)}catch(e){}}
 addEventListener('bustan:journal',e=>{const ev=e&&e.detail&&e.detail.event;
  if(!ev||ev.type!=='lesson_complete'||ev.subject!==CODE||ssList().includes(ev.subject+'|'+ev.lesson))return;
- pending={ev,at:Date.now()};clearTimeout(timer);timer=setTimeout(tryNext,400)});
+ // ننتظر قليلًا حتى يرى الطفل نتيجته واحتفال المادة قبل أن تظهر اللوحة.
+ pending={ev,at:Date.now()};clearTimeout(timer);timer=setTimeout(tryNext,DELAY)});
 // انتقل الطفل إلى درس آخر قبل أن تظهر اللوحة: اختار طريقه بنفسه، فلا نقاطعه.
 addEventListener('hashchange',()=>{if(!pending||!window.LEARNER)return;const id=LEARNER.lessonFromHash(CODE,location.hash);if(id&&id!==pending.ev.lesson){pending=null;clearTimeout(timer)}});
 // شريط التجربة: نقيس ارتفاعه ونحجز له مكانًا أعلى الشريط الجانبي الثابت.
@@ -154,7 +163,9 @@ function trial(){const t=document.getElementById('bustan-trial'),h=document.docu
  if(!t){h.style.removeProperty('--bk-trial');delete h.dataset.bkTrial;return}
  const set=()=>{h.style.setProperty('--bk-trial',t.offsetHeight+'px');h.dataset.bkTrial='1'};set();
  if(window.ResizeObserver&&!t.dataset.bkObs){t.dataset.bkObs='1';ro=ro||new ResizeObserver(()=>{if(t.isConnected)set()});ro.observe(t)}}
-let q=0;const tick=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;apply();trial()})};
+// نافذة حاجبة ظهرت واللوحة مفتوحة (قفل الحساب، الصيانة، تنبيه الملف...): تُغلق اللوحة وتُطلق مصيدة التركيز.
+const yieldSheet=()=>{if(sheet&&sheet.bkClose&&overlay())sheet.bkClose(false)};
+let q=0;const tick=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;yieldSheet();apply();trial()})};
 const start=()=>{tick();new MutationObserver(tick).observe(document.body,{childList:true,subtree:true})};
 document.body?start():addEventListener('DOMContentLoaded',start);
 })();

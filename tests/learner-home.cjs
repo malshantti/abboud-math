@@ -54,7 +54,11 @@ const both = (k, v) => ({ [k]: v, ['bustan_p_pA__' + k]: v });
   ok(/٪/.test(rings[0].getAttribute('aria-label')) && /الرياضيات/.test(rings[0].getAttribute('aria-label')), 'ring has an Arabic accessible name with the percent');
   eq(rings[0].getAttribute('href'), 'g7/math/', 'ring opens the subject');
   ok(/يومان/.test($(w, '.ln-fire b').textContent) && $(w, '.ln-fire').classList.contains('on'), 'streak sums both devices (today + yesterday)');
-  ok(/٥ نجوم/.test($(w, '.ln-star b').textContent), 'one star count from the journal');
+  // The journal has 5 stars; the saved lessons earned 7 (math 90% = 3, arabic 80% and 75% = 2 + 2). The count never shows less than that (P1-1).
+  ok(/٧ نجوم/.test($(w, '.ln-star b').textContent), 'one star count, never below the stars of saved lessons: ' + $(w, '.ln-star b').textContent);
+  ok(/أتممت درسًا واحدًا من/.test(rings[0].getAttribute('aria-label')), 'ring label in correct Arabic (accusative): ' + rings[0].getAttribute('aria-label'));
+  ok(/أتممت درسين من/.test(rings[1].getAttribute('aria-label')), 'two lessons: «درسين»');
+  eq(cta.getAttribute('aria-describedby'), 'ln-cont-t', 'continue button described by the lesson title');
   cta.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
   eq(JSON.parse(w.localStorage.getItem('bustan_last')).subject, 'math', 'click remembers the subject for the picker');
   w.close();
@@ -74,6 +78,8 @@ const both = (k, v) => ({ [k]: v, ['bustan_p_pA__' + k]: v });
   eq($(w, '.ln-cont a.btn').getAttribute('href'), 'g3/math/#/u/m1', 'first lesson of the first subject');
   eq($$(w, '.ln-today').length, 0, 'no «اليوم» list before any subject starts');
   ok($$(w, '.ln-rings .pc').every(p => p.textContent === '٠٪'), 'rings at zero');
+  eq($$(w, '.ln-rings circle.pr').length, 0, 'a 0% ring draws no progress arc (no stray dot)');
+  ok(/لم يكتمل أي درس بعد من/.test($(w, '.ln-rings li a').getAttribute('aria-label')), 'zero lessons in neutral Arabic');
   w.close();
 
   // 4. A subject hidden by the supervisor is left out everywhere; corrupt blobs do not break the page.
@@ -89,6 +95,13 @@ const both = (k, v) => ({ [k]: v, ['bustan_p_pA__' + k]: v });
   await wait(30);
   ok($(w, '#learn').classList.contains('hidden') && $(w, '#all-h').classList.contains('hidden'), 'nothing to show: learner home hidden');
   ok($$(w, '#grades .tile').length > 0, 'picker rendered');
+  w.close();
+  // 6. P1-1: at launch a child with a 20-day streak in math (journal still empty) does not see 0.
+  const old = JSON.stringify({ xp: 900, streak: 20, last: (d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate())(new Date()), done: { U1L1: 95, U1L2: 80 }, log: [] });
+  w = hub(Object.assign({}, prof, { bustan_grade: '7' }, both('bustan_g7_math_v1', old)));
+  await wait(30);
+  ok(/٢٠ يومًا/.test($(w, '.ln-fire b').textContent) && $(w, '.ln-fire').classList.contains('on'), 'existing streak kept at launch: ' + $(w, '.ln-fire b').textContent);
+  ok(/٥ نجوم/.test($(w, '.ln-star b').textContent), 'stars of saved lessons shown at launch: ' + $(w, '.ln-star b').textContent);
   w.close();
   console.log('PASS learner-home: ' + checks + ' checks');
 })().catch(e => { console.error(e); process.exitCode = 1; });
