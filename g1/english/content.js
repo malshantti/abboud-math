@@ -25,7 +25,8 @@
     return {id,title,term,book,page,lessons:pairs.map((entries,i)=>vocabulary(`${id}-l${i+1}`,i===0?'أتعرف الكلمات':'ألعب بالكلمات',book,page,entries))};
   }
   const greeting=(id,title,book,page,morning)=>{
-    const opts=morning?['Good morning','Good afternoon','Goodbye']:['Hello','Goodbye','Thank you'];
+    // «Thank you» لا تُدرَّس في الصف الأول، و«Hi/Bye» صحيحتان في الموقف؛ فالمشتّت الثالث عبارة من الوحدة نفسها ليست تحية.
+    const opts=morning?['Good morning','Good afternoon','Goodbye']:['Hello','Goodbye','My name’s Mira.'];
     const pick=(i,rest)=>{let t=turn++%3;const list=rest.map(x=>({label:x,say:x,lang:'en'}));list.splice(t,0,{label:opts[i],say:opts[i],lang:'en'});return {choices:list,answer:t};};
     return {id,title,book,page,goal:'أسمع التحية، وأقولها.',steps:[
       {text:morning?'Good morning — صباح الخير':'Hello — مرحبًا',scene:picture(morning?'sun':'boy'),say:morning?'Good morning!':'Hello!',lang:'en'},
