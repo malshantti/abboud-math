@@ -11,6 +11,11 @@
    - صورة زيتون في بطاقة الترحيب: heroImage في البيان يطابق صورة
      بطل explore.js القديم (garden-art في خامس وسابع؛ لوحة رابع
      بلا حديقة وبطلها zaytoun-discovery-v2)، وتظهر في HTML الرئيسية.
+   - صفحتا قائمة المختبر والمغامرات (#/lab و#/play بلا معرّف):
+     المحتوى بلا labs/adventures فيفوّض المحرك القائمة إلى hook
+     المادة (قائمة المحرك القديم) بدل شبكة فارغة — عطل عاش من
+     #403 لأن الفحوص فتحت صفحات التفاصيل لا القوائم. أسماء
+     عناصر المختبر وعددها مستخرجة آليًا من labdata.js الفعلي.
    قيم رابع وخامس (وحدات/دروس/أوّل وحدة) مستخرجة آليًا من content.js
    الفعلي؛ والقيم المثبّتة عمومًا من الملفات الفعلية؛ إن تغيّر المحتوى قصدًا حدّثها
    في الالتزام نفسه. التشغيل: node tests/engine-pilot.cjs */
@@ -127,11 +132,11 @@ for (const s of SUBJECTS) {
   /* --- توصيل العيّنة في index.html وsw.js --- */
   const exploreAt = html.indexOf('src="explore.js?v=');
   const pilotTag = s.grade === 5
-    ? '<script defer src="../../assets/engine/pilot.js?v=pilot5">'
-    : '<script src="../../assets/engine/pilot.js?v=pilot5">';
+    ? '<script defer src="../../assets/engine/pilot.js?v=pilot6">'
+    : '<script src="../../assets/engine/pilot.js?v=pilot6">';
   const pilotAt = html.indexOf(pilotTag);
   check(exploreAt >= 0 && pilotAt > exploreAt,
-    tag + ': pilot.js?v=pilot5 loads after explore.js' +
+    tag + ': pilot.js?v=pilot6 loads after explore.js' +
     (s.grade === 5 ? ' with defer (G5 scripts are deferred)' : ''));
   check(html.includes('<!-- seo-guard:start -->') &&
         html.includes('<!-- seo-guard:end -->') &&
@@ -140,19 +145,19 @@ for (const s of SUBJECTS) {
     tag + ': seo guard/intro markers intact');
   const F = JSON.parse(sw.slice(sw.indexOf('F=[') + 2,
     sw.indexOf(']', sw.indexOf('F=[')) + 1));
-  for (const asset of ['../../assets/engine/pilot.js?v=pilot5',
+  for (const asset of ['../../assets/engine/pilot.js?v=pilot6',
                        '../../assets/engine/tokens.css?v=engine1',
                        '../../assets/engine/components.css?v=engine1',
                        '../../assets/engine/engine.css?v=engine3',
                        '../../assets/engine/adapters.js?v=engine1',
-                       '../../assets/engine/engine.js?v=engine2',
+                       '../../assets/engine/engine.js?v=engine3',
                        'manifest.json'])
     check(F.includes(asset), tag + ': sw.js precaches ' + asset);
   const vSuffix = s.grade === 4
-    ? /const V='[^']*-20261216own1-20261216pilot1(?:-[A-Za-z0-9]+)*'/
+    ? /const V='[^']*-20261216own1-20261216pilot1(?:-[A-Za-z0-9]+)*-20261216pilot6(?:-[A-Za-z0-9]+)*'/
     : s.grade === 5
-      ? /const V='[^']*-20261216pilot1-20261216pilot5(?:-[A-Za-z0-9]+)*'/
-      : /const V='[^']*-20261216pilot4-20261216pilot5(?:-[A-Za-z0-9]+)*'/;
+      ? /const V='[^']*-20261216pilot1-20261216pilot5(?:-[A-Za-z0-9]+)*-20261216pilot6(?:-[A-Za-z0-9]+)*'/
+      : /const V='[^']*-20261216pilot4-20261216pilot5(?:-[A-Za-z0-9]+)*-20261216pilot6(?:-[A-Za-z0-9]+)*'/;
   // later cache tokens may follow the pilot's (the cache convention appends them)
   check(vSuffix.test(sw), tag + ': sw.js version bumped for the pilot');
 
@@ -171,6 +176,10 @@ for (const s of SUBJECTS) {
   check(content.basics[0].terms.length > 0, tag + ': glossary terms built');
 
   const storage = fakeStorage();
+  /* hooks المختبر/المغامرات كما في pilot.js: بلا معرّف قائمة المحرك
+     القديم، وبمعرّف بطاقة التفاصيل. هنا علامات تسجّل الاستدعاء
+     لتثبيت أن المحرك يفوّض القائمة ولا يرسم شبكة فارغة. */
+  const hookCalls = [];
   const api = ENGINE.createEngine({
     manifest: Object.assign({}, manifest, { achievements: PILOT.ACH }),
     content,
@@ -178,7 +187,17 @@ for (const s of SUBJECTS) {
     profiles: null,
     trustContentHtml: true,
     hooks: {
-      questionsFor: () => [{ q: 'سؤال؟', o: ['أ', 'ب'], a: 0, ex: '' }]
+      questionsFor: () => [{ q: 'سؤال؟', o: ['أ', 'ب'], a: 0, ex: '' }],
+      renderLab: id => {
+        hookCalls.push(['lab', id]);
+        return id ? '<div data-detail="lab:' + id + '"></div>'
+                  : '<div data-list="lab"></div>';
+      },
+      renderAdventure: id => {
+        hookCalls.push(['adv', id]);
+        return id ? '<div data-detail="adv:' + id + '"></div>'
+                  : '<div data-list="adv"></div>';
+      }
     }
   });
   const home = api.render('#/home');
@@ -199,6 +218,116 @@ for (const s of SUBJECTS) {
   check(quiz.html.includes('سؤال؟'), tag + ': unit quiz starts');
   const basics = api.render('#/basics');
   check(basics.html.includes('معجم المفاهيم'), tag + ': basics renders');
+  /* صفحتا القائمة بلا معرّف: المحتوى بلا labs/adventures، فالقائمة
+     تُفوَّض إلى hook المادة — لا عنوان فوق شبكة فارغة. */
+  const labList = api.render('#/lab');
+  check(labList.html.includes('data-list="lab"'),
+    tag + ': #/lab list delegates to renderLab hook');
+  check(!labList.html.includes('<div class="grid"></div>'),
+    tag + ': #/lab list is not an empty grid');
+  const playList = api.render('#/play');
+  check(playList.html.includes('data-list="adv"'),
+    tag + ': #/play list delegates to renderAdventure hook');
+  check(!playList.html.includes('<div class="grid"></div>'),
+    tag + ': #/play list is not an empty grid');
+  const labDetail = api.render('#/lab/x-item');
+  check(labDetail.html.includes('data-detail="lab:x-item"'),
+    tag + ': #/lab/<id> detail still delegates with the id');
+  const advDetail = api.render('#/adv/sky');
+  check(advDetail.html.includes('data-detail="adv:sky"'),
+    tag + ': #/adv/<id> detail still delegates with the id');
+  equal(hookCalls,
+    [['lab', undefined], ['adv', undefined], ['lab', 'x-item'], ['adv', 'sky']],
+    tag + ': list hooks called without id, detail hooks with id');
+}
+
+/* --- قائمتا المختبر والمغامرات بمحتوى حقيقي (مادة من كل صف مرحّل) --- */
+for (const grade of [7, 5, 4]) {
+  const manifest = JSON.parse(fs.readFileSync(
+    path.join(root, 'g' + grade + '/math/manifest.json'), 'utf8'));
+  const { UNITS, LAB } = loadWindow([
+    'g' + grade + '/math/content.js', 'g' + grade + '/math/labdata.js']);
+  const content = ADAPTERS.fromUNITS(UNITS,
+    { grade, id: 'math', title: manifest.title });
+  const labItems = (LAB && LAB.items) || [];
+  check(labItems.length > 0,
+    'g' + grade + '/math: real lab items exist in labdata.js');
+  /* الـhook في pilot.js يرجع قائمة المحرك القديم؛ هنا تُبنى القائمتان
+     من عناصر labdata.js الفعلية وعناوين وحدات content.js الفعلية،
+     فيُثبَّت أن المحرك يعرضهما كما هما لا شبكة فارغة تحت العنوان. */
+  const api = ENGINE.createEngine({
+    manifest, content, storage: fakeStorage(), profiles: null,
+    hooks: {
+      renderLab: id => id ? '' : '<div class="grid">' + labItems.map(it =>
+        '<a class="tile" href="#/lab/' + it.id + '"><b>' + it.t + '</b></a>'
+      ).join('') + '</div>',
+      renderAdventure: id => id ? '' : '<div class="grid">' +
+        content.units.map(u =>
+          '<a class="tile" href="#/adv/' + u.id + '"><b>' + u.title +
+          '</b></a>').join('') + '</div>'
+    }
+  });
+  const labList = api.render('#/lab');
+  check(labList.html.includes(labItems[0].t),
+    'g' + grade + '/math: #/lab list shows first real lab item');
+  equal((labList.html.match(/<a class="tile"/g) || []).length, labItems.length,
+    'g' + grade + '/math: #/lab list shows every real lab item');
+  const playList = api.render('#/play');
+  check(playList.html.includes(content.units[0].title),
+    'g' + grade + '/math: #/play list shows first real unit mission');
+  equal((playList.html.match(/<a class="tile"/g) || []).length,
+    content.units.length,
+    'g' + grade + '/math: #/play list shows every unit mission');
+}
+
+/* --- سلوك محفوظ: عناصر في المحتوى، أو غياب الـhook أصلًا --- */
+{
+  const manifest = JSON.parse(fs.readFileSync(
+    path.join(root, 'g7/math/manifest.json'), 'utf8'));
+  const { UNITS, LAB } = loadWindow(
+    ['g7/math/content.js', 'g7/math/labdata.js']);
+  const base = ADAPTERS.fromUNITS(UNITS,
+    { grade: 7, id: 'math', title: manifest.title });
+  /* محتوى فيه عناصر: شبكة المحرك هي القائمة والـhook للتفاصيل فقط */
+  const withItems = Object.assign({}, base, {
+    labs: LAB.items.map(it => ({ id: it.id, title: it.t })),
+    adventures: base.units.map(u => ({ id: u.id, title: u.title }))
+  });
+  let listHookCalls = 0;
+  const apiItems = ENGINE.createEngine({
+    manifest, content: withItems, storage: fakeStorage(), profiles: null,
+    hooks: {
+      renderLab: () => { listHookCalls++; return '<div data-hook></div>'; },
+      renderAdventure: () => { listHookCalls++; return '<div data-hook></div>'; }
+    }
+  });
+  const labGrid = apiItems.render('#/lab');
+  check(labGrid.html.includes(LAB.items[0].t) &&
+        !labGrid.html.includes('data-hook'),
+    'collection: content labs render as engine grid, hook not called for list');
+  const playGrid = apiItems.render('#/play');
+  check(playGrid.html.includes(base.units[0].title) &&
+        !playGrid.html.includes('data-hook'),
+    'collection: content adventures render as engine grid, hook not called');
+  equal(listHookCalls, 0, 'collection: list hooks untouched when items exist');
+  /* بلا hook وبلا عناصر: بطاقة التوضيح القائمة، لا شبكة فارغة */
+  const apiBare = ENGINE.createEngine({
+    manifest, content: base, storage: fakeStorage(), profiles: null,
+    hooks: {}
+  });
+  for (const [route, title] of [['#/lab', 'المختبر'], ['#/play', 'المغامرات']]) {
+    const out = apiBare.render(route);
+    check(out.html.includes(title) &&
+          out.html.includes('تُوصَل عند ترحيل المادة') &&
+          !out.html.includes('<div class="grid"></div>'),
+      'collection: ' + route + ' without hook/items shows explanatory card');
+  }
+  /* pilot.js يحمّل نسخة المحرك المثبّتة في قوائم F نفسها */
+  const pilotSrc = fs.readFileSync(
+    path.join(root, 'assets/engine/pilot.js'), 'utf8');
+  check(pilotSrc.includes('engine.js?v=engine3') &&
+        !pilotSrc.includes('engine.js?v=engine2'),
+    'pilot.js loads engine.js?v=engine3 (matches sw.js precache)');
 }
 
 /* --- سلامة التقدّم: الشكل القديم يُقرأ ويُكتب كما هو --- */

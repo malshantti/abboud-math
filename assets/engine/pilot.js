@@ -195,7 +195,7 @@
     .catch(() => fallbackManifest(C, hasAudio));
 
   loadScript(ENGINE_BASE + 'adapters.js?v=engine1')
-    .then(() => loadScript(ENGINE_BASE + 'engine.js?v=engine2'))
+    .then(() => loadScript(ENGINE_BASE + 'engine.js?v=engine3'))
     .then(() => manifestP)
     .then(boot)
     .catch(fail);

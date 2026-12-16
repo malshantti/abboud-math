@@ -464,12 +464,14 @@
         '<span class="mut small">' + num(lessonPct(b)) + '%</span></a>').join('') + '</div>';
     }
     /* المختبر والمغامرات: القوائم من المحتوى، والمحاكاة نفسها إضافة مادة
-       (adv.js/lab.js الحاليان) تُحقن عبر hooks — لا تُنسخ هنا. */
+       (adv.js/lab.js الحاليان) تُحقن عبر hooks — لا تُنسخ هنا.
+       بلا معرّف وبلا عناصر في المحتوى تُفوَّض القائمة نفسها إلى الـhook
+       (قائمة المحرك القديم في العيّنة) بدل شبكة فارغة تحت العنوان. */
     function viewCollection(kind, args) {
       const items = kind === 'lab' ? (content.labs || []) : (content.adventures || []);
       const title = kind === 'lab' ? 'المختبر' : 'المغامرات';
       const hook = kind === 'lab' ? hooks.renderLab : hooks.renderAdventure;
-      if (args[0] && hook) return hook(args[0], api) || '';
+      if (hook && (args[0] || !items.length)) return hook(args[0], api) || '';
       if (!items.length && !hook)
         return '<div class="card empty"><h2>' + title + '</h2>' +
           '<p class="mut">أنشطة ' + title + ' تُوصَل عند ترحيل المادة (إضافة مادة).</p></div>';
