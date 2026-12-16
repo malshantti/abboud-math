@@ -1,0 +1,153 @@
+/* نموذج المتعلّم (قراءة فقط): يحوّل حفظ كل مادة، بأشكاله الخمسة، إلى ملخّص واحد SubjectSummary.
+   لا يكتب في مفاتيح المواد أبدًا، ولا يغيّر شكلها. قائمة الدروس وعناوينها من learner-index.js (يولّدها tools/build-learner-index.cjs).
+   العائلات:
+   - early (g1، g2): {version:1, completed:{id:{at,attempts}}, rounds, last}، لا رابط مباشر للدرس (المسارات home/basics/play/lab/report فقط).
+   - g3 (g3/shared/core.js + g3.js) وcore (core.js + les.js، والمحرّك المشترك assets/engine بالمفتاح نفسه): done{id:%} و(في المحرّك) skills{id:{status,best,lastAt}}؛ الإتقان ≥ ٧٠٪؛ المسار #/u/<id> (المحرّك يقبله بديلًا لـ #/lesson/<id>).
+   - sec (العربية ٦ و٨ على core.js): الأقسام done{"U:k":%}؛ المسار #/u/U/k.
+   - ui7m (رياضيات ٦ و٨): skills{id:{status:'mastered'|…,best,lastAt}}؛ المسار #/lesson/<id>.
+   - ui7e (إنجليزية ٦ و٨): units{id:{quiz:{best}}}، الإتقان ≥ ٨٠٪؛ المسار #/u/<id>. */
+(function (root, factory) {
+  const api = factory(root);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root && typeof root === 'object') root.LEARNER = api;
+})(typeof window !== 'undefined' ? window : globalThis, function (root) {
+  'use strict';
+  const SU = { math: 'الرياضيات', arabic: 'اللغة العربية', english: 'اللغة الإنجليزية', science: 'العلوم والحياة', life: 'التربية الوطنية والحياتية' };
+  const MASTERY = { early: 1, g3: 70, core: 70, sec: 70, ui7m: 80, ui7e: 80 };
+  const index = idx => (idx || (root && root.BUSTAN_LESSONS && root.BUSTAN_LESSONS.subjects) || {});
+  const parse = raw => {
+    if (raw == null || raw === '') return {};
+    if (typeof raw === 'object') return raw && !Array.isArray(raw) ? raw : {};
+    try { const v = JSON.parse(raw); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; }
+  };
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const num = v => (typeof v === 'number' && isFinite(v)) ? v : (typeof v === 'string' && v.trim() !== '' && isFinite(+v) ? +v : null);
+  const time = v => { if (typeof v === 'number' && isFinite(v) && v > 0) return v; if (typeof v === 'string') { const t = Date.parse(v); return isFinite(t) ? t : null; } return null; };
+  const later = (a, b) => (a == null ? b : b == null ? a : Math.max(a, b));
+  /* نجوم الدرس ٠–٣ من نتيجته: ٣ للمتقن بـ ٩٠٪ فأكثر (أو المكتمل في early)، ٢ للمتقن، ١ لمحاولة لم تبلغ الإتقان. */
+  const starsOf = (done, score) => done ? (score == null || score >= 90 ? 3 : 2) : (score > 0 ? 1 : 0);
+
+  const HASH = {
+    early: () => '#/home',
+    g3: id => '#/u/' + encodeURIComponent(id),
+    core: id => '#/u/' + encodeURIComponent(id),
+    sec: id => '#/u/' + id.split(':').map(encodeURIComponent).join('/'),
+    ui7m: id => '#/lesson/' + encodeURIComponent(id),
+    ui7e: id => '#/u/' + encodeURIComponent(id)
+  };
+  function lessonHref(code, id, idx) {
+    const d = index(idx)[code]; if (!d) return null;
+    return '/' + d.p + (id == null ? '' : HASH[d.f](String(id)));
+  }
+  /* المسار الحالي → معرّف الدرس، إن كان صفحة درس معروف في هذه المادة. */
+  function lessonFromHash(code, hash, idx) {
+    const d = index(idx)[code]; if (!d) return null;
+    const h = String(hash || ''), dec = s => { try { return decodeURIComponent(s); } catch (e) { return s; } };
+    let id = null, m;
+    if (d.f === 'sec') { m = h.match(/^#\/u\/([^/]+)\/([^/?#]+)/); if (m) id = dec(m[1]) + ':' + dec(m[2]); }
+    else if ((m = h.match(/^#\/(?:u|lesson)\/([^/?#]+)/))) id = dec(m[1]);
+    return id && d.l.some(l => l[0] === id) ? id : null;
+  }
+  function codeFromPath(pathname) {
+    const m = String(pathname || '').match(/\/g(\d+)\/([a-z]+)\//);
+    return m ? 'g' + m[1] + '-' + m[2] : null;
+  }
+
+  /* حالة كل درس: {done, score, t}. لا يرمي أبدًا: أي حقل تالف يُعامل كأنه غير موجود. */
+  function lessonStates(code, raw, idx) {
+    const d = index(idx)[code]; if (!d) return null;
+    const s = parse(raw), out = {}; let last = null, updated = null;
+    const put = (id, done, score, t) => { out[id] = { done: !!done, score: score == null ? null : Math.max(0, Math.min(100, Math.round(score))), t: t || null }; updated = later(updated, t); };
+    if (d.f === 'early') {
+      const ok = s.version === 1, rec = ok ? obj(s.completed) : {};
+      /* شروط early.js normalize نفسها: تاريخ صالح وعدد محاولات صحيح بين ١ و١٠٠٠٠. */
+      const at = id => { const r = rec[id]; return r && typeof r === 'object' && typeof r.at === 'string' && Number.isInteger(r.attempts) && r.attempts > 0 && r.attempts <= 10000 ? time(r.at) : null; };
+      for (const [id] of d.l) {
+        let t = at(id), done = Object.prototype.hasOwnProperty.call(rec, id) && t != null;
+        for (const old of (d.m && d.m[id]) || []) { const o = at(old); if (o != null) { done = true; t = later(t, o); } }
+        put(id, done, null, t);
+      }
+      if (ok && typeof s.last === 'string' && out[s.last]) last = s.last;
+    } else if (d.f === 'g3' || d.f === 'core' || d.f === 'sec') {
+      const done = obj(s.done), skills = obj(s.skills), times = {};
+      const mark = (id, t) => { if (id && t) times[id] = later(times[id], t); };
+      (Array.isArray(s.log) ? s.log : []).forEach(e => { if (!e || typeof e !== 'object' || e.review) return; mark(e.k || e.id, time(e.t) || time(e.at)); });
+      (Array.isArray(s.quizzes) ? s.quizzes : []).forEach(e => { if (e && typeof e === 'object') mark(e.id, time(e.at)); });
+      for (const [id] of d.l) {
+        const pc = num(done[id]), sk = obj(skills[id]), best = num(sk.best);
+        const score = pc != null ? pc : best;
+        const isDone = (pc != null && pc >= MASTERY[d.f]) || sk.status === 'mastered';
+        put(id, isDone, score, later(times[id] || null, time(sk.lastAt)));
+      }
+    } else if (d.f === 'ui7m') {
+      const skills = obj(s.skills);
+      for (const [id] of d.l) { const sk = obj(skills[id]); put(id, sk.status === 'mastered', num(sk.best), time(sk.lastAt)); }
+    } else if (d.f === 'ui7e') {
+      const units = obj(s.units), times = {};
+      (Array.isArray(s.log) ? s.log : []).forEach(e => { if (e && typeof e === 'object' && e.u) times[e.u] = later(times[e.u], time(e.d)); });
+      for (const [id] of d.l) { const q = obj(obj(units[id]).quiz), best = num(q.best); put(id, best != null && best >= MASTERY.ui7e, best, times[id] || null); }
+    }
+    if (!last) { let bt = null; for (const id in out) if (out[id].t != null && (bt == null || out[id].t > bt)) { bt = out[id].t; last = id; } }
+    return { family: d.f, lessons: out, last, updatedAt: updated };
+  }
+
+  function summarize(code, raw, idx) {
+    const d = index(idx)[code];
+    const m = String(code || '').match(/^g(\d+)-([a-z]+)$/);
+    const base = { subject: code, grade: m ? +m[1] : null, title: m ? (SU[m[2]] || m[2]) : String(code), done: 0, total: 0, percent: 0, stars: 0, lastLesson: null, nextLesson: null, updatedAt: null };
+    if (!d) return base;
+    const st = lessonStates(code, raw, idx), L = st.lessons;
+    const ref = row => ({ id: row[0], title: row[1], unit: d.u ? d.u[row[2]] || '' : '', href: lessonHref(code, row[0], idx) });
+    let done = 0, stars = 0;
+    for (const row of d.l) { const x = L[row[0]]; if (x.done) done++; stars += starsOf(x.done, x.score); }
+    /* الدرس التالي: أول درس غير مكتمل بترتيب الكتاب؛ early يتخطّى الاختياري أولًا كما يفعل early.js. */
+    const open = d.l.filter(r => !L[r[0]].done);
+    const next = open.find(r => !r[3]) || open[0] || null;
+    const lastRow = st.last ? d.l.find(r => r[0] === st.last) : null;
+    return Object.assign(base, {
+      done, total: d.l.length, percent: d.l.length ? Math.round(done / d.l.length * 100) : 0, stars,
+      lastLesson: lastRow ? ref(lastRow) : null, nextLesson: next ? ref(next) : null, updatedAt: st.updatedAt
+    });
+  }
+  function lessonTitle(code, id, idx) { const d = index(idx)[code]; const r = d && d.l.find(x => x[0] === id); return r ? r[1] : null; }
+  function codes(idx) { return Object.keys(index(idx)); }
+
+  /* التخزين لكل طفل: المفاتيح المسجّلة في PROFILES.PER تمرّ عبر readProgress/writer كما تفعل المواد.
+     مفتاح غير مسجّل بعد (مثل bustan_journal_v1 قبل أن يضيفه فريق المزامنة) يُحفظ في خانة الطفل نفسها bustan_p_<id>__<key>
+     ونُبقي النسخة العاملة مطابقة لها، فيبقى صحيحًا قبل التسجيل وبعده. دون ملف طالب (زائر): المفتاح العادي. */
+  const LS = () => { try { return root.localStorage || null; } catch (e) { return null; } };
+  const lsGet = k => { const s = LS(); try { return s ? s.getItem(k) : null; } catch (e) { return null; } };
+  const lsSet = (k, v) => { const s = LS(); try { if (!s) return false; if (v == null) s.removeItem(k); else s.setItem(k, v); return true; } catch (e) { return false; } };
+  const writers = {};
+  const store = {
+    profile() { const P = root.PROFILES; try { return P && P.current ? P.current() : null; } catch (e) { return null; } },
+    registered(key) { const P = root.PROFILES; return !!(P && Array.isArray(P.PER) && P.PER.includes(key)); },
+    slot(id, key) { return 'bustan_p_' + id + '__' + key; },
+    get(key) {
+      const P = root.PROFILES, p = store.profile();
+      if (!p) return P && P.readProgress ? P.readProgress(key) : lsGet(key);
+      if (store.registered(key)) { const v = P.readProgress(key); return v != null ? v : lsGet(store.slot(p.id, key)); }
+      return lsGet(store.slot(p.id, key));
+    },
+    set(key, value) {
+      const P = root.PROFILES, p = store.profile();
+      if (!p) return Promise.resolve(lsSet(key, value));
+      if (store.registered(key) && P.writer) {
+        const w = writers[p.id + '|' + key] || (writers[p.id + '|' + key] = P.writer(key));
+        return Promise.resolve(w(value));
+      }
+      const ok = lsSet(store.slot(p.id, key), value);
+      if (ok) lsSet(key, value);
+      return Promise.resolve(ok);
+    },
+    /* قبل التسجيل لا تبدّل profiles.js النسخة العاملة عند تبديل الطالب؛ نعيدها لصاحب الملف الحالي عند كل تحميل. */
+    align(key) {
+      const p = store.profile(); if (!p || store.registered(key)) return;
+      const v = lsGet(store.slot(p.id, key)); if (lsGet(key) !== v) lsSet(key, v);
+    }
+  };
+  function read(code, idx) { const d = index(idx)[code]; return d ? store.get(d.k) : null; }
+  function summary(code, idx) { return summarize(code, read(code, idx), idx); }
+
+  return { SU, MASTERY, parse, summarize, lessonStates, lessonHref, lessonFromHash, lessonTitle, codeFromPath, codes, starsOf, store, read, summary };
+});
