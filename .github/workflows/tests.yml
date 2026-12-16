@@ -1,4 +1,5 @@
 # Runs the site's node tests and the backend PHPUnit suite. Read-only: no deploy, no secrets.
+# Third-party actions are pinned to full commit SHAs (the tag each one was taken from is in the comment).
 name: tests
 
 on:
@@ -10,8 +11,10 @@ on:
 permissions:
   contents: read
 
+# One group per branch for both events: a push to a branch that has an open PR starts a run for the push and one for
+# the PR; sharing the group (head_ref for the PR, the branch name for the push) cancels the older one, so it runs once.
 concurrency:
-  group: tests-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -20,13 +23,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0 # cache tests compare against the base branch with git
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      - name: Install jsdom for the DOM tests (pinned, not saved; the repo has no package.json)
+        # without it tests/report-log.cjs skips its DOM part silently
+        run: npm i --no-save --no-audit --no-fund --ignore-scripts jsdom@31.3.0
       - name: Run every tests/*.cjs
         env:
           # PR: compare with its base branch; push to a feature branch: compare with main
@@ -44,6 +50,8 @@ jobs:
           done
           echo "$n test files, $fail failed (base $CACHE_BASE_REF)"
           test "$fail" -eq 0
+      - name: Backend authoring builders (node)
+        run: node backend/tests/authoring-builders.cjs
 
   backend:
     name: backend PHPUnit (sqlite)
@@ -53,10 +61,10 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0 (v2)
         with:
           php-version: '8.2' # production runs PHP 8.2
           extensions: mbstring, pdo_sqlite, sqlite3, intl, bcmath
@@ -64,6 +72,9 @@ jobs:
           tools: composer:v2
       - name: Install dependencies from composer.lock
         run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Known vulnerabilities in composer.lock (report only, does not fail the run)
+        continue-on-error: true
+        run: composer audit --locked --no-interaction
       - name: Test environment (no secrets; phpunit.xml forces sqlite :memory:)
         run: |
           cp .env.example .env
