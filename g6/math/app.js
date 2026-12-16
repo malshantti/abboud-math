@@ -230,8 +230,9 @@ V.practice=id=>{cur=id;const N=10;setTimeout(()=>{let n=0,ok=0,xp=0;const t0=Dat
  return ltop('#/lesson/'+id,false)+`<div class="card qcard" id="pbox"></div>`};
 function quizRun(box,pr,gens,N,onEnd,mode,useH){let i=0,score=0;const p0=S.points,t0=Date.now(),per={};
  const nextQ=()=>{setBar(i,N);if(i>=N)return onEnd(score,S.points-p0,mmss(Math.round((Date.now()-t0)/1000)));if(pr)pr.innerHTML='';
-  const gid=gens[i%gens.length];renderItem(box,gid,window.genFor(gid),mode||'test',(ok,_,b)=>{const q=per[gid]||(per[gid]={n:0,c:0});q.n++;if(ok){q.c++;score++;addPts(15,b);countCorrect()}else if(useH){S.hearts=Math.max(0,hearts()-1);S.hLost=Date.now();const e=$('#lh');if(e)e.innerHTML=I('heart','sm')+' '+S.hearts}i++;save();nextQ()})};nextQ();return per}
+  const gid=gens[i%gens.length];renderItem(box,gid,window.genFor(gid),mode||'test',(ok,_,b)=>{const q=per[gid]||(per[gid]={n:0,c:0});q.n++;if(ok){q.c++;score++;addPts(15,b);countCorrect()}else if(useH){const h=hearts();if(h>0){S.hearts=h-1;S.hLost=Date.now()}const e=$('#lh');if(e)e.innerHTML=I('heart','sm')+' '+S.hearts}i++;save();nextQ()})};nextQ();return per}
 // عند نفاد القلوب لا يُغلق شيء: الاختبار وتحدي اليوم يبقيان مفتوحين. القلوب تشجيع فقط، وتعود مع التدريب ومراجعة الأخطاء ومع الوقت
+// الخطأ عند صفر قلوب لا يعيد ساعة الاسترداد (20 دقيقة) إلى البداية. والإتقان مسموح عند صفر قلوب: يُحسب السؤال صحيحًا فقط إن أُجيب صحيحًا من أول محاولة (renderItem)
 const heartsNote=()=>`<p class="card hearts-note muted" role="note">${I('heart','sm')} نفدت قلوبك الآن، ويمكنك أن تكمل. القلوب للتشجيع فقط، وتعود مع التدريب ومراجعة الأخطاء ومع الوقت.</p>`;
 V.quiz=id=>{cur=id;const unit=UNITS[id];const gens0=unit?unit.lessons.filter(l=>!l.review).map(l=>l.id):[id];const N=unit?Math.min(16,Math.max(10,2*gens0.length)):8;const gens=unit?[...gens0].sort(()=>Math.random()-.5):gens0;
  const note=hearts()<=0?heartsNote():'';let per={};

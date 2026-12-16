@@ -1,6 +1,8 @@
 /* سؤال قبل الخروج من جولة أسئلة بدأت: نافذة صغيرة داخل الصفحة بدل window.confirm.
    BUSTAN_QUIT.ask({opener,onLeave,onStay,title,text}): زر «أكمل الأسئلة» هو الأول والمركَّز عليه،
    وEsc أو النقر خارج النافذة يعني البقاء، ويعود التركيز إلى الزر الذي فتحها.
+   ما دامت مفتوحة لا يصل أي مفتاح إلى معالجات الصفحة (مثل Enter الذي يضغط «تحقّق» في الرياضيات)،
+   والضغط بـEnter أو المسافة على الزر المركَّز عليه يبقى كما هو لأنه سلوك المتصفح الافتراضي.
    تستعمل <dialog> حين يدعمها المتصفح، وإلا نافذة role="alertdialog" تحبس التركيز بنفسها. */
 (function(){
 'use strict';
@@ -11,7 +13,8 @@ const CSS='.bq-dlg{border:0;border-radius:18px;padding:22px 20px 18px;width:min(
  '.bq-stay{background:#3f5a2a;color:#fff;border:2px solid #3f5a2a}.bq-leave{background:transparent;color:inherit;border:2px solid currentColor}'+
  '.bq-row button:focus-visible{outline:3px solid #1d5fa8!important;outline-offset:3px}[data-theme=dark] .bq-row button:focus-visible{outline-color:#8fc1ff!important}'+
  '.bq-wrap{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:#0009}';
-const T={title:'هل تريد الخروج الآن؟',text:'لم تُكمل الجولة بعد. إن خرجت الآن فلن تُحفظ إجاباتك فيها.',stay:'أكمل الأسئلة',leave:'اخرج دون حفظ'};
+// ما يضيع عند الخروج هو نتيجة الجولة فقط: النقاط والقلوب والمهارات تُحفظ بعد كل إجابة
+const T={title:'نخرج من الجولة؟',text:'إذا خرجنا الآن فلن تُحسب نتيجة هذه الجولة.',stay:'أكمل الأسئلة',leave:'اخرج الآن'};
 let open=null;
 function style(){if(document.getElementById('bq-style'))return;const s=document.createElement('style');s.id='bq-style';s.textContent=CSS;document.head.appendChild(s)}
 function ask(o){
@@ -27,19 +30,23 @@ function ask(o){
  row.append(stayB,leaveB);box.append(h,p,row);
  const wrap=native?box:document.createElement('div');if(!native){wrap.className='bq-wrap';wrap.appendChild(box)}
  let done=false;
- const end=leave=>{if(done)return;done=true;open=null;document.removeEventListener('keydown',key,true);
+ const end=leave=>{if(done)return;done=true;open=null;
   if(native&&box.open)try{box.close()}catch(e){}wrap.remove();
   if(leave){if(o.onLeave)o.onLeave()}else{if(o.opener&&o.opener.isConnected&&o.opener.focus)o.opener.focus();if(o.onStay)o.onStay()}};
  // Esc يُبقي الطفل في الأسئلة؛ Tab يدور بين الزرّين فقط
- function key(e){if(e.key==='Escape'||e.key==='Esc'){e.preventDefault();e.stopPropagation();end(false);return}
+ function key(e){if(e.type!=='keydown')return;
+  if(e.key==='Escape'||e.key==='Esc'){e.preventDefault();end(false);return}
   if(e.key==='Tab'){const f=[stayB,leaveB],i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()}}
  stayB.addEventListener('click',()=>end(false));leaveB.addEventListener('click',()=>end(true));
  if(native){box.addEventListener('cancel',e=>{e.preventDefault();end(false)});box.addEventListener('click',e=>{if(e.target===box){const r=box.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)end(false)}})}
  else wrap.addEventListener('click',e=>{if(e.target===wrap)end(false)});
- document.addEventListener('keydown',key,true);
  document.body.appendChild(wrap);
  if(native)box.showModal();
  stayB.focus();
- open={stay:()=>end(false),leave:()=>end(true),el:box};return open}
+ open={stay:()=>end(false),leave:()=>end(true),el:box,key};return open}
+// مستمع واحد على window في مرحلة الالتقاط، يُسجَّل عند تحميل الملف (قبل شيفرة الصفحة) فيسبق معالجاتها كلها.
+// ما دامت النافذة مفتوحة يُوقَف انتشار كل مفتاح (دون preventDefault) فلا يصل Enter مثلًا إلى «تحقّق» خلفها،
+// ويبقى تفعيل الزر المركَّز عليه بـEnter أو المسافة لأنه سلوك المتصفح الافتراضي.
+['keydown','keypress','keyup'].forEach(t=>window.addEventListener(t,e=>{if(!open)return;e.stopImmediatePropagation();open.key(e)},true));
 window.BUSTAN_QUIT={ask,isOpen:()=>!!open};
 })();

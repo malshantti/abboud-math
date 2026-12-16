@@ -64,7 +64,7 @@ p[dir=ltr],div[dir=ltr],.qen{text-align:left}
 .lp{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--pri);border:2px dashed var(--line);flex:none}
 .wcard .wtop{text-align:center}.wcard h1{font-size:40px;margin:4px 0}
 .sylrow{text-align:center;font-size:34px;font-weight:800;margin:10px 0;line-height:1.5}.sy{padding:0 4px;border-radius:8px}.sy.st{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:8px;color:var(--pri)}
-.sy.good{background:var(--ok-bg,#dcfce7)}.sy.miss{background:var(--bad-bg,#ffe4e6);color:#be123c}.dot{color:var(--mut);font-style:normal;padding:0 2px}
+.sy.good{background:var(--ok-bg,#dcfce7)}.sy.miss{background:var(--bad-bg,#ffe4e6);color:#be123c}[data-theme=dark] .sy.miss{color:#ffb2b2}[data-theme=dark] .marks .ok{color:#a5ed6e}[data-theme=dark] .marks .bad{color:#ffb2b2}.dot{color:var(--mut);font-style:normal;padding:0 2px}
 .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.pgrid>div{background:var(--bg2,#f5f5ff);border-radius:12px;padding:10px;text-align:center}.pgrid small{display:block;color:var(--mut)}.pgrid b{font-size:20px}
 .steps{display:flex;flex-direction:column;gap:10px;margin-top:10px}.step{display:flex;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px}.step>div{flex:1}.step p{margin:4px 0}
 .sn1{width:32px;height:32px;border-radius:50%;background:var(--pri);color:var(--on-g,#fff);display:grid;place-items:center;font-weight:900;flex:none}
@@ -82,7 +82,7 @@ p[dir=ltr],div[dir=ltr],.qen{text-align:left}
 .opts-pic{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.opt.pic{padding:6px;display:flex;flex-direction:column;gap:4px;align-items:center}.opt.pic img{width:100%;height:150px;object-fit:contain;border-radius:10px;background:#fff}.opt.pic small{color:var(--mut);font-size:11px}
 /* ===== v14: أقسام مطابقة للرياضيات ===== */
 body.en-app[data-route=home] #app,body.en-app[data-route=play] #app,body.en-app[data-route=lab] #app,body.en-app[data-route=found] #app{max-width:1140px}
-.stars{display:inline-flex;gap:2px;vertical-align:-3px}.stars i{display:inline-flex;width:16px;height:16px;color:#d6d3c4}.stars i.on{color:#f59e0b}.stars svg{width:16px;height:16px}
+.stars{display:inline-flex;gap:2px;vertical-align:-3px}.stars i{display:inline-flex;width:16px;height:16px;color:#d6d3c4}.stars i.on{color:#c47e09}[data-theme=dark] .stars i.on{color:#f59e0b}.stars svg{width:16px;height:16px}
 .mission-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
 .mission-card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;background:var(--card,#fff);overflow:hidden;color:inherit;text-decoration:none;transition:transform .15s}
 .mission-card:hover{transform:translateY(-2px)}.mission-img{display:block;aspect-ratio:16/10;background:#f3f1e8;overflow:hidden}.mission-img img{width:100%;height:100%;object-fit:cover;display:block}
