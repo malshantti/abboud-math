@@ -20,6 +20,10 @@ for (const { g, s } of activeSubjects()) {
   const ids = all[key].ids || [];
   assert.equal(new Set(ids).size, ids.length, key + ': lesson ids are unique'); checks++;
   assert.ok(!ids.some(id => /^(T|lab|adv|b|std):/.test(id)), key + ': tests, labs and adventures are not lessons'); checks++;
+  if (all[key].foundations) { // Ar::lessonsDone skips early-grade foundations by str_contains($id, 'found')
+    assert.ok(all[key].foundations.every(id => id.includes('found')), key + ': every foundation id contains "found"'); checks++;
+    assert.ok(!ids.some(id => id.includes('found')), key + ': no curriculum lesson id contains "found"'); checks++;
+  }
 }
 assert.deepEqual(Object.keys(inPhp).sort(), Object.keys(all).sort(), 'no stale or missing keys in LESSON_TOTALS'); checks++;
 console.log('lesson-totals: ' + checks + ' checks passed');
