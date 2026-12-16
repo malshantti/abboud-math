@@ -269,17 +269,21 @@ class ProgressMerge
 
     /**
      * Grade 3 (g3/shared/core.js, `blank()`): {xp, streak, last:'Y-M-D', hearts, hday:'Y-M-D', done{lesson:pc}, seen{}, ach[],
-     * days{'Y-M-D':xp}, log[{t,k,n,pc,review?}] (the app keeps 200), qs, ok}, plus the optional fields of the grade-3 learning loop
+     * days{'Y-M-D':xp}, log[{t,k,n,pc,review?,lp?}] (the app keeps 200), qs, ok}, plus the optional fields of the grade-3 learning loop
      * (g3/shared/loop.js, branch claude/g3-learning-loop):
      * - `rv{lesson:{box, due, n, t?, q?[]}}`: the «نراجع» queue (boxes 1/3/7 days as in early.js; `q` = up to 6 missed question texts
      *   that belong to the entry), and `rgone{lesson:ms}`: when a lesson left the queue. Merged per lesson like grades 1–2
-     *   (lessonQueue()), the whole entry (with its `q`) from its latest change. The loop writes `rgone` on every finished quiz, and
+     *   (lessonQueue()), the whole entry (with its `q`) from its latest change. `t` is the last change of the schedule (box, due,
+     *   n): a change of `q` alone keeps it, so a stale copy that only corrects a missed question does not outlive a removal; when
+     *   two copies hold the same `t`, the merge keeps one `q` (the smaller JSON text). The loop writes `rgone` on every finished quiz, and
      *   core.js on main keeps both fields untouched (it saves every field it loaded), so a side with `rv` or `rgone` has a queue.
      * - `seen['ms:'+lesson] = 1`: a lesson mastered under the old 70% rule stays mastered. `seen` takes the max per key, so a mark
      *   is never dropped.
-     * - `ll`: when the loop first loaded this blob. The larger value (maxDeep): a 70–79 result that a device recorded before it
-     *   switched stays grandfathered; it can also count one recorded on another device between the two switches (lenient: mastery is
-     *   never taken back, it may be given early).
+     * - `log[].lp = 1`: an entry the loop wrote. The loop counts an untagged entry of 70 or more as mastered under the old rule (it
+     *   came from core.js on main, on any device), so the union keeps every entry as it is, the tag included.
+     * - `ll`: when the loop first loaded this blob. The larger value (maxDeep). The loop reads it only for a blob without it (every
+     *   70–79 score is then mastered); with it, the `lp` tags above decide, so a 70–79 that a device still on main records after
+     *   another device switched stays mastered (lenient: mastery is never taken back, it may be given early).
      * Every field this merge does not know is kept as in early().
      * - done: per lesson the best score (mastery is never taken back); seen, days: max per key; xp, qs, ok: max.
      * - ach: union (sorted). log: union by content, in time order, the last 200.

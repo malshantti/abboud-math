@@ -13,8 +13,10 @@ use Tests\Unit\G3ClientModel as G;
  * (`seen`), earns achievements and writes fields this merge does not know.
  * Checks: idempotent, commutative, associative; a lesson score never drops; nothing in the log or achievements is lost; no field is
  * lost; xp/qs/ok never drop; the streak follows the later day; `ll` is the larger value; no «ms:» mastery mark is lost; a lesson
- * mastered on a learning-loop device stays mastered; every «نراجع» entry (`rv`, with its missed questions `q`) follows its latest
- * change, so a finished review never comes back and no change is lost.
+ * mastered on any device stays mastered (also a 70–79 that main records after another device switched: its log entry has no `lp`);
+ * every «نراجع» entry (`rv`) follows its latest schedule change, with the missed questions `q` of a copy that holds it (a change of
+ * `q` alone keeps `t`, so a stale copy that only corrects a question cannot bring back a finished review), and a finished review
+ * never comes back.
  */
 class G3ProgressMergePropertyTest extends TestCase
 {
@@ -82,7 +84,7 @@ class G3ProgressMergePropertyTest extends TestCase
                 $s = $o['next'];
                 $s['qs'] += count($items);
                 $s['ok'] += $o['firstOk'];
-                $s = G::book($s, $key, $o['pc'], $o['firstOk'] * 10, $now, $mode === 'spaced');
+                $s = G::book($s, $key, $o['pc'], $o['firstOk'] * 10, $now, $mode === 'spaced', true);
                 break;
             case 3:
                 if ($kind === 'main') {
@@ -151,7 +153,7 @@ class G3ProgressMergePropertyTest extends TestCase
     {
         mt_srand($seed);
         $fail = [];
-        $seen = ['sets' => 0, 'dels' => 0, 'marks' => 0, 'mainMasteryLost' => 0];
+        $seen = ['sets' => 0, 'dels' => 0, 'marks' => 0, 'qOnly' => 0];
         $bad = function (string $k) use (&$fail) {
             $fail[$k] = ($fail[$k] ?? 0) + 1;
         };
@@ -229,14 +231,10 @@ class G3ProgressMergePropertyTest extends TestCase
                 }
                 $NX = G::normalize($X, $later);
                 foreach (array_keys($X['done']) as $k) {
+                    // also a 70–79 that a device still on main records after another device switched to the 80% rule: its log
+                    // entry has no `lp`, so it stays mastered (R10 P1-2)
                     if (G::mastered($NX, (string) $k) && ! G::mastered($NM, (string) $k)) {
-                        // a device still on main records 70–79 as mastered after another device switched to the 80% rule: that
-                        // result was earned after the switch and is not grandfathered (W10 risk 2); counted, not a merge error
-                        if ($kind === 'loop') {
-                            $bad('masteryRevoked');
-                        } else {
-                            $seen['mainMasteryLost']++;
-                        }
+                        $bad($kind === 'main' ? 'mainMasteryLost' : 'masteryRevoked');
                     }
                 }
             }
@@ -248,19 +246,31 @@ class G3ProgressMergePropertyTest extends TestCase
             if ($M['streak'] !== $want) {
                 $bad('streak');
             }
+            // each change in time order of its mark: an entry by its `t` (a change of the missed questions alone keeps the `t` of the
+            // last schedule change, R10 P1-1), a removal by when it happened; a removal at the same time wins, as in the merge
             $last = [];
             foreach (array_merge($ev[0], $ev[1], $ev[2]) as [$t, $id, $what, $e]) {
-                if (! isset($last[$id]) || $t >= $last[$id][0]) {
-                    $last[$id] = [$t, $what, $e];
+                $at = $what === 'del' ? $t : $e['t'];
+                if ($what === 'set' && $e['t'] < $t) {
+                    $seen['qOnly']++;
+                }
+                if (! isset($last[$id]) || $at > $last[$id][0] || ($at === $last[$id][0] && $what === 'del')) {
+                    $last[$id] = [$at, $what, $e];
                 }
             }
+            $sched = fn ($e) => [$e['box'], $e['due'], $e['n'], $e['t']];
             foreach ($last as $id => [$t, $what, $e]) {
                 $seen[$what === 'del' ? 'dels' : 'sets']++;
                 if ($what === 'del' && isset($M['rv'][$id])) {
                     $bad('zombie');
                 }
-                if ($what === 'set' && ($M['rv'][$id] ?? null) != $e) {
-                    $bad('lostReview');
+                if ($what === 'set') {
+                    // the latest schedule change, with the missed questions of one of the two copies that hold it
+                    $got = $M['rv'][$id] ?? null;
+                    $from = array_filter([$A['rv'][$id] ?? null, $B['rv'][$id] ?? null], fn ($x) => $x !== null && $x == $got);
+                    if ($got === null || $sched($got) !== $sched($e) || ! $from) {
+                        $bad('lostReview');
+                    }
                 }
             }
             foreach (array_keys($M['rv'] ?? []) as $id) {
@@ -282,7 +292,7 @@ class G3ProgressMergePropertyTest extends TestCase
 
     public function test_grade_three_learning_loop_devices_merge_soundly_and_reviews_follow_their_latest_change(): void
     {
-        $tot = ['sets' => 0, 'dels' => 0, 'marks' => 0];
+        $tot = ['sets' => 0, 'dels' => 0, 'marks' => 0, 'qOnly' => 0];
         foreach ([1, 2, 3, 4] as $seed) {
             [$fail, $seen] = $this->histories($seed, ['loop', 'loop', 'loop']);
             $this->assertSame([], $fail, "seed {$seed}");
@@ -294,6 +304,7 @@ class G3ProgressMergePropertyTest extends TestCase
         $this->assertGreaterThan(500, $tot['sets']);
         $this->assertGreaterThan(50, $tot['dels']);
         $this->assertGreaterThan(50, $tot['marks']);
+        $this->assertGreaterThan(20, $tot['qOnly'], 'changes of the missed questions alone, which keep `t`');
     }
 
     public function test_grade_three_mixed_app_versions_merge_soundly(): void
@@ -330,6 +341,70 @@ class G3ProgressMergePropertyTest extends TestCase
         $m = json_decode(ProgressMerge::merge(self::KEY, $this->enc($cur), $this->enc($main), true), true);
         $this->assertArrayNotHasKey('rv', $m);
         $this->assertSame(75, $m['done']['m2']);
+    }
+
+    public function test_a_stale_copy_that_only_corrects_a_missed_question_does_not_bring_back_a_finished_review(): void
+    {
+        // R10 P1-1: m3 is in the last box with one missed question. The phone finishes its review; a tablet tab opened earlier
+        // then gets that question right in mixed practice. Only `q` changes there, so its entry keeps the old `t` and loses to
+        // the removal.
+        $T0 = 1_793_520_000_000;
+        $base = array_merge(G::blank(), ['ll' => $T0 - 30 * G::DAY, 'done' => ['m1' => 90, 'm3' => 60],
+            'rv' => ['m3' => ['box' => 2, 'due' => $T0, 'n' => 3, 't' => $T0 - 7 * G::DAY, 'q' => ['س١']]], 'rgone' => []]);
+        $ev = [];
+        $phone = G::plan($base, 'spaced', null, false, [['q' => 'س١', 'from' => 'm3'], ['q' => 'س٢', 'from' => 'm3']], [true, true], $T0 + 3_600_000, $ev)['next'];
+        $this->assertArrayNotHasKey('rv', $phone);
+        $tablet = G::plan($base, 'mixed', 'T:u1', true, [['q' => 'س١', 'from' => 'm3'], ['q' => 'س٣', 'from' => 'm1']], [true, true], $T0 + 7_200_000, $ev)['next'];
+        $this->assertSame($T0 - 7 * G::DAY, $tablet['rv']['m3']['t'], 'a change of the missed questions alone keeps t');
+        $this->assertNotSame($base['rv']['m3'], $tablet['rv']['m3']);
+        foreach ([[$phone, $tablet], [$tablet, $phone]] as [$x, $y]) {
+            foreach ([true, false] as $w) {
+                $m = json_decode(ProgressMerge::merge(self::KEY, $this->enc($x), $this->enc($y), $w), true);
+                $this->assertArrayNotHasKey('rv', $m, 'the finished review stays finished');
+                $this->assertSame($T0 + 3_600_000, $m['rgone']['m3']);
+            }
+        }
+        // a real schedule change after the removal still wins over it
+        $later = G::plan($tablet, 'mixed', 'T:u1', true, [['q' => 'س١', 'from' => 'm3']], [false], $T0 + 9_000_000, $ev)['next'];
+        $this->assertSame($T0 + 9_000_000, $later['rv']['m3']['t']);
+        $m = json_decode(ProgressMerge::merge(self::KEY, $this->enc($phone), $this->enc($later), true), true);
+        $this->assertSame($later['rv']['m3'], $m['rv']['m3']);
+    }
+
+    public function test_a_review_added_again_in_the_millisecond_of_its_removal_survives_the_next_load(): void
+    {
+        $now = 1_793_520_000_000;
+        $ev = [];
+        $s = array_merge(G::blank(), ['ll' => $now - G::DAY, 'done' => ['m1' => 50], 'rv' => [], 'rgone' => ['m1' => $now]]);
+        $o = G::plan($s, 'lesson', 'm1', true, [['q' => 'س١', 'from' => null]], [false], $now, $ev)['next'];
+        $this->assertSame($now + 1, $o['rv']['m1']['t']);
+        $m = json_decode(ProgressMerge::merge(self::KEY, $this->enc($s), $this->enc($o), true), true);
+        $this->assertSame($o['rv']['m1'], $m['rv']['m1']);
+    }
+
+    public function test_a_score_of_70_to_79_on_main_after_another_device_switched_stays_mastered(): void
+    {
+        // R10 P1-2 (W10): the loop opens first (ll), a device still on main pulls that copy (it keeps ll) and scores 75; its log
+        // entry has no `lp`, so the loop counts it as mastered under the old rule. The loop's own 75 does not count.
+        $T0 = 1_793_520_000_000;
+        $a = G::normalize(G::blank(), $T0);
+        $b = G::mainFinish($a, 'm1', 75, 2, $T0 + G::DAY);
+        $this->assertArrayNotHasKey('lp', end($b['log']));
+        $m = json_decode(ProgressMerge::merge(self::KEY, $this->enc($a), $this->enc($b), true), true);
+        $this->assertSame([75, $T0], [$m['done']['m1'], $m['ll']]);
+        $n = G::normalize($m, $T0 + G::DAY + 3_600_000);
+        $this->assertTrue(G::mastered($n, 'm1'));
+        $this->assertSame(1, $n['seen']['ms:m1']);
+        $ev = [];
+        $o = G::plan($n, 'lesson', 'm2', true, array_fill(0, 4, ['q' => 'س١', 'from' => null]), [true, true, true, false], $T0 + 2 * G::DAY, $ev);
+        $loop = G::book($o['next'], 'm2', $o['pc'], 30, $T0 + 2 * G::DAY, false, true);
+        $this->assertSame(1, end($loop['log'])['lp']);
+        $m2 = json_decode(ProgressMerge::merge(self::KEY, $this->enc($loop), $this->enc($b), false), true);
+        $this->assertSame(1, end($m2['log'])['lp'], 'the merge keeps the tag');
+        $n2 = G::normalize($m2, $T0 + 3 * G::DAY);
+        $this->assertSame(75, $n2['done']['m2']);
+        $this->assertFalse(G::mastered($n2, 'm2'), 'a 75 the loop recorded is below its 80% rule');
+        $this->assertTrue(G::mastered($n2, 'm1'));
     }
 
     public function test_seen_marks_and_ll_survive_a_merge_with_a_device_that_never_ran_the_loop(): void

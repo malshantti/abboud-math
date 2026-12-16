@@ -6,8 +6,10 @@ namespace Tests\Unit;
  * A PHP port of the storage side of the grade-3 app, for the merge property tests (G3ProgressMergePropertyTest).
  * - 'loop': g3/shared/loop.js on claude/g3-learning-loop (normalize(), schedule(), withQ(), plan()) and the bookkeeping of
  *   core.js finish() (log, xp, days, streak). Review queue `rv{lesson:{box,due,n,t,q?}}` with `t` on every changed entry and
- *   `rgone{lesson:ms}` written on every finish; `ll` and `seen['ms:'+lesson]` marks for lessons mastered under the old 70% rule.
- *   Cross-checked against the real loop.js on random sessions (see the report W12 and /tmp/i3-tools/g3-plan-cases.cjs).
+ *   `rgone{lesson:ms}` written on every finish; `ll` and `seen['ms:'+lesson]` marks for lessons mastered under the old 70% rule;
+ *   log entries tagged `lp: 1` (an untagged entry of 70 or more was written by main and stays mastered). `t` changes only with
+ *   the schedule (box, due, n), not with the missed questions alone.
+ *   Cross-checked against the real loop.js by ClientModelFixtureTest (fixtures from tests/client-model-fixtures.cjs).
  * - 'main': core.js on main (no loop): finish() sets done = max(best, pc), pushes to the log and adds xp. It loads the stored blob
  *   with Object.assign(blank(), saved), so every field it does not know (rv, rgone, ll, seen marks) is saved back unchanged.
  * Days start at UTC midnight here (the app uses the device's local midnight).
@@ -25,6 +27,8 @@ final class G3ClientModel
     public const MARK = 'ms:';
 
     public const DAY = 86_400_000;
+
+    public const LOG_MAX = 200;
 
     public static function dayStart(int $now, int $days): int
     {
@@ -56,12 +60,18 @@ final class G3ClientModel
         return is_array($v) && ($v === [] || ! array_is_list($v));
     }
 
-    /** loop.js legacyKeys(): lessons mastered under the old rule (70–79 before `ll`). */
+    /**
+     * loop.js legacyKeys(): lessons mastered under the old rule. Without `ll` (a blob the loop never loaded), every score of 70 or
+     * more; then every log entry of 70 or more that the loop did not write (no `lp`: core.js on main, on this device or another one
+     * merged in); and when the log is full (its oldest entries were dropped), every 70–79 score that no loop entry of the log explains.
+     */
     public static function legacyKeys(array $s): array
     {
         $out = [];
         $done = self::isObj($s['done'] ?? null) ? $s['done'] : [];
-        $ll = self::num($s['ll'] ?? null) ? $s['ll'] : null;
+        $ll = self::num($s['ll'] ?? null) && $s['ll'] > 0 ? $s['ll'] : null;
+        $log = is_array($s['log'] ?? null) && array_is_list($s['log']) ? $s['log'] : [];
+        $real = fn ($e) => is_array($e) && is_string($e['k'] ?? null) && $e['k'] !== '' && self::num($e['pc'] ?? null) && empty($e['review']);
         if ($ll === null) {
             foreach ($done as $k => $v) {
                 if (self::num($v) && $v >= self::LEGACY) {
@@ -69,14 +79,26 @@ final class G3ClientModel
                 }
             }
         }
-        foreach (is_array($s['log'] ?? null) && array_is_list($s['log']) ? $s['log'] : [] as $e) {
-            if (is_array($e) && is_string($e['k'] ?? null) && $e['k'] !== '' && self::num($e['pc'] ?? null) && $e['pc'] >= self::LEGACY && empty($e['review'])
-                && self::num($e['t'] ?? null) && ($ll === null || $e['t'] < $ll)) {
+        foreach ($log as $e) {
+            if ($real($e) && empty($e['lp']) && $e['pc'] >= self::LEGACY) {
                 $out[$e['k']] = true;
             }
         }
+        if (count($log) >= self::LOG_MAX) {
+            $own = [];
+            foreach ($log as $e) {
+                if ($real($e) && ! empty($e['lp'])) {
+                    $own[$e['k']."\0".$e['pc']] = true;
+                }
+            }
+            foreach ($done as $k => $v) {
+                if (self::num($v) && $v >= self::LEGACY && $v < self::MASTERY && ! isset($own[$k."\0".$v])) {
+                    $out[(string) $k] = true;
+                }
+            }
+        }
 
-        return array_keys($out);
+        return array_map('strval', array_keys($out));
     }
 
     /** loop.js mastered(). */
@@ -219,13 +241,15 @@ final class G3ClientModel
         $rv = $N['rv'] ?? [];
         $gone = $N['rgone'] ?? [];
         $sig = fn ($x) => json_encode([$x['box'], $x['due'], $x['n'], $x['q'] ?? []]);
+        // a change of the missed questions alone keeps `t` (R10 P1-1); an entry added again after its removal gets a time after it
         $put = function (string $id, ?array $e) use (&$rv, &$gone, $now, &$events, $sig) {
             $old = $rv[$id] ?? null;
             if ($e) {
                 if ($old && $sig($old) === $sig($e)) {
                     return;
                 }
-                $e['t'] = $now;
+                $keep = $old && $old['box'] === $e['box'] && $old['due'] === $e['due'] && $old['n'] === $e['n'] && ! empty($old['t']);
+                $e['t'] = $keep ? $old['t'] : max($now, ($gone[$id] ?? 0) + 1);
                 $rv[$id] = $e;
                 $events[] = [$now, $id, 'set', $e];
             } elseif ($old) {
@@ -300,12 +324,15 @@ final class G3ClientModel
         return ['next' => $N, 'pc' => $pc, 'firstOk' => $ok];
     }
 
-    /** core.js finish() after plan(): log, xp, days, streak (both versions). */
-    public static function book(array $s, ?string $key, int $pc, int $xp, int $now, bool $review): array
+    /** core.js finish() after plan(): log, xp, days, streak (both versions; the loop tags its log entries with `lp`). */
+    public static function book(array $s, ?string $key, int $pc, int $xp, int $now, bool $review, bool $loop = true): array
     {
         $log = ['t' => $now, 'k' => $key ?? '', 'n' => 'درس', 'pc' => $pc];
         if ($review) {
             $log['review'] = true;
+        }
+        if ($loop) {
+            $log['lp'] = 1;
         }
         $s['log'][] = $log;
         if (count($s['log']) > 200) {
@@ -330,6 +357,6 @@ final class G3ClientModel
         $s['qs'] += 10;
         $s['ok'] += intdiv($pc, 10);
 
-        return self::book($s, $key, $pc, intdiv($pc, 10) * 10, $now, false);
+        return self::book($s, $key, $pc, intdiv($pc, 10) * 10, $now, false, false);
     }
 }
