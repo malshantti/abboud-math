@@ -29,8 +29,12 @@
        ساعة جهاز متقدّمة قد تكتب موعدًا بعيدًا جدًا: لا موعد أبعد من آخر صندوق ويوم. */
     const review=input.review&&typeof input.review==='object'&&!Array.isArray(input.review)?input.review:{},kept={};
     for(const id of ids){if(!Object.hasOwn(review,id))continue;const e=review[id];
-      if(e&&typeof e==='object'&&intIn(e.box,0,BOX_DAYS.length-1)&&intIn(e.due,0,8640000000000000)&&intIn(e.n,0,10000))kept[id]={box:e.box,due:Math.min(e.due,latest),n:e.n};}
+      if(e&&typeof e==='object'&&intIn(e.box,0,BOX_DAYS.length-1)&&intIn(e.due,0,8640000000000000)&&intIn(e.n,0,10000)){kept[id]={box:e.box,due:Math.min(e.due,latest),n:e.n};if(intIn(e.t,1,8640000000000000))kept[id].t=e.t;}}
     if(Object.keys(kept).length)out.review=kept;
+    /* علامات الدمج (W11): t وقت آخر تغيير لمدخل التذكّر، وrgone{id:وقت} للدروس التي انتهى تذكّرها، فلا يعيدها الخادم من نسخة قديمة.
+       rgone يبقى ولو فارغًا (علامة أنّ هذه النسخة تسجّل الانتهاء)، ولا يُضاف إلا إن كان في المدخل. */
+    if(Object.hasOwn(input,'rgone')){const g=input.rgone&&typeof input.rgone==='object'&&!Array.isArray(input.rgone)?input.rgone:{},gone={};
+      for(const id of ids)if(Object.hasOwn(g,id)&&intIn(g[id],1,8640000000000000))gone[id]=g[id];out.rgone=gone;}
     return out;
   }
   /* الدرجة: ١ لكل إجابة صحيحة من أول لمسة، ونصف لسؤال أُعيد في آخر الدرس فأُجيب من أول لمسة، وصفر غير ذلك. */
@@ -41,7 +45,7 @@
     if(outcome==='weak'||outcome==='fail')box=0;else if(outcome==='strong')box=1;
     else if(outcome==='pass'){box=(entry?entry.box:0)+1;if(box>=BOX_DAYS.length)return null;}
     else return entry||null;
-    return {box,due:dayStart(now,BOX_DAYS[box]),n};}
+    return {box,due:dayStart(now,BOX_DAYS[box]),n,t:now};}
   const dueList=(state,now)=>Object.entries((state&&state.review)||{}).filter(([,e])=>e&&e.due<=now).sort((a,b)=>a[1].due-b[1].due).map(([id])=>id);
   /* آلة الإجابة (بلا DOM): st={misses,level}. level 1 = نتذكّر معًا، level 2 = نعرض الطريقة ويضيء الجواب.
      المديح (praise) فقط لإجابة صحيحة من أول لمسة. لا يُطفأ خيار في سؤال من خيارين: إطفاؤه يكشف الجواب. */
@@ -74,7 +78,7 @@
      في الدرس: أقل من ٨٠ → weak (غدًا). ٨٠ فأكثر ومدخل تذكّر قائم: pass فقط إن حان موعده؛ وإن لم يحن وكان في الصندوق ٠ → strong (٣ أيام)؛
      غير ذلك يبقى كما هو، فلا يتخرّج درس من التذكّر بإعادته في اليوم نفسه. ٨٠–٩٩ بلا مدخل → strong. ١٠٠ بلا مدخل → لا مدخل. */
   function plan(state,o){const ids=o.ids||[],now=o.now,iso=new Date(now).toISOString(),next=normalize(state,ids,now),items=o.items||[],results=o.results||[];
-    const points=score(results),review=Object.assign({},next.review||{}),put=(id,entry)=>{if(entry)review[id]=entry;else delete review[id];};
+    const points=score(results),review=Object.assign({},next.review||{}),gone=next.rgone=Object.assign({},next.rgone||{}),put=(id,entry)=>{if(entry)review[id]=entry;else if(Object.hasOwn(review,id)){delete review[id];gone[id]=now;}};
     const originals=items.filter(item=>!item.requeue),missedIt=item=>!(results[item.idx]&&results[item.idx].first===true);
     const missed=new Set(originals.filter(item=>missedIt(item)&&item.from&&ids.includes(item.from)).map(item=>item.from)),anyMiss=originals.some(missedIt);
     const isDone=o.isDone||(id=>Object.hasOwn(next.completed,id));let rec=null,queued=[],entry=null;

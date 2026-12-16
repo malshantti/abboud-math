@@ -49,12 +49,12 @@ eq(P.score([]),0,'Empty session scores 0');eq(P.score([{credit:7}]),100,'Credit 
 
 /* 4. جدول «نتذكّر»: ١ ثم ٣ ثم ٧ أيام. */
 const now=new Date(2026,11,16,15,30).getTime(),day=d=>{const x=new Date(now);x.setHours(0,0,0,0);x.setDate(x.getDate()+d);return x.getTime();};
-let e=P.schedule(null,'weak',now);eq(e,{box:0,due:day(1),n:1},'Weak lesson: tomorrow');
-eq(P.schedule(null,'strong',now),{box:1,due:day(3),n:1},'Mastered with a miss: in 3 days');
-e=P.schedule(e,'pass',now);eq(e,{box:1,due:day(3),n:2},'Pass from box 0 → 3 days');
-e=P.schedule(e,'pass',now);eq(e,{box:2,due:day(7),n:3},'Pass from box 1 → 7 days');
+let e=P.schedule(null,'weak',now);eq(e,{box:0,due:day(1),n:1,t:now},'Weak lesson: tomorrow');
+eq(P.schedule(null,'strong',now),{box:1,due:day(3),n:1,t:now},'Mastered with a miss: in 3 days');
+e=P.schedule(e,'pass',now);eq(e,{box:1,due:day(3),n:2,t:now},'Pass from box 0 → 3 days');
+e=P.schedule(e,'pass',now);eq(e,{box:2,due:day(7),n:3,t:now},'Pass from box 1 → 7 days');
 eq(P.schedule(e,'pass',now),null,'Pass from the last box graduates');
-eq(P.schedule(e,'fail',now),{box:0,due:day(1),n:4},'Fail resets to tomorrow');
+eq(P.schedule(e,'fail',now),{box:0,due:day(1),n:4,t:now},'Fail resets to tomorrow');
 eq(P.dueList({review:{x:{box:0,due:now-5,n:1},y:{box:1,due:now+86400000,n:1},z:{box:0,due:now-50,n:1}}},now),['z','x'],'Due list: only due, oldest first');
 eq(P.dueList({version:1,completed:{},rounds:0,last:null},now),[],'Legacy save has nothing due');
 eq(P.normalize({version:1,completed:{},rounds:0,last:null,review:{a:{box:0,due:now+400*86400000,n:1}}},ids,now).review.a.due,day(8),'A far-future due (clock skew) is clamped');
@@ -98,9 +98,9 @@ const T0=now,reset=c=>{c.cur={misses:0,level:0};c.missAt=null;};
   const g=core(1);P.record(g,0,false,T0,2);P.record(g,0,false,T0+P.TAP_GAP,2);eq(P.record(g,0,true,T0+2*P.TAP_GAP,2).credit,0,'The lit answer earns nothing');
   const three=core(3);P.record(three,0,false,T0,2);eq(P.record(three,0,true,T0+P.TAP_GAP,2).credit,0,'Three tasks: normal rule, found after a miss = 0');}
 {const L=['L','M','N'],res=(...c)=>c.map(x=>({first:x===1,credit:x}));const base={version:1,completed:{},rounds:0,last:null};
-  let o=P.plan(base,{mode:'lesson',lessonId:'L',items:items(2),results:res(1,0),now,ids:L});eq([o.points,o.stars,o.mastered],[50,1,false],'Plan: 50 = 1 star, not mastered');eq(o.next.review.L,{box:0,due:day(1),n:1},'Weak lesson: review tomorrow');eq([o.next.completed.L.best,o.next.last],[50,'L'],'best and last stored');
-  o=P.plan(o.next,{mode:'lesson',lessonId:'L',items:items(2),results:res(1,1),now:now+3600e3,ids:L});eq(o.next.review.L,{box:1,due:day(3),n:1},'Weak lesson redone well the same day: 3-day check, not a pass');ok(o.next.completed.L.masteredAt,'masteredAt set');eq(o.next.completed.L.plays,2,'plays counted');
-  eq(P.plan(o.next,{mode:'lesson',lessonId:'L',items:items(2),results:res(1,1),now:now+7200e3,ids:L}).next.review.L,{box:1,due:day(3),n:1},'Replay before the review is due: the box does not move');
+  let o=P.plan(base,{mode:'lesson',lessonId:'L',items:items(2),results:res(1,0),now,ids:L});eq([o.points,o.stars,o.mastered],[50,1,false],'Plan: 50 = 1 star, not mastered');eq(o.next.review.L,{box:0,due:day(1),n:1,t:now},'Weak lesson: review tomorrow');eq([o.next.completed.L.best,o.next.last],[50,'L'],'best and last stored');
+  o=P.plan(o.next,{mode:'lesson',lessonId:'L',items:items(2),results:res(1,1),now:now+3600e3,ids:L});eq(o.next.review.L,{box:1,due:day(3),n:1,t:now+3600e3},'Weak lesson redone well the same day: 3-day check, not a pass');ok(o.next.completed.L.masteredAt,'masteredAt set');eq(o.next.completed.L.plays,2,'plays counted');
+  eq(P.plan(o.next,{mode:'lesson',lessonId:'L',items:items(2),results:res(1,1),now:now+7200e3,ids:L}).next.review.L,{box:1,due:day(3),n:1,t:now+3600e3},'Replay before the review is due: the box does not move');
   eq(P.plan(o.next,{mode:'lesson',lessonId:'L',items:items(2),results:res(1,1),now:day(3)+3600e3,ids:L}).next.review.L.box,2,'Replay once due counts as a pass');
   o=P.plan(base,{mode:'lesson',lessonId:'L',items:items(4),results:res(1,1,1,1),now,ids:L});ok(!('review' in o.next)&&o.entry===null,'100 with no entry: nothing to review');
   const done={version:1,completed:{L:{at:'2026-12-01T10:00:00Z',attempts:1}},rounds:2,last:'L'};
@@ -108,7 +108,7 @@ const T0=now,reset=c=>{c.cur={misses:0,level:0};c.missAt=null;};
   eq([o.next.rounds,o.queued,Object.keys(o.next.review)],[3,['L'],['L']],'Adventure counts a round and queues only completed lessons');ok(!o.next.completed.M,'Adventure never completes a lesson');
   const due={version:1,completed:{L:{at:'2026-12-01T10:00:00Z',attempts:1,best:60},M:{at:'2026-12-01T10:00:00Z',attempts:1,best:85}},rounds:0,last:null,review:{L:{box:0,due:now-1,n:1},M:{box:1,due:now-1,n:1}}};
   o=P.plan(due,{mode:'review',items:[{idx:0,from:'L'},{idx:1,from:'L'},{idx:2,from:'M'}],results:res(1,1,0),now,ids:L});
-  eq([o.next.review.L,o.next.review.M],[{box:1,due:day(3),n:2},{box:0,due:day(1),n:2}],'Review round: all right = pass, a miss = tomorrow');eq(o.next.completed,due.completed,'Review round never changes completed or best');}
+  eq([o.next.review.L,o.next.review.M],[{box:1,due:day(3),n:2,t:now},{box:0,due:day(1),n:2,t:now}],'Review round: all right = pass, a miss = tomorrow');eq(o.next.completed,due.completed,'Review round never changes completed or best');}
 /* موضع الجواب: السؤال المعاد ينتقل جوابه إلى موضع آخر (لا يُجاب من الذاكرة المكانية)، ولا يتكرر الموضع في سؤالين متتاليين. */
 {for(const n of [2,3,4]){const task={choices:Array.from({length:n},(_,i)=>({label:String(i)})),answer:n-1};
     for(let avoid=0;avoid<n;avoid++)for(let k=0;k<60;k++){const cur={},rows=P.order(task,cur,avoid),pos=rows.findIndex(r=>r.i===task.answer);
@@ -223,6 +223,24 @@ for(const subject of SUBJECTS){const html=read('g2/'+subject+'/index.html'),sw=r
   ok(sw.includes('"../shared/early.js?v=ll2"')&&sw.includes('"../shared/early.css?v=ll2"')&&/const V='[^']*-ll2'/.test(sw),subject+': worker caches ll2');}
 
 /* 11. jsdom: كل درس في المواد الأربع، مع خطأ في كل سؤال (وخطأين في كل ثالث سؤال)، كما فعل المراجع R2 في الصف الأول. */
+/* علامات الدمج في الخادم (W11، I3): t وقت آخر تغيير لمدخل «نتذكّر»، وrgone{id:وقت} للدروس التي انتهى تذكّرها. */
+{const L=['L','M'],res=(...c)=>c.map(x=>({first:x===1,credit:x})),D=86400000;
+  const base={version:1,completed:{},rounds:0,last:null};
+  let o=P.plan(base,{mode:'lesson',lessonId:'L',items:items(2),results:res(1,0),now,ids:L});
+  eq([o.next.review.L.t,o.next.rgone],[now,{}],'Markers: a new entry carries t; plan writes rgone (empty) so the server knows removals are recorded');
+  const last={version:1,completed:{L:{at:'2026-12-01T10:00:00Z',attempts:1,best:90}},rounds:0,last:null,review:{L:{box:2,due:now-1,n:3,t:now-7*D}}};
+  o=P.plan(last,{mode:'review',items:items(2),results:res(1,1),now,ids:L});
+  ok(!('review' in o.next),'Markers: passing the last box graduates');eq(o.next.rgone,{L:now},'Markers: the removal is recorded at its time');
+  o=P.plan(Object.assign({},last,{rgone:{L:now-9*D}}),{mode:'lesson',lessonId:'L',items:items(2),results:res(1,0),now,ids:L});
+  eq([o.next.review.L.t,o.next.rgone.L],[now,now-9*D],'Markers: a lesson back in review is newer than its old removal (the server compares times)');
+  o=P.plan(Object.assign({},last,{review:{L:{box:1,due:day(2),n:2,t:now-D}}}),{mode:'lesson',lessonId:'L',items:items(2),results:res(1,1),now,ids:L});
+  eq(o.next.review.L,{box:1,due:day(2),n:2,t:now-D},'Markers: an entry that does not change keeps its t');
+  const n=P.normalize({version:1,completed:{},review:{L:{box:0,due:day(1),n:1,t:now},M:{box:0,due:day(1),n:1,t:-1}},rgone:{L:now-1,M:'x',zz:5,N:0}},L,now);
+  eq([n.review,n.rgone],[{L:{box:0,due:day(1),n:1,t:now},M:{box:0,due:day(1),n:1}},{L:now-1}],'Markers: normalize keeps a valid t and valid removal times of course lessons only');
+  eq(P.normalize(n,L,now),n,'Markers: normalize is idempotent');eq(P.normalize({version:1,rgone:{}},L,now).rgone,{},'Markers: an empty rgone is kept');
+  ok(!('rgone' in P.normalize({version:1,completed:{}},L,now)),'Markers: none invented for an old save');
+  for(const bad of ['x',[],null,7])eq(P.normalize({version:1,rgone:bad},L,now).rgone,{},'Markers: malformed rgone loads as empty: '+JSON.stringify(bad));}
+
 let jsdom;try{jsdom=require('jsdom');}catch(_){console.log('g2-learning-loop ok: '+checks+' checks (pure checks, text after one miss '+JSON.stringify(afterMiss)+')');
   console.log('  SKIPPED (extra): jsdom lesson drive — jsdom is not installed. Run: NODE_PATH=<folder with jsdom> node tests/g2-learning-loop.cjs');process.exit(0);}
 const NOW=new Date(2026,11,16,9,0).getTime();
