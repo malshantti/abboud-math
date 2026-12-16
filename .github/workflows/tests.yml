@@ -5,14 +5,14 @@ name: tests
 on:
   pull_request:
   push:
-    branches-ignore:
+    branches:
       - main
 
 permissions:
   contents: read
 
-# One group per branch for both events: a push to a branch that has an open PR starts a run for the push and one for
-# the PR; sharing the group (head_ref for the PR, the branch name for the push) cancels the older one, so it runs once.
+# Branches are tested through their pull request, and main after each merge, so one change starts one run and no
+# cancelled duplicate is left on the PR. A newer push to the same PR cancels the older run.
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
