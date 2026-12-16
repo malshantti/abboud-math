@@ -7,6 +7,7 @@
 (function (root) {
   'use strict';
   var AI_STATUSES = ['ai_reviewed', 'ai_flagged'];
+  var REGISTRY_AI = ['not_reviewed', 'ai_reviewed', 'ai_flagged', 'ai_outdated']; // ai_outdated: AI records only on older versions
   var HUMAN_STATUSES = ['needs_human', 'human_in_review', 'human_changes_requested', 'human_approved'];
   var ROLES = ['subject_teacher', 'curriculum_specialist', 'language_editor', 'child_ux'];
   var CHECKLIST = ['accuracy', 'curriculum', 'language', 'age', 'accessibility', 'answers'];
@@ -16,6 +17,7 @@
     not_reviewed: 'لم يُراجَع آليًا',
     ai_reviewed: 'مراجعة آلية (ذكاء اصطناعي)',
     ai_flagged: 'ملاحظات آلية (ذكاء اصطناعي)',
+    ai_outdated: 'ملاحظة آلية — تغيّر المحتوى بعدها، أعد التحقق',
     needs_human: 'تحتاج مراجعة بشرية',
     human_in_review: 'قيد المراجعة لدى معلّم',
     human_changes_requested: 'طلب المعلّم تعديلات',
@@ -97,10 +99,10 @@
   }
 
   function summarise(list) {
-    var s = { lessons: 0, aiFlagged: 0, aiReviewed: 0, notReviewed: 0, humanApproved: 0, humanChanges: 0, humanInReview: 0, needsHuman: 0, stale: 0 };
+    var s = { lessons: 0, aiFlagged: 0, aiReviewed: 0, aiOutdated: 0, notReviewed: 0, humanApproved: 0, humanChanges: 0, humanInReview: 0, needsHuman: 0, stale: 0 };
     list.forEach(function (x) {
       s.lessons++;
-      if (x.ai === 'ai_flagged') s.aiFlagged++; else if (x.ai === 'ai_reviewed') s.aiReviewed++; else s.notReviewed++;
+      if (x.ai === 'ai_flagged') s.aiFlagged++; else if (x.ai === 'ai_reviewed') s.aiReviewed++; else if (x.ai === 'ai_outdated') s.aiOutdated++; else s.notReviewed++;
       if (x.stale) s.stale++;
       else if (x.human === 'human_approved') s.humanApproved++;
       else if (x.human === 'human_changes_requested') s.humanChanges++;
@@ -110,7 +112,7 @@
     return s;
   }
 
-  var API = { AI_STATUSES: AI_STATUSES, HUMAN_STATUSES: HUMAN_STATUSES, ROLES: ROLES, CHECKLIST: CHECKLIST, LABELS: LABELS, ROLE_LABELS: ROLE_LABELS,
+  var API = { AI_STATUSES: AI_STATUSES, REGISTRY_AI: REGISTRY_AI, HUMAN_STATUSES: HUMAN_STATUSES, ROLES: ROLES, CHECKLIST: CHECKLIST, LABELS: LABELS, ROLE_LABELS: ROLE_LABELS,
     validateHuman: validateHuman, latestHuman: latestHuman, humanState: humanState, rows: rows, summarise: summarise };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.REVIEW_STATE = API;

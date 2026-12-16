@@ -64,7 +64,7 @@ check(keys.size === registry.lessons.length, 'registry keys are unique');
 for (const e of REG.catalog(root)) check(registry.lessons.some(l => l.key.startsWith('g' + e.grade + '-' + e.subject + '/')), 'catalog subject has lessons: ' + e.dir);
 for (const l of registry.lessons) {
   if (!/^g\d+-[a-z]+\/\S+$/.test(l.key) || !/^sha256:[0-9a-f]{64}$/.test(l.hash) || !l.title) assert.fail('malformed registry entry ' + JSON.stringify(l));
-  if (!['not_reviewed', ...STATE.AI_STATUSES].includes(l.ai.status)) assert.fail(l.key + ': registry ai.status must be AI-only, got ' + l.ai.status);
+  if (!STATE.REGISTRY_AI.includes(l.ai.status)) assert.fail(l.key + ': registry ai.status must be AI-only, got ' + l.ai.status);
 }
 checks++;
 check(!/"human_/.test(committed), 'registry.json holds no human_* value');
@@ -134,6 +134,22 @@ for (const role of STATE.ROLES) for (const r of STATE.rows(registry, human, role
 console.log('review-registry: human records ' + human.length + ', current approvals ' + current + ', STALE ' + stale.length +
   stale.slice(0, 20).map(r => '\n  stale: ' + r.lesson.key + ' (' + r.record.status + ' by ' + r.record.reviewer.name + ', ' + r.record.reviewer.role + ', ' + r.record.date + ')').join(''));
 
+// 5b. AI flags are tied to the hash they were made against (M4).
+const h1 = 'sha256:' + 'a'.repeat(64), h2 = 'sha256:' + 'b'.repeat(64);
+const flagOld = [{ ref: 'x#1', status: 'ai_flagged', hash: h1 }];
+check(REG.aiState(flagOld, h1).status === 'ai_flagged', 'AI flag on the current hash is a current flag');
+check(REG.aiState(flagOld, h2).status === 'ai_outdated' && REG.aiState(flagOld, h2).refs.length === 0 && REG.aiState(flagOld, h2).outdated[0] === 'x#1', 'AI flag on an older hash is ai_outdated, not a current flag');
+check(REG.aiState(flagOld.concat([{ ref: 'x#2', status: 'ai_reviewed', hash: h2 }]), h2).status === 'ai_reviewed', 'a current AI review outranks an outdated flag');
+for (const l of registry.lessons) if (l.ai.status === 'ai_flagged' && !(l.ai.refs || []).length) assert.fail(l.key + ': ai_flagged without a current record');
+checks++;
+const outdatedRows = STATE.rows({ lessons: [Object.assign({}, l0, { ai: { status: 'ai_outdated', refs: [], outdated: ['x#1'] } })] }, []);
+check(STATE.summarise(outdatedRows).aiOutdated === 1 && STATE.summarise(outdatedRows).aiFlagged === 0, 'outdated AI flags are counted apart from current flags');
+
+// 5c. CSV cells cannot start a spreadsheet formula.
+for (const v of ['=HYPERLINK("x")', '+1', '-2+3', '@SUM(A1)', '\tx']) check(/^"?'/.test(CHECKLIST.cell(v)), 'CSV formula guard: ' + JSON.stringify(v));
+check(CHECKLIST.cell('sha256:ab') === 'sha256:ab' && CHECKLIST.cell('a,b') === '"a,b"', 'CSV cells otherwise unchanged');
+check(!/[A-Z]-(math|arabic|english|science-life)-teacher/.test(Object.keys(CHECKLIST.build(root)).map(f => read(CHECKLIST.DIR + '/' + f)).join('')), 'teacher CSVs do not show internal AI agent names');
+
 // 6. Teacher checklists match the registry.
 const lists = CHECKLIST.build(root);
 for (const [f, text] of Object.entries(lists)) {
@@ -200,6 +216,7 @@ const arabicDigits = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d
   check(page1.el('list-summary').textContent.startsWith(arabicDigits(flaggedG4) + ' '), 'filter by subject and AI status');
   check(/rv-ai flagged/.test(page1.el('review-list').innerHTML) && !/rv-approved"/.test(page1.el('review-list').innerHTML), 'AI-flagged lessons use AI styling, never approval styling');
   check(page1.el('checklist-link').href.endsWith('checklists/g4-math.csv'), 'checklist download follows the subject filter');
+  check(/وكيل ذكاء اصطناعي/.test(page1.el('review-list').innerHTML) && !/[A-Z]-[a-z]+-teacher/.test(page1.el('review-list').innerHTML) && !/>ok</.test(page1.el('review-list').innerHTML), 'AI notes name an AI agent, never an internal agent id or a bare "ok"');
 
   // With one valid current approval, one stale approval and one invalid record.
   const cur = registry.lessons.find(l => l.key === 'g4-math/U6L2'), other = registry.lessons.find(l => l.key === 'g4-math/U6L1');

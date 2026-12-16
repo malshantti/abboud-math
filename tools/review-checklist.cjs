@@ -29,12 +29,18 @@ const KIND_CHECK = {
 const COLUMNS = ['priority', 'lesson_key', 'grade', 'subject', 'unit', 'title', 'kind', 'book_page', 'content_hash', 'code_hash', 'ai_status', 'ai_notes',
   'what_to_check', 'verdict', 'notes', 'book_edition_pages',
   'ok_accuracy', 'ok_curriculum', 'ok_language', 'ok_age', 'ok_accessibility', 'ok_answers', 'reviewer_name', 'reviewer_role', 'reviewer_specialty', 'review_date'];
-const AI_LABEL = { not_reviewed: 'لم يُراجَع آليًا', ai_reviewed: 'مراجعة آلية (ذكاء اصطناعي) — ليست مراجعة معلّم', ai_flagged: 'ملاحظات آلية (ذكاء اصطناعي) — تحتاج تحقق معلّم' };
+const AI_LABEL = { not_reviewed: 'لم يُراجَع آليًا', ai_reviewed: 'مراجعة آلية (ذكاء اصطناعي) — ليست مراجعة معلّم', ai_flagged: 'ملاحظات آلية (ذكاء اصطناعي) — تحتاج تحقق معلّم',
+  ai_outdated: 'ملاحظة آلية على نسخة سابقة — تغيّر المحتوى بعدها، أعد التحقق' };
 
+// Spreadsheet formula injection: a cell that starts with = + - @ (or a tab/CR) is
+// evaluated by Excel/Sheets even when quoted, so prefix it with an apostrophe.
 const cell = v => {
-  const s = v == null ? '' : String(v).replace(/\r?\n/g, ' ');
-  return /[",\n]/.test(s) || /^[=+\-@]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  let s = v == null ? '' : String(v).replace(/\r?\n/g, ' ');
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 };
+// Teachers see "ملاحظة آلية" and the finding's number, not the internal agent name.
+const aiRef = r => String(r.report || '').replace(/^[A-Z]-[a-z][\w-]*\s*/, '').trim();
 const SEV = { P0: 0, P1: 1, P2: 2, check: 3 };
 
 function autoRecords(root) {
@@ -56,10 +62,13 @@ function build(root = ROOT) {
   for (const s of registry.subjects) {
     const rows = registry.lessons.filter(l => l.key.startsWith(s.key + '/')).map(l => {
       const recs = auto.get(l.key) || [];
-      const flagged = recs.filter(r => r.status === 'ai_flagged');
+      const cur = recs.filter(r => r.contentHash === l.hash), old = recs.filter(r => r.contentHash !== l.hash);
+      const flagged = cur.filter(r => r.status === 'ai_flagged');
       const worst = flagged.map(r => r.severity).filter(x => x in SEV).sort((a, b) => SEV[a] - SEV[b])[0];
-      const priority = worst ? (worst === 'check' ? 'P2' : worst) : '—';
-      const notes = recs.map(r => '[AI ' + r.report + '] ' + r.note).join(' | ');
+      // AI flags on an older version rank below every current flag (P3).
+      const priority = worst ? (worst === 'check' ? 'P2' : worst) : old.some(r => r.status === 'ai_flagged') ? 'P3' : '—';
+      const notes = cur.map(r => '[ملاحظة آلية ' + aiRef(r) + '] ' + r.note)
+        .concat(old.map(r => '[ملاحظة آلية ' + aiRef(r) + ' على نسخة سابقة — تغيّر المحتوى بعدها، أعد التحقق] ' + r.note)).join(' | ');
       const check = [KIND_CHECK[l.kind] || '', SUBJECT_CHECK[s.subject] || ''].filter(Boolean).join('؛ ') +
         (flagged.length ? '؛ ابدأ بالتحقق من الملاحظات الآلية في عمود ai_notes' : '');
       return [priority, l.key, l.grade, l.subject, l.unit ? (l.unit.id + ' ' + l.unit.title).trim() : '', l.title, l.kind, l.page == null ? '' : l.page, l.hash, s.codeHash,
@@ -71,7 +80,7 @@ function build(root = ROOT) {
   return files;
 }
 
-module.exports = { build, COLUMNS, DIR };
+module.exports = { build, cell, COLUMNS, DIR };
 
 if (require.main === module) {
   const files = build(ROOT);

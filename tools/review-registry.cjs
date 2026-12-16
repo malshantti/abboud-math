@@ -47,7 +47,8 @@ const ATTACH_ONLY = /^(tasks|labdata|bookfig|bookimg)\.js$/;
 // g3 math.js builds G3X from inside an IIFE that reads window.APP: give it an inert stub.
 const NEEDS_APP_STUB = /^math\.js$/;
 const SECTION_LABEL = { read: 'القراءة', poem: 'النصّ الشعري', grammar: 'القواعد', balagha: 'البلاغة', imla: 'الإملاء', khatt: 'الخطّ', taabir: 'التعبير' };
-const AI_STATUSES = ['ai_reviewed', 'ai_flagged'];
+const AI_STATUSES = ['ai_reviewed', 'ai_flagged']; // statuses an AI record may carry
+// registry ai.status: not_reviewed, ai_reviewed, ai_flagged (current version), ai_outdated (only records on older versions)
 
 function printedPage(pg) {
   if (pg == null || pg === '') return null;
@@ -221,16 +222,25 @@ function readAuto(root) {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort().map(f => ({ file: f, data: JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) }));
 }
+// AI records by lesson key. A record is current only while its contentHash is the
+// lesson's hash; after the lesson changes it is "outdated" (shown for re-checking,
+// lower priority, never counted as a flag on the current version).
 function aiSummaries(autoFiles) {
   const by = new Map();
   for (const { file, data } of autoFiles) for (const r of data.records || []) {
     if (!AI_STATUSES.includes(r.status)) continue; // the guard test rejects anything else
-    const s = by.get(r.key) || { flagged: false, refs: new Set() };
-    if (r.status === 'ai_flagged') s.flagged = true;
-    s.refs.add(file.replace(/\.json$/, '') + '#' + r.id);
-    by.set(r.key, s);
+    if (!by.has(r.key)) by.set(r.key, []);
+    by.get(r.key).push({ ref: file.replace(/\.json$/, '') + '#' + r.id, status: r.status, hash: r.contentHash });
   }
   return by;
+}
+function aiState(list, hash) {
+  if (!list || !list.length) return { status: 'not_reviewed' };
+  const cur = list.filter(r => r.hash === hash), old = list.filter(r => r.hash !== hash);
+  const status = cur.some(r => r.status === 'ai_flagged') ? 'ai_flagged' : cur.length ? 'ai_reviewed' : 'ai_outdated';
+  const out = { status, refs: cur.map(r => r.ref).sort() };
+  if (old.length) out.outdated = old.map(r => r.ref).sort();
+  return out;
 }
 
 // ---- build ------------------------------------------------------------------
@@ -262,7 +272,7 @@ function build(root = ROOT) {
       lessons.push({
         key, grade: e.grade, subject: e.subject, id: String(it.id), kind: it.kind, title,
         unit: it.unit, page: it.page === undefined ? null : it.page, hash: hashOf(payload), ...(attKeys.length ? { attached: attKeys } : {}),
-        ai: s ? { status: s.flagged ? 'ai_flagged' : 'ai_reviewed', refs: [...s.refs].sort() } : { status: 'not_reviewed' }
+        ai: aiState(s, hashOf(payload))
       });
     }
     const counts = {};
@@ -275,7 +285,7 @@ function build(root = ROOT) {
     registry: {
       schema: SCHEMA,
       generated_by: 'tools/review-registry.cjs',
-      note: 'GENERATED — do not edit. Lists every lesson with a content hash. Holds no human review status; AI summaries come from content/review/auto/. Human records: content/review/human/.',
+      note: 'GENERATED — do not edit. Lists every lesson with a content hash. Holds no human review status; AI summaries come from content/review/auto/ (ai.refs: records on the current hash; ai.outdated: records on an older hash, re-check). Human records: content/review/human/.',
       hash: 'scheme 2: sha256 of canonical JSON (sorted keys, NFC, functions by source) of the lesson data plus its attached practice slices (lessons[].attached); subjects[].codeHash covers the subject\'s other local scripts',
       hashScheme: 2,
       totals: { subjects: subjects.length, lessons: lessons.length },
@@ -313,7 +323,7 @@ function serializeHistory(registry, prev) {
     '  "lessons": [\n' + list(lessons) + '\n  ],\n  "code": [\n' + list(code) + '\n  ]\n}\n';
 }
 
-module.exports = { HISTORY, readHistory, serializeHistory, build, serialize, canonical, hashOf, printedPage, catalog, dataFiles, attachFiles, codeFiles, localScripts, loadSubject, enumerate, attachments, OUT, AUTO_DIR, SCHEMA };
+module.exports = { aiState, HISTORY, readHistory, serializeHistory, build, serialize, canonical, hashOf, printedPage, catalog, dataFiles, attachFiles, codeFiles, localScripts, loadSubject, enumerate, attachments, OUT, AUTO_DIR, SCHEMA };
 
 if (require.main === module) {
   const { registry, problems } = build(ROOT);

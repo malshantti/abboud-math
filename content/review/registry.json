@@ -1,7 +1,7 @@
 {
   "schema": "bustan-review-registry/1",
   "generated_by": "tools/review-registry.cjs",
-  "note": "GENERATED — do not edit. Lists every lesson with a content hash. Holds no human review status; AI summaries come from content/review/auto/. Human records: content/review/human/.",
+  "note": "GENERATED — do not edit. Lists every lesson with a content hash. Holds no human review status; AI summaries come from content/review/auto/ (ai.refs: records on the current hash; ai.outdated: records on an older hash, re-check). Human records: content/review/human/.",
   "hash": "scheme 2: sha256 of canonical JSON (sorted keys, NFC, functions by source) of the lesson data plus its attached practice slices (lessons[].attached); subjects[].codeHash covers the subject's other local scripts",
   "hashScheme": 2,
   "totals": {"subjects":32,"lessons":1939},

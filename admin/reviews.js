@@ -19,8 +19,12 @@
   }
   function subjectName(key) { var m = /^g(\d+)-(\w+)$/.exec(key); return m ? 'الصف ' + num(m[1]) + ' · ' + (SUBJECTS[m[2]] || m[2]) : key; }
 
+  // Internal AI agent ids are never shown as if they were people or titles.
+  var AGENT_LABELS = { 'D-math-teacher': 'الرياضيات', 'E-arabic-teacher': 'العربية', 'F-english-teacher': 'الإنجليزية', 'G-science-life-teacher': 'العلوم والتنشئة' };
+  function agentLabel(rev) { var a = (rev && rev.agent) || ''; return 'وكيل ذكاء اصطناعي' + (AGENT_LABELS[a] ? ' (' + AGENT_LABELS[a] + ')' : ''); }
+  function aiRef(n) { return String(n.report || '').replace(/^[A-Z]-[a-z][\w-]*\s*/, ''); }
   function aiBadge(status) {
-    var cls = status === 'ai_flagged' ? 'rv-ai flagged' : status === 'ai_reviewed' ? 'rv-ai' : 'rv-none';
+    var cls = status === 'ai_flagged' ? 'rv-ai flagged' : status === 'ai_outdated' ? 'rv-ai outdated' : status === 'ai_reviewed' ? 'rv-ai' : 'rv-none';
     return '<span class="rv-badge ' + cls + '"><span class="rv-tag">آلي</span>' + esc(RS.LABELS[status] || status) + '</span>';
   }
   function humanBadge(row) {
@@ -41,13 +45,14 @@
       ['تحتاج مراجعة بشرية', s.needsHuman, 'لم يسجّل معلّم رأيه بعد'],
       ['قديمة بعد تعديل المحتوى', s.stale, 'اعتماد أو طلب تعديل على نسخة سابقة'],
       ['ملاحظات آلية (ذكاء اصطناعي)', s.aiFlagged, 'تنبيهات تحتاج تحقق معلّم', 'rv-ai-card'],
-      ['مراجعة آلية بلا ملاحظات', s.aiReviewed, 'ليست اعتمادًا', 'rv-ai-card']
+      ['مراجعة آلية بلا ملاحظات', s.aiReviewed, 'ليست اعتمادًا', 'rv-ai-card'],
+      ['ملاحظات آلية على نسخ سابقة', s.aiOutdated, 'تغيّر المحتوى بعدها: أعد التحقق', 'rv-ai-card']
     ];
     $('review-stats').innerHTML = cards.map(function (c) {
       return '<article class="stat-card ' + (c[3] || '') + '"><h2>' + esc(c[0]) + '</h2><p class="stat-value">' + num(c[1]) + '</p><p class="stat-note">' + esc(c[2]) + '</p></article>';
     }).join('');
     $('review-stats').hidden = false;
-    var bars = [['معتمد بشريًا (النسخة الحالية)', s.humanApproved, 'rv-bar-human'], ['مراجَع آليًا بالذكاء الاصطناعي (ليس اعتمادًا)', s.aiFlagged + s.aiReviewed, 'rv-bar-ai']];
+    var bars = [['معتمد بشريًا (النسخة الحالية)', s.humanApproved, 'rv-bar-human'], ['مراجَع آليًا بالذكاء الاصطناعي، النسخة الحالية (ليس اعتمادًا)', s.aiFlagged + s.aiReviewed, 'rv-bar-ai']];
     $('review-bars').innerHTML = bars.map(function (b) {
       var p = pct(b[1], s.lessons);
       return '<div class="rv-bar"><div class="rv-bar-label"><span>' + esc(b[0]) + '</span><b>' + num(p) + '٪</b></div>' +
@@ -102,8 +107,12 @@
     var head = '<thead><tr><th scope="col">الدرس</th><th scope="col">الوحدة والصفحة</th><th scope="col">المراجعة الآلية</th><th scope="col">المراجعة البشرية</th></tr></thead>';
     var body = list.slice(0, state.shown).map(function (r) {
       var l = r.lesson, notes = r.ai === 'not_reviewed' ? [] : aiNotes(l.key);
+      // Current notes first; notes made on an older version of the lesson last, marked for re-checking.
+      notes.sort(function (a, b) { return (a.contentHash !== l.hash) - (b.contentHash !== l.hash); });
       var detail = notes.length ? '<details class="rv-notes"><summary>' + num(notes.length) + ' ملاحظة آلية</summary><ul>' + notes.map(function (n) {
-        return '<li><span class="rv-sev">' + esc(n.severity || 'ok') + '</span> ' + esc(n.note) + ' <small>(' + esc(n.reviewer.agent) + ' · ' + esc(n.report) + ' · ' + esc(n.at) + ')</small></li>';
+        var old = n.contentHash !== l.hash;
+        return '<li' + (old ? ' class="rv-old"' : '') + '>' + (old ? '<span class="rv-sev rv-sev-old">ملاحظة آلية — تغيّر المحتوى بعدها، أعد التحقق</span> ' : '') +
+          '<span class="rv-sev">' + esc(n.severity || 'بلا ملاحظة') + '</span> ' + esc(n.note) + ' <small>(' + esc(agentLabel(n.reviewer)) + ' · ' + esc(aiRef(n)) + (n.at ? ' · ' + esc(n.at) : '') + ')</small></li>';
       }).join('') + '</ul></details>' : '';
       return '<tr><td><b>' + esc(l.title) + '</b><br><code>' + esc(l.key) + '</code></td><td>' + esc(l.unit ? l.unit.title : '—') + (l.page != null ? '<br><small>ص ' + esc(num(l.page)) + '</small>' : '') + '</td>' +
         '<td>' + aiBadge(r.ai) + detail + '</td><td>' + humanBadge(r) + '</td></tr>';

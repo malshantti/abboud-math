@@ -2,7 +2,7 @@
 .reviews-main{max-width:1320px;padding-top:4px}
 .reviews-main .breadcrumb a{color:var(--olive);font-weight:700;text-decoration:none}
 .review-banner{margin-bottom:8px}
-.review-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.review-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
 .review-stats .stat-card h2{font-size:15px;margin:0}
 .review-stats .stat-value{font-size:32px;font-weight:800;margin:4px 0 0}
 .review-stats .stat-note{color:var(--muted);font-size:14px;margin:0}
@@ -31,6 +31,9 @@
 .rv-tag{font-size:12px;font-weight:800;padding:0 6px;border-radius:6px;background:var(--line);color:#4c5646}
 .rv-ai{background:#f4f4ef;color:#555b50}
 .rv-ai.flagged{background:var(--gold-soft);border-color:#ecd8a8;color:#7a5a1c}
+.rv-ai.outdated{background:#f7f7f4;border-style:dashed;color:#6b6f66}
+.rv-notes li.rv-old{color:var(--muted)}
+.rv-sev-old{background:#ecece6;color:#5d6157;min-width:0;padding:0 6px}
 .rv-none{color:var(--muted)}
 .rv-review{background:var(--blue-soft);color:#35606f}
 .rv-changes{background:var(--rose-soft);color:#8a4637}
