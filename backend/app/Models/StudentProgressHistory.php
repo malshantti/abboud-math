@@ -10,15 +10,21 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Earlier versions of a student_progress value, kept so support can restore one (newest KEEP per student and key).
+ * Earlier versions of a student_progress value, kept so support can restore one.
  *
  * Best effort: history never makes a save fail. Without the table (code deployed before `php artisan migrate`) nothing is
- * written, and any error while writing is logged and ignored. One version is kept at most every EVERY_MINUTES per student
- * and key, so KEEP versions cover days of play rather than minutes; a reset is always kept. Settings keys have no history.
+ * written, and any error while writing is logged and ignored. Settings keys have no history.
+ * Ordinary versions (reason merge/replace): at most one every EVERY_MINUTES per student and key, newest KEEP kept. They cover
+ * KEEP hours of active play (days only for a child who plays about an hour a day).
+ * Versions from before a reset (reason reset): always written, and never pruned by ordinary versions; only the newest
+ * KEEP_RESETS of them are kept per student and key, so a pre-reset copy survives any amount of later play.
  */
 class StudentProgressHistory extends Model
 {
     public const KEEP = 10;
+
+    /** Pre-reset versions kept per student and key (each reset needs the parent to type the child's name). */
+    public const KEEP_RESETS = 10;
 
     public const EVERY_MINUTES = 60;
 
@@ -84,8 +90,8 @@ class StudentProgressHistory extends Model
     }
 
     /**
-     * Save the stored row as it is now, before it is overwritten, then keep only the newest KEEP versions of that key.
-     * Skipped when a version of this key was kept less than EVERY_MINUTES ago, unless $always (a reset).
+     * Save the stored row as it is now, before it is overwritten, then keep only the newest KEEP ordinary versions and the newest
+     * KEEP_RESETS reset versions of that key. Skipped when a version of this key was kept less than EVERY_MINUTES ago, unless $always (a reset).
      */
     public static function snapshot(StudentProgress $row, string $reason, bool $always = false): void
     {
@@ -106,7 +112,10 @@ class StudentProgressHistory extends Model
                     'student_id' => $row->student_id, 'key' => $row->key, 'value' => $row->value,
                     'client_updated_at' => (int) $row->client_updated_at, 'reason' => $reason,
                 ]);
-                $old = (clone $q)->orderByDesc('id')->pluck('id')->slice(self::KEEP)->all();
+                $old = array_merge(
+                    (clone $q)->where('reason', '!=', 'reset')->orderByDesc('id')->pluck('id')->slice(self::KEEP)->all(),
+                    (clone $q)->where('reason', 'reset')->orderByDesc('id')->pluck('id')->slice(self::KEEP_RESETS)->all(),
+                );
                 if ($old) {
                     static::whereIn('id', $old)->delete();
                 }
