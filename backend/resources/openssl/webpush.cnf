@@ -1,0 +1,6 @@
+# Minimal OpenSSL config for App\Support\WebPush::newEcKey().
+# Used only as a fallback when PHP's OpenSSL cannot read its default openssl.cnf
+# (common on Windows PHP builds), which makes openssl_pkey_new() return false.
+# PHP's config parser requires [req] default_bits even for EC keys; it is ignored for P-256.
+[req]
+default_bits = 2048

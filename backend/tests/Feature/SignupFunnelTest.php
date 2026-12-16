@@ -41,7 +41,7 @@ class SignupFunnelTest extends TestCase
     public function test_in_app_browser_gets_open_in_browser_button_instead_of_google(): void
     {
         $page = $this->withHeader('User-Agent', self::FB_ANDROID)->get('/account/register')->assertOk();
-        $page->assertSee('افتح بالمتصفح لتسجّل بحساب Google')->assertDontSee('الدخول بحساب جوجل');
+        $page->assertSee('افتح بالمتصفح لتسجّل بحساب Google')->assertDontSee('الدخول بحساب Google');
         $page->assertSee('package=com.android.chrome', false)->assertSee('google=1', false);
         $ios = $this->withHeader('User-Agent', self::FB_IOS)->get('/account/login')->assertOk();
         $ios->assertSee('x-safari-http', false)->assertSee('فتح في Safari');
@@ -52,7 +52,7 @@ class SignupFunnelTest extends TestCase
     public function test_real_browser_with_google_param_auto_starts_google(): void
     {
         $this->withHeader('User-Agent', self::SAFARI)->get('/account/register?google=1')->assertOk()
-            ->assertSee('الدخول بحساب جوجل')->assertSee('location.replace', false);
+            ->assertSee('الدخول بحساب Google')->assertSee('location.replace', false);
     }
 
     public function test_callback_without_state_from_crawler_is_quiet(): void

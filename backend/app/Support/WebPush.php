@@ -33,10 +33,30 @@ class WebPush
     /** @return array{public:string,private:string} */
     public static function generateKeys(): array
     {
-        $k = openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC]);
-        $d = openssl_pkey_get_details($k)['ec'];
+        $d = openssl_pkey_get_details(self::newEcKey())['ec'];
 
         return ['public' => self::b64e("\x04".self::pad($d['x']).self::pad($d['y'])), 'private' => self::b64e(self::pad($d['d']))];
+    }
+
+    /**
+     * New P-256 key pair. Some PHP builds (notably on Windows) cannot read their default openssl.cnf,
+     * and then openssl_pkey_new() returns false; retry once with a minimal bundled config.
+     */
+    private static function newEcKey(): \OpenSSLAsymmetricKey
+    {
+        $opts = ['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC];
+        $k = openssl_pkey_new($opts);
+        if ($k === false) {
+            while (openssl_error_string() !== false) {
+                // drain the "no such file" errors left by the failed default-config attempt
+            }
+            $k = openssl_pkey_new($opts + ['config' => resource_path('openssl/webpush.cnf')]);
+        }
+        if ($k === false) {
+            throw new \RuntimeException('OpenSSL could not create a P-256 key: '.(openssl_error_string() ?: 'unknown error'));
+        }
+
+        return $k;
     }
 
     private static function pad(string $s): string
@@ -94,7 +114,7 @@ class WebPush
     {
         $uaPub = self::b64d($p256dh);
         $authSecret = self::b64d($auth);
-        $eph = openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC]);
+        $eph = self::newEcKey();
         $ed = openssl_pkey_get_details($eph)['ec'];
         $asPub = "\x04".self::pad($ed['x']).self::pad($ed['y']);
         $shared = openssl_pkey_derive(openssl_pkey_get_public(self::publicPem($uaPub)), $eph, 32);
