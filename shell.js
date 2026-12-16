@@ -62,8 +62,26 @@ function earlyTop(){const t=document.querySelector('.g1-topbar');if(!t||t.datase
  const me2=document.createElement('a');me2.className='bk-me';me2.href=root+'login.html?switch=1';me2.setAttribute('aria-label','تبديل الطالب');me2.title='تبديل الطالب';me2.textContent=Array.from(name()||'ط')[0];
  const gr=document.createElement('a');gr.className='bk-me bk-grade';gr.href=root+'?change=1';gr.setAttribute('aria-label','تغيير الصف أو المادة');gr.title='تغيير الصف أو المادة';gr.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>';
  acts.append(gr,themeBtn(),me2)}
+// شارة المتعلّم: سلسلة واحدة ونجوم واحدة لكل المواد (من سجلّ المتعلّم journal.js)، بدل عدّادَي المادة. تفتح صفحة الطفل الرئيسية.
+const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const daysW=n=>n<=0?'لم تبدأ بعد':n===1?'يوم واحد':n===2?'يومان':n<=10?AD(n)+' أيام':AD(n)+' يومًا';
+const starsW=n=>n<=0?'لا نجوم بعد':n===1?'نجمة واحدة':n===2?'نجمتان':n<=10?AD(n)+' نجوم':AD(n)+' نجمة';
+const learnStats=()=>{try{return window.JOURNAL&&JOURNAL.summary?JOURNAL.summary():null}catch(e){return null}};
+function paintLearn(a){const st=learnStats()||{streak:0,stars:0,activeToday:false};
+ a.innerHTML='<span class="bk-learn-f" aria-hidden="true">🔥</span><b>'+AD(st.streak)+'</b><span class="bk-learn-s" aria-hidden="true">⭐</span><b>'+AD(st.stars)+'</b>';
+ a.classList.toggle('bk-learn-today',!!st.activeToday);
+ const l='سلسلة التعلّم: '+daysW(st.streak)+'. نجومك: '+starsW(st.stars)+'. افتح صفحتي';a.setAttribute('aria-label',l);a.title=l}
+function learnBadge(){
+ const host=document.querySelector('.top .stats')||document.querySelector('.g1-topbar .g1-actions');if(!host)return;
+ let a=host.querySelector('.bk-learn');
+ if(!a){a=document.createElement('a');a.className='bk-learn';a.href=root+'?hub=1';host.prepend(a);paintLearn(a)}
+ // عدّادا المادة (سلسلتها ونقاطها) يُخفيان من الشريط فقط؛ تبقى نقاط المادة ومستواها في شريط الخبرة أسفله.
+ ['#hstreak','#hpts'].forEach(q=>{const b=document.querySelector(q),p=b&&b.closest('.pill');if(p&&host.contains(p))p.classList.add('bk-sub-hidden')})}
+addEventListener('bustan:journal',()=>document.querySelectorAll('.bk-learn').forEach(paintLearn));
+addEventListener('storage',e=>{if(!e.key||/bustan_journal_v1$/.test(e.key))document.querySelectorAll('.bk-learn').forEach(paintLearn)});
 function apply(){
  earlyTop();
+ learnBadge();
  // صفحات الصف السادس والثامن: الشريط الجانبي .tabs .side-brand
  const sb=document.querySelector('.tabs .side-brand');
  if(sb&&!sb.dataset.bk){sb.dataset.bk='1';
