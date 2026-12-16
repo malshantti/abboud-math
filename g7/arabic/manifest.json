@@ -1,0 +1,12 @@
+{
+  "grade": 7,
+  "subject": "arabic",
+  "title": "اللّغة العربيّة — الصّفّ السّابع",
+  "progressKey": "bustan_g7_arabic_v1",
+  "swPrefix": "g7ar-",
+  "parts": true,
+  "features": ["lab", "adventures", "basics", "audio"],
+  "theme": {"part1": "green", "part2": "gold"},
+  "preset": "core",
+  "ap": "g7ar"
+}

@@ -1,0 +1,12 @@
+{
+  "grade": 7,
+  "subject": "english",
+  "title": "اللّغة الإنجليزيّة — الصّفّ السّابع",
+  "progressKey": "bustan_g7_english_v1",
+  "swPrefix": "g7en-",
+  "parts": true,
+  "features": ["lab", "adventures", "basics", "audio"],
+  "theme": {"part1": "green", "part2": "gold"},
+  "preset": "core",
+  "ap": "g7en"
+}
