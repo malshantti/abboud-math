@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 const LS=window.localStorage;
-const PER=['abboud_math_v1','bustan_g8_english_v1','bustan_g6_math_v1','bustan_g6_english_v1','bustan_g6_arabic_v1','bustan_g6_science_v1','bustan_g8_arabic_v1','bustan_g8_science_v1','en_rate','en_sfx','en_zay','abboud_coach_cfg','bustan_last','bustan_grade','bustan_student_name','bustan_g1_math_v1','bustan_g1_arabic_v1','bustan_g1_english_v1','bustan_g1_life_v1','bustan_g2_math_v1','bustan_g2_arabic_v1','bustan_g2_english_v1','bustan_g2_life_v1','bustan_g3_math_v1','bustan_g3_arabic_v1','bustan_g3_english_v1','bustan_g3_science_v1','bustan_report_v1','bustan_g4_math_v1','bustan_g5_math_v1','bustan_g7_math_v1','bustan_g4_arabic_v1','bustan_g5_arabic_v1','bustan_g7_arabic_v1','bustan_g4_english_v1','bustan_g5_english_v1','bustan_g7_english_v1','bustan_g4_science_v1','bustan_g5_science_v1','bustan_g7_science_v1','bk_mostawa_v1','g8exam:u1u2:v1:last','bustan_journal_v1'];// مفاتيح خاصة بكل طالب؛ تُحفظ مفاتيح الصف الأول أيضًا عند جمع طلبي الصفين.
+const PER=['abboud_math_v1','bustan_g8_english_v1','bustan_g6_math_v1','bustan_g6_english_v1','bustan_g6_arabic_v1','bustan_g6_science_v1','bustan_g8_arabic_v1','bustan_g8_science_v1','en_rate','en_sfx','en_zay','abboud_coach_cfg','bustan_last','bustan_grade','bustan_student_name','bustan_g1_math_v1','bustan_g1_arabic_v1','bustan_g1_english_v1','bustan_g1_life_v1','bustan_g2_math_v1','bustan_g2_arabic_v1','bustan_g2_english_v1','bustan_g2_life_v1','bustan_g3_math_v1','bustan_g3_arabic_v1','bustan_g3_english_v1','bustan_g3_science_v1','bustan_report_v1','bustan_g4_math_v1','bustan_g5_math_v1','bustan_g7_math_v1','bustan_g4_arabic_v1','bustan_g5_arabic_v1','bustan_g7_arabic_v1','bustan_g4_english_v1','bustan_g5_english_v1','bustan_g7_english_v1','bustan_g4_science_v1','bustan_g5_science_v1','bustan_g7_science_v1','bustan_journal_v1'];// مفاتيح خاصة بكل طالب؛ تُحفظ مفاتيح الصف الأول أيضًا عند جمع طلبي الصفين.
 const K={list:'bustan_profiles',session:'bustan_session',owner:'bustan_owner',fails:'bustan_pin_fails',transition:'bustan_transition',restore:'bustan_restore'};
 const slot=(id,k)=>`bustan_p_${id}__${k}`;
 const get=k=>{try{return LS.getItem(k)}catch(e){return null}};
@@ -15,9 +15,10 @@ const J=(k,d)=>{try{const v=JSON.parse(get(k));return v==null?d:v}catch(e){retur
 const list=()=>{const r=J(K.restore,null);if(r&&Object.hasOwn(r,K.list)){try{return JSON.parse(r[K.list])||[]}catch(e){return[]}}return J(K.list,[])};
 const saveList=a=>set(K.list,JSON.stringify(a));
 const AVATARS=['idle','encourage','think','celebrate','read'];
-const PROGRESS=[...PER.slice(0,8),'bustan_g1_math_v1','bustan_g1_arabic_v1','bustan_g1_english_v1','bustan_g1_life_v1','bustan_g2_math_v1','bustan_g2_arabic_v1','bustan_g2_english_v1','bustan_g2_life_v1','bustan_g3_math_v1','bustan_g3_arabic_v1','bustan_g3_english_v1','bustan_g3_science_v1','bustan_report_v1','bustan_g4_math_v1','bustan_g5_math_v1','bustan_g7_math_v1','bustan_g4_arabic_v1','bustan_g5_arabic_v1','bustan_g7_arabic_v1','bustan_g4_english_v1','bustan_g5_english_v1','bustan_g7_english_v1','bustan_g4_science_v1','bustan_g5_science_v1','bustan_g7_science_v1','bk_mostawa_v1','g8exam:u1u2:v1:last','bustan_journal_v1'],storeKey=id=>slot(id,'store_v1');
-// مفاتيح كانت عامّة قبل أن تصير لكل طالب (اختبار المستوى، نتيجة اختبار الصف الثامن، سجلّ التعلّم): أوّل دخول بلا صاحب يحتفظ بقيمتها الموجودة.
-const ADOPT=['bk_mostawa_v1','g8exam:u1u2:v1:last','bustan_journal_v1'];
+const PROGRESS=[...PER.slice(0,8),'bustan_g1_math_v1','bustan_g1_arabic_v1','bustan_g1_english_v1','bustan_g1_life_v1','bustan_g2_math_v1','bustan_g2_arabic_v1','bustan_g2_english_v1','bustan_g2_life_v1','bustan_g3_math_v1','bustan_g3_arabic_v1','bustan_g3_english_v1','bustan_g3_science_v1','bustan_report_v1','bustan_g4_math_v1','bustan_g5_math_v1','bustan_g7_math_v1','bustan_g4_arabic_v1','bustan_g5_arabic_v1','bustan_g7_arabic_v1','bustan_g4_english_v1','bustan_g5_english_v1','bustan_g7_english_v1','bustan_g4_science_v1','bustan_g5_science_v1','bustan_g7_science_v1','bustan_journal_v1'],storeKey=id=>slot(id,'store_v1');
+// سجلّ التعلّم كان عامًّا قبل أن يصير لكل طالب: أوّل دخول بلا صاحب يحتفظ بقيمته الموجودة (لا اسم فيه).
+// اختبار المستوى (bk_mostawa_v1) ونتيجة امتحان الصف الثامن (g8exam:u1u2:v1:last) يبقيان على الجهاز وحده كما تعد صفحتاهما، فليسا هنا ولا في PER.
+const ADOPT=['bustan_journal_v1'];
 const canonical=id=>!!id&&get(storeKey(id))==='1';
 let queue=Promise.resolve();const drafts=new Map();
 // Web Locks يسلّسل الحفظ والتبديل والاستعادة بين تبويبات الأصل نفسه، ويعمل دون شبكة.

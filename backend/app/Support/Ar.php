@@ -184,7 +184,7 @@ class Ar
     }
 
     /** Keys the sync API accepts: exactly profiles.js PER (checked by tests/progress-keys.cjs). Anything else comes back as rejected. */
-    public const SYNC_KEYS = ['abboud_math_v1', 'bustan_g8_english_v1', 'bustan_g6_math_v1', 'bustan_g6_english_v1', 'bustan_g6_arabic_v1', 'bustan_g6_science_v1', 'bustan_g8_arabic_v1', 'bustan_g8_science_v1', 'en_rate', 'en_sfx', 'en_zay', 'abboud_coach_cfg', 'bustan_last', 'bustan_grade', 'bustan_student_name', 'bustan_g1_math_v1', 'bustan_g1_arabic_v1', 'bustan_g1_english_v1', 'bustan_g1_life_v1', 'bustan_g2_math_v1', 'bustan_g2_arabic_v1', 'bustan_g2_english_v1', 'bustan_g2_life_v1', 'bustan_g3_math_v1', 'bustan_g3_arabic_v1', 'bustan_g3_english_v1', 'bustan_g3_science_v1', 'bustan_report_v1', 'bustan_g4_math_v1', 'bustan_g5_math_v1', 'bustan_g7_math_v1', 'bustan_g4_arabic_v1', 'bustan_g5_arabic_v1', 'bustan_g7_arabic_v1', 'bustan_g4_english_v1', 'bustan_g5_english_v1', 'bustan_g7_english_v1', 'bustan_g4_science_v1', 'bustan_g5_science_v1', 'bustan_g7_science_v1', 'bk_mostawa_v1', 'g8exam:u1u2:v1:last', 'bustan_journal_v1'];
+    public const SYNC_KEYS = ['abboud_math_v1', 'bustan_g8_english_v1', 'bustan_g6_math_v1', 'bustan_g6_english_v1', 'bustan_g6_arabic_v1', 'bustan_g6_science_v1', 'bustan_g8_arabic_v1', 'bustan_g8_science_v1', 'en_rate', 'en_sfx', 'en_zay', 'abboud_coach_cfg', 'bustan_last', 'bustan_grade', 'bustan_student_name', 'bustan_g1_math_v1', 'bustan_g1_arabic_v1', 'bustan_g1_english_v1', 'bustan_g1_life_v1', 'bustan_g2_math_v1', 'bustan_g2_arabic_v1', 'bustan_g2_english_v1', 'bustan_g2_life_v1', 'bustan_g3_math_v1', 'bustan_g3_arabic_v1', 'bustan_g3_english_v1', 'bustan_g3_science_v1', 'bustan_report_v1', 'bustan_g4_math_v1', 'bustan_g5_math_v1', 'bustan_g7_math_v1', 'bustan_g4_arabic_v1', 'bustan_g5_arabic_v1', 'bustan_g7_arabic_v1', 'bustan_g4_english_v1', 'bustan_g5_english_v1', 'bustan_g7_english_v1', 'bustan_g4_science_v1', 'bustan_g5_science_v1', 'bustan_g7_science_v1', 'bustan_journal_v1'];
 
     /**
      * Lessons per course, for every active subject, counted from the subject data by tools/lesson-totals.cjs
@@ -294,7 +294,7 @@ class Ar
     /**
      * Finished items of one subject blob, id => score 0..100, in the ids homework uses (school bank lesson ids and 'T:unit' tests).
      * Engine: done[lesson] and done['T:U1']. ui7 math: mastered skills, and 'T:U1' once the unit quiz was taken.
-     * ui7 English: unit 'U3' (quiz best, or practice accuracy) and 'T:U3' (quiz best). Early: completed[lesson] → 100.
+     * ui7 English: unit 'U3' (quiz best, or practice accuracy after at least 5 practice answers) and 'T:U3' (quiz best). Early: completed[lesson] → 100.
      */
     public static function doneItems(string $key, array $data): array
     {
@@ -311,7 +311,7 @@ class Ar
                 if (is_numeric($best)) {
                     $out[$id] = $pct($best);
                     $out['T:'.$id] = $pct($best);
-                } elseif ($n > 0) {
+                } elseif ($n >= 5) { // a few practice answers are not a finished lesson: at least 5 before it counts
                     $out[$id] = $pct(100 * (is_numeric($u['prac']['ok'] ?? null) ? (int) $u['prac']['ok'] : 0) / $n);
                 }
             }

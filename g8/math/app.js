@@ -55,9 +55,12 @@ function hdr(){const hh=$('#hhearts');if(hh)hh.textContent=hearts();$('#hpts').t
 function noteMis(m,id){if(!m)return;const o=S.mis[m]||(S.mis[m]={n:0,skills:{}});o.n++;o.skills[id]=(o.skills[id]||0)+1}
 // ---------- قائمة مراجعة الأخطاء (تكرار متباعد: صناديق لايتنر) ----------
 const BOXD=[0,1,3,7,14];
-function addReview(id,mis){if(!window.hasGen(id)&&!/^S\d-\d-/.test(id))return;const r=S.review[id]||{box:0,due:Date.now(),n:0,mis:null};r.box=0;r.due=Date.now();r.n++;if(mis)r.mis=mis;S.review[id]=r}
+function addReview(id,mis){if(!window.hasGen(id)&&!/^S\d-\d-/.test(id))return;const r=S.review[id]||{box:0,due:Date.now(),n:0,mis:null};r.box=0;r.due=r.t=Date.now();r.n++;if(mis)r.mis=mis;S.review[id]=r}
 const dueReviews=()=>Object.entries(S.review).filter(([,r])=>r.due<=Date.now()).map(([id])=>id);
-function reviewResult(id,ok){const r=S.review[id];if(!r)return;if(ok){r.box++;S.reviewed++;if(r.box>=BOXD.length){delete S.review[id];FX.toast(I('check')+' أتقنت مراجعة: '+esc(short(title(id))))}else r.due=Date.now()+BOXD[r.box]*864e5}else{r.box=0;r.due=Date.now()}}
+// t: وقت آخر تغيير لعنصر المراجعة، وrgone: وقت إنهائه؛ بهما يعرف الخادم أن المراجعة انتهت فلا يعيدها جهاز آخر.
+function reviewResult(id,ok){const r=S.review[id];if(!r)return;r.t=Date.now();if(ok){r.box++;S.reviewed++;if(r.box>=BOXD.length){delete S.review[id];(S.rgone||(S.rgone={}))[id]=r.t;FX.toast(I('check')+' أتقنت مراجعة: '+esc(short(title(id))))}else r.due=Date.now()+BOXD[r.box]*864e5}else{r.box=0;r.due=Date.now()}}
+// المسح واستعادة نسخة احتياطية يستبدلان التقدّم كله عن قصد: epoch أكبر يجعل الخادم يأخذ هذه النسخة كما هي بدل دمجها مع نسخة الأجهزة الأخرى.
+function stampEpoch(d){const t=Date.now();Object.values(d.data||{}).forEach(x=>{if(!x||typeof x!=='object')return;['abboud_math_v1','bustan_g6_math_v1'].forEach(k=>{if(typeof x[k]!=='string')return;try{const o=JSON.parse(x[k]);if(o&&typeof o==='object'&&!Array.isArray(o)){o.epoch=t;x[k]=JSON.stringify(o)}}catch(e){}})})}
 // ---------- الإنجازات ----------
 const totCor=()=>Object.values(S.skills).reduce((a,s)=>a+(s.cor||0),0);
 const nMast=()=>ALLSK.filter(i=>sk(i).status==='mastered').length;
@@ -376,13 +379,13 @@ ${(()=>{const nx=ALLSK.find(i=>!S.skills[i]||!(S.skills[i].att||S.skills[i].best
    pzb.innerHTML=`<label>اسم الطالب الحالي <input type="text" id="nm" maxlength="24" value="${esc(S.name)}"></label>
    <h3>${I('upload','sm')} استعادة نسخة احتياطية</h3><p class="muted">تُضاف الملفات الموجودة في النسخة إلى هذا الجهاز، ويُستبدل تقدّم الطالب الذي يحمل الملف نفسه.</p><label class="btn sec">${I('upload')} اختر ملف النسخة<input type="file" id="imp" accept=".json,application/json" hidden></label>
    <details><summary>${I('lab','sm')} إعدادات المدرب (للمطوّرين)</summary><p class="muted">الوضع المحلي يعمل دون إنترنت. الوضع الخارجي يرسل سياق السؤال فقط (دون اسم الطالب) إلى عنوان تحدده أنت.</p><label>المحوّل <select id="cmode"><option value="local">محلي</option><option value="remote">خادم خارجي</option></select></label><label>عنوان الخادم <input id="cep" dir="ltr" placeholder="https://example.org/coach"></label><button class="btn ghost" id="csave">${I('check')} حفظ</button></details>
-   <h3 class="danger-h">${I('trash','sm')} مسح تقدّم الطالب الحالي</h3><p class="muted">يحذف تقدّم «${esc(S.name)}» فقط من هذا الجهاز ولا يمكن التراجع. احفظ نسخة احتياطية أولًا.</p><button class="btn ghost danger" id="rst">${I('trash')} مسح تقدّم ${esc(S.name)}</button>`;
+   <h3 class="danger-h">${I('trash','sm')} مسح تقدّم الطالب الحالي</h3><p class="muted">يحذف تقدّم «${esc(S.name)}» وحده في هذه المادة، على هذا الجهاز وفي حساب العائلة إن كان متزامنًا، ولا يمكن التراجع. احفظ نسخة احتياطية أولًا.</p><button class="btn ghost danger" id="rst">${I('trash')} مسح تقدّم ${esc(S.name)}</button>`;
    $('#nm').onchange=e=>{const v=e.target.value.trim();if(!v)return;S.name=v;save();const c=P&&P.current();if(c)P.rename(c.id,v);FX.toast(I('check')+' حُفظ الاسم')};
    $('#cmode').value=cf.mode;$('#cep').value=cf.endpoint||'';$('#csave').onclick=()=>{localStorage.setItem('abboud_coach_cfg',JSON.stringify({mode:$('#cmode').value,endpoint:$('#cep').value.trim()}));FX.toast(I('check')+' حُفظ الإعداد')};
    $('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(async t=>{let d;try{d=JSON.parse(t)}catch(x){alert('الملف غير صالح.');return}
-     if(d&&d.app==='bustan-backup-v1'&&P){if(!confirm('ستُستعاد نسخة فيها '+d.profiles.length+' من ملفات الطلاب. متابعة؟'))return;await save();try{await P.restore(d)}catch(x){alert('الملف غير صالح.');return}window.__noSave=true;location.reload();return}
-     if(!confirm('هذا ملف طالب واحد (إصدار سابق). هل تريد استبدال تقدّم «'+S.name+'» به؟'))return;S=d.progress||d;norm();LOADH.forEach(f=>f());save();route();FX.toast(I('check')+' تمت الاستعادة')})};
-   $('#rst').onclick=()=>{if(!confirm('هل تريد مسح كل تقدّم «'+S.name+'»؟'))return;const t=prompt('للتأكيد اكتب اسم الطالب كما هو: '+S.name);if(t===null)return;if(t.trim()!==S.name.trim()){alert('الاسم غير مطابق، لم يُمسح شيء.');return}const nm=S.name;S=fresh();S.name=nm;norm();LOADH.forEach(f=>f());save();route();FX.toast('مُسح التقدّم')}};
+     if(d&&d.app==='bustan-backup-v1'&&P){if(!confirm('ستُستعاد نسخة فيها '+d.profiles.length+' من ملفات الطلاب. متابعة؟'))return;await save();stampEpoch(d);try{await P.restore(d)}catch(x){alert('الملف غير صالح.');return}window.__noSave=true;location.reload();return}
+     if(!confirm('هذا ملف طالب واحد (إصدار سابق). هل تريد استبدال تقدّم «'+S.name+'» به؟'))return;S=d.progress||d;S.epoch=Date.now();norm();LOADH.forEach(f=>f());save();route();FX.toast(I('check')+' تمت الاستعادة')})};
+   $('#rst').onclick=()=>{if(!confirm('هل تريد مسح كل تقدّم «'+S.name+'»؟'))return;const t=prompt('للتأكيد اكتب اسم الطالب كما هو: '+S.name);if(t===null)return;if(t.trim()!==S.name.trim()){alert('الاسم غير مطابق، لم يُمسح شيء.');return}const nm=S.name;S=fresh();S.name=nm;S.epoch=Date.now();norm();LOADH.forEach(f=>f());save();route();FX.toast('مُسح التقدّم')}};
   locked()})};
 // ---------- التوجيه ----------
 const TABS={basics:'basics',home:'home',map:'home',unit:'home',lesson:'home',practice:'home',quiz:'home',daily:'home',review:'home',diag:'diag',lab:'lab',game:'lab',ach:'ach',report:'report'};

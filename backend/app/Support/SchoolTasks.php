@@ -94,7 +94,7 @@ class SchoolTasks
             $items = [];
             foreach ($hw->items as $it) {
                 // ui7 English keeps progress per unit: bank lesson U3L1 is done when unit U3 is (Ar::doneItems).
-                $unit = preg_match('/^(U\d+)L\d+$/', (string) $it, $m) ? $m[1] : null;
+                $unit = in_array($hw->subject, ['g6-english', 'g8-english'], true) && preg_match('/^(U\d+)L\d+$/', (string) $it, $m) ? $m[1] : null;
                 $items[$it] = isset($ids[$it]) ? (int) $ids[$it] : ($unit !== null && isset($ids[$unit]) ? (int) $ids[$unit] : null);
             }
             $doneN = count(array_filter($items, fn ($v) => $v !== null));

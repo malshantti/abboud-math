@@ -73,6 +73,7 @@ function arabicSections(dir) {
 function ui7Math(dir) {
   const app = fs.readFileSync(path.join(ROOT, dir, 'app.js'), 'utf8');
   if (!/ALLSK=\[\.\.\.C\.prerequisites\.map\(p=>p\.id\),\.\.\.Object\.values\(LES\)\.filter\(l=>!l\.review\)/.test(app)) throw Error(dir + ': ALLSK definition changed; update tools/lesson-totals.cjs');
+  if (!/l\.review=\/تمارين عامة\/\.test\(l\.title\)/.test(app)) throw Error(dir + ': the review-lesson rule (l.review) changed; update tools/lesson-totals.cjs');
   const C = run(dir, ['data.js']).CURR;
   const lessons = C.semesters.flatMap(s => s.units.flatMap(u => u.lessons)).filter(l => !/تمارين عامة/.test(l.title));
   const ids = [...C.prerequisites.map(p => p.id), ...lessons.map(l => l.id)];
