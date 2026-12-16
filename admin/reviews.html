@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#526d37">
+  <title>مراجعة المحتوى | بستان التعلّم</title>
+  <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="reviews.css">
+  <script src="review-state.js" defer></script>
+  <script src="reviews.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">انتقل إلى المحتوى</a>
+  <main class="main reviews-main" id="main-content" tabindex="-1">
+    <header class="topbar">
+      <div class="breadcrumb"><a href="index.html">مساحة المتابعة</a> <span aria-hidden="true">/</span> <b>مراجعة المحتوى</b></div>
+      <div class="top-actions"><span class="chip neutral">للقراءة فقط</span></div>
+    </header>
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">سجلّ المراجعة</p>
+        <h1>مراجعة المحتوى: آلية وبشرية</h1>
+        <p>لكل درس مساران منفصلان لا يختلطان: <b>مراجعة آلية بالذكاء الاصطناعي</b> (تنبيهات تحتاج تحققًا) و<b>مراجعة بشرية</b> يسجّلها معلّم أو خبير حقيقي باسمه. الاعتماد البشري مربوط بنسخة الدرس؛ إذا تغيّر الدرس بعده صار «قديمًا» ويحتاج مراجعة جديدة.</p>
+      </div>
+    </div>
+    <div class="demo-banner review-banner" role="note"><p><strong>مراجعة الذكاء الاصطناعي ليست اعتمادًا.</strong> الأعداد الخضراء وحدها تعني أن معلّمًا راجع الدرس واعتمده. طريقة التسجيل: <a href="../content/review/human/README.md">دليل المراجعة البشرية</a>.</p></div>
+    <p class="notice" id="review-status" role="status">جارٍ تحميل سجلّ المراجعة…</p>
+    <section class="stats-grid review-stats" id="review-stats" aria-label="ملخّص المراجعة" hidden></section>
+    <section class="panel" id="review-progress" aria-labelledby="progress-title" hidden>
+      <div class="panel-head"><h2 id="progress-title">التقدّم</h2></div>
+      <div class="review-bars" id="review-bars"></div>
+    </section>
+    <section class="panel" aria-labelledby="matrix-title" id="matrix-panel" hidden>
+      <div class="panel-head"><h2 id="matrix-title">حسب الصف والمادة</h2><span class="cell-subtext">اختر صفًا لعرض دروسه</span></div>
+      <div class="table-scroll"><table class="review-table" id="review-matrix"></table></div>
+    </section>
+    <section class="panel" aria-labelledby="list-title" id="list-panel" hidden>
+      <div class="panel-head"><h2 id="list-title">الدروس</h2><a class="button secondary small" id="checklist-link" href="../content/review/checklists/README.md">قوائم المعلّمين (CSV)</a></div>
+      <form class="toolbar review-filters" id="review-filters" role="search">
+        <label class="field"><span>الصف والمادة</span><select class="input" id="f-subject"><option value="">الكل</option></select></label>
+        <label class="field"><span>الحالة</span><select class="input" id="f-status">
+          <option value="">الكل</option>
+          <optgroup label="المسار البشري">
+            <option value="needs_human">تحتاج مراجعة بشرية</option>
+            <option value="human_in_review">قيد المراجعة لدى معلّم</option>
+            <option value="human_changes_requested">طلب المعلّم تعديلات</option>
+            <option value="human_approved">اعتمده معلّم (النسخة الحالية)</option>
+            <option value="stale">تغيّر المحتوى بعد المراجعة البشرية</option>
+          </optgroup>
+          <optgroup label="المسار الآلي (ذكاء اصطناعي)">
+            <option value="ai_flagged">ملاحظات آلية</option>
+            <option value="ai_reviewed">مراجعة آلية بلا ملاحظات</option>
+            <option value="not_reviewed">لم يُراجَع آليًا</option>
+          </optgroup>
+        </select></label>
+        <label class="field"><span>دور المراجع</span><select class="input" id="f-role"></select></label>
+        <label class="field"><span>بحث</span><input class="input" id="f-text" type="search" placeholder="عنوان أو معرّف الدرس"></label>
+      </form>
+      <p class="filter-summary" id="list-summary" role="status"></p>
+      <div class="table-scroll"><table class="review-table review-list" id="review-list"></table></div>
+      <button class="button secondary" type="button" id="show-more" hidden>عرض المزيد</button>
+    </section>
+    <section class="panel" id="validation-panel" hidden aria-labelledby="validation-title">
+      <div class="panel-head"><h2 id="validation-title">مشكلات في سجلّ المراجعة البشرية</h2></div>
+      <ul id="validation-list"></ul>
+    </section>
+    <noscript><p class="notice">تحتاج هذه الصفحة إلى تفعيل JavaScript.</p></noscript>
+    <footer class="page-footer">بستان التعلّم <span aria-hidden="true">·</span> البيانات من <code>content/review/</code>، والصفحة لا تكتب شيئًا.</footer>
+  </main>
+</body>
+</html>
