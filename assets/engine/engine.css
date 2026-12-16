@@ -50,10 +50,13 @@ body{margin:0;background:var(--bg);color:var(--tx);font-family:var(--font-body);
 .dashboard .eyebrow{color:var(--gd);font-weight:800}
 .welcome-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .welcome-row h1{font-family:var(--font-display);margin:4px 0}
-.garden-hero{background:var(--gl);border:2px solid var(--lip);border-bottom-width:4px;border-radius:var(--rad);padding:20px;margin:14px 0}
-.garden-copy h2{font-family:var(--font-display);margin:6px 0 12px}
-.hero-label{color:var(--gd);font-weight:800}
-.garden-cta{display:inline-flex;background:var(--o);color:var(--card);border:2px solid var(--od);border-bottom-width:4px;border-radius:16px;padding:10px 22px;font-weight:800;text-decoration:none;min-height:44px;align-items:center}
+.garden-hero{position:relative;isolation:isolate;background:var(--bg2);border:1px solid var(--line);border-bottom-width:4px;border-radius:var(--rad);min-height:306px;margin:14px 0;overflow:hidden}
+.garden-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:40% 57%;z-index:-2}
+.garden-hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to left,var(--bg2) 0%,color-mix(in srgb,var(--bg2) 96%,transparent) 27%,color-mix(in srgb,var(--bg2) 54%,transparent) 47%,transparent 67%)}
+.garden-copy{position:relative;width:57%;padding:30px;box-sizing:border-box}
+.garden-copy h2{font-family:var(--font-display);font-size:36px;line-height:1.25;margin:16px 0 12px;color:var(--tx)}
+.hero-label{display:inline-flex;align-items:center;color:var(--gd);background:color-mix(in srgb,var(--card) 70%,transparent);border:1px solid color-mix(in srgb,var(--card) 74%,transparent);border-radius:999px;padding:4px 10px;font-weight:800}
+.garden-cta{display:inline-flex;background:var(--g);color:var(--card);border:2px solid var(--gd);border-bottom-width:4px;border-radius:12px;padding:10px 18px;font-weight:800;text-decoration:none;min-height:44px;align-items:center;box-shadow:0 3px 0 var(--gd)}
 .quick-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
 .quick-action{background:var(--card);border:2px solid var(--line);border-bottom-width:4px;border-radius:var(--rad);padding:14px;color:var(--tx);text-decoration:none;text-align:center}
 .courses-section{margin-top:18px}
@@ -127,5 +130,10 @@ body{margin:0;background:var(--bg);color:var(--tx);font-family:var(--font-body);
   .page{padding:12px 12px calc(var(--nav) + 20px)}
   .course-grid{grid-template-columns:1fr}
   .welcome-row{flex-direction:column;align-items:flex-start}
+  .garden-hero{min-height:315px}
+  .garden-hero::before{background:linear-gradient(to left,var(--bg2) 0%,color-mix(in srgb,var(--bg2) 94%,transparent) 28%,color-mix(in srgb,var(--bg2) 54%,transparent) 53%,transparent 80%)}
+  .garden-art{object-position:12% 58%}
+  .garden-copy{width:82%;padding:24px 20px}
+  .garden-copy h2{font-size:29px;line-height:1.35}
   .q{font-size:1.1em}
 }

@@ -362,7 +362,13 @@
         '</span><h1>أهلًا ' + esc(state.name || 'ضيف') + '، ما الدرس التالي؟</h1></div>' +
         '<div class="pill">المستوى ' + num(L.level) + ' · ' + esc(rankName(L.level, manifest)) +
         ' · ' + num(state.points) + ' نقطة · ♥ ' + num(hearts()) + '</div></div>';
-      if (next) h += '<div class="garden-hero"><div class="garden-copy">' +
+      const hero = manifest.heroImage;
+      if (next) h += '<div class="garden-hero">' +
+        (hero && hero.src ? '<img class="garden-art" src="' + esc(hero.src) +
+          '" alt="' + esc(hero.alt || '') + '" width="' +
+          esc(hero.width || 1536) + '" height="' + esc(hero.height || 1024) +
+          '" fetchpriority="high">' : '') +
+        '<div class="garden-copy">' +
         '<span class="hero-label">' + esc(next.unit.title) + '</span>' +
         '<h2>' + esc(next.lesson.title) + '</h2>' +
         '<a class="garden-cta" href="#/lesson/' + esc(next.lesson.id) + '">ابدأ الدرس</a>' +

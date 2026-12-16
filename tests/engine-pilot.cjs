@@ -7,6 +7,8 @@
      (ach مصفوفة + مرآة xp) فلا يضيع شيء عند إطفاء ?engine=2.
    - توصيل العيّنة ثابتًا: وسم pilot.js بعد explore.js، وأصول المحرك
      والبيان في قائمة F، وإصدار عامل الخدمة مرفوع، وعلامتا SEO باقيتان.
+   - صورة زيتون في بطاقة الترحيب: heroImage في البيان يطابق صورة
+     garden-art في explore.js القديم، وتظهر في HTML الرئيسية.
    القيم المثبّتة من الملفات الفعلية؛ إن تغيّر المحتوى قصدًا حدّثها
    في الالتزام نفسه. التشغيل: node tests/engine-pilot.cjs */
 const assert = require('node:assert/strict');
@@ -71,10 +73,20 @@ for (const s of SUBJECTS) {
   equal(manifest.theme, { part1: 'green', part2: 'gold' }, s.id + ': manifest theme');
   equal(manifest.preset, 'core', s.id + ': manifest preset core (XP/hearts of G7)');
   equal(manifest.features, s.features, s.id + ': manifest features');
+  const oldExplore = fs.readFileSync(path.join(dir, 'explore.js'), 'utf8');
+  const oldHero = oldExplore.match(
+    /class="garden-art" src="([^"]+)" alt="([^"]*)" width="(\d+)" height="(\d+)"/);
+  check(oldHero, s.id + ': old dashboard garden-art image found');
+  const expectedHero = {
+    src: oldHero[1], alt: oldHero[2],
+    width: Number(oldHero[3]), height: Number(oldHero[4])
+  };
+  equal(manifest.heroImage, expectedHero,
+    s.id + ': manifest heroImage = old dashboard garden-art');
 
   /* --- توصيل العيّنة في index.html وsw.js --- */
   const exploreAt = html.indexOf('src="explore.js?v=');
-  const pilotAt = html.indexOf('src="../../assets/engine/pilot.js?v=pilot2"');
+  const pilotAt = html.indexOf('src="../../assets/engine/pilot.js?v=pilot3"');
   check(exploreAt >= 0 && pilotAt > exploreAt,
     s.id + ': pilot.js loads after explore.js');
   check(html.includes('<!-- seo-guard:start -->') &&
@@ -84,15 +96,15 @@ for (const s of SUBJECTS) {
     s.id + ': seo guard/intro markers intact');
   const F = JSON.parse(sw.slice(sw.indexOf('F=[') + 2,
     sw.indexOf(']', sw.indexOf('F=[')) + 1));
-  for (const asset of ['../../assets/engine/pilot.js?v=pilot2',
+  for (const asset of ['../../assets/engine/pilot.js?v=pilot3',
                        '../../assets/engine/tokens.css?v=engine1',
                        '../../assets/engine/components.css?v=engine1',
-                       '../../assets/engine/engine.css?v=engine2',
+                       '../../assets/engine/engine.css?v=engine3',
                        '../../assets/engine/adapters.js?v=engine1',
-                       '../../assets/engine/engine.js?v=engine1',
+                       '../../assets/engine/engine.js?v=engine2',
                        'manifest.json'])
     check(F.includes(asset), s.id + ': sw.js precaches ' + asset);
-  check(/const V='[^']*-20261216pilot1-20261216pilot2'/.test(sw),
+  check(/const V='[^']*-20261216pilot2-20261216pilot3'/.test(sw),
     s.id + ': sw.js version bumped for the pilot');
 
   /* --- مسار الإقلاع بالمحتوى الحقيقي --- */
@@ -123,6 +135,9 @@ for (const s of SUBJECTS) {
   const home = api.render('#/home');
   check(home.html.includes('وحدات الكتاب'), s.id + ': home renders unit grid');
   check(home.html.includes(s.firstUnit), s.id + ': home shows first unit');
+  check(home.html.includes('<img class="garden-art" src="' +
+        manifest.heroImage.src + '" alt="' + manifest.heroImage.alt + '"'),
+    s.id + ': home renders manifest heroImage (Zaytoon welcome card)');
   const home2 = api.render('#/home/2');
   check(home2.html.includes('الجزء الثاني'), s.id + ': part 2 tab renders');
   const unit = api.render('#/unit/' + content.units[0].id);
@@ -182,6 +197,10 @@ for (const s of SUBJECTS) {
   equal(fb.progressKey, 'bustan_g7_arabic_v1', 'fallbackManifest key from CFG');
   equal(fb.swPrefix, 'g7ar-', 'fallbackManifest swPrefix from CFG.ap');
   check(fb.features.includes('audio'), 'fallbackManifest audio from CFG.audio');
+  const arabicManifest = JSON.parse(fs.readFileSync(
+    path.join(root, 'g7/arabic/manifest.json'), 'utf8'));
+  equal(fb.heroImage, arabicManifest.heroImage,
+    'fallbackManifest heroImage = manifest heroImage');
   equal(PILOT.ACH.length, 10, 'achievements list mirrors core.js');
 }
 
