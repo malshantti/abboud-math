@@ -1,0 +1,26 @@
+{
+  "grade": 5,
+  "subject": "english",
+  "title": "اللّغة الإنجليزيّة — الصّفّ الخامس",
+  "progressKey": "bustan_g5_english_v1",
+  "swPrefix": "g5en-",
+  "parts": true,
+  "features": [
+    "lab",
+    "adventures",
+    "basics",
+    "audio"
+  ],
+  "theme": {
+    "part1": "green",
+    "part2": "gold"
+  },
+  "heroImage": {
+    "src": "../../g8/math/img/zaytoun-garden-v2.webp",
+    "alt": "زيتون في قرية بين أشجار الزيتون ومسارات الاكتشاف",
+    "width": 1536,
+    "height": 1024
+  },
+  "preset": "core",
+  "ap": "g5en"
+}
