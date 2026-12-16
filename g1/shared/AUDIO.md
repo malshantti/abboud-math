@@ -22,7 +22,15 @@ Collected from `G1_COURSE` (units + foundations): `step.text`, `task.prompt`, `t
 **Spoken (voweled) text inline** — what is recorded is, in order: inline field → `voice/say.json` → display text. Lookup key: `G1_AUDIO.key(display, lang)` without an inline field, `G1_AUDIO.key(display, lang, say)` with one (so the same short prompt such as «كم بقي؟» can have a different full spoken sentence in each task). The engine passes the inline field automatically; in your own code use `G1_AUDIO.button(text,{say})` / `play([{text,say}])`.
 - `step.say` (for `step.text`), `task.say` (for `task.prompt`), `task.sayExplain` (for `task.explain`), `choice.say` (for `choice.label`, e.g. label `٥` → say `خَمْسَة`), `{text, say, lang}` inside `speak` arrays.
 - Without inline fields, one display string = one recording per subject (`say.json`). Language is detected (Arabic letters → `ar`, Latin only → `en`); force with `lang:'en'|'ar'` on a step/task/choice or `{text,lang}`.
-The engine renders a big speaker button beside the prompt/step text and on every choice, **autoplays** the prompt/step when it opens, plays “أَحْسَنْتَ” + explanation on success, and shows a stop toggle (`الصَّوْتُ يَعْمَلُ / مُتَوَقِّفٌ`) remembered in `localStorage['g1_audio_auto']`.
+The engine renders a big speaker button beside the prompt/step text and on every choice, **autoplays** the prompt/step when it opens, and shows a stop toggle (`الصَّوْتُ يَعْمَلُ / مُتَوَقِّفٌ`) remembered in `localStorage['g1_audio_auto']`.
+
+### Learning-loop phrases (`G1_AUDIO.ENGINE`, early.js)
+- First-try correct: `good` («رَائِعٌ!») + `task.explain`. **`good` is never played after a miss.**
+- First miss: the hint (`choice.why`/`choice.sayWhy`, else `task.hint`/`task.sayHint`, else `retry`/`retryBuild`/`retryLine`), then `recall` and the lesson's first `step.text` (the «نتذكّر معًا» panel re-shows all steps).
+- Second miss (or a miss on a task that came back at the end): `method` + `task.explain` + `tapIt` (or `buildIt` for basket tasks); the right option lights up.
+- After a miss: `goodRetry` (found it after the re-teach), `guided` / `answerIs` (tapped the lit answer), `recovered` (a returned task right first time).
+- End of lesson: `done` (3 stars, reused clip), `done2`, `done1`; end of an adventure/review round: `roundDone2`, `roundDone1`; home review card: `reviewIntro`.
+New `ENGINE` phrases are recorded by the next `node g1/shared/voice/build.cjs math arabic english life`; until then the engine shows the text and skips the missing clip silently.
 
 ## Letters, syllables, words in your own scenes
 Add the strings to a `speak` array anywhere in the lesson/task/scene object so the builder records them:
