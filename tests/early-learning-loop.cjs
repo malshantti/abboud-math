@@ -124,6 +124,32 @@ const T0=now;
   for(const t of ['أراجع.','أقرأ.‌​','أسمع، ثم أرتّب.'])eq(P.recallPlan({...task,explain:''},{id:'x',steps:[{text:t}]},[]).kind,'none','Generic instruction is not teaching: '+t.trim());
   eq(P.recallPlan({...task,explain:'في السلة ٣.'},{id:'x',steps:[{text:'أراجع.'}]},[]).kind,'none','An explanation that writes the answer is kept for the method step');
   eq(P.recallPlan({...task,choices:[{label:'رَا'}],explain:'الترتيب: رَ ا'},{id:'x',steps:[{text:'أسمع، ثم أرتّب.'}]},[]).kind,'none','…also with spaces and harakat');}
+/* 6.6.1 (جولة ٣، R6 P0-1): لا يُقترض شرح درس آخر إلا بالنص نفسه والبصمة نفسها (نوع المشهد، العملية، عبور العشرة، الصفر). */
+{const ask=(scene,answer,prompt='ما الناتج؟')=>({prompt,scene,choices:[{label:answer},{label:'٩'}],answer:0,explain:'نعدّ معًا.'});
+  const sym=v=>({type:'symbol',value:v}),lesson=(id,text,...tasks)=>({id,steps:[{text}],tasks}),review={id:'rv',steps:[{text:'أجيب عن أسئلة الوحدة.'}],tasks:[]};
+  const zero=lesson('zero','الصفر لا شيء.',ask(sym('٧ + ٠ = ؟'),'٧')),join=lesson('join','نجمع المجموعتين ونعدّ الكل.',ask(sym('٥ + ٢ = ؟'),'٧')),bridge=lesson('bridge','نكمل العشرة أولًا.',ask({type:'ten-bridge',a:7,b:8,op:'+',phase:1},'١٥'));
+  let r=P.recallPlan(ask(sym('٤ + ٣ = ؟'),'٧'),review,[review,zero]);eq(r.kind,'explain','«٤ + ٣» does not take the zero lesson because its answer is also ٧');
+  eq(P.recallPlan(ask(sym('٤ + ٣ = ؟'),'٧'),review,[review,zero,join]).from,'join','…it takes the lesson with the same kind of sum');
+  eq(P.recallPlan(ask(sym('٦ − ٠ = ؟'),'٦'),review,[review,join,lesson('z2','نطرح صفرًا.',ask(sym('٩ − ٠ = ؟'),'٩'))]).from,'z2','Subtracting zero takes the zero lesson');
+  eq(P.recallPlan(ask(sym('٩ − ٦ = ؟'),'٣'),review,[review,join]).kind,'explain','Subtraction never takes an addition lesson');
+  eq(P.recallPlan(ask({type:'ten-bridge',a:9,b:6,op:'+',phase:1},'١٥'),review,[review,lesson('dbl','الضعف: ٨ + ٨.',ask(sym('٨ + ٨ = ؟'),'١٦')),bridge]).from,'bridge','A ten-bridge task takes the ten-bridge lesson, not a symbol lesson');
+  eq(P.recallPlan({...ask(sym('١٥ − ٨ = ؟'),'٧'),explain:''},review,[review,lesson('back','نرجع إلى عشرة.',ask({type:'ten-bridge',a:12,b:4,op:'-',phase:1},'٨'))]).kind,'none','A symbol task never takes a pictured ten-bridge lesson');
+  eq([P.teachKey(ask(sym('٧ + ٨ = ؟'))),P.teachKey(ask(sym('٤ + ٣ = ؟'))),P.teachKey(ask(sym('٥ − ٥ = ؟'))),P.teachKey(ask({type:'operation',left:7,right:4,operator:'-'})),P.teachKey(ask({type:'count',count:6}))],
+    ['symbol|+|R|','symbol|+|r|','symbol|-|r|0','operation|-|r|','count|||'],'teachKey(): type, operation, crossing ten, zero');
+  /* محتوى الرياضيات الحقيقي: كل شرح مقترض من درس فيه سؤال بالنص والبصمة نفسيهما. */
+  const html=read('g1/math/index.html'),c={window:{}};c.window.window=c.window;vm.createContext(c);
+  for(const m of html.matchAll(/<script src="([^"?]+)[^"]*"/g)){if(/profiles|early\.js|audio/.test(m[1]))continue;vm.runInContext('var window=this.window;'+read(path.join('g1','math',m[1])),c,{filename:m[1]});}
+  let unit=0;for(const u of c.window.G1_COURSE.units)for(const l of u.lessons)for(const t of l.tasks||[]){const re=P.recallPlan(t,l,u.lessons);if(re.kind!=='unit')continue;unit++;
+    ok(u.lessons.find(x=>x.id===re.from).tasks.some(x=>x.prompt===t.prompt&&P.teachKey(x)===P.teachKey(t)),'math '+l.id+': the borrowed lesson has a task with the same prompt and signature ('+P.teachKey(t)+')');}
+  ok(unit>=80,'math: borrowed re-teach still used where it is safe ('+unit+' tasks)');}
+/* 6.6.2 (جولة ٣، R6 P1-2): لمسة على خيار خلال ANSWER_GAP من ظهور السؤال تُهمل ولا تغيّر شيئًا. */
+{eq(P.ANSWER_GAP,350,'Answer taps are ignored for 350 ms after a question appears');
+  for(const correct of [false,true]){const c=core(3);c.drawnAt=T0;const before=JSON.stringify(c);eq(P.record(c,0,correct,T0+80,2),null,'A '+(correct?'right':'wrong')+' tap 80 ms after the question appears is ignored');
+    eq(JSON.stringify(c),before,'…and changes nothing');ok(P.record(c,0,correct,T0+P.ANSWER_GAP,2),'A tap once the window is over counts');}
+  ok(P.record(core(3),0,false,T0,2),'A session without drawnAt is not blocked');eq([P.settled(undefined,T0),P.settled(T0,T0+100),P.settled(T0,T0+400),P.settled(T0,T0-5)],[true,false,true,true],'settled()');}
+/* 6.6.3 موضع الجواب: السؤال المعاد ينتقل جوابه إلى موضع آخر. */
+{const order=ctx.window.G1_ORDER;for(const n of [2,3,4]){const task={choices:Array.from({length:n},(_,i)=>({label:String(i)})),answer:0};
+  for(let avoid=0;avoid<n;avoid++)for(let k=0;k<60;k++){const rows=order(task,{},avoid);if(rows.findIndex(r=>r.i===0)===avoid||new Set(rows.map(r=>r.i)).size!==n)throw new Error('order(): re-asked answer kept slot '+avoid+' of '+n);}checks++;}}
 /* 6.7 العدد والمعدود في موعد التذكّر. */
 eq([0,1,2,3,7,10,11,12].map(P.daysLabel),['اليوم','غدًا','بعد يومين','بعد ٣ أيام','بعد ٧ أيام','بعد ١٠ أيام','بعد ١١ يومًا','بعد ١٢ يومًا'],'Report dates agree with the number');
 
@@ -151,6 +177,11 @@ ok(/voicedFirst\(tier,'partDone'\)/.test(fin)&&/sayMain\('say-finish'/.test(fin)
 ok(/actIcon\(RETRY_ICON\)/.test(fin)&&/actIcon\(icon\('home'\)\)/.test(fin),'Finish buttons carry icons (↻, home)');
 ok(/'ما أخطأنا فيه يظهر في بطاقة «نتذكّر».'/.test(fin)&&!/جولة قادمة/.test(source),'No promise of a later round that nothing follows up');
 ok(/function nextStage\(\)\{if\(!session\|\|session\.busy\)return;if\(Date\.now\(\)-\(session\.drawnAt\|\|0\)<TAP_GAP\)return;/.test(source),'«هَيّا نجرّب» ignores a second tap within the tap gap');
+ok(/function answer\(index\)\{if\(!session\|\|session\.answered\|\|session\.busy\|\|!settled\(session\.drawnAt,Date\.now\(\)\)\)return;/.test(source),'answer() ignores a tap within ANSWER_GAP of the question appearing');
+ok(/action==='tick'\|\|action==='build-check'\)\{const task=currentTask\(\);if\(!task\|\|!settled\(session\.drawnAt,Date\.now\(\)\)\)return;/.test(source),'…so do the number line and «أتحقق» (no tick is lit by a stray tap)');
+{const beginBody=source.slice(source.indexOf('  function begin('),source.indexOf('  const voiced='));eq((source.match(/addEventListener\('cancel'/g)||[]).length,1,'One cancel listener in the engine');
+  ok(!/addEventListener/.test(beginBody)&&source.slice(source.indexOf('  function render() {'),source.indexOf('  function closeSession(')).includes("addEventListener('cancel'"),'…registered when the dialog is drawn, not once more per lesson');}
+ok(/order\(task,session,item\.requeue\?item\.slot:undefined\):\[\];if\(choiceOrder\.length\)item\.slot=/.test(source),'A re-asked task avoids the slot its answer had the first time');
 ok(/session\.missAt=null;session\.drawnAt=Date\.now\(\);/.test(source),'drawStage resets the tap guards');
 ok(/sayMain\('say-review',voicedFirst\('reviewIntro','goOn'\)\)/.test(source),'Review card speaker uses a recorded phrase');
 ok(!/env\(safe-area-inset-bottom/.test(css.slice(css.indexOf('(ll1)'))),'No safe-area padding inside the floating dialog');

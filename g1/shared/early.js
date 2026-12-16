@@ -72,7 +72,11 @@
        (بعد «نتذكّر معًا» حين لا إعادة، أو عند إعادته في آخر الدرس) يأخذ SHORT_CREDIT=٠٫٧٥ بدل ٠ أو ٠٫٥.
        فخطأ واحد مُستدرَك في درس من سؤال واحد = ٧٥ = نجمتان، غير متقن، ويعود في «نتذكّر» غدًا. */
   const TAP_GAP=700,SHORT_LESSON=3,SHORT_CREDIT=.75;
+  /* لمسة على خيار (أو على الخط أو «أتحقق») خلال ANSWER_GAP من ظهور السؤال (core.drawnAt) تُهمل: هي غالبًا لمسة ثانية على «نكمل» وقعت على خيار في السؤال الجديد. */
+  const ANSWER_GAP=350;
+  const settled=(drawnAt,now)=>!Number.isFinite(drawnAt)||!(now-drawnAt>=0&&now-drawnAt<ANSWER_GAP);
   function record(core,pos,correct,now,options){const item=core&&core.items[pos];if(!item)return null;
+    if(!settled(core.drawnAt,now))return null;
     if(!correct&&Number.isFinite(core.missAt)&&now-core.missAt>=0&&now-core.missAt<TAP_GAP)return null;
     const short=core.items.filter(x=>!x.requeue).length<SHORT_LESSON,verdict=judge(core.cur,correct,{requeue:item.requeue,options});core.cur=verdict.st;
     const result=core.results[item.idx];if(!item.requeue&&result.first===null)result.first=verdict.event==='good';
@@ -105,24 +109,45 @@
   const NO_TEACH=/^(أجيب عن أسئلة الوحدة|أراجع|أقرأ|أسمع، ثم أرتّب|أعدّ، ثم أختار)\.?$/,ACTION_ONLY=/^(ألمس كل شيء|أرسمه بإصبعي|أرسم الحرف بإصبعي)/;
   const plainText=v=>String(v??'').replace(/[​-‏⁠﻿]/g,'').replace(/\s+/g,' ').trim();
   const teaches=st=>!!st&&typeof st.text==='string'&&!!plainText(st.text)&&!st.trace&&st.recall!==false&&!NO_TEACH.test(plainText(st.text))&&!ACTION_ONLY.test(plainText(st.text));
+  /* بصمة السؤال لاقتراض شرح درس آخر: نوع المشهد، والعملية (+ − × ÷)، وهل فيها حمل/استلاف (عبور العشرة)، وهل فيها صفر.
+     «١٥ − ٨» بالرموز لا يأخذ شرح «الرجوع إلى عشرة» المرسوم، و«٤ + ٣» لا يأخذ شرح درس الصفر لأن الجواب صادف ٧. */
+  const OPS={'+':'+','-':'-','−':'-','×':'×','÷':'÷'};
+  const toNum=v=>{if(typeof v==='number')return Number.isInteger(v)&&v>=0?v:NaN;const t=String(v??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();return /^[0-9]+$/.test(t)?Number(t):NaN;};
+  const digit=(n,p)=>Math.floor(n/p)%10;
+  const regroups=(op,nums)=>{const top=Math.max(...nums);if(op==='+'){for(let p=1;p<=top;p*=10)if(nums.reduce((sum,n)=>sum+digit(n,p),0)>=10)return true;return false;}
+    if(op==='-'&&nums.length===2&&nums[0]>=nums[1]){for(let p=1;p<=top;p*=10)if(digit(nums[0],p)<digit(nums[1],p))return true;return false;}return null;};
+  function teachKey(task){const sc=task&&task.scene&&typeof task.scene==='object'?task.scene:null,type=sc&&typeof sc.type==='string'?sc.type:'';let ops=[],nums=[];
+    if(sc&&(sc.operator!=null||sc.op!=null)){const o=OPS[String(sc.operator??sc.op).trim()];if(o)ops=[o];nums=[sc.left??sc.a,sc.right??sc.b].map(toNum);}
+    else if(sc&&typeof sc.value==='string'){ops=[...new Set([...sc.value].map(ch=>OPS[ch]).filter(Boolean))];const sides=sc.value.split('=');
+      if(sides.length===1||(sides.length===2&&/^\s*[؟?]\s*$/.test(sides[1])))nums=sides[0].split(/[+\-−×÷]/).map(toNum);}
+    const sum=ops.length===1&&nums.length>=2&&nums.every(Number.isFinite),re=sum?regroups(ops[0],nums):null,zero=sum&&(nums.includes(0)||(ops[0]==='-'&&nums[0]===nums[1]));
+    return [type,ops.join(''),re===null?'':re?'R':'r',zero?'0':''].join('|');}
   function recallPlan(task,lesson,unitLessons){const own=(lesson&&Array.isArray(lesson.steps)?lesson.steps:[]).filter(teaches);if(own.length)return {steps:own,from:lesson.id,kind:'steps'};
     const key=t=>t&&Array.isArray(t.choices)&&t.choices[t.answer]?String(t.choices[t.answer].label):null,others=(unitLessons||[]).filter(o=>o&&(!lesson||o.id!==lesson.id)&&Array.isArray(o.steps)&&o.steps.some(teaches)&&Array.isArray(o.tasks));
-    const src=task&&(others.find(o=>o.tasks.some(t=>t&&t.prompt===task.prompt&&key(t)===key(task)))||others.find(o=>o.tasks.some(t=>t&&t.prompt===task.prompt)));
+    /* المصدر: درس من الوحدة فيه سؤال بالنص نفسه وبالبصمة نفسها — التوأم أولًا (المشهد نفسه)، ثم الجواب نفسه، ثم درس واحد فقط.
+       إن وُجد النص والبصمة في أكثر من درس ولا ما يرجّح: شرح السؤال نفسه أولًا، وإلا أول تلك الدروس (البصمة نفسها، فالطريقة نفسها). لا بصمة مطابقة → لا اقتراض أبدًا. */
+    const sig=task?teachKey(task):null,like=t=>!!t&&typeof task.prompt==='string'&&t.prompt===task.prompt&&teachKey(t)===sig,scn=t=>JSON.stringify(t&&t.scene||null);
+    const cand=task?others.filter(o=>o.tasks.some(like)):[];
+    const src=(task&&task.scene?cand.find(o=>o.tasks.some(t=>like(t)&&scn(t)===scn(task))):null)||cand.find(o=>o.tasks.some(t=>like(t)&&key(t)===key(task)))||(cand.length===1?cand[0]:null);
     if(src)return {steps:src.steps.filter(teaches),from:src.id,kind:'unit'};
     /* شرح السؤال لا يُعرض هنا إن كان يكتب الجواب نفسه (مثل «في السلة ٣.»): الكشف للمرحلة الثانية فقط. */
     const bare=v=>plainText(v).replace(/[\u064B-\u065F\u0670\s.،:]/g,''),answer=key(task);
     if(task&&typeof task.explain==='string'&&bare(task.explain)&&!(answer&&bare(answer)&&bare(task.explain).includes(bare(answer))))return {steps:[{text:task.explain,say:task.sayExplain,lang:'ar'}],from:null,kind:'explain'};
+    if(cand.length)return {steps:cand[0].steps.filter(teaches),from:cand[0].id,kind:'unit'};
     return {steps:[],from:null,kind:'none'};}
   /* موعد التذكّر في التقرير، بالعدد والمعدود (كما في ar-count.js): اليوم، غدًا، بعد يومين، بعد ٣–١٠ أيام، بعد ١١ يومًا فأكثر. */
   const daysLabel=n=>{const r=n%100;return n<=0?'اليوم':n===1?'غدًا':n===2?'بعد يومين':'بعد '+ar(n)+' '+(n>=100&&r<=2?'يوم':r>=3&&r<=10?'أيام':'يومًا');};
-  /* يوزّع موضع الإجابة الصحيحة: لا يتكرر الموضع نفسه في سؤالين متتاليين، ويبدّل نمط المواضع. */
-  function order(task,current){const list=task.choices.map((choice,i)=>({choice,i}));const n=list.length,correct=list[task.answer];
+  /* يوزّع موضع الإجابة الصحيحة: لا يتكرر الموضع نفسه في سؤالين متتاليين، ويبدّل نمط المواضع.
+     avoid: موضع الجواب حين ظهر السؤال أول مرة؛ السؤال المعاد في آخر الدرس ينتقل جوابه إلى موضع آخر، فلا يُجاب من الذاكرة المكانية. */
+  function order(task,current,avoid){const list=task.choices.map((choice,i)=>({choice,i}));const n=list.length,correct=list[task.answer];
     if(!current.slots||!current.slots.length){const a=[...Array(n).keys()];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}current.slots=a;}
-    let pos=current.slots.shift()%n;if(pos===current.lastPos&&n>1)pos=(pos+1+Math.floor(Math.random()*(n-1)))%n;current.lastPos=pos;
+    let pos=current.slots.shift()%n;if(pos===current.lastPos&&n>1)pos=(pos+1+Math.floor(Math.random()*(n-1)))%n;
+    if(Number.isInteger(avoid)&&pos===avoid&&n>1){const free=[...Array(n).keys()].filter(k=>k!==avoid&&k!==current.lastPos),any=[...Array(n).keys()].filter(k=>k!==avoid);pos=(free.length?free:any)[Math.floor(Math.random()*(free.length?free:any).length)];}
+    current.lastPos=pos;
     const rest=list.filter(x=>x!==correct);for(let i=rest.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rest[i],rest[j]]=[rest[j],rest[i]];}
     rest.splice(pos,0,correct);return rest;}
   window.G1_ORDER=order;
-  window.G1_PROGRESS=Object.freeze({normalize,score,stars,schedule,dueList,judge,record,plan,recallPlan,daysLabel,MASTERY,TAP_GAP,SHORT_LESSON,SHORT_CREDIT,BOX_DAYS:Object.freeze(BOX_DAYS.slice()),REVIEW_LESSONS,REVIEW_PER_LESSON});
+  window.G1_PROGRESS=Object.freeze({normalize,score,stars,schedule,dueList,judge,record,plan,recallPlan,teachKey,settled,daysLabel,MASTERY,TAP_GAP,ANSWER_GAP,SHORT_LESSON,SHORT_CREDIT,BOX_DAYS:Object.freeze(BOX_DAYS.slice()),REVIEW_LESSONS,REVIEW_PER_LESSON});
   if(typeof document==='undefined')return;
   const C=window.G1_COURSE,P=window.PROFILES,A=window.G1_ART,app=document.getElementById('app');
   if(!C||!P||!A){app.innerHTML='<p class="g1-notice" role="alert">تعذّر تحميل النشاط. أعد فتح الصفحة.</p>';return;}
@@ -235,6 +260,8 @@
     closeSession();const route=currentRoute();
     document.title=C.title+' — '+routeNames[route]+' — الصف الأول';
     app.innerHTML='<div class="j-shell"><aside class="j-sidebar"><a class="g1-brand" href="../../?change=1"><img src="../../assets/brand/logo-mascot-sm.webp" width="44" height="58" alt=""><span>بستان التعلّم<small>الصف الأول · '+shown(C.title)+'</small></span></a><nav class="g1-nav" aria-label="أقسام المادة">'+Object.entries(routeNames).map(([id,name])=>'<a href="#/'+id+'" '+(id===route?'aria-current="page"':'')+'>'+icon(routes[id])+'<span class="g1-nav-full">'+name+'</span><span class="g1-nav-short">'+shortNames[id]+'</span></a>').join('')+'</nav></aside><div class="j-workspace" data-route="'+route+'"><header class="g1-topbar"><div class="j-topbar-title">'+shown(routeNames[route])+' <small>في '+shown(C.title)+'</small></div><div class="g1-actions"><span class="g1-connection" role="status">'+(navigator.onLine?'جاهزون لنتعلّم':'نتعلّم دون إنترنت')+'</span><a class="g1-switch" href="../../login.html?switch=1">تبديل الطالب</a></div></header><main id="main" class="g1-wrap" tabindex="-1">'+({home,basics,play,lab,report})[route]()+'</main><footer class="g1-footer">كل محاولة تساعدنا على الفهم.</footer></div><dialog class="g1-modal" id="g1-lesson-dialog" aria-labelledby="g1-activity-title"></dialog></div>';
+    /* Esc بعد شاشة النهاية المحفوظة يعيد رسم «رحلتي». مستمع واحد لكل نافذة مرسومة (لا يتراكم مع كل درس). */
+    query('#g1-lesson-dialog').addEventListener('cancel',()=>{const ended=session;serial++;session=null;if(ended&&ended.saved)setTimeout(()=>{render();query('#main').focus();},0);});
     if(route==='lab'&&(C.id==='arabic'||C.id==='english'))bindCanvas();
   }
   function closeSession(){if(AU)AU.stop();serial++;session=null;const dialog=query('#g1-lesson-dialog');if(dialog?.open)dialog.close();}
@@ -244,7 +271,7 @@
     const trigger=document.activeElement;closeSession();
     const items=(picked||lesson.tasks.map(task=>({task,from:lesson.id}))).map((it,idx)=>({task:it.task,idx,requeue:false,from:it.from||null}));
     session={trigger,token:serial,lesson,mode,steps:mode==='lesson'&&Array.isArray(lesson.steps)?lesson.steps:[],items,results:items.map(()=>({first:null,credit:0})),index:0,attempts:0,answered:false,busy:false,cur:{misses:0,level:0}};
-    const dialog=query('#g1-lesson-dialog');dialog.showModal();dialog.addEventListener('cancel',()=>{const ended=session;serial++;session=null;if(ended&&ended.saved)setTimeout(()=>{render();query('#main').focus();},0);},{once:true});drawStage();
+    query('#g1-lesson-dialog').showModal();drawStage();
   }
   const voiced=(text,tag,cls,sp,lng)=>'<div class="g1-say-row">'+say(text,{size:'lg',say:sp,lang:lng})+'<'+tag+' class="'+cls+'"'+langAttr(text)+'>'+rich(text)+'</'+tag+'></div>';
   const numeral=v=>Number(String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim());
@@ -271,7 +298,7 @@
   function syncBar(){const bar=query('.g1-actionbar');if(bar)bar.hidden=![...bar.children].some(b=>!b.hidden);}
   function drawStage() {
     if(!session)return;session.tapped=0;session.cur={misses:0,level:0};session.missAt=null;session.drawnAt=Date.now();const {lesson,mode,index,steps}=session,item=currentItem(),task=item&&item.task,step=steps[index],total=steps.length+session.items.length;
-    const choiceOrder=task&&!task.kind?order(task,session):[];
+    const choiceOrder=task&&!task.kind?order(task,session,item.requeue?item.slot:undefined):[];if(choiceOrder.length)item.slot=choiceOrder.findIndex(row=>row.i===task.answer);
     query('#g1-lesson-dialog').innerHTML='<header class="g1-modal-head"><div><span class="g1-kicker">'+(mode==='review'?'نتذكّر ما تعلّمنا':mode==='adventure'?'مغامرة صغيرة':'نفهم ثم نجرّب')+'</span><h2 id="g1-activity-title"'+langAttr(lesson.title)+'>'+rich(lesson.title)+'</h2></div>'+'<div class="g1-head-tools">'+(AU?AU.autoToggle():'')+button(icon('close'),'close','g1-close','aria-label="إغلاق التدريب"')+'</div></header><div class="g1-progress" role="progressbar" aria-label="خطوات النشاط" aria-valuemin="0" aria-valuemax="'+total+'" aria-valuenow="'+index+'"><span class="g1-progress-fill" style="width:'+Math.round(index/total*100)+'%"></span></div><div class="g1-modal-body"><p class="g1-caption" data-step-caption>الخطوة '+ar(index+1)+' من '+ar(total)+'</p><section class="g1-stage'+(task&&task.kind?' g1-stage-'+task.kind:'')+(item&&item.requeue?' g1-stage-again':'')+'">'+(task?voiced(task.prompt,'h3','g1-step-text',task.say)+scene(task.scene)+(task.kind?interactive(task):'<div class="g1-choices'+(task.choices.length===3?' g1-choices-3':'')+'"'+(task.choices.every(c=>isEn(c.label))?' dir="ltr"':'')+'>'+choiceOrder.map(({choice,i})=>'<div class="g1-choice-wrap">'+button((choice.scene&&!sameSymbol(choice)?scene(choice.scene):'')+(choice.pictureOnly&&choice.scene?'':'<bdi dir="'+direction(choice.label)+'"'+(isEn(choice.label)?' lang="en"':'')+'>'+rich(choice.label)+'</bdi>')+(choice.caption?'<small class="g1-choice-caption">'+rich(choice.caption)+'</small>':''),'answer','g1-choice'+choiceSize(choice),'data-answer="'+i+'" aria-label="'+esc(choice.aria||choice.label)+'"')+(task.listen||(choice.pictureOnly&&choice.scene)?'':say(choice.label,{className:'g1-say-choice',say:choice.say}))+'</div>').join('')+'</div>')+'<div class="g1-feedback" role="status" id="g1-feedback-'+session.token+'" data-activity-feedback></div><div data-recall></div>':voiced(step.text,'p','g1-step-text',step.say)+(tapCountable(step)?tapCount(step.scene):scene(step.scene))+(step.trace?traceArea(step.trace):''))+'</section>'+(mode==='lesson'?forAdults(reference(lesson)):'')+'</div><div class="g1-actionbar">'+(task?(task.kind==='build'?button('أتحقق '+icon('check'),'build-check'):'')+button('نكمل '+icon('arrow'),'next','g1-primary','hidden'):button('هَيّا نجرّب '+icon('arrow'),'next'))+'</div>';
     syncBar();if(step&&step.trace)bindCanvas(query('#g1-lesson-dialog .g1-canvas'));
     if(AU)AU.autoplay([task?{text:task.prompt,say:task.say}:{text:step.text,say:step.say}],lang);const heading=query('.g1-step-text');heading.tabIndex=-1;heading.focus({preventScroll:true});query('#g1-lesson-dialog').scrollTop=0;
@@ -302,9 +329,9 @@
   function logAnswer(index,ok,task){try{const R=window.BUSTAN_REPORT;if(!R||!R.record)return;const b=query('[data-answer="'+index+'"]')||document.activeElement;if(!b)return;const txt=x=>String(x==null?'':x).replace(/<[^>]*>/g,' ');const good=task.choices&&task.choices[task.answer];R.record(b,ok,{l:txt(session.lesson.title),q:txt(task.prompt),c:ok?'':txt(good&&(good.label||good.aria))})}catch(e){}}
   /* الإجابة: صحيحة من أول لمسة → «رائع!» والشرح. الخطأ الأول → تلميح ونعيد شرح الدرس باختصار («نتذكّر معًا»).
      الخطأ الثاني → «هكذا نفكّر» والطريقة، ويضيء الجواب الصحيح فيلمسه الطفل ليكمل، بلا مديح. انظر judge(). */
-  function answer(index){if(!session||session.answered||session.busy)return;const item=currentItem(),task=item&&item.task;if(!task||!Number.isInteger(index)||index<-1||index>=task.choices.length)return;
+  function answer(index){if(!session||session.answered||session.busy||!settled(session.drawnAt,Date.now()))return;const item=currentItem(),task=item&&item.task;if(!task||!Number.isInteger(index)||index<-1||index>=task.choices.length)return;
     const pos=session.index-session.steps.length,options=task.kind?0:task.choices.length,step=record(session,pos,index===task.answer,Date.now(),options);
-    /* null: لمسة خاطئة مكرّرة خلال TAP_GAP (نقرة مزدوجة) — تُهمل. */
+    /* null: لمسة خاطئة مكرّرة خلال TAP_GAP (نقرة مزدوجة)، أو لمسة خلال ANSWER_GAP من ظهور السؤال — تُهمل. */
     if(!step)return;session.attempts++;const verdict=step.verdict,feedback=query('[data-activity-feedback]');
     const explain={text:task.explain,lang:'ar',say:task.sayExplain};
     if(!verdict.done){logAnswer(index,false,task);
@@ -374,7 +401,7 @@
     else if(action==='next')nextStage();
     else if(action==='retry-save')finish();
     else if(action==='answer')answer(Number(target.dataset.answer));
-    else if(action==='tick'||action==='build-check'){const task=currentTask();if(!task)return;const value=action==='tick'?Number(target.dataset.value):query('[data-in]').children.length;if(action==='tick'){app.querySelectorAll('.g1-tick').forEach(t=>t.classList.toggle('g1-selected',t===target));}answer(task.choices.findIndex(c=>numeral(c.label)===value));}
+    else if(action==='tick'||action==='build-check'){const task=currentTask();if(!task||!settled(session.drawnAt,Date.now()))return;const value=action==='tick'?Number(target.dataset.value):query('[data-in]').children.length;if(action==='tick'){app.querySelectorAll('.g1-tick').forEach(t=>t.classList.toggle('g1-selected',t===target));}answer(task.choices.findIndex(c=>numeral(c.label)===value));}
     else if(action==='build-item'){moveItem(target);}
     else if(action==='build-reset'){app.querySelectorAll('[data-in] .g1-build-item').forEach(item=>query('[data-source]').appendChild(item));buildCount();}
     else if(action==='adventure'){const unit=C.units.find(u=>u.id===target.dataset.unit);if(!unit)return;const pool=unit.lessons.flatMap(l=>l.tasks).concat(unit.bank||[]);const shuffled=pool.map(task=>({task,key:Math.random()})).sort((a,b)=>a.key-b.key).slice(0,3).map(row=>({task:row.task,from:taskFrom.get(row.task)||null}));if(shuffled.length)begin({title:unit.title,tasks:[],steps:[]},'adventure',shuffled);}

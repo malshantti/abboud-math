@@ -116,7 +116,7 @@ dialog.g1-modal{margin-block:max(10px,3dvh) auto}
 .g1-page .g1-stars i{display:inline-flex}
 .g1-page .g1-star{width:28px;height:28px}
 .g1-page .g1-star-on .g1-star{fill:#e7a81e;stroke:#b37a07;stroke-width:1.2}
-.g1-page .g1-star-off .g1-star{fill:#fff;stroke:#c9cfbf;stroke-width:1.6}
+.g1-page .g1-star-off .g1-star{fill:#fff;stroke:#87907b;stroke-width:1.6}
 .g1-page .g1-stars-sm .g1-star{width:20px;height:20px}
 .g1-page .g1-stars-lg .g1-star{width:54px;height:54px}
 .g1-page .g1-finish-3 .g1-stars-lg i{animation:g1-pop .35s ease-out backwards}
