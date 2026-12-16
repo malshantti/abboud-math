@@ -89,6 +89,11 @@ admin page. Example (**illustrative only, not a real review**):
 5. **Fix loop.** Developers fix the `human_changes_requested` lessons. A fix changes the hash,
    so the record shows as stale and the lesson goes back to the same teacher.
 
+Before you record a name, ask the reviewer whether they agree to have it stored. This
+file and `admin/reviews.html` are served with the static site, and the repository may be
+public. Record only their name, role, specialty and, if they agree, their school. Do not
+record a phone number or an email address.
+
 Only verdicts that a person actually gave may be recorded. Do not record an approval
 because an AI audit found no problem. Do not fill in a teacher's name for them.
 
