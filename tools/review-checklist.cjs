@@ -26,7 +26,7 @@ const KIND_CHECK = {
   foundation: 'درس تأسيسي مساند (ليس من الكتاب): هل يناسب المرحلة ويمهّد للدروس؟',
   basic: 'مراجعة متطلبات سابقة (ليست من الكتاب): هل هي صحيحة ومناسبة؟'
 };
-const COLUMNS = ['priority', 'lesson_key', 'grade', 'subject', 'unit', 'title', 'kind', 'book_page', 'content_hash', 'ai_status', 'ai_notes',
+const COLUMNS = ['priority', 'lesson_key', 'grade', 'subject', 'unit', 'title', 'kind', 'book_page', 'content_hash', 'code_hash', 'ai_status', 'ai_notes',
   'what_to_check', 'verdict', 'notes', 'book_edition_pages',
   'ok_accuracy', 'ok_curriculum', 'ok_language', 'ok_age', 'ok_accessibility', 'ok_answers', 'reviewer_name', 'reviewer_role', 'reviewer_specialty', 'review_date'];
 const AI_LABEL = { not_reviewed: 'لم يُراجَع آليًا', ai_reviewed: 'مراجعة آلية (ذكاء اصطناعي) — ليست مراجعة معلّم', ai_flagged: 'ملاحظات آلية (ذكاء اصطناعي) — تحتاج تحقق معلّم' };
@@ -62,7 +62,7 @@ function build(root = ROOT) {
       const notes = recs.map(r => '[AI ' + r.report + '] ' + r.note).join(' | ');
       const check = [KIND_CHECK[l.kind] || '', SUBJECT_CHECK[s.subject] || ''].filter(Boolean).join('؛ ') +
         (flagged.length ? '؛ ابدأ بالتحقق من الملاحظات الآلية في عمود ai_notes' : '');
-      return [priority, l.key, l.grade, l.subject, l.unit ? (l.unit.id + ' ' + l.unit.title).trim() : '', l.title, l.kind, l.page == null ? '' : l.page, l.hash,
+      return [priority, l.key, l.grade, l.subject, l.unit ? (l.unit.id + ' ' + l.unit.title).trim() : '', l.title, l.kind, l.page == null ? '' : l.page, l.hash, s.codeHash,
         AI_LABEL[l.ai.status] || l.ai.status, notes, check, '', '', '', '', '', '', '', '', '', '', '', '', ''];
     });
     const header = COLUMNS.join(',');

@@ -12,8 +12,17 @@
      (progress is keyed on it). Subjects whose data has no lesson ids (g6/g8 English)
      are listed per unit (kind "unit").
    - hash = sha256 over a canonical JSON of the lesson's own data (sorted keys, NFC
-     strings, functions by their source). Generators that live in UI code (mgen.js,
-     gen.js…) are NOT part of the hash in v1.
+     strings, functions by their source) plus what the subject attaches to that lesson
+     from its practice files (hash scheme 2): its generator functions (mgen.js MG[name],
+     gen.js/gen5.js GEN[id], g3 math.js G3X.gen/labs), its English unit tasks
+     (tasks.js EN_TASKS), its lab items (labdata.js LAB.items[].les), and its book
+     figures and pages (bookfig.js, bookimg.js, lesson-visuals.js LV_PAGES).
+     A lesson with nothing attached keeps its scheme-1 payload, so its hash is unchanged.
+   - codeHash (per subject) = sha256 over the source of every other subject-local script
+     the subject's index.html loads (engine, generators' helpers, banks without lesson
+     ids such as ar-banks.js, audio maps, UI). An approval records both hashes; when
+     either changes it becomes stale (content stale or code stale). Shared scripts
+     outside the subject folder (../../shared/…) are not covered.
    - The registry holds no human status. `ai` summarises content/review/auto/*.json.
    Output is sorted and has no timestamps: running it twice gives identical bytes. */
 const fs = require('node:fs');
@@ -27,6 +36,14 @@ const AUTO_DIR = 'content/review/auto';
 const SCHEMA = 'bustan-review-registry/1';
 // Subject-local files that hold or extend lesson data (never UI/engine code).
 const DATA_FILE = /^(content[\w-]*|data|illustrations|foundations|book-activities|book-skills|skill-drills|practice|bank)\.js$/;
+// Subject-local practice files loaded only to attach per-lesson slices to the lesson hash.
+const ATTACH_FILE = /^(mgen|gen|gen5|math|tasks|labdata|bookfig|bookimg|lesson-visuals)\.js$/;
+// Attach files that are nothing but per-lesson data: fully covered by lesson hashes, so
+// they stay out of the subject codeHash. Generator files also hold shared helpers, so
+// they are in both.
+const ATTACH_ONLY = /^(tasks|labdata|bookfig|bookimg)\.js$/;
+// g3 math.js builds G3X from inside an IIFE that reads window.APP: give it an inert stub.
+const NEEDS_APP_STUB = /^math\.js$/;
 const SECTION_LABEL = { read: 'القراءة', poem: 'النصّ الشعري', grammar: 'القواعد', balagha: 'البلاغة', imla: 'الإملاء', khatt: 'الخطّ', taabir: 'التعبير' };
 const AI_STATUSES = ['ai_reviewed', 'ai_flagged'];
 
@@ -49,7 +66,7 @@ function canonical(value, stack = []) {
   if (t === 'string') return JSON.stringify(value.normalize('NFC'));
   if (t === 'number') return isFinite(value) ? JSON.stringify(value) : JSON.stringify(String(value));
   if (t === 'boolean') return value ? 'true' : 'false';
-  if (t === 'function') return JSON.stringify('fn:' + String(value).normalize('NFC'));
+  if (t === 'function') return JSON.stringify('fn:' + String(value).replace(/\r\n?/g, '\n').normalize('NFC'));
   if (t === 'bigint' || t === 'symbol') return JSON.stringify(String(value));
   if (stack.includes(value)) return '"[cycle]"';
   stack.push(value);
@@ -72,10 +89,16 @@ function catalog(root) {
     .map(e => ({ grade: e.grade, subject: e.subject, dir: e.path.replace(/\/$/, '') }));
 }
 
-function dataFiles(root, dir) {
+// Subject-local scripts (no '/' in src) in index.html order.
+function localScripts(root, dir) {
   const html = fs.readFileSync(path.join(root, dir, 'index.html'), 'utf8');
-  return [...html.matchAll(/<script\b[^>]*\bsrc="([^"?#]+)/g)].map(m => m[1]).filter(src => !src.includes('/') && DATA_FILE.test(src));
+  return [...html.matchAll(/<script\b[^>]*\bsrc="([^"?#]+)/g)].map(m => m[1]).filter(src => !src.includes('/'));
 }
+function dataFiles(root, dir) { return localScripts(root, dir).filter(src => DATA_FILE.test(src)); }
+function attachFiles(root, dir) { return localScripts(root, dir).filter(src => !DATA_FILE.test(src) && ATTACH_FILE.test(src)); }
+function codeFiles(root, dir) { return [...new Set(localScripts(root, dir).filter(src => !DATA_FILE.test(src) && !ATTACH_ONLY.test(src)))].sort(); }
+const sourceOf = (root, dir, f) => fs.readFileSync(path.join(root, dir, f), 'utf8').replace(/\r\n?/g, '\n');
+function codeHash(root, dir, files) { return hashOf(files.map(f => [f, sourceOf(root, dir, f)])); }
 
 function loadSubject(root, dir, files) {
   const noop = () => {};
@@ -94,8 +117,11 @@ function loadSubject(root, dir, files) {
   vm.runInContext('(function(){let s=0x9e3779b9;Math.random=function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};})();', g);
   const errors = [];
   for (const f of files) {
-    try { vm.runInContext(fs.readFileSync(path.join(root, dir, f), 'utf8'), g, { filename: dir + '/' + f }); }
+    const stub = NEEDS_APP_STUB.test(f) && g.APP === undefined;
+    if (stub) { const inert = () => ''; g.APP = new Proxy({}, { get: (t, k) => (k in t ? t[k] : inert) }); }
+    try { vm.runInContext(sourceOf(root, dir, f), g, { filename: dir + '/' + f }); }
     catch (e) { errors.push(f + ': ' + e.message); }
+    if (stub) delete g.APP;
   }
   return { g, errors };
 }
@@ -162,6 +188,31 @@ function enumerate(g) {
   return { shape: null, items: out };
 }
 
+// ---- per-lesson attachments (hash scheme 2) ----------------------------------
+const names = v => (Array.isArray(v) ? v : v == null || v === '' ? [] : [v]).map(String);
+function pick(map, list) { const o = {}; for (const n of list) o[n] = map && Object.prototype.hasOwnProperty.call(map, n) ? map[n] : null; return o; }
+function own(map, id) { return map && Object.prototype.hasOwnProperty.call(map, id) ? map[id] : undefined; }
+function attachments(g, shape, it) {
+  if (it.kind === 'section') return {};
+  const raw = shape === 'CURR' ? it.payload.item : shape === 'ENC' ? it.payload.unit : it.payload;
+  const id = String(it.id), a = {};
+  if (shape === 'UNITS' && g.MG && names(raw && raw.gen).length) a.gen = pick(g.MG, names(raw.gen));
+  if (shape === 'G3' && g.G3X) {
+    if (names(raw && raw.gen).length) a.gen = pick(g.G3X.gen, names(raw.gen));
+    if (names(raw && raw.lab).length) a.lab = pick(g.G3X.labs, names(raw.lab));
+  }
+  if (shape === 'CURR' && own(g.GEN, id) !== undefined) a.gen = own(g.GEN, id);
+  if (g.LAB && Array.isArray(g.LAB.items)) {
+    const labs = g.LAB.items.filter(x => x && Array.isArray(x.les) && x.les.map(String).includes(id));
+    if (labs.length) a.labs = labs;
+  }
+  for (const [k, map] of [['tasks', g.EN_TASKS], ['bookImages', g.EN_IMG], ['figures', g.MATH_FIG], ['pages', g.LV_PAGES]]) {
+    const v = own(map, id);
+    if (v !== undefined) a[k] = v;
+  }
+  return a;
+}
+
 // ---- AI summaries -----------------------------------------------------------
 function readAuto(root) {
   const dir = path.join(root, AUTO_DIR);
@@ -186,8 +237,9 @@ function build(root = ROOT) {
   const subjects = [], lessons = [], problems = [];
   const entries = catalog(root).sort((a, b) => a.grade - b.grade || a.subject.localeCompare(b.subject));
   for (const e of entries) {
-    const files = dataFiles(root, e.dir);
-    const { g, errors } = loadSubject(root, e.dir, files);
+    const files = dataFiles(root, e.dir), attach = attachFiles(root, e.dir), code = codeFiles(root, e.dir);
+    const order = localScripts(root, e.dir).filter((f, i, all) => all.indexOf(f) === i && (files.includes(f) || attach.includes(f)));
+    const { g, errors } = loadSubject(root, e.dir, order);
     const { shape, items } = enumerate(g);
     const prefix = 'g' + e.grade + '-' + e.subject;
     if (errors.length) problems.push(prefix + ': load errors: ' + errors.join('; '));
@@ -201,15 +253,19 @@ function build(root = ROOT) {
       const title = String(it.title || '').replace(/\s+/g, ' ').trim();
       if (!title) problems.push(key + ': empty title');
       const s = ai.get(key);
+      const att = attachments(g, shape, it), attKeys = Object.keys(att).sort();
+      for (const k of ['gen', 'lab']) if (att[k] && typeof att[k] === 'object')
+        for (const [n, v] of Object.entries(att[k])) if (v === null) problems.push(key + ': ' + k + ' "' + n + '" is not defined in the subject files');
+      const payload = attKeys.length ? { lesson: it.payload, attached: att } : it.payload;
       lessons.push({
         key, grade: e.grade, subject: e.subject, id: String(it.id), kind: it.kind, title,
-        unit: it.unit, page: it.page === undefined ? null : it.page, hash: hashOf(it.payload),
+        unit: it.unit, page: it.page === undefined ? null : it.page, hash: hashOf(payload), ...(attKeys.length ? { attached: attKeys } : {}),
         ai: s ? { status: s.flagged ? 'ai_flagged' : 'ai_reviewed', refs: [...s.refs].sort() } : { status: 'not_reviewed' }
       });
     }
     const counts = {};
     for (const it of items) counts[it.kind] = (counts[it.kind] || 0) + 1;
-    subjects.push({ key: prefix, grade: e.grade, subject: e.subject, dir: e.dir + '/', shape, files, counts, total: items.length });
+    subjects.push({ key: prefix, grade: e.grade, subject: e.subject, dir: e.dir + '/', shape, files, attachFiles: attach, codeFiles: code, codeHash: codeHash(root, e.dir, code), counts, total: items.length });
   }
   const unknownAi = [...ai.keys()].filter(k => !lessons.some(l => l.key === k));
   for (const k of unknownAi) problems.push('auto record for unknown key ' + k);
@@ -218,7 +274,8 @@ function build(root = ROOT) {
       schema: SCHEMA,
       generated_by: 'tools/review-registry.cjs',
       note: 'GENERATED — do not edit. Lists every lesson with a content hash. Holds no human review status; AI summaries come from content/review/auto/. Human records: content/review/human/.',
-      hash: 'sha256 of canonical JSON (sorted keys, NFC) of the lesson data as loaded from the subject files',
+      hash: 'scheme 2: sha256 of canonical JSON (sorted keys, NFC, functions by source) of the lesson data plus its attached practice slices (lessons[].attached); subjects[].codeHash covers the subject\'s other local scripts',
+      hashScheme: 2,
       totals: { subjects: subjects.length, lessons: lessons.length },
       subjects, lessons
     },
@@ -235,7 +292,7 @@ function serialize(reg) {
   return '{\n' + lines.join(',\n') + '\n}\n';
 }
 
-module.exports = { build, serialize, canonical, hashOf, printedPage, catalog, dataFiles, loadSubject, enumerate, OUT, AUTO_DIR, SCHEMA };
+module.exports = { build, serialize, canonical, hashOf, printedPage, catalog, dataFiles, attachFiles, codeFiles, localScripts, loadSubject, enumerate, attachments, OUT, AUTO_DIR, SCHEMA };
 
 if (require.main === module) {
   const { registry, problems } = build(ROOT);
