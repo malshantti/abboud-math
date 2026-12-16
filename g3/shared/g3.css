@@ -165,6 +165,8 @@ h2{font-size:25px}h3{font-size:21px}
 .top .pill{background:none;padding:0;gap:5px;font-size:16px;color:var(--mut)}
 .top .pill svg{width:21px;height:21px}
 .top .pill.streak{color:var(--acc-d)}.top .pill.gems{color:var(--pri)}.top .pill.hearts{color:var(--bad)}
+/* القلوب لم تعد تتغيّر (حلقة التعلّم ll3)، فلا نعرض عدّادها في الرأس. القيمة المحفوظة S.hearts تبقى كما هي. */
+.top .pill.hearts{display:none!important}
 .top .pill.streak b{color:var(--acc-d)}.top .pill.gems b{color:var(--pri)}.top .pill.hearts b{color:var(--bad)}
 .top .mini{background:var(--card);border:1px solid var(--line);color:var(--mut)}
 .tabs .side-brand,.tabs .bk-logout{display:none!important}

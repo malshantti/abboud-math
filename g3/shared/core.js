@@ -34,7 +34,8 @@ function addXP(n){n=window.BK_XP?window.BK_XP(n):n;S.xp+=n;const t=today();S.day
  if(S.last!==t){const y=new Date(Date.now()-864e5);const ys=y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate();S.streak=S.last===ys?S.streak+1:1;S.last=t}save();hdr()}
 const LV=['بذرة','برعم','شتلة','غصن','شجيرة','شجرة','زيتونة','بستان'];
 const lvl=()=>{let l=1,need=100,x=S.xp;while(x>=need&&l<99){x-=need;l++;need=Math.round(need*1.25)}return{l,x,need}};
-function hdr(){const L=lvl();$('#hstreak').textContent=ar(S.streak);$('#hpts').textContent=ar(S.xp);const hh=$('#hhearts');if(hh){hh.textContent=ar(S.hearts);const pill=hh.closest('.pill');if(pill)pill.setAttribute('aria-label','القلوب: '+ar(S.hearts))}
+// القلوب لم تعد تتغيّر (ll3)، فعدّادها مخفيّ في الرأس (والقيمة المحفوظة S.hearts تبقى كما هي).
+function hdr(){const L=lvl();$('#hstreak').textContent=ar(S.streak);$('#hpts').textContent=ar(S.xp);const hh=$('#hhearts');if(hh){const pill=hh.closest('.pill');if(pill)pill.hidden=true}
  $('#hlvl').textContent=ar(L.l);$('#hlvlname').textContent=LV[Math.min(LV.length-1,Math.floor((L.l-1)/2))];$('#hxp').style.width=Math.round(L.x/L.need*100)+'%';$('#hxp').setAttribute('role','progressbar');$('#hxp').setAttribute('aria-valuemin','0');$('#hxp').setAttribute('aria-valuemax','100');$('#hxp').setAttribute('aria-valuenow',String(Math.round(L.x/L.need*100)));$('#hxpt').textContent=ar(L.x)+' / '+ar(L.need)}
 // الصوت: ملفات مسجّلة فقط، ولا قراءة آلية (T20). إن تعذّر الملفّ يبقى النصّ وحده ويُقال ذلك بوضوح.
 const AUD=window.AR_AUDIO||{};let cur=null;

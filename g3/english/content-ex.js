@@ -269,3 +269,87 @@ G.units.forEach(u=>u.les.forEach(l=>{const list=EX[l.id];if(!list)return;delete 
 Object.keys(EX).forEach(id=>orphans.push(id+': درس غير موجود'));
 G.exOrphans=orphans;
 })();
+
+// ———— الأساسيّات: شرح قصير لكلّ بطاقة (I3، كتبه الذكاء الاصطناعيّ ولم يراجعه معلّم) ————
+// المفتاح وجه البطاقة كما هو (c[0]). g3.js يعرض b.ex[c[0]] في اختبار «اختبر نفسك». tests/g3-basics-explanations.cjs يفشل إن نقص شرح أو بقي مفتاح بلا بطاقة.
+(function(){
+'use strict';
+const G=window.G3,BX={
+ jobs:{
+  "doctor":"«doctor» هو الطبيب: يفحص المرضى ويعالجهم.",
+  "nurse":"«nurse» هو الممرّض: يساعد الطبيب ويعتني بالمرضى.",
+  "police officer":"«police officer» هو الشرطيّ: يحفظ الأمن وينظّم السير.",
+  "teacher":"«teacher» هو المعلّم الذي يعلّمنا في المدرسة.",
+  "dentist":"«dentist» طبيب يعالج الأسنان، أمّا «doctor» فالطبيب عامّةً.",
+  "farmer":"«farmer» هو المزارع الذي يعمل في المزرعة «farm».",
+  "driver":"«driver» هو السائق، من الفعل «drive» أي يقود السيّارة.",
+  "uncle / aunt":"«uncle» رجل من أقارب العائلة مثل العمّ، و«aunt» امرأة منهم مثل العمّة."
+ },
+ food:{
+  "apples":"«apples» جمع «apple» أي تفّاحة؛ الحرف «s» في آخرها يدلّ على الجمع.",
+  "figs":"«figs» جمع «fig» أي تينة؛ الحرف «s» في آخرها يدلّ على الجمع.",
+  "onions":"«onions» جمع «onion» أي بصلة، ونطبخ البصل مع الطعام.",
+  "melon":"«melon» هو الشمّام، فاكهة صيفيّة حلوة.",
+  "oranges":"«oranges» جمع «orange» أي برتقالة، و«orange» اسم اللون البرتقاليّ أيضًا.",
+  "carrots":"«carrots» جمع «carrot» أي جزرة، خضار برتقاليّة طويلة.",
+  "tomatoes":"«tomatoes» جمع «tomato» أي حبّة بندورة؛ نزيد «es» في الجمع.",
+  "bananas":"«bananas» جمع «banana» أي موزة صفراء.",
+  "grapes":"«grapes» جمع «grape» أي حبّة عنب، وينمو العنب في عناقيد.",
+  "potatoes":"«potatoes» جمع «potato» أي حبّة بطاطا؛ نزيد «es» في الجمع."
+ },
+ animals:{
+  "tiger":"«tiger» هو النمر، حيوان مفترس جلده مخطّط بخطوط سوداء.",
+  "fox":"«fox» هو الثعلب، حيوان يشبه الكلب الصغير وله ذيل كثيف.",
+  "giraffe":"«giraffe» هي الزرافة، أطول الحيوانات رقبةً.",
+  "elephant":"«elephant» هو الفيل، حيوان ضخم له خرطوم طويل.",
+  "snake":"«snake» هي الأفعى، تزحف على الأرض لأنّها بلا أرجل.",
+  "monkey":"«monkey» هو القرد، يتسلّق الأشجار بيديه ورجليه."
+ },
+ weather:{
+  "sunny":"«sunny» من «sun» أي الشمس؛ فالجوّ المشمس تظهر فيه الشمس.",
+  "rainy":"«rainy» من «rain» أي المطر؛ فالجوّ الماطر ينزل فيه المطر.",
+  "windy":"«windy» من «wind» أي الريح؛ فالجوّ العاصف تهبّ فيه رياح قويّة.",
+  "cloudy":"«cloudy» من «cloud» أي الغيمة؛ فالجوّ الغائم تملؤه الغيوم.",
+  "hot / cold":"«hot» للجوّ الحارّ في الصيف، و«cold» للجوّ البارد في الشتاء."
+ },
+ nums:{
+  "one":"«one» أوّل الأعداد بالإنجليزيّة، وهو العدد واحد.",
+  "two":"نعدّ: «one, two»، فـ«two» هو العدد اثنان.",
+  "three":"نعدّ: «one, two, three»، فـ«three» هو العدد ثلاثة.",
+  "four":"نعدّ: «two, three, four»، فـ«four» هو العدد أربعة.",
+  "five":"نعدّ: «three, four, five»، فـ«five» هو العدد خمسة.",
+  "six":"نعدّ: «four, five, six»، فـ«six» هو العدد ستّة.",
+  "seven":"نعدّ: «five, six, seven»، فـ«seven» هو العدد سبعة.",
+  "eight":"نعدّ: «six, seven, eight»، فـ«eight» هو العدد ثمانية.",
+  "nine":"نعدّ: «seven, eight, nine»، فـ«nine» هو العدد تسعة.",
+  "ten":"نعدّ: «eight, nine, ten»، فـ«ten» هو العدد عشرة."
+ },
+ days:{
+  "Sunday":"«Sunday» يأتي بعد «Saturday» أي السبت، فهو يوم الأحد.",
+  "Monday":"«Monday» يأتي بعد «Sunday» أي الأحد، فهو يوم الاثنين.",
+  "Tuesday":"«Tuesday» يأتي بعد «Monday» أي الاثنين، فهو يوم الثلاثاء.",
+  "Wednesday":"«Wednesday» يأتي بعد «Tuesday» أي الثلاثاء، فهو يوم الأربعاء.",
+  "Thursday":"«Thursday» يأتي بعد «Wednesday» أي الأربعاء، فهو يوم الخميس.",
+  "Friday":"«Friday» يأتي بعد «Thursday» أي الخميس، فهو يوم الجمعة.",
+  "Saturday":"«Saturday» يأتي بعد «Friday» أي الجمعة، فهو يوم السبت."
+ },
+ clothes:{
+  "scarf":"«scarf» هو الوشاح، نلفّه حول الرقبة في البرد.",
+  "jacket":"«jacket» هي السترة، نلبسها فوق القميص.",
+  "trousers":"«trousers» هو البنطال، نلبسه على الرجلين، وتنتهي الكلمة دائمًا بـ«s».",
+  "trainers":"«trainers» حذاء رياضيّ نلبسه للجري واللعب.",
+  "tracksuit":"«tracksuit» بدلة رياضيّة: سترة وبنطال نلبسهما للرياضة.",
+  "slippers":"«slippers» هو الخفّ (الشبشب)، نلبسه في البيت."
+ },
+ countries:{
+  "Palestine":"«Palestine» هي فلسطين، وطننا.",
+  "Britain":"«Britain» هي بريطانيا، بلد يتكلّم أهله الإنجليزيّة.",
+  "Jordan":"«Jordan» هو الأردن، ونهر الأردن بالإنجليزيّة «the Jordan River».",
+  "Egypt":"«Egypt» هي مصر، ويجري فيها نهر النيل «the Nile».",
+  "the United States":"«the United States» هي الولايات المتّحدة: «United» متّحدة و«States» ولايات.",
+  "Australia":"«Australia» هي أستراليا، بلد بعيد يعيش فيه الكنغر."
+ }
+};
+G.basics.forEach(b=>{if(BX[b.id])b.ex=Object.assign({},b.ex||{},BX[b.id])});
+window.G3_BASICS_EX=BX;
+})();

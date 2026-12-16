@@ -120,11 +120,12 @@ R.placed=function(){const log=S.log[S.log.length-1];let rec=G.units[0];
  S.seen.place=rec.id;A.save();PL=null;
  return '<h2>نتيجة تحديد المستوى</h2><div class="card hero"><img src="'+img('celebrate')+'" alt="" width="80"><div><p>نقترح أن تبدأ من <b>الوحدة '+ORD[G.units.indexOf(rec)]+': '+esc(rec.t)+'</b>.</p>'+(log?'<small class="mut">دقّتك: '+log.pc+'٪</small>':'')+'</div></div><a class="btn big" href="#/u/'+rec.les[0].id+'">'+ic('play')+' ابدأ من هنا</a>'};
 // ———— الأساسيّات: بطاقات قلّابة ثمّ اختبار ————
+// شرح البطاقة في b.ex، مفتاحه وجه البطاقة (content-ex.js لكلّ مادّة)، ويظهر في ملاحظة الاختبار بعد كلّ إجابة مثل q.ex.
 R.basics=()=>'<h2>الأساسيات</h2><div class="grid">'+G.basics.map((b,i)=>'<a class="tile c'+(i%4)+'" href="#/b/'+b.id+'"><span class="ti">'+ic(b.ic||'book')+'</span><b>'+esc(b.t)+'</b><small>'+esc(b.d)+'</small></a>').join('')+'</div>';
 R.b=id=>{const b=G.basics.find(x=>x.id===id);if(!b)return R.basics();
  return '<div class="mut small"><a href="#/basics">الأساسيات</a></div><h2>'+esc(b.t)+'</h2><p class="mut">اضغط البطاقة لترى الجواب.</p><div class="g3-cards">'+b.cards.map((c,i)=>'<button class="g3-flip'+(b.ltr?' ltr':'')+'" data-f="'+i+'"><span class="f">'+c[0]+(c[2]?' '+A.say(c[2]):'')+'</span><span class="k">'+c[1]+'</span></button>').join('')+'</div><button class="btn big" id="go" style="margin-top:12px">'+ic('play')+' اختبر نفسك</button>'};
 R.after_b=id=>{const b=G.basics.find(x=>x.id===id);if(!b)return;A.$$('.g3-flip').forEach(x=>x.onclick=e=>{if(e.target.closest('[data-say]'))return;x.classList.toggle('on')});
- A.$('#go').onclick=()=>{const all=b.cards.map(c=>c[1]);quiz(shuffle(b.cards).slice(0,8).map(c=>({q:(b.ask||'ما الجواب؟')+'<br><b class="'+(b.ltr?'ltr':'')+'">'+c[0]+'</b>',html:true,o:[c[1],...shuffle(all.filter(x=>x!==c[1])).slice(0,3)],a:0})),{key:'b:'+id,title:b.t,back:'#/b/'+id})}};
+ A.$('#go').onclick=()=>{const all=b.cards.map(c=>c[1]);quiz(shuffle(b.cards).slice(0,8).map(c=>({q:(b.ask||'ما الجواب؟')+'<br><b class="'+(b.ltr?'ltr':'')+'">'+c[0]+'</b>',html:true,o:[c[1],...shuffle(all.filter(x=>x!==c[1])).slice(0,3)],a:0,ex:(b.ex&&typeof b.ex[c[0]]==='string'&&b.ex[c[0]])||''})),{key:'b:'+id,title:b.t,back:'#/b/'+id})}};
 // ———— المغامرات ————
 const ADV=[['race','سباق الدقيقة','أجب عن أكبر عدد من الأسئلة في دقيقة واحدة.','bolt'],['mix','رحلة الوحدات','عشرة أسئلة من كلّ الدروس.','compass'],['match','لعبة المطابقة','صِل كلّ بطاقة بما يناسبها.','puzzle'],['review','مراجعة ذكيّة','أسئلة من الدروس التي تحتاج إلى مراجعة.','leaf']];
 R.play=()=>'<h2>المغامرات</h2><div class="grid">'+ADV.map((a,i)=>'<a class="tile c'+i+'" href="#/adv/'+a[0]+'"><span class="ti">'+ic(a[3])+'</span><b>'+a[1]+'</b><small>'+a[2]+'</small></a>').join('')+'</div>';

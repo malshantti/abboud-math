@@ -133,7 +133,7 @@ eq(stats.arabic.back,30,'30 Arabic «اقرأ السؤال واختر الجوا
  for(const k of ['.review-card{','.g3-recall{','.chip.reveal{','.qstep{','.fbstep{','prefers-reduced-motion:reduce){.chip.reveal'])ok(css.includes(k),'css '+k);
  for(const sub of SUBJECTS){const h=read('g3/'+sub+'/index.html'),sw=read('g3/'+sub+'/sw.js');const lv=h.match(/\.\.\/shared\/loop\.js\?v=([\w-]+)/);
   ok(lv&&h.indexOf('shared/loop.js')<h.indexOf('shared/core.js'),sub+' loads loop.js before core.js');ok(sw.includes('"../shared/loop.js?v='+lv[1]+'"'),sub+' sw precaches loop.js');
-  ok(/const V='[^']*-ll3'/.test(sw),sub+' cache token ll3');for(const f of ['core.js','g3.js','g3.css'])ok(new RegExp('shared/'+f.replace('.','\\.')+'\\?v=[\\w-]*-ll3"').test(h),sub+' '+f+' ?v=…-ll3')}
+  ok(/const V='[^']*-ll3(-[\w]+)*'/.test(sw),sub+' cache token ll3');for(const f of ['core.js','g3.js','g3.css'])ok(new RegExp('shared/'+f.replace('.','\\.')+'\\?v=[\\w-]*-ll3"').test(h),sub+' '+f+' ?v=…-ll3')}
  const audio=read('g3/AUDIO.md');ok(audio.includes('حلقة التعلّم')&&audio.includes('نراجع'),'new on-screen lines listed in g3/AUDIO.md');}
 console.log('ok: pure checks',checks,JSON.stringify(stats));
 
