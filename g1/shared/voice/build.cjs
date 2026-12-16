@@ -37,8 +37,10 @@ for(const subject of subjects){const isM=subject==='mostawa',course=isM?null:loa
   const index={},jobs=[],seen=new Set(),bare=[];
   const spokenOf={};
   for(const {text,lang,spoken:sp} of (isM?collectMostawa():collect(course))){const k=AU.key(text,lang,sp);const spoken=AU.clean(sp||say[text]||text);if(seen.has(k)){if(spokenOf[k]!==spoken)console.warn('  different spoken text for the same display text (first kept): '+text);continue;}seen.add(k);spokenOf[k]=spoken;if(lang==='ar'&&/[\u0621-\u064a]{3}/.test(spoken)&&!HARAKAT.test(spoken))bare.push(text);
-    const f=AU.hash(VOICE[lang]+'|'+spoken);index[k]=f;jobs.push({file:path.join(OUT,f+'.mp3'),text:spoken,voice:VOICE[lang]});}
-  const missing=jobs.filter(j=>!fs.existsSync(j.file));
+    const f=AU.hash(VOICE[lang]+'|'+spoken);index[k]=f;jobs.push({key:k,file:path.join(OUT,f+'.mp3'),text:spoken,voice:VOICE[lang]});}
+  /* مقطع بشري أو مسجّل بصوت آخر (human.json) يغني عن توليد مقطع edge-tts للمفتاح نفسه. */
+  const humanHas=k=>{const hf=path.join(__dirname,'human.json');if(isM||!fs.existsSync(hf))return false;const f=(JSON.parse(fs.readFileSync(hf,'utf8'))[subject]||{})[k];return !!f&&fs.existsSync(path.join(OUT,f+'.mp3'));};
+  const missing=jobs.filter(j=>!fs.existsSync(j.file)&&!humanHas(j.key));
   console.log(subject+': '+jobs.length+' clips, '+missing.length+' to generate, '+bare.length+' Arabic texts without harakat (add to '+subject+'/voice/say.json)');
   if(isM){if(bare.length)console.warn('  mostawa texts without harakat:\n  '+bare.join('\n  '));}
   else {const uv=path.join(G1,subject,'voice/unvoweled.txt');fs.mkdirSync(path.dirname(uv),{recursive:true});fs.writeFileSync(uv,bare.length?bare.join('\n')+'\n':'');}

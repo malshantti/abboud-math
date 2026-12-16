@@ -33,7 +33,14 @@ The engine renders a big speaker button beside the prompt/step text and on every
 New `ENGINE` phrases are recorded by the next `node g1/shared/voice/build.cjs math arabic english life`; until then the engine shows the text and skips the missing clip silently.
 - Recorded fallbacks (`goOn` «نُكْمِلُ مَعًا.», `partDone` «أَنْهَيْنَا جُزْءًا، هَيَّا نُكْمِلُ.»): clips that already exist in `g1/shared/audio/` (recorded for `/mostawa/`, same voice), indexed for the four subjects. Where the exact phrase is not recorded yet, the engine plays the fallback instead: `guided`/`answerIs` → `goOn`; `done2`/`done1`/`roundDone2`/`roundDone1` → `partDone`; home review card speaker → `reviewIntro` → `goOn`. The finish screen and the review card have a speaker button that replays that main phrase, and icon buttons (↻ نحاول مرة أخرى، البيت = رحلتي، السهم = الدرس التالي).
 - All automatic feedback (after an answer, end of lesson) goes through `autoplay`, so it respects «الصوت متوقف»; speaker buttons always play.
-- Not yet recorded (checked by `tests/early-learning-loop.cjs` against the four `audio-index.js`): `goodRetry`, `recovered`, `recall`, `method`, `tapIt`, `buildIt`, `answerIs`, `guided`, `done2`, `done1`, `reviewIntro`, `roundDone2`, `roundDone1`.
+- Not yet recorded (checked by `tests/early-learning-loop.cjs` against the four `audio-index.js`): none.
+
+## ElevenLabs clips (`human.json`)
+Some clips are recorded with ElevenLabs (model `eleven_v4`, one take each) instead of edge-tts, then processed with the same ffmpeg chain as `tts.py` (loudnorm I=-19, mono, 24 kHz, 48 kbps). File name = `cyrb53("elevenlabs:" + voiceId + "|" + spokenText)`. They are listed in `g1/shared/voice/human.json` (`{subject:{key:file}}`), which overrides edge-tts; `build.cjs` does not generate an edge-tts clip for a key that already has one there.
+- Arabic voice `AaPQgKx5hTECmrEMhiZn` (Mahmoud, Arabic teacher): the 13 learning-loop `ENGINE` phrases above, in all four subjects.
+- English voice `Xb7hH8MSUJpSbSDYk0k2` (Alice, British): the 14 unit chants and the three «This is a …» sentences in `english`, which edge-tts had read with the Arabic voice.
+- Still read by the Arabic voice: the 26 letter-sound rows (`apple: a /a/` …). An isolated phoneme needs a human recording; text-to-speech mispronounces it.
+- These clips have not been checked by a human listener yet.
 
 ## Letters, syllables, words in your own scenes
 Add the strings to a `speak` array anywhere in the lesson/task/scene object so the builder records them:
