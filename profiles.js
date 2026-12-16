@@ -101,7 +101,10 @@ function writer(key){
    if(get(K.transition)||get(K.restore)||!stash()||!set(slot(owner,key),value)){storageError();show(false);return false}
    // تبقى نسخة العمل للتوافق، لكن المصدر المعتمد للحفظ والقراءة هو ملف الطالب.
    if(owns()&&!get(K.transition)&&!set(key,value))set(key,null);
-   if(notice){notice.remove();notice=null}lastError='';return true;
+   if(notice){notice.remove();notice=null}lastError='';
+   // يخبر طبقة المتعلّم (journal.js) أن المادة حفظت تقدّمها، فتقارن الملخّص دون أن تعرف شكل حفظ المحرّك.
+   try{window.dispatchEvent(new CustomEvent('bustan:progress-saved',{detail:{key}}))}catch(e){}
+   return true;
   });
  }
  if(typeof window.addEventListener==='function')window.addEventListener('storage',e=>{if([K.owner,K.session].includes(e.key)&&!owns())freeze()});

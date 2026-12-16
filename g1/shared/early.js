@@ -154,6 +154,7 @@
     if(current.adventure)next.rounds=Math.min(100000,next.rounds+1);
     else {next.last=current.lesson.id;if(!Object.hasOwn(next.completed,current.lesson.id))next.completed[current.lesson.id]={at:new Date().toISOString(),attempts:Math.min(10000,Math.max(1,current.attempts))};}
     const ok=await save(JSON.stringify(next));if(session!==current||serial!==current.token)return;
+    if(ok&&!current.adventure&&!done(current.lesson.id))try{dispatchEvent(new CustomEvent('bustan:learn',{detail:{type:'lesson_complete',subject:'g1-'+C.id,lesson:current.lesson.id,score:null,stars:3}}))}catch(_){}/* سجلّ المتعلّم (journal.js) */
     if(!ok){current.busy=false;query('.g1-modal-body').innerHTML='<p class="g1-notice" role="alert">تعذّر حفظ الخطوة. تأكّد من ملف الطالب والمساحة المتاحة، ثم أعد المحاولة.</p>'+button('أحاول حفظ الخطوة','retry-save');return;}
     state=next;if(AU)AU.autoplay(AU.ENGINE.done,'ar');query('#g1-lesson-dialog').innerHTML='<div class="g1-finish"><img src="../../assets/img/av-celebrate.webp" width="170" height="170" alt="زيتون يحتفل بخطوتك"><h2 id="g1-activity-title">رائع! أتممنا الخطوة.</h2><p>فهمنا الفكرة وجرّبناها معًا.</p>'+button('العودة إلى رحلتي '+icon('arrow'),'finish')+'</div>';query('[data-action="finish"]').focus();
   }

@@ -88,6 +88,7 @@ R.after_quiz=function(){if(!Q)return;let sel=-1;const q=Q.qs[Q.i];
  $('#qnext').onclick=()=>{Q.i++;if(Q.i>=Q.qs.length)return finish();render()}};
 function finish(){const n=Q.qs.length,pc=Math.round(Q.ok/n*100),xp=Q.ok*10+(pc===100?20:0);addXP(xp);const m=Q.meta||{};
  if(m.key&&!m.review){S.done[m.key]=Math.max(S.done[m.key]||0,pc)}const log={t:Date.now(),k:m.key||'',n:m.title||'',pc};if(m.review)log.review=true;S.log.push(log);if(S.log.length>200)S.log.shift();save();checkAch();
+ try{if(m.key&&!m.review)dispatchEvent(new CustomEvent('bustan:learn',{detail:{type:'quiz_result',subject:'g'+C.grade+'-'+C.subject,lesson:m.key,score:pc}}))}catch(e){}// سجلّ المتعلّم (journal.js)
  const wrong=Q.wrong;Q=null;$('#app').innerHTML='<div class="page qz end card"><img src="img/'+(pc>=70?'zaytoun-celebrate':'zaytoun-encourage')+'.webp" alt=""><h2>'+(pc>=90?'ممتاز!':pc>=70?'عمل جيّد':'نتعلّم من الخطأ')+'</h2><div class="statrow"><div><div class="big-n">'+pc+'٪</div>الدقّة</div><div><div class="big-n">+'+xp+'</div>نقاط</div></div>'+
  (m.review?'<p class="mut">هذا تدريب لتصحيح الأخطاء، ولا يغيّر نتيجة إتقان الدرس أو النشاط.</p>':'')+
  (wrong.length?'<div class="card" style="text-align:right"><b>راجع هذه:</b><ul>'+wrong.map(q=>'<li>'+q.q.replace(/<[^>]+>/g,'')+' — <b>'+(q.html?q.o[q.a]:esc(q.o[q.a]))+'</b></li>').join('')+'</ul></div>':'')+
