@@ -104,6 +104,41 @@ checks++;
 // A record for a lesson that is gone is history (orphaned), never a failure and never an approval.
 for (const w of humanCheck.warnings) console.log('review-registry: ' + w);
 
+// 4a. Provenance: no commit by an AI agent, a bot or a tool may touch the human records.
+// Author name and email and every Co-Authored-By trailer are checked (English and Arabic,
+// any case). The only exception is a commit that leaves the file as the empty scaffold
+// "[]" when it was absent or empty before (the commit that created it).
+const AI_AUTHOR = /(claude|anthropic|openai|chat\s*gpt|\bgpt\b|\bgpt-?\d|copilot|gemini|codex|devin|dependabot|renovate|\bllm\b|\bbots?\b|\[bot\]|-bot\b|\bagent\b|\bai[\s_-]*(agent|assistant|model|bot|tool)|^\s*ai\s*(<|$)|artificial intelligence|language model|ذكاء\s*(ال)?اصطناع|(^|\s)(ال)?(بوت|روبوت)($|\s)|نموذج\s*لغوي|كلود|أنثروبيك|جيميني)/i;
+for (const t of ['Claude <noreply@anthropic.com>', 'Claude Opus 5.5 <noreply@anthropic.com>', 'github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>',
+  'dependabot <x@y>', 'AI <x@y>', 'مساعد الذكاء الاصطناعي <x@y>', 'Some AI agent <x@y>', 'ChatGPT <x@openai.com>', 'كلود'])
+  check(AI_AUTHOR.test(t), 'provenance pattern catches ' + t);
+for (const t of ['Mohammed alshantti <mohammedalshantti2000@gmail.com>', 'Ai Nakamura <ai@school.ps>', 'Abbott <a@b.c>', 'سارة الوكيل <s@x.ps>'])
+  check(!AI_AUTHOR.test(t), 'provenance pattern spares ' + t);
+(function provenance() {
+  const gitq = args => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 });
+  let log;
+  try { log = gitq(['log', '--format=%H%x00%an <%ae>%x00%B%x1e', '--', humanFile]); }
+  catch (e) { console.log('review-registry: provenance check SKIPPED — no git history here (' + humanFile + ' authors not verified)'); return; }
+  let shallow = new Set();
+  try { shallow = new Set(fs.readFileSync(path.resolve(root, gitq(['rev-parse', '--git-path', 'shallow']).trim()), 'utf8').split('\n').filter(Boolean)); } catch (e) { /* not shallow */ }
+  const fileAt = rev => { try { return JSON.parse(gitq(['show', rev + ':' + humanFile])); } catch (e) { return undefined; } };
+  const commits = log.split('\x1e').map(x => x.trim()).filter(Boolean).map(x => { const [h, author, body] = x.split('\x00'); return { h, author, body: body || '' }; });
+  let seen = 0, boundary = 0;
+  for (const c of commits) {
+    if (shallow.has(c.h)) { boundary++; continue; } // a shallow boundary seems to touch every file; its real diff is unknown
+    seen++;
+    const who = [c.author].concat([...c.body.matchAll(/^co-authored-by:\s*(.+)$/gim)].map(m => m[1].trim()));
+    const ai = who.filter(w => AI_AUTHOR.test(w));
+    if (!ai.length) continue;
+    const now = fileAt(c.h), before = fileAt(c.h + '^');
+    const scaffold = Array.isArray(now) && now.length === 0 && (before === undefined || (Array.isArray(before) && before.length === 0));
+    if (!scaffold) assert.fail(humanFile + ' was changed by commit ' + c.h.slice(0, 10) + ' whose author or co-author is an AI/bot (' + ai.join('; ') + '). Only the owner records human reviews, by hand.');
+  }
+  checks++;
+  if (!seen) console.log('review-registry: provenance check SKIPPED — history unavailable (shallow clone' + (boundary ? ', ' + boundary + ' boundary commit(s) ignored' : '') + '); fetch full history (fetch-depth: 0) to verify ' + humanFile + ' authors');
+  else if (shallow.size) console.log('review-registry: provenance checked ' + seen + ' commit(s); shallow clone, older history not verified');
+})();
+
 // The validator itself: synthetic records (never written to disk). Validation is
 // pinned to a fixed "today" so these checks do not depend on the clock.
 const T = { knownHash, knownCode, aliases, today: '2027-06-01' };
@@ -236,6 +271,8 @@ const sw = read('admin/sw.js');
 for (const f of ['reviews.html', 'reviews.js', 'reviews.css', 'review-state.js']) check(sw.includes("'" + f + "'"), 'admin service worker caches ' + f);
 check(!/content\/review/.test(sw), 'review data is not precached (always fetched fresh)');
 check(/AI|ذكاء اصطناعي/.test(page) && /بشري|معلّم/.test(page), 'page distinguishes AI and human review');
+check(/^\/content\/review\/human\/\s+@malshantti\s*$/m.test(read('.github/CODEOWNERS')), 'CODEOWNERS: the owner owns content/review/human/');
+check(/never edit this folder/i.test(read('content/review/human/README.md')), 'human README tells agents never to edit the folder');
 const robots = read('robots.txt');
 for (const d of ['/admin/', '/content/review/', '/reviews/']) check(new RegExp('^Disallow: ' + d.replace(/\//g, '\\/') + '$', 'm').test(robots), 'robots.txt disallows ' + d);
 check(!/content\/review|\/reviews\//.test(read('sitemap.xml')), 'sitemap does not list review data');
@@ -276,16 +313,17 @@ const arabicDigits = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d
   const page1 = await runPage();
   const statsHtml = page1.el('review-stats').innerHTML;
   check(statsHtml.includes(arabicDigits(registry.lessons.length)), 'page shows the lesson total');
-  check(/لا توجد أي مراجعة بشرية مسجّلة بعد/.test(page1.el('review-status').innerHTML), 'page says plainly that no human review exists yet');
+  if (!human.length) check(/لا توجد أي مراجعة بشرية مسجّلة بعد/.test(page1.el('review-status').innerHTML), 'page says plainly that no human review exists yet');
+  else check(page1.el('review-status').innerHTML.includes('سجلّات بشرية صالحة: ' + arabicDigits(humanCheck.valid.length)), 'page counts the valid human records');
   check(page1.fetched.every(u => u.startsWith('../content/review/')), 'page fetches only review data');
   check((page1.el('review-matrix').innerHTML.match(/data-subject=/g) || []).length === registry.subjects.length, 'matrix has one row per grade and subject');
-  check(!/rv-approved"/.test(page1.el('review-list').innerHTML), 'no lesson is shown as approved while there are no human records');
+  if (!human.length) check(!/rv-approved"/.test(page1.el('review-list').innerHTML), 'no lesson is shown as approved while there are no human records');
   const flt = page1.el('review-filters');
   page1.el('f-subject').value = 'g4-math'; page1.el('f-status').value = 'ai_flagged';
   flt.listeners.input({ target: { id: 'f-status' } });
   const flaggedG4 = registry.lessons.filter(l => l.key.startsWith('g4-math/') && l.ai.status === 'ai_flagged').length;
   check(page1.el('list-summary').textContent.startsWith(arabicDigits(flaggedG4) + ' '), 'filter by subject and AI status');
-  check(/rv-ai flagged/.test(page1.el('review-list').innerHTML) && !/rv-approved"/.test(page1.el('review-list').innerHTML), 'AI-flagged lessons use AI styling, never approval styling');
+  check(/rv-ai flagged/.test(page1.el('review-list').innerHTML) && (human.length || !/rv-approved"/.test(page1.el('review-list').innerHTML)), 'AI-flagged lessons use AI styling, never approval styling');
   check(page1.el('checklist-link').href.endsWith('checklists/g4-math.csv'), 'checklist download follows the subject filter');
   check(/وكيل ذكاء اصطناعي/.test(page1.el('review-list').innerHTML) && !/[A-Z]-[a-z]+-teacher/.test(page1.el('review-list').innerHTML) && !/>ok</.test(page1.el('review-list').innerHTML), 'AI notes name an AI agent, never an internal agent id or a bare "ok"');
 
