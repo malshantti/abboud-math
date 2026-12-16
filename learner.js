@@ -1,7 +1,7 @@
 /* نموذج المتعلّم (قراءة فقط): يحوّل حفظ كل مادة، بأشكاله الخمسة، إلى ملخّص واحد SubjectSummary.
    لا يكتب في مفاتيح المواد أبدًا، ولا يغيّر شكلها. قائمة الدروس وعناوينها من learner-index.js (يولّدها tools/build-learner-index.cjs).
    العائلات:
-   - early (g1، g2): {version:1, completed:{id:{at,attempts}}, rounds, last}، لا رابط مباشر للدرس (المسارات home/basics/play/lab/report فقط).
+   - early (g1، g2): {version:1, completed:{id:{at,attempts}}, rounds, last}؛ الرابط #/home?l=<id> يفتح فصل الدرس ثم الدرس نفسه (early.js).
    - g3 (g3/shared/core.js + g3.js) وcore (core.js + les.js، والمحرّك المشترك assets/engine بالمفتاح نفسه): done{id:%} و(في المحرّك) skills{id:{status,best,lastAt}}؛ الإتقان ≥ ٧٠٪؛ المسار #/u/<id> (المحرّك يقبله بديلًا لـ #/lesson/<id>).
    - sec (العربية ٦ و٨ على core.js): الأقسام done{"U:k":%}؛ المسار #/u/U/k.
    - ui7m (رياضيات ٦ و٨): skills{id:{status:'mastered'|…,best,lastAt}}؛ المسار #/lesson/<id>.
@@ -22,13 +22,15 @@
   };
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   const num = v => (typeof v === 'number' && isFinite(v)) ? v : (typeof v === 'string' && v.trim() !== '' && isFinite(+v) ? +v : null);
-  const time = v => { if (typeof v === 'number' && isFinite(v) && v > 0) return v; if (typeof v === 'string') { const t = Date.parse(v); return isFinite(t) ? t : null; } return null; };
+  /* تاريخ بلا ساعة (YYYY-MM-DD، كما تكتبه إنجليزية ٦ و٨) يُقرأ يومًا محليًا، لا منتصف ليل UTC. */
+  const DAY = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
+  const time = v => { if (typeof v === 'number' && isFinite(v) && v > 0) return v; if (typeof v === 'string') { const d = DAY.exec(v); if (d) return new Date(+d[1], d[2] - 1, +d[3]).getTime(); const t = Date.parse(v); return isFinite(t) ? t : null; } return null; };
   const later = (a, b) => (a == null ? b : b == null ? a : Math.max(a, b));
   /* نجوم الدرس ٠–٣ من نتيجته: ٣ للمتقن بـ ٩٠٪ فأكثر (أو المكتمل في early)، ٢ للمتقن، ١ لمحاولة لم تبلغ الإتقان. */
   const starsOf = (done, score) => done ? (score == null || score >= 90 ? 3 : 2) : (score > 0 ? 1 : 0);
 
   const HASH = {
-    early: () => '#/home',
+    early: id => '#/home?l=' + encodeURIComponent(id),
     g3: id => '#/u/' + encodeURIComponent(id),
     core: id => '#/u/' + encodeURIComponent(id),
     sec: id => '#/u/' + id.split(':').map(encodeURIComponent).join('/'),
@@ -45,6 +47,7 @@
     const h = String(hash || ''), dec = s => { try { return decodeURIComponent(s); } catch (e) { return s; } };
     let id = null, m;
     if (d.f === 'sec') { m = h.match(/^#\/u\/([^/]+)\/([^/?#]+)/); if (m) id = dec(m[1]) + ':' + dec(m[2]); }
+    else if (d.f === 'early') { m = h.match(/^#\/home\?l=([^&#]+)/); if (m) id = dec(m[1]); }
     else if ((m = h.match(/^#\/(?:u|lesson)\/([^/?#]+)/))) id = dec(m[1]);
     return id && d.l.some(l => l[0] === id) ? id : null;
   }
@@ -57,7 +60,8 @@
   function lessonStates(code, raw, idx) {
     const d = index(idx)[code]; if (!d) return null;
     const s = parse(raw), out = {}; let last = null, updated = null;
-    const put = (id, done, score, t) => { out[id] = { done: !!done, score: score == null ? null : Math.max(0, Math.min(100, Math.round(score))), t: t || null }; updated = later(updated, t); };
+    /* day: حين لا يُعرف من الوقت إلا اليوم (YYYY-MM-DD)، فيحكم الكاشف بحداثته باليوم لا بالدقائق. */
+    const put = (id, done, score, t, day) => { out[id] = { done: !!done, score: score == null ? null : Math.max(0, Math.min(100, Math.round(score))), t: t || null }; if (day) out[id].day = day; updated = later(updated, t); };
     if (d.f === 'early') {
       const ok = s.version === 1, rec = ok ? obj(s.completed) : {};
       /* شروط early.js normalize نفسها: تاريخ صالح وعدد محاولات صحيح بين ١ و١٠٠٠٠. */
@@ -83,9 +87,10 @@
       const skills = obj(s.skills);
       for (const [id] of d.l) { const sk = obj(skills[id]); put(id, sk.status === 'mastered', num(sk.best), time(sk.lastAt)); }
     } else if (d.f === 'ui7e') {
-      const units = obj(s.units), times = {};
-      (Array.isArray(s.log) ? s.log : []).forEach(e => { if (e && typeof e === 'object' && e.u) times[e.u] = later(times[e.u], time(e.d)); });
-      for (const [id] of d.l) { const q = obj(obj(units[id]).quiz), best = num(q.best); put(id, best != null && best >= MASTERY.ui7e, best, times[id] || null); }
+      const units = obj(s.units), times = {}, days = {};
+      (Array.isArray(s.log) ? s.log : []).forEach(e => { if (!e || typeof e !== 'object' || !e.u) return; times[e.u] = later(times[e.u], time(e.d));
+        if (typeof e.d === 'string' && DAY.test(e.d) && !(days[e.u] > e.d)) days[e.u] = e.d; });
+      for (const [id] of d.l) { const q = obj(obj(units[id]).quiz), best = num(q.best); put(id, best != null && best >= MASTERY.ui7e, best, times[id] || null, days[id]); }
     }
     if (!last) { let bt = null; for (const id in out) if (out[id].t != null && (bt == null || out[id].t > bt)) { bt = out[id].t; last = id; } }
     return { family: d.f, lessons: out, last, updatedAt: updated };
@@ -140,14 +145,46 @@
       if (ok) lsSet(key, value);
       return Promise.resolve(ok);
     },
-    /* قبل التسجيل لا تبدّل profiles.js النسخة العاملة عند تبديل الطالب؛ نعيدها لصاحب الملف الحالي عند كل تحميل. */
+    /* خانة الطفل هي المرجع دائمًا: طبقة المتعلّم وحدها تكتب هذا المفتاح، وتكتب الخانة أولًا (مباشرة أو عبر PROFILES.writer).
+       فإن خالفتها النسخة العاملة (بقيت من أخ قبل تسجيل المفتاح في PER، أو من تبويب قديم) نعيدها لصاحب الملف الحالي.
+       مسجَّلًا: لا نمسّ النسخة العاملة إن كانت الخانة فارغة (قيمة تبنّاها profiles.js من ADOPT ولم تُحفظ في الخانة بعد). */
     align(key) {
-      const p = store.profile(); if (!p || store.registered(key)) return;
-      const v = lsGet(store.slot(p.id, key)); if (lsGet(key) !== v) lsSet(key, v);
+      const p = store.profile(); if (!p) return;
+      const v = lsGet(store.slot(p.id, key));
+      if (store.registered(key) && v == null) return;
+      if (lsGet(key) !== v) lsSet(key, v);
     }
   };
   function read(code, idx) { const d = index(idx)[code]; return d ? store.get(d.k) : null; }
   function summary(code, idx) { return summarize(code, read(code, idx), idx); }
 
-  return { SU, MASTERY, parse, summarize, lessonStates, lessonHref, lessonFromHash, lessonTitle, codeFromPath, codes, starsOf, store, read, summary };
+  /* ما حقّقه الطفل قبل سجلّ المتعلّم، للعرض فقط (لا يُكتب شيء): أطول سلسلة ما زالت حيّة في مواده
+     (S.streak مع آخر يوم نشاط اليوم أو أمس، أو أيام إكمال الدروس في early) ونجوم دروسه من حفظ كل مادة.
+     تعرض الشارة الأكبر من هذا ومن السجلّ، فلا تهبط سلسلة طفل أو نجومه إلى صفر يوم يصل السجلّ. */
+  const ymd = v => { const m = typeof v === 'string' && DAY.exec(v.slice(0, 10)); return m ? +m[1] * 1e4 + +m[2] * 100 + +m[3] : null; };
+  const locDay = t => { const d = new Date(t); return d.getFullYear() * 1e4 + (d.getMonth() + 1) * 100 + d.getDate(); };
+  const utcDay = t => { const d = new Date(t); return d.getUTCFullYear() * 1e4 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
+  function earlyStreak(s, now) {
+    const days = new Set(Object.values(obj(s.completed)).map(r => r && typeof r.at === 'string' && time(r.at) != null ? locDay(time(r.at)) : null).filter(Boolean));
+    const t = new Date(now); if (!days.has(locDay(t.getTime()))) t.setDate(t.getDate() - 1);
+    let n = 0; while (days.has(locDay(t.getTime()))) { n++; t.setDate(t.getDate() - 1); }
+    return n;
+  }
+  function legacy(idx, now) {
+    now = now == null ? Date.now() : now;
+    const live = [locDay(now), utcDay(now)], alive = [...live, locDay(now - 864e5), utcDay(now - 864e5)];
+    let streak = 0, stars = 0, today = false;
+    for (const code of codes(idx)) {
+      const raw = read(code, idx); if (raw == null || raw === '') continue;
+      const s = parse(raw); if (!Object.keys(s).length) continue;
+      try { stars += summarize(code, s, idx).stars; } catch (e) {}
+      if (index(idx)[code].f === 'early') { const n = earlyStreak(s, now); if (n > streak) streak = n; continue; }
+      const n = num(s.streak), last = ymd(s.lastDay) || ymd(s.last);
+      if (n > 0 && last && alive.includes(last)) { if (n > streak) streak = Math.floor(n); if (live.includes(last)) today = true; }
+    }
+    return { streak, stars, today };
+  }
+
+  return { SU, MASTERY, parse, summarize, lessonStates, lessonHref, lessonFromHash, lessonTitle, codeFromPath, codes, starsOf, store, read, summary, legacy };
+
 });

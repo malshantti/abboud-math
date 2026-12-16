@@ -157,10 +157,17 @@
 
     else if(action==='print')window.print();
   });
-  window.addEventListener('hashchange',()=>{render();query('#main').focus();});
+  /* رابط مباشر من صفحة الطفل الرئيسية أو لوحة «ماذا بعد» (learner.js): #/home?l=<id> يختار فصل الدرس الدراسي ثم يفتح الدرس نفسه،
+     فيصل الطفل إلى الدرس الموعود لا إلى درس الفصل المعروض. يُستبدل الرابط بـ #/home فلا يُعاد فتحه عند التحديث. */
+  function openLinked(){const m=/^#\/home\?l=([^&#]+)/.exec(location.hash);if(!m||!state)return false;
+    try{history.replaceState(null,'',location.pathname+location.search+'#/home');}catch(_){}
+    let id='';try{id=decodeURIComponent(m[1]);}catch(_){return false;}
+    const lesson=curriculum.find(l=>l.id===id)||curriculum.find(l=>(merged[l.id]||[]).includes(id));if(!lesson)return false;
+    term=lesson.term||1;render();begin(lesson);return true;}
+  window.addEventListener('hashchange',()=>{if(openLinked())return;render();query('#main').focus();});
   window.addEventListener('storage',event=>{if(['bustan_owner','bustan_session'].includes(event.key))closeSession();});
   for(const event of ['online','offline'])window.addEventListener(event,()=>{const target=query('.g1-connection');if(target)target.textContent=navigator.onLine?'جاهزون لنتعلّم':'نتعلّم دون إنترنت';});
-  P.ready.then(ok=>{if(!ok){app.innerHTML='<p class="g1-notice" role="alert">'+esc(P.error()||'تعذّر قراءة ملفك. أعد فتحه من صفحة الدخول.')+'</p>';return;}if(!P.PER.includes(C.key)){app.innerHTML='<p class="g1-notice" role="alert">أعد فتح الموقع متصلًا بالإنترنت لاستكمال تجهيز الصف الثاني.</p>';return;}student=P.current();if(!student){location.replace('../../login.html?next='+encodeURIComponent('g2/'+C.id+'/'));return;}save=P.writer(C.key);state=normalize(P.readProgress(C.key),ids);render();try{if(P.current()?.id===student.id)localStorage.setItem('bustan_last',JSON.stringify({grade:2,subject:C.id,path:'g2/'+C.id+'/',t:Date.now()}));}catch(_){}
+  P.ready.then(ok=>{if(!ok){app.innerHTML='<p class="g1-notice" role="alert">'+esc(P.error()||'تعذّر قراءة ملفك. أعد فتحه من صفحة الدخول.')+'</p>';return;}if(!P.PER.includes(C.key)){app.innerHTML='<p class="g1-notice" role="alert">أعد فتح الموقع متصلًا بالإنترنت لاستكمال تجهيز الصف الثاني.</p>';return;}student=P.current();if(!student){location.replace('../../login.html?next='+encodeURIComponent('g2/'+C.id+'/'));return;}save=P.writer(C.key);state=normalize(P.readProgress(C.key),ids);render();openLinked();try{if(P.current()?.id===student.id)localStorage.setItem('bustan_last',JSON.stringify({grade:2,subject:C.id,path:'g2/'+C.id+'/',t:Date.now()}));}catch(_){}
     if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{const target=query('.g1-connection');if(target)target.textContent='تعذّر تجهيز الأنشطة دون إنترنت. أبقِ الصفحة مفتوحة.';});
   }).catch(()=>{app.innerHTML='<p class="g1-notice" role="alert">تعذّر فتح ملف الطالب. عُد إلى صفحة الدخول.</p>';});
 })();

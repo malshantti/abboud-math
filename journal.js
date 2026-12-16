@@ -6,8 +6,9 @@
    - معرّف الجهاز bustan_device_v1 في localStorage (ليس لكل طفل ولا يُزامَن).
    الكاشف لا يعتمد على المحرّك: يقارن ملخّص المادة الحالية (learner.js) بآخر لقطة في sessionStorage عند التحميل،
    وhashchange، وvisibilitychange، وبعد كل حفظ عبر PROFILES.writer (الحدث bustan:progress-saved). وتستطيع المحرّكات إطلاق
-   الحدث الصريح bustan:learn {type,subject,lesson,score,stars}. لا يُحسب الإكمال مرتين: حدث للمادة والدرس نفسيهما من هذا الجهاز خلال
-   عشر دقائق يُتجاهل. */
+   الحدث الصريح bustan:learn {type,subject,lesson,score,stars}. لا يُحسب الإكمال مرتين: إكمال للمادة والدرس نفسيهما من هذا الجهاز خلال
+   عشر دقائق يُتجاهل، والكاشف لا يسجّل درسًا سجّل السجلّ إكماله من أي جهاز.
+   ما تكتبه PROFILES.restore (سحب المزامنة، استعادة نسخة) أو تبويب آخر ليس عملًا في هذا التبويب: يُؤخذ لقطةً دون تسجيل. */
 (function (root, factory) {
   const api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -57,7 +58,9 @@
     if (!ev || !TYPES.includes(ev.type) || !ev.subject) return false;
     const t = Number.isFinite(+ev.t) ? +ev.t : now;
     const lesson = ev.lesson == null || ev.lesson === '' ? null : String(ev.lesson);
-    if (j.events.some(e => e.dev === dev && e.type === ev.type && e.subject === ev.subject && e.lesson === lesson && Math.abs(e.t - t) < DEDUPE_MS)) return false;
+    /* النافذة التقريبية (عشر دقائق) للإكمال وحده؛ نتيجة اختبار أُعيد بعد دقائق حدث جديد، ولا يتكرّر إلا الحدث نفسه (t,dev,type,subject,lesson). */
+    const near = ev.type === 'lesson_complete' ? e => Math.abs(e.t - t) < DEDUPE_MS : e => e.t === t;
+    if (j.events.some(e => e.dev === dev && e.type === ev.type && e.subject === ev.subject && e.lesson === lesson && near(e))) return false;
     const score = ev.score == null || !Number.isFinite(+ev.score) ? null : Math.max(0, Math.min(100, Math.round(+ev.score)));
     const stars = ev.stars == null || !Number.isFinite(+ev.stars) ? null : Math.max(0, Math.min(3, Math.round(+ev.stars)));
     j.events.push({ t, dev, type: ev.type, subject: String(ev.subject), lesson, score, stars });
@@ -87,7 +90,9 @@
     return { streak: streak(j, today), stars: t.stars, lessons: t.lessons, answers: t.answers, today: td, activeToday: td.lessons > 0 };
   }
   const pure = { KEY, DEVICE, CAP, DEDUPE_MS, dayOf, prevDay, blank, normalize, add, addAnswers, totals, streak, stats };
-  if (typeof document === 'undefined' || !root.localStorage) return pure;
+  /* قد يرمي localStorage نفسه (SecurityError حين يمنع المتصفح التخزين). */
+  const hasLS = (() => { try { return !!root.localStorage; } catch (e) { return false; } })();
+  if (typeof document === 'undefined' || !hasLS) return pure;
 
   /* ———————— في المتصفح ———————— */
   const L = () => root.LEARNER;
@@ -105,9 +110,10 @@
   const store = () => L() && L().store;
   function read() { const s = store(); return normalize(s ? s.get(KEY) : null); }
   let chain = Promise.resolve();
-  /* قراءة ثم تعديل ثم كتابة في دور واحد، حتى لا يكتب حدثان متزامنان فوق بعضهما. */
+  /* قراءة ثم تعديل ثم كتابة في دور واحد، حتى لا يكتب حدثان متزامنان فوق بعضهما؛ وبين التبويبات بقفل Web Locks حيث يوجد. */
   function update(fn) {
-    const job = chain.then(() => { const j = read(), r = fn(j); if (!r) return false; return Promise.resolve(store().set(KEY, JSON.stringify(j))).then(ok => ok !== false && r); });
+    const run = () => { const j = read(), r = fn(j); if (!r) return false; return Promise.resolve(store().set(KEY, JSON.stringify(j))).then(ok => ok !== false && r); };
+    const job = chain.then(() => { const n = root.navigator; return n && n.locks && n.locks.request ? n.locks.request('bustan-journal', run) : run(); });
     chain = job.catch(() => {});
     return job;
   }
@@ -117,47 +123,68 @@
     return update(j => add(j, ev, dev, now) ? Object.assign({}, ev, { t: Number.isFinite(+ev.t) ? +ev.t : now }) : false)
       .then(added => { if (added) emit({ event: added, stats: stats(read()) }); return !!added; });
   }
+  /* الدرس نفسه يُحدَّث وقته مرة في الدقيقة على الأكثر، فيبقى «آخر درس» صحيحًا بقاعدة الخادم (الأحدث t يغلب). */
   function setLast(last) {
-    return update(j => { if (j.last && j.last.subject === last.subject && j.last.lesson === last.lesson) return false; j.last = last; return true; });
+    return update(j => { if (j.last && j.last.subject === last.subject && j.last.lesson === last.lesson && last.t - j.last.t < 60e3) return false; j.last = last; return true; });
   }
-  const api = Object.assign({}, pure, { deviceId, read, record, setLast, summary: () => stats(read()) });
+  /* للعرض (الشارة، صفحتي، لوحة «ماذا بعد»): السجلّ، ولا يقلّ عمّا حقّقه الطفل في مواده قبله (LEARNER.legacy). */
+  function view(now) {
+    const s = stats(read(), now);
+    let seed = null; try { seed = L() && L().legacy ? L().legacy(undefined, now) : null; } catch (e) {}
+    if (seed) {
+      if (seed.streak > s.streak) { s.streak = seed.streak; s.seeded = true; }
+      if (seed.stars > s.stars) { s.stars = seed.stars; s.seeded = true; }
+      if (seed.today && s.streak === seed.streak) s.activeToday = true;
+    }
+    return s;
+  }
+  const api = Object.assign({}, pure, { deviceId, read, record, setLast, summary: () => stats(read()), view });
 
   /* ———————— الكاشف (صفحات المواد فقط) ———————— */
   const code = L() ? L().codeFromPath(root.location.pathname) : null;
   const SS = (() => { try { return root.sessionStorage; } catch (e) { return null; } })();
   const ssGet = k => { try { return SS ? JSON.parse(SS.getItem(k) || 'null') : null; } catch (e) { return null; } };
   const ssSet = (k, v) => { try { if (SS) SS.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  const SNAP = 'bustan_ln_snap', ACT = 'bustan_ln_act', RECENT = 5 * 60e3, FRESH = 30 * 60e3;
+  const SNAP = 'bustan_ln_snap', ACT = 'bustan_ln_act', RESTORED = 'bustan_restored_at', RECENT = 5 * 60e3, FRESH = 30 * 60e3;
+  const restoredAt = () => { try { return +root.localStorage.getItem(RESTORED) || 0; } catch (e) { return 0; } };
+  const utcOf = t => new Date(t).toISOString().slice(0, 10);
+  /* حديث: وقت الدرس مجهول، أو أحدث من نصف ساعة؛ وإن لم يُعرف إلا يومه فاليوم نفسه (UTC أو محليًا) أو قبل نصف ساعة. */
+  const isFresh = (x, now) => x.t == null || (x.day ? [utcOf(now), utcOf(now - FRESH), dayOf(now), dayOf(now - FRESH)].includes(x.day) : now - x.t < FRESH);
+  const recorded = id => read().events.some(e => e.type === 'lesson_complete' && e.subject === code && e.lesson === id);
   /* تفاعل الطفل في هذا التبويب: يمنع احتساب تقدّم وصل بالمزامنة من جهاز آخر على أنه درس أُنجز هنا. */
   let actAt = 0;
   const touch = () => { const n = Date.now(); if (n - actAt > 5000) { actAt = n; ssSet(ACT, n); } };
   ['pointerdown', 'keydown', 'touchstart'].forEach(t => root.addEventListener(t, touch, { capture: true, passive: true }));
   const profileId = () => { const p = store() && store().profile(); return p ? p.id : 'guest'; };
-  function check() {
+  /* silent: لقطة جديدة دون تسجيل (بعد استعادة أو كتابة من تبويب آخر). */
+  function check(silent) {
     if (!code || !L() || !L().lessonStates) return Promise.resolve(false);
     const states = L().lessonStates(code, L().read(code)); if (!states) return Promise.resolve(false);
     const doneIds = Object.keys(states.lessons).filter(id => states.lessons[id].done), pid = profileId(), now = Date.now();
     const snap = ssGet(SNAP), jobs = [];
-    if (snap && snap.code === code && snap.pid === pid && Array.isArray(snap.ids)) {
+    /* استعادةٌ كُتبت بعد اللقطة (في هذا التبويب على صفحة أخرى، أو في تبويب آخر): الفرق ليس عملًا هنا. */
+    if (!silent && snap && snap.code === code && snap.pid === pid && Array.isArray(snap.ids) && restoredAt() <= (+snap.t || 0)) {
       const before = new Set(snap.ids), fresh = doneIds.filter(id => !before.has(id));
       const acted = Math.max(actAt, +ssGet(ACT) || 0);
       if (fresh.length && now - acted < RECENT) {
-        fresh.filter(id => states.lessons[id].t == null || now - states.lessons[id].t < FRESH).slice(0, 3).forEach(id => {
+        fresh.filter(id => isFresh(states.lessons[id], now) && !recorded(id)).slice(0, 3).forEach(id => {
           const x = states.lessons[id];
           jobs.push(record({ type: 'lesson_complete', subject: code, lesson: id, score: x.score, stars: L().starsOf(true, x.score), source: 'detector' }));
         });
       }
     }
     ssSet(SNAP, { code, pid, ids: doneIds, t: now });
+    if (silent) return Promise.resolve(false);
     const open = L().lessonFromHash(code, root.location.hash);
     if (open) jobs.push(setLast({ subject: code, lesson: open, href: L().lessonHref(code, open), t: now }));
     return Promise.all(jobs).then(r => r.some(Boolean));
   }
   api.check = check;
+  /* النسخة العاملة لصاحب الملف الحالي في كل صفحة تحمّل السجلّ (المواد وصفحتي). */
+  try { if (store()) store().align(KEY); } catch (e) {}
   if (code) {
-    if (store()) store().align(KEY);
     let timer = 0;
-    const soon = () => { clearTimeout(timer); timer = setTimeout(check, 60); };
+    const soon = () => { clearTimeout(timer); timer = setTimeout(() => check(), 60); };
     const ready = root.PROFILES && root.PROFILES.ready ? root.PROFILES.ready : Promise.resolve(true);
     ready.then(() => {
       check();
@@ -165,16 +192,24 @@
       root.addEventListener('bustan:progress-saved', e => { if (!(e && e.detail && e.detail.key === KEY)) soon(); });
       document.addEventListener('visibilitychange', soon);
     });
+    /* سحب المزامنة أو استعادة نسخة في هذا التبويب (profiles.js يطلق الحدث بعد الكتابة مباشرة): لقطة جديدة دون تسجيل. */
+    root.addEventListener('bustan:progress-restored', () => { clearTimeout(timer); try { check(true); } catch (e) {} emit({ restored: true }); });
+    /* ما يكتبه تبويب آخر (تقدّم المادة، أو استعادة) يسجّله ذلك التبويب إن كان عملًا فيه. */
+    const subjKey = (L().codes && root.BUSTAN_LESSONS && root.BUSTAN_LESSONS.subjects[code] || {}).k;
+    root.addEventListener('storage', e => {
+      if (!e.key || e.key === RESTORED || (subjKey && (e.key === subjKey || e.key.endsWith('__' + subjKey)))) { clearTimeout(timer); try { check(true); } catch (x) {} }
+    });
   }
   /* الحدث الصريح من المحرّكات: {type, subject, lesson, score, stars}؛ ونوع answer يزيد عدّاد الإجابات فقط. */
   root.addEventListener('bustan:learn', e => {
     const d = e && e.detail; if (!d || typeof d !== 'object') return;
     const subject = d.subject || code; if (!subject) return;
     if (d.type === 'answer') { const dev = deviceId(); update(j => { addAnswers(j, subject, d.n || 1, dev, Date.now()); return true; }); return; }
+    if (d.type === 'lesson_complete' && d.lesson == null) return;
     record({ type: d.type, subject, lesson: d.lesson, score: d.score, stars: d.stars == null && d.type === 'lesson_complete' && L() ? L().starsOf(true, d.score) : d.stars });
     if (d.type === 'lesson_open' && d.lesson && L()) setLast({ subject, lesson: String(d.lesson), href: L().lessonHref(subject, d.lesson) || '', t: Date.now() });
     /* نتيجة اختبار: الكاشف يقرّر إن صار الدرس متقنًا الآن (انتقال في الحفظ، لا إعادة اختبار درس متقن). */
-    if (d.type === 'quiz_result' && subject === code) setTimeout(check, 60);
+    if (d.type === 'quiz_result' && subject === code) setTimeout(() => check(), 60);
   });
   /* الشارة في رأس الصفحة تُرسم حين يجهز السجلّ. */
   emit({ ready: true });

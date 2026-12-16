@@ -65,7 +65,15 @@ const at = (s, h = 12) => { const [y, m, d] = s.split('-').map(Number); return n
 }
 // Static wiring: the writer announces saves, shell.js loads the learner layer, legacy engines emit bustan:learn.
 ok(/bustan:progress-saved/.test(read('profiles.js')), 'PROFILES.writer dispatches bustan:progress-saved');
-ok(!/'bustan_journal_v1'/.test(read('profiles.js').match(/const PER=\[[^\]]*\]/)[0]), 'PER is left to the sync team (journal works before and after registration)');
+ok(/'bustan_journal_v1'/.test(read('profiles.js').match(/const PER=\[[^\]]*\]/)[0]), 'journal key registered per child (team B, merged)');
+ok(/restored\(\[\.\.\.changes\.keys\(\)\],opt\)/.test(read('profiles.js')) && /bustan:progress-restored/.test(read('profiles.js')), 'PROFILES.restore announces what it wrote');
+// Pure: lesson_complete is fuzzy-deduped (ten minutes); a quiz retake is a new event unless it is the same (t,dev,type,subject,lesson).
+{
+  const j = J.blank(), t = at('2026-12-15');
+  ok(J.add(j, { type: 'quiz_result', subject: 'g7-math', lesson: 'U1L1', score: 40, t }, 'devA0001', t), 'first quiz');
+  ok(J.add(j, { type: 'quiz_result', subject: 'g7-math', lesson: 'U1L1', score: 80, t: t + 120e3 }, 'devA0001', t), 'retake two minutes later is recorded (P2-7)');
+  eq(J.add(j, { type: 'quiz_result', subject: 'g7-math', lesson: 'U1L1', score: 80, t: t + 120e3 }, 'devA0001', t), false, 'the exact same event is not');
+}
 ok(/\['learner-index\.js','learner\.js','journal\.js'\]/.test(read('shell.js')), 'shell.js loads the learner layer in order');
 for (const f of ['g3/shared/core.js', 'g6/arabic/core.js', 'g6/science/core.js', 'g8/arabic/core.js', 'g8/science/core.js']) ok(/bustan:learn',\{detail:\{type:'quiz_result'/.test(read(f)), f + ' emits quiz_result');
 for (const f of ['g1/shared/early.js', 'g2/shared/early.js']) ok(/bustan:learn',\{detail:\{type:'lesson_complete'/.test(read(f)), f + ' emits lesson_complete');
@@ -78,12 +86,11 @@ let jsdom; try { jsdom = require('jsdom'); } catch (e) { console.log('learner-jo
 const scripts = ['profiles.js', 'learner-index.js', 'learner.js', 'journal.js'].map(read);
 const KEY = 'bustan_g7_math_v1', JK = 'bustan_journal_v1';
 function page(opts = {}) {
-  const dom = new jsdom.JSDOM('<!doctype html><html><head></head><body><div id="app"></div></body></html>', { url: 'https://bustankids.com/g7/math/' + (opts.hash || ''), runScripts: 'outside-only', pretendToBeVisual: true });
+  const dom = new jsdom.JSDOM('<!doctype html><html><head></head><body><div id="app"></div></body></html>', { url: opts.url || 'https://bustankids.com/g7/math/' + (opts.hash || ''), runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window;
   if (opts.local) for (const [k, v] of Object.entries(opts.local)) w.localStorage.setItem(k, v);
   if (opts.session) for (const [k, v] of Object.entries(opts.session)) w.sessionStorage.setItem(k, v);
   w.eval(scripts[0]);
-  if (opts.register) w.PROFILES.PER.push(JK);
   scripts.slice(1).forEach(s => w.eval(s));
   return w;
 }
@@ -105,7 +112,7 @@ const lessonsToday = (j, w) => { const d = j.days[w.JOURNAL.dayOf(Date.now())] |
   eq(j.events.map(e => [e.type, e.subject, e.lesson, e.score, e.stars]), [['lesson_complete', 'g7-math', 'U1L1', 90, 3]], 'lesson_complete recorded by the detector');
   eq(lessonsToday(j, w), 1, 'today counter bumped');
   ok(/^[a-z0-9]{8}$/.test(w.localStorage.getItem('bustan_device_v1')) && j.events[0].dev === w.localStorage.getItem('bustan_device_v1'), 'device id created once and used');
-  eq(w.localStorage.getItem(JK), w.localStorage.getItem('bustan_p_pA__' + JK), 'unregistered key: working copy mirrors the child slot');
+  eq(w.localStorage.getItem(JK), w.localStorage.getItem('bustan_p_pA__' + JK), 'working copy mirrors the child slot');
   // 2. The explicit event for the same lesson does not double count; a quiz retake of a mastered lesson is not a new completion.
   w.dispatchEvent(new w.CustomEvent('bustan:learn', { detail: { type: 'lesson_complete', subject: 'g7-math', lesson: 'U1L1', score: 90, stars: 3 } }));
   await save(JSON.stringify({ xp: 60, done: { U1L1: 100 }, log: [{ t: Date.now(), k: 'U1L1', n: 'x', pc: 100 }] }));
@@ -146,9 +153,9 @@ const lessonsToday = (j, w) => { const d = j.days[w.JOURNAL.dayOf(Date.now())] |
   eq(JSON.parse(w.localStorage.getItem(JK)).events.length, 1, 'guest journal in the plain key');
   w.close();
 
-  // 7. Once the sync team registers the key in PER, the same code goes through readProgress/writer.
+  // 7. The key is registered in PER (team B): the code goes through readProgress/writer.
   const reg = Object.assign({}, profileLS, { ['bustan_p_pA__' + JK]: JSON.stringify(J.blank()), [JK]: JSON.stringify(J.blank()) });
-  w = page({ local: reg, register: true });
+  w = page({ local: reg });
   await wait(150);
   w.document.body.dispatchEvent(new w.Event('pointerdown', { bubbles: true }));
   await w.PROFILES.writer(KEY)(JSON.stringify({ done: { U1L1: 100 }, log: [{ t: Date.now(), k: 'U1L1' }] }));
@@ -168,5 +175,115 @@ const lessonsToday = (j, w) => { const d = j.days[w.JOURNAL.dayOf(Date.now())] |
   j = JSON.parse(w.localStorage.getItem('bustan_p_pA__' + JK));
   eq(j.events.map(e => e.type).sort(), ['lesson_complete', 'quiz_result'], 'quiz_result kept, and the newly mastered lesson completed');
   w.close();
+
+  // ---------- round 2 ----------
+  const restoreSync = (w, data) => w.PROFILES.restore({ app: 'bustan-backup-v1', profiles: [w.PROFILES.find('pA')], data: { pA: data } }, { sync: true });
+  const jOf = w => JSON.parse(w.localStorage.getItem('bustan_p_pA__' + JK) || 'null');
+  const blobDone = (ids, age = 0) => JSON.stringify({ done: Object.fromEntries(ids.map(i => [i, 95])), log: ids.map(i => ({ t: Date.now() - age, k: i, pc: 95 })) });
+  // P0-1 (a): the child is active here; sync pulls a lesson finished 10 minutes ago on the phone; then any check runs. Nothing is recorded.
+  w = page({ local: profileLS, hash: '#/home' });
+  await wait(150);
+  w.document.body.dispatchEvent(new w.Event('pointerdown', { bubbles: true }));
+  await restoreSync(w, { [KEY]: blobDone(['U1L1'], 10 * 60e3) });
+  w.location.hash = '#/u/U1L2'; await wait(200);
+  w.dispatchEvent(new w.CustomEvent('bustan:progress-saved', { detail: { key: KEY } })); await wait(200);
+  j = jOf(w);
+  eq(j ? j.events.filter(e => e.type === 'lesson_complete').length : 0, 0, 'P0-1: a lesson pulled by sync during activity is not recorded on this device');
+  ok(JSON.parse(w.sessionStorage.getItem('bustan_ln_snap')).ids.includes('U1L1'), 'P0-1: the pull refreshes the snapshot');
+  // ... and a real completion afterwards in this tab still counts.
+  await w.PROFILES.writer(KEY)(JSON.stringify({ done: { U1L1: 95, U1L2: 90 }, log: [{ t: Date.now(), k: 'U1L2', pc: 90 }] }));
+  await wait(250);
+  eq(jOf(w).events.filter(e => e.type === 'lesson_complete').map(e => e.lesson), ['U1L2'], 'P0-1: the child\'s own completion after the pull is recorded');
+  const snap2 = w.sessionStorage.getItem('bustan_ln_snap'), act2 = w.sessionStorage.getItem('bustan_ln_act');
+  const all = w2 => { const o = {}; for (let i = 0; i < w2.localStorage.length; i++) { const k = w2.localStorage.key(i); o[k] = w2.localStorage.getItem(k); } return o; };
+  const local2 = all(w);
+  w.close();
+  // P0-1 (b): a pull on another page of this tab (the hub) or in another tab, then this subject page loads with the older snapshot.
+  w = page({ local: local2, hash: '#/home' }); await wait(100);
+  await restoreSync(w, { [KEY]: blobDone(['U1L1', 'U1L2', 'U1L3'], 60e3) });
+  const local3 = all(w); w.close();
+  w = page({ local: local3, session: { bustan_ln_snap: snap2, bustan_ln_act: act2 } });
+  w.document.body.dispatchEvent(new w.Event('pointerdown', { bubbles: true }));
+  await wait(250);
+  eq(jOf(w).events.filter(e => e.type === 'lesson_complete').map(e => e.lesson), ['U1L2'], 'P0-1: progress restored after the snapshot (bustan_restored_at) is not counted at load');
+  ok(+w.localStorage.getItem('bustan_restored_at') > 0, 'restore leaves a device-level time stamp');
+  w.close();
+  // P0-1 (c): another tab writes this subject's progress (storage event): this tab only takes a snapshot.
+  w = page({ local: profileLS, hash: '#/home' }); await wait(150);
+  w.document.body.dispatchEvent(new w.Event('pointerdown', { bubbles: true }));
+  const other = blobDone(['U1L4']);
+  w.localStorage.setItem('bustan_p_pA__' + KEY, other); w.localStorage.setItem(KEY, other);
+  w.dispatchEvent(new w.StorageEvent('storage', { key: KEY, newValue: other }));
+  w.location.hash = '#/u/U1L5'; await wait(200);
+  j = jOf(w);
+  eq(j ? j.events.filter(e => e.type === 'lesson_complete').length : 0, 0, 'P0-1: progress written by another tab is not recorded here');
+  w.close();
+  // P0-1 (d): a lesson the journal already records as completed (any device) is not recorded again.
+  const jPhone = { version: 1, days: { [J.dayOf(Date.now())]: { phone001: { stars: 3, lessons: 1, answers: 0, subjects: ['g7-math'] } } }, events: [{ t: Date.now() - 60e3, dev: 'phone001', type: 'lesson_complete', subject: 'g7-math', lesson: 'U1L1', score: 95, stars: 3 }], last: null };
+  w = page({ local: Object.assign({}, profileLS, { ['bustan_p_pA__' + JK]: JSON.stringify(jPhone), [JK]: JSON.stringify(jPhone) }), hash: '#/home' }); await wait(150);
+  w.document.body.dispatchEvent(new w.Event('pointerdown', { bubbles: true }));
+  w.localStorage.setItem('bustan_p_pA__' + KEY, blobDone(['U1L1'])); w.dispatchEvent(new w.Event('hashchange')); await wait(250);
+  eq(lessonsToday(jOf(w), w), 1, 'P0-1: a completion another device already recorded is not recorded again');
+  w.close();
+
+  // P0-2: ui7 English (g6/g8) logs a date without a time (d: UTC date, as app.js today()). A unit quiz passed now is recorded.
+  const E = 'bustan_g6_english_v1', u = 'U1';
+  w = page({ local: profileLS, url: 'https://bustankids.com/g6/english/#/home' }); await wait(150);
+  w.document.body.dispatchEvent(new w.Event('pointerdown', { bubbles: true }));
+  await w.PROFILES.writer(E)(JSON.stringify({ units: { [u]: { quiz: { n: 1, best: 90, last: 90 } } }, log: [{ d: new Date().toISOString().slice(0, 10), u, m: 'quiz', ok: 9, n: 10 }] }));
+  await wait(250);
+  eq((jOf(w) || { events: [] }).events.filter(e => e.type === 'lesson_complete').map(e => [e.subject, e.lesson, e.stars]), [['g6-english', u, 3]], 'P0-2: ui7 English unit quiz recorded (date-only log)');
+  // An old date-only entry (three days ago) newly appearing is not fresh.
+  await w.PROFILES.writer(E)(JSON.stringify({ units: { [u]: { quiz: { best: 90 } }, U2: { quiz: { best: 85 } } }, log: [{ d: new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10), u: 'U2', m: 'quiz' }] }));
+  await wait(250);
+  eq(jOf(w).events.filter(e => e.type === 'lesson_complete').length, 1, 'P0-2: a date-only entry from days ago is not counted');
+  w.close();
+
+  // P0-3: siblings with the merged profiles.js (key in PER and PROGRESS).
+  const jA = JSON.stringify({ version: 1, days: { '2026-12-15': { devAAAAA: { stars: 30, lessons: 10, answers: 0, subjects: ['g7-math'] } } }, events: [], last: null });
+  const jB = JSON.stringify({ version: 1, days: { '2026-12-15': { devAAAAA: { stars: 3, lessons: 1, answers: 0, subjects: ['g3-math'] } } }, events: [], last: null });
+  const sib = { bustan_profiles: JSON.stringify([{ id: 'pA', name: 'A', avatar: 'idle', pin: null, salt: null, created: 1 }, { id: 'pB', name: 'B', avatar: 'idle', pin: null, salt: null, created: 1 }]), bustan_p_pA__store_v1: '1', bustan_p_pB__store_v1: '1', bustan_p_pA__bustan_journal_v1: jA, bustan_p_pB__bustan_journal_v1: jB };
+  // (a) the reviewer's state: B is the owner but the working copy is still A's (left by the pre-registration build).
+  w = page({ local: Object.assign({}, sib, { bustan_session: JSON.stringify({ id: 'pB', t: 1 }), bustan_owner: 'pB', [JK]: jA }) }); await wait(150);
+  let s = w.JOURNAL.stats(w.JOURNAL.read());
+  eq([s.stars, s.lessons], [3, 1], 'P0-3: B sees B\'s own journal, not A\'s');
+  eq(w.localStorage.getItem(JK), jB, 'P0-3: the working copy is realigned to B\'s slot');
+  w.close();
+  // (b) A is signed in and uses a subject; the family switches to B (PROFILES.login); B completes a lesson.
+  w = page({ local: Object.assign({}, sib, { bustan_session: JSON.stringify({ id: 'pA', t: 1 }), bustan_owner: 'pA', [JK]: jA }) }); await wait(150);
+  ok(await w.PROFILES.login('pB'), 'switch to B');
+  const local4 = all(w); w.close();
+  w = page({ local: local4 }); await wait(150);
+  s = w.JOURNAL.stats(w.JOURNAL.read());
+  eq([s.stars, s.lessons], [3, 1], 'P0-3: after a real switch B sees only B\'s journal');
+  w.document.body.dispatchEvent(new w.Event('pointerdown', { bubbles: true }));
+  await w.PROFILES.writer(KEY)(blobDone(['U1L1']));
+  await wait(250);
+  eq(JSON.parse(w.localStorage.getItem('bustan_p_pB__' + JK)).events.map(e => e.lesson), ['U1L1'], 'P0-3: B\'s completion goes to B\'s slot');
+  eq(w.localStorage.getItem('bustan_p_pA__' + JK), jA, 'P0-3: A\'s journal is untouched');
+  w.close();
+  // (c) B never had a journal: the switch clears the working copy, so B starts empty.
+  const sibNoB = Object.assign({}, sib); delete sibNoB.bustan_p_pB__bustan_journal_v1;
+  w = page({ local: Object.assign({}, sibNoB, { bustan_session: JSON.stringify({ id: 'pA', t: 1 }), bustan_owner: 'pA', [JK]: jA }) }); await wait(150);
+  await w.PROFILES.login('pB'); const local5 = all(w); w.close();
+  w = page({ local: local5 }); await wait(150);
+  eq(w.JOURNAL.stats(w.JOURNAL.read()).stars, 0, 'P0-3: a sibling with no journal starts empty');
+  w.close();
+
+  // P1-5: a guest who signs up keeps the journal (sync.js guestProgress copies it into the new profile).
+  {
+    const src = read('sync.js').match(/function guestProgress\(P\)\{[\s\S]*?return Object\.keys\(out\)\.length\?out:null\}/)[0];
+    const gp = new Function('LS', src + ';return guestProgress;')({ length: 0, key: () => null });
+    const out = gp({ backup: () => ({ data: { pguest: { bustan_g7_math_v1: '{"done":{}}', [JK]: '{"version":1}', bustan_grade: '7' } } }) });
+    eq(Object.keys(out).sort(), ['bustan_g7_math_v1', JK], 'P1-5: guest progress and journal carried to the new profile');
+  }
+
+  // P2-6: re-opening the same lesson refreshes last.t (at most once a minute).
+  {
+    const jl = { version: 1, days: {}, events: [], last: { subject: 'g7-math', lesson: 'U1L3', href: '/g7/math/#/u/U1L3', t: Date.now() - 5 * 60e3 } };
+    w = page({ local: Object.assign({}, profileLS, { ['bustan_p_pA__' + JK]: JSON.stringify(jl), [JK]: JSON.stringify(jl) }), hash: '#/u/U1L3' }); await wait(250);
+    ok(Date.now() - jOf(w).last.t < 5000, 'P2-6: last.t refreshed for the same lesson');
+    w.close();
+  }
   console.log('learner-journal: ' + checks + ' checks passed');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -82,6 +82,9 @@ async function hash(pin,salt){
 const newSalt=()=>{const a=new Uint8Array(8);(window.crypto||{getRandomValues:x=>x.map(()=>Math.random()*256|0)}).getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,'0')).join('')};
 function profileValue(id,k){const r=J(K.restore,null),sk=slot(id,k);if(r&&Object.hasOwn(r,sk))return r[sk];const m=J(K.transition,null),d=drafts.get(id+'|'+k);if(d&&d.session===get(K.session)&&get(K.owner)===id)return d.value;if(get(K.owner)===id&&!(m&&m.phase==='loading')){const w=get(k);if(!(PROGRESS.includes(k)&&canonical(id))||w!=null)return w}return get(sk)}
 // يُنشأ الحارس مرةً حين تقرأ المادة حالتها، لا حين تحاول حفظها بعد تغيير الطالب.
+// ما كتبته الاستعادة (سحب المزامنة أو نسخة احتياطية) ليس عملًا في هذه الصفحة: نعلن ذلك لطبقة المتعلّم (journal.js) فورًا بعد الكتابة،
+// ونترك الوقت في bustan_restored_at (للجهاز كله، لا لطالب ولا يُزامَن) لتبويبات وصفحات تُفتح لاحقًا.
+function restored(keys,opt){set('bustan_restored_at',String(Date.now()));try{window.dispatchEvent(new CustomEvent('bustan:progress-restored',{detail:{keys:[...new Set(keys.map(k=>k.replace(/^bustan_p_.+?__/,'')))],sync:!!(opt&&opt.sync)}}))}catch(e){}}
 function writer(key){
  const student=P.current(),owner=student&&student.id,session=get(K.session);let latest=get(key),notice=null,frozen=false;
  const owns=()=>!!owner&&get(K.owner)===owner&&get(K.session)===session;
@@ -146,7 +149,7 @@ const P={
     changes.set(K.list,JSON.stringify(a));const s=J(K.session,null);// سحب المزامنة للطالب نفسه لا يغيّر الجلسة (وإلا ظنّ التبويب أن ملفًا آخر فُتح)
     if(s&&!(opt&&opt.sync))changes.set(K.session,JSON.stringify({...s,t:Date.now(),token:newSalt()}));
     const before={};changes.forEach((v,k)=>before[k]=LS.getItem(k));
-    try{required(K.restore,JSON.stringify(before));changes.forEach((v,k)=>required(k,null));changes.forEach((v,k)=>required(k,v));required(K.restore,null);drafts.clear();lastError='';return a.length}
+    try{required(K.restore,JSON.stringify(before));changes.forEach((v,k)=>required(k,null));changes.forEach((v,k)=>required(k,v));required(K.restore,null);drafts.clear();lastError='';restored([...changes.keys()],opt);return a.length}
     catch(e){recoverRestore();storageError();throw Error(lastError)}
   })},
   // حذف ملف محلي لا يخصّ الحساب (لا تُرسل منه بيانات). إن كان هو المفتوح تُنهى جلسته.
