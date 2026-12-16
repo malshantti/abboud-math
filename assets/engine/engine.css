@@ -66,6 +66,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font-family:var(--font-body);
 .course-search input:focus{outline:3px solid var(--gl);border-color:var(--g)}
 .course-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .course-card{background:var(--card);border:2px solid var(--line);border-bottom-width:4px;border-radius:var(--rad);padding:16px;color:var(--tx);text-decoration:none;display:flex;flex-direction:column;gap:8px}
+.course-card[hidden]{display:none}
 .course-card:hover{border-color:var(--g)}
 .course-card.part-2:hover{border-color:var(--o)}
 .course-number{background:var(--gl);color:var(--gd);border-radius:999px;min-width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;font-weight:800}

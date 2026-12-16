@@ -74,7 +74,7 @@ for (const s of SUBJECTS) {
 
   /* --- توصيل العيّنة في index.html وsw.js --- */
   const exploreAt = html.indexOf('src="explore.js?v=');
-  const pilotAt = html.indexOf('src="../../assets/engine/pilot.js?v=pilot1"');
+  const pilotAt = html.indexOf('src="../../assets/engine/pilot.js?v=pilot2"');
   check(exploreAt >= 0 && pilotAt > exploreAt,
     s.id + ': pilot.js loads after explore.js');
   check(html.includes('<!-- seo-guard:start -->') &&
@@ -84,15 +84,15 @@ for (const s of SUBJECTS) {
     s.id + ': seo guard/intro markers intact');
   const F = JSON.parse(sw.slice(sw.indexOf('F=[') + 2,
     sw.indexOf(']', sw.indexOf('F=[')) + 1));
-  for (const asset of ['../../assets/engine/pilot.js?v=pilot1',
+  for (const asset of ['../../assets/engine/pilot.js?v=pilot2',
                        '../../assets/engine/tokens.css?v=engine1',
                        '../../assets/engine/components.css?v=engine1',
-                       '../../assets/engine/engine.css?v=engine1',
+                       '../../assets/engine/engine.css?v=engine2',
                        '../../assets/engine/adapters.js?v=engine1',
                        '../../assets/engine/engine.js?v=engine1',
                        'manifest.json'])
     check(F.includes(asset), s.id + ': sw.js precaches ' + asset);
-  check(/const V='[^']*-20261216pilot1'/.test(sw),
+  check(/const V='[^']*-20261216pilot1-20261216pilot2'/.test(sw),
     s.id + ': sw.js version bumped for the pilot');
 
   /* --- مسار الإقلاع بالمحتوى الحقيقي --- */
