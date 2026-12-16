@@ -235,7 +235,7 @@ function serialize(reg) {
   return '{\n' + lines.join(',\n') + '\n}\n';
 }
 
-module.exports = { build, serialize, canonical, hashOf, printedPage, OUT, AUTO_DIR, SCHEMA };
+module.exports = { build, serialize, canonical, hashOf, printedPage, catalog, dataFiles, loadSubject, enumerate, OUT, AUTO_DIR, SCHEMA };
 
 if (require.main === module) {
   const { registry, problems } = build(ROOT);
