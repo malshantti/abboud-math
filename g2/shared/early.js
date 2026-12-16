@@ -58,7 +58,11 @@
      - قاعدة الدرس القصير (أقل من SHORT_LESSON أسئلة أصلية): السؤال الذي أخطأ فيه الطفل ثم وجده بنفسه قبل كشف الجواب
        (بعد «نتذكّر معًا» حين لا إعادة، أو عند إعادته في آخر الدرس) يأخذ SHORT_CREDIT=٠٫٧٥ بدل ٠ أو ٠٫٥. */
   const TAP_GAP=700,SHORT_LESSON=3,SHORT_CREDIT=.75;
+  /* لمسة على خيار خلال ANSWER_GAP من ظهور السؤال (core.drawnAt) تُهمل: هي غالبًا لمسة ثانية على «نكمل» وقعت على خيار في السؤال الجديد. */
+  const ANSWER_GAP=350;
+  const settled=(drawnAt,now)=>!Number.isFinite(drawnAt)||!(now-drawnAt>=0&&now-drawnAt<ANSWER_GAP);
   function record(core,pos,correct,now,options){const item=core&&core.items[pos];if(!item)return null;
+    if(!settled(core.drawnAt,now))return null;
     if(!correct&&Number.isFinite(core.missAt)&&now-core.missAt>=0&&now-core.missAt<TAP_GAP)return null;
     const short=core.items.filter(x=>!x.requeue).length<SHORT_LESSON,verdict=judge(core.cur,correct,{requeue:item.requeue,options});core.cur=verdict.st;
     const result=core.results[item.idx];if(!item.requeue&&result.first===null)result.first=verdict.event==='good';
@@ -92,17 +96,57 @@
   const unvoweled=v=>plainText(v).replace(/[ً-ٰٟ]/g,'');
   const NO_TEACH=/^(أقرأ السؤال|أجيب عن أسئلة الوحدة\.?$|أراجع\.?$|أقرأ\.?$)/;
   const teaches=st=>!!st&&typeof st.text==='string'&&!!plainText(st.text)&&!st.trace&&st.recall!==false&&!NO_TEACH.test(unvoweled(st.text));
+  /* بصمة السؤال لاقتراض شرح درس آخر: نوع المشهد، والعملية (+ − × ÷)، وهل فيها حمل/استلاف، وهل فيها صفر.
+     «٥٥ − ٤٤» لا يأخذ شرح الجمع، و«٣٨ + ٢٨» لا يأخذ شرح «الجمع دون حمل». */
+  const OPS={'+':'+','-':'-','−':'-','×':'×','÷':'÷'};
+  const toNum=v=>{if(typeof v==='number')return Number.isInteger(v)&&v>=0?v:NaN;const t=String(v??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();return /^[0-9]+$/.test(t)?Number(t):NaN;};
+  const digit=(n,p)=>Math.floor(n/p)%10;
+  const regroups=(op,nums)=>{const top=Math.max(...nums);if(op==='+'){for(let p=1;p<=top;p*=10)if(nums.reduce((sum,n)=>sum+digit(n,p),0)>=10)return true;return false;}
+    if(op==='-'&&nums.length===2&&nums[0]>=nums[1]){for(let p=1;p<=top;p*=10)if(digit(nums[0],p)<digit(nums[1],p))return true;return false;}return null;};
+  function teachKey(task){const sc=task&&task.scene&&typeof task.scene==='object'?task.scene:null,type=sc&&typeof sc.type==='string'?sc.type:'';let ops=[],nums=[];
+    if(sc&&(sc.operator!=null||sc.op!=null)){const o=OPS[String(sc.operator??sc.op).trim()];if(o)ops=[o];nums=[sc.left??sc.a,sc.right??sc.b].map(toNum);}
+    else if(sc&&typeof sc.value==='string'){ops=[...new Set([...sc.value].map(ch=>OPS[ch]).filter(Boolean))];const sides=sc.value.split('=');
+      if(sides.length===1||(sides.length===2&&/^\s*[؟?]\s*$/.test(sides[1])))nums=sides[0].split(/[+\-−×÷]/).map(toNum);}
+    const sum=ops.length===1&&nums.length>=2&&nums.every(Number.isFinite),re=sum?regroups(ops[0],nums):null,zero=sum&&(nums.includes(0)||(ops[0]==='-'&&nums[0]===nums[1]));
+    return [type,ops.join(''),re===null?'':re?'R':'r',zero?'0':''].join('|');}
   function recallPlan(task,lesson,unitLessons){const own=(lesson&&Array.isArray(lesson.steps)?lesson.steps:[]).filter(teaches);if(own.length)return {steps:own,from:lesson.id,kind:'steps'};
     const key=t=>t&&Array.isArray(t.choices)&&t.choices[t.answer]?String(t.choices[t.answer].label):null,others=(unitLessons||[]).filter(o=>o&&(!lesson||o.id!==lesson.id)&&Array.isArray(o.steps)&&o.steps.some(teaches)&&Array.isArray(o.tasks));
-    const src=task&&(others.find(o=>o.tasks.some(t=>t&&t.prompt===task.prompt&&key(t)===key(task)))||others.find(o=>o.tasks.some(t=>t&&t.prompt===task.prompt)));
+    /* المصدر: درس من الوحدة فيه سؤال بالنص نفسه وبالبصمة نفسها — التوأم أولًا (المشهد نفسه)، ثم الجواب نفسه، ثم درس واحد فقط.
+       إن وُجد النص والبصمة في أكثر من درس ولا ما يرجّح: شرح السؤال نفسه أولًا، وإلا أول تلك الدروس (البصمة نفسها، فالطريقة نفسها). لا بصمة مطابقة → لا اقتراض أبدًا. */
+    const sig=task?teachKey(task):null,like=t=>!!t&&typeof task.prompt==='string'&&t.prompt===task.prompt&&teachKey(t)===sig,scn=t=>JSON.stringify(t&&t.scene||null);
+    const cand=task?others.filter(o=>o.tasks.some(like)):[];
+    const src=(task&&task.scene?cand.find(o=>o.tasks.some(t=>like(t)&&scn(t)===scn(task))):null)||cand.find(o=>o.tasks.some(t=>like(t)&&key(t)===key(task)))||(cand.length===1?cand[0]:null);
     if(src)return {steps:src.steps.filter(teaches),from:src.id,kind:'unit'};
     /* شرح السؤال لا يُعرض هنا إن كان يكتب الجواب نفسه: الكشف للمرحلة الثانية فقط. */
-    const bare=v=>plainText(v).replace(/[ً-ٰٟ\s.،:«»]/g,''),answer=key(task);
+    const bare=v=>plainText(v).replace(/[\u064B-\u065F\u0670\s.،:«»]/g,''),answer=key(task);
     if(task&&typeof task.explain==='string'&&bare(task.explain)&&!(answer&&bare(answer)&&bare(task.explain).includes(bare(answer))))return {steps:[{text:task.explain}],from:null,kind:'explain'};
+    if(cand.length)return {steps:cand[0].steps.filter(teaches),from:cand[0].id,kind:'unit'};
     return {steps:[],from:null,kind:'none'};}
+  /* بعد الخطأ الأول: تلميح ولوحة «نتذكّر معًا» بلا جملة مكرّرة. كثير من تلميحات الصف الثاني «ارجع إلى…: <جملة من الشرح>».
+     كل جملة في التلميح (٨ حروف فأكثر دون تشكيل) موجودة في اللوحة تُحذف من التلميح، وتبقى مقدّمته («تذكّر القاعدة:») فقط إن بقي بعدها شيء؛
+     واللوحة تقتصر على خطوات الشرح التي أشار إليها التلميح، فيبقى المعنى نفسه (الجملة التي يرجع إليها الطفل) مرة واحدة وقصيرًا. */
+  const flat=v=>ar(unvoweled(v)).replace(/[\s.،,:;؛!؟?«»"'()\-–—]/g,'');
+  function recallFeedback(hint,steps){const text=plainText(hint),list=Array.isArray(steps)?steps:[],flats=list.map(st=>flat(st&&st.text)),panel=flats.filter(Boolean).join('|');
+    if(!text||!panel)return {hint:text,steps:list};
+    const m=text.match(/^([^:«»]{1,60}:)\s*([\s\S]*)$/),lead=m?m[1]:'',parts=((m?m[2]:text).match(/[^.!؟?]+[.!؟?]*/g)||[]).filter(p=>flat(p));
+    const dup=p=>flat(p).length>=8&&panel.includes(flat(p)),gone=parts.filter(dup).map(flat);if(!gone.length)return {hint:text,steps:list};
+    let rest=parts.filter(p=>!dup(p)).join('').trim();if((rest.match(/«/g)||[]).length!==(rest.match(/»/g)||[]).length)rest=rest.replace(/[«»]/g,'').trim();
+    const focus=list.filter((st,i)=>gone.some(g=>flats[i].includes(g)));
+    return {hint:flat(rest).length>=4?(lead?lead+' ':'')+rest:'',steps:focus.length?focus:list};}
+  /* موضع الجواب الصحيح (من محرّك الصف الأول): لا يتكرر الموضع نفسه في سؤالين متتاليين، ويتبدّل نمط المواضع.
+     avoid: موضع الجواب حين ظهر السؤال أول مرة؛ السؤال المعاد ينتقل جوابه إلى موضع آخر، فلا يُجاب من الذاكرة المكانية. */
+  function order(task,current,avoid){const list=task.choices.map((choice,i)=>({choice,i}));const n=list.length,correct=list[task.answer];
+    if(!current.slots||!current.slots.length){const a=[...Array(n).keys()];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}current.slots=a;}
+    let pos=current.slots.shift()%n;if(pos===current.lastPos&&n>1)pos=(pos+1+Math.floor(Math.random()*(n-1)))%n;
+    if(Number.isInteger(avoid)&&pos===avoid&&n>1){const free=[...Array(n).keys()].filter(k=>k!==avoid&&k!==current.lastPos),any=[...Array(n).keys()].filter(k=>k!==avoid);pos=(free.length?free:any)[Math.floor(Math.random()*(free.length?free:any).length)];}
+    current.lastPos=pos;const rest=list.filter(x=>x!==correct);for(let i=rest.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rest[i],rest[j]]=[rest[j],rest[i]];}
+    rest.splice(pos,0,correct);return rest;}
   /* موعد التذكّر في التقرير، بالعدد والمعدود: اليوم، غدًا، بعد يومين، بعد ٣–١٠ أيام، بعد ١١ يومًا فأكثر. */
   const daysLabel=n=>{const r=n%100;return n<=0?'اليوم':n===1?'غدًا':n===2?'بعد يومين':'بعد '+ar(n)+' '+(n>=100&&r<=2?'يوم':r>=3&&r<=10?'أيام':'يومًا');};
-  window.G1_PROGRESS=Object.freeze({normalize,score,stars,schedule,dueList,judge,record,plan,recallPlan,daysLabel,MASTERY,TAP_GAP,SHORT_LESSON,SHORT_CREDIT,BOX_DAYS:Object.freeze(BOX_DAYS.slice()),REVIEW_LESSONS,REVIEW_PER_LESSON});
+  /* «أتقنت …» بالعدد والمعدود: درسًا واحدًا، درسين، ٣–١٠ دروس، ١١ درسًا فأكثر. وبطاقة «نتذكّر»: درس واحد ينتظر… */
+  const lessonsLabel=n=>{const r=n%100;return n===1?'درسًا واحدًا':n===2?'درسين':ar(n)+' '+(n>=100&&r<=2?'درس':r>=3&&r<=10?'دروس':'درسًا');};
+  const waiting=n=>{if(n===1)return 'درس واحد ينتظر التذكّر';if(n===2)return 'درسان ينتظران التذكّر';const r=n%100;return ar(n)+(n>=100&&r<=2?' درس ينتظر':r>=3&&r<=10?' دروس تنتظر':' درسًا ينتظر')+' التذكّر';}
+  window.G1_PROGRESS=Object.freeze({normalize,score,stars,schedule,dueList,judge,record,plan,recallPlan,recallFeedback,teachKey,order,settled,lessonsLabel,waiting,daysLabel,MASTERY,TAP_GAP,ANSWER_GAP,SHORT_LESSON,SHORT_CREDIT,BOX_DAYS:Object.freeze(BOX_DAYS.slice()),REVIEW_LESSONS,REVIEW_PER_LESSON});
   if(typeof document==='undefined')return;
   const C=window.G1_COURSE,P=window.PROFILES,A=window.G1_ART,app=document.getElementById('app');
   if(!C||!P||!A){app.innerHTML='<p class="g1-notice" role="alert">تعذّر تحميل النشاط. أعد فتح الصفحة.</p>';return;}
@@ -124,7 +168,12 @@
   const currentRoute=()=>Object.hasOwn(routeNames,location.hash.slice(2))?location.hash.slice(2):'home';
   const button=(label,action,style='g1-primary',extra='')=>'<button type="button" class="'+style+'" data-action="'+action+'" '+extra+'>'+label+'</button>';
   /* نصوص حلقة التعلّم كما تظهر للطفل. ملاحظات الصوت في g2/shared/AUDIO.md (لا تسجيلات عربية للمحرّك بعد؛ لا يُشغَّل صوت تلقائي). */
-  const LOOP_TEXT={retry:'لِنَنْظُرْ مَرَّةً أُخْرَى.',hintLead:'تَلْمِيحٌ:',tryOther:'جَرِّبِ اخْتِيَارًا آخَرَ.',later:'سَنَعُودُ إِلَى هَذَا السُّؤَالِ فِي آخِرِ النَّشَاطِ.',recall:'نَتَذَكَّرُ مَعًا',method:'لَا بَأْسَ، نَتَعَلَّمُ مَعًا:',tapIt:'نَخْتَارُ الْجَوَابَ الْمُضِيءَ لِنُكْمِلَ.',goodRetry:'صَحِيحٌ، فَكَّرْنَا مَرَّةً أُخْرَى فَوَجَدْنَاهُ.',recovered:'صَحِيحٌ، تَذَكَّرْنَاهُ هَذِهِ الْمَرَّةَ.',answerIs:'هَذَا هُوَ الْجَوَابُ.',guided:'هَذَا هُوَ الْجَوَابُ. سَنَعُودُ إِلَيْهِ بَعْدَ قَلِيلٍ.',again:'نَعُودُ إِلَى سُؤَالٍ أَخْطَأْنَا فِيهِ.',done3:'أحسنت، أتممت الخطوة!',done2:'أحسنّا! أتممنا الدرس.',done1:'أتممنا الدرس. نعيده لنتقنه.',roundDone2:'أحسنّا! أتممنا الجولة.',roundDone1:'أتممنا الجولة.',reviewIntro:'نتذكّر ما تعلّمنا'};
+  const LOOP_TEXT={retry:'لِنَنْظُرْ مَرَّةً أُخْرَى.',hintLead:'تَلْمِيحٌ:',tryOther:'جَرِّبِ اخْتِيَارًا آخَرَ.',later:'سَنَعُودُ إِلَى هَذَا السُّؤَالِ فِي آخِرِ النَّشَاطِ.',recall:'نَتَذَكَّرُ مَعًا',method:'لَا بَأْسَ، نَتَعَلَّمُ مَعًا:',tapIt:'نَخْتَارُ الْجَوَابَ الْمُضِيءَ لِنُكْمِلَ.',goodRetry:'صَحِيحٌ، فَكَّرْنَا مَرَّةً أُخْرَى فَوَجَدْنَاهُ.',recovered:'صَحِيحٌ، تَذَكَّرْنَاهُ هَذِهِ الْمَرَّةَ.',answerIs:'هَذَا هُوَ الْجَوَابُ.',guided:'هَذَا هُوَ الْجَوَابُ. سَنَعُودُ إِلَيْهِ بَعْدَ قَلِيلٍ.',again:'نَعُودُ إِلَى سُؤَالٍ أَخْطَأْنَا فِيهِ.',
+    done3:'أحسنت، أتممت الخطوة!',done2:'أَحْسَنَّا! أَتْمَمْنَا الدَّرْسَ.',done1:'أَتْمَمْنَا الدَّرْسَ. نُعِيدُهُ لِنُتْقِنَهُ.',roundDone2:'أَحْسَنَّا! أَتْمَمْنَا الْجَوْلَةَ.',roundDone1:'أَتْمَمْنَا الْجَوْلَةَ.',
+    noteMasteredLater:'أَتْقَنَّا الدَّرْسَ، وَسَنَتَذَكَّرُهُ مَعًا بَعْدَ أَيَّامٍ.',noteMasteredFull:'فَهِمْنَا الْفِكْرَةَ وَجَرَّبْنَاهَا مَعًا، وَأَتْقَنَّا الدَّرْسَ.',noteMastered:'أَتْقَنَّا الدَّرْسَ.',noteAgain:'مَعَ كُلِّ مُحَاوَلَةٍ نَفْهَمُ أَكْثَرَ.',
+    noteReviewMiss:'نَتَذَكَّرُ مَا أَخْطَأْنَا فِيهِ مَرَّةً أُخْرَى غَدًا.',noteReviewDone:'تَذَكَّرْنَا مَا تَعَلَّمْنَا.',noteQueued:'مَا أَخْطَأْنَا فِيهِ يَظْهَرُ فِي بِطَاقَةِ «نَتَذَكَّرُ».',noteAdventureMiss:'نَتَعَلَّمُ مَا أَخْطَأْنَا فِيهِ فِي دُرُوسِ رِحْلَتِي.',noteAdventureDone:'أَجَبْنَا عَنْ أَسْئِلَةِ الْمُغَامَرَةِ كُلِّهَا.',
+    tryAgain:'نُحَاوِلُ مَرَّةً أُخْرَى',goOnJourney:'نُكْمِلُ رِحْلَتَنَا',nextLesson:'الدَّرْسُ التَّالِي',backHome:'الْعَوْدَةُ إِلَى رِحْلَتِي',best:'أَفْضَلُ نَتِيجَةٍ لَنَا فِي هَذَا الدَّرْسِ:',
+    reviewIntro:'نَتَذَكَّرُ مَا تَعَلَّمْنَا',reviewKicker:'أَسْئِلَةٌ مِنْ دُرُوسٍ سَابِقَةٍ',reviewNow:'نَتَذَكَّرُ الْآنَ',dueTag:'نَتَذَكَّرُهُ',myStars:'نُجُومِي:',mastered:'أتقنت'};
   /* أيقونات تُفهم دون قراءة: ↻ نعيد، والبيت لرحلتي، والسهم للتالي. */
   const RETRY_ICON='<svg class="g1-icon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M50 34A18 18 0 1 1 43 18"/><path d="M44 6v13H31"/></svg>';
   const actIcon=svg=>'<span class="g1-act-icon" aria-hidden="true">'+svg+'</span>';
@@ -138,10 +187,9 @@
   const isMastered=id=>{const r=recOf(id),e=reviewOf(id);return !!r&&Number.isInteger(r.best)&&r.best>=MASTERY&&!(e&&e.box===0);};
   const isDue=id=>{const e=reviewOf(id);return !!e&&e.due<=Date.now()&&lessonById.has(id);};
   const dueNow=()=>dueList(state,Date.now()).filter(id=>lessonById.has(id)&&(lessonById.get(id).tasks||[]).length);
-  const waiting=n=>n===1?'درس واحد ينتظر التذكّر':n===2?'درسان ينتظران التذكّر':ar(n)+(n<=10?' دروس تنتظر':' درسًا ينتظر')+' التذكّر';
   const inDays=due=>daysLabel(Math.round((dayStart(due,0)-dayStart(Date.now(),0))/86400000));
   const lessonButton=(lesson,index)=>{const isDone=done(lesson.id),rec=recOf(lesson.id),scored=!!rec&&Number.isInteger(rec.best),n=lessonStars(lesson.id),due=isDue(lesson.id);
-    return '<button type="button" class="g1-lesson '+(isDone?'g1-done':'')+(due?' g1-due':'')+'" data-lesson="'+esc(lesson.id)+'" aria-label="'+esc('الدرس '+ar(index+1)+': '+String(lesson.title||'').replace(/<[^>]*>/g,'')+(isDone?' — أتممته':'')+(scored?'، '+starLabel(n):'')+(due?'، يحتاج تذكّرًا':''))+'"><span class="g1-node">'+(isDone?icon('check'):ar(index+1))+'</span><span><b>'+shown(lesson.title)+'</b><small class="g1-goal">'+shown(lesson.goal)+'</small>'+(scored||due?'<span class="g1-lesson-meta" aria-hidden="true">'+(scored?starRow(n,'g1-stars-sm'):'')+(due?'<span class="g1-due-tag">'+icon('leaf')+'نتذكّره</span>':'')+'</span>':'')+'</span><span aria-hidden="true">'+icon('arrow')+'</span>'+(isDone?'<span class="g1-sr">أتممت هذا التدريب</span>':'')+'</button>';};
+    return '<button type="button" class="g1-lesson '+(isDone?'g1-done':'')+(due?' g1-due':'')+'" data-lesson="'+esc(lesson.id)+'" aria-label="'+esc('الدرس '+ar(index+1)+': '+String(lesson.title||'').replace(/<[^>]*>/g,'')+(isDone?' — أتممته':'')+(scored?'، '+starLabel(n):'')+(due?'، يحتاج تذكّرًا':''))+'"><span class="g1-node">'+(isDone?icon('check'):ar(index+1))+'</span><span><b>'+shown(lesson.title)+'</b><small class="g1-goal">'+shown(lesson.goal)+'</small>'+(scored||due?'<span class="g1-lesson-meta" aria-hidden="true">'+(scored?starRow(n,'g1-stars-sm'):'')+(due?'<span class="g1-due-tag">'+icon('leaf')+LOOP_TEXT.dueTag+'</span>':'')+'</span>':'')+'</span><span aria-hidden="true">'+icon('arrow')+'</span>'+(isDone?'<span class="g1-sr">أتممت هذا التدريب</span>':'')+'</button>';};
   const cover='../../assets/early/'+C.id+'.webp';
   const unitScene=unit=>{const first=unit.lessons.find(lesson=>lesson.steps?.some(step=>step.scene)),picture=first?.steps.find(step=>step.scene)?.scene;if(!picture)return icon('book');if(C.id==='math'&&picture.type==='symbol'&&/[+−]/.test(picture.value))return icon(picture.value.includes('+')?'plus':'minus');if(picture.type==='place-value')return scene({type:'symbol',value:ar((picture.hundreds||0)*100+(picture.tens||0)*10+(picture.ones||0))});if(picture.type==='operation')return scene({type:'symbol',value:ar(picture.left)+' '+(picture.operator==='-'?'−':'+')+' '+ar(picture.right)});return scene(picture);};
   const termPicker=()=>'<div class="g1-tabs" role="group" aria-label="الفصل الدراسي">'+[1,2].map(value=>button('الفصل '+(value===1?'الأول':'الثاني'),'term','g1-secondary '+(value===term?'g1-selected':''),'data-term="'+value+'" aria-pressed="'+(value===term)+'"')).join('')+'</div>';
@@ -158,8 +206,8 @@
     const next=nextLesson(),count=totalDone(),starCount=curriculum.reduce((sum,lesson)=>sum+lessonStars(lesson.id),0),masteredCount=curriculum.filter(lesson=>isMastered(lesson.id)).length,due=dueNow();
     const units=C.units.filter(unit=>unit.term===term);
     return '<section class="g1-hero j-hero"><div class="g1-hero-copy"><span class="g1-kicker">الصف الثاني · '+shown(C.title)+'</span><h1>هَيّا يا '+shown(student.name)+'!</h1><p>خطوتنا التالية</p><h2 class="j-next-title">'+shown(next?.title||'نراجع ما تعلّمنا')+'</h2>'+(next?button((count?'نكمل رحلتنا':'نبدأ رحلتنا')+' '+icon('arrow'),'continue'):'')+'</div><div class="g1-hero-art">'+coverImage('j-hero-image','زيتون يستكشف '+shown(C.title))+'</div></section>'+
-      '<section class="g1-summary" aria-label="تقدّمك"><span>'+icon('seed')+' أتممت '+ar(count)+' من '+ar(curriculum.length)+' تدريبًا</span><span class="g1-summary-stars">'+STAR+' نجومي: '+ar(starCount)+(masteredCount?' <small>· أتقنت '+ar(masteredCount)+'</small>':'')+'</span><div class="g1-progress" role="progressbar" aria-label="تقدّم تدريبات المادة" aria-valuemin="0" aria-valuemax="'+curriculum.length+'" aria-valuenow="'+count+'"><span class="g1-progress-fill" style="width:'+(curriculum.length?Math.round(count/curriculum.length*100):0)+'%"></span></div></section>'+
-      (due.length?'<section class="g1-card g1-review-card" aria-labelledby="g1-review-title"><span class="g1-review-icon" aria-hidden="true">'+icon('leaf')+'</span><div class="g1-review-copy"><h2 id="g1-review-title">'+LOOP_TEXT.reviewIntro+'</h2><p class="g1-review-count"><span class="g1-review-leaves" aria-hidden="true">'+icon('leaf').repeat(Math.min(due.length,REVIEW_LESSONS))+'</span>'+waiting(due.length)+'</p></div>'+button(actIcon(RETRY_ICON)+'<span>نتذكّر الآن</span>','review','g1-primary g1-act')+'</section>':'')+
+      '<section class="g1-summary" aria-label="تقدّمك"><span>'+icon('seed')+' أتممت '+ar(count)+' من '+ar(curriculum.length)+' تدريبًا</span><span class="g1-summary-stars">'+STAR+' '+LOOP_TEXT.myStars+' '+ar(starCount)+(masteredCount?' <small>· '+LOOP_TEXT.mastered+' '+lessonsLabel(masteredCount)+'</small>':'')+'</span><div class="g1-progress" role="progressbar" aria-label="تقدّم تدريبات المادة" aria-valuemin="0" aria-valuemax="'+curriculum.length+'" aria-valuenow="'+count+'"><span class="g1-progress-fill" style="width:'+(curriculum.length?Math.round(count/curriculum.length*100):0)+'%"></span></div></section>'+
+      (due.length?'<section class="g1-card g1-review-card" aria-labelledby="g1-review-title"><span class="g1-review-icon" aria-hidden="true">'+icon('leaf')+'</span><div class="g1-review-copy"><h2 id="g1-review-title">'+LOOP_TEXT.reviewIntro+'</h2><p class="g1-review-count"><span class="g1-review-leaves" aria-hidden="true">'+icon('leaf').repeat(Math.min(due.length,REVIEW_LESSONS))+'</span>'+waiting(due.length)+'</p></div>'+button(actIcon(RETRY_ICON)+'<span>'+LOOP_TEXT.reviewNow+'</span>','review','g1-primary g1-act')+'</section>':'')+
       '<div class="g1-section-head"><div><span class="g1-kicker">خطوة بعد خطوة</span><h2>وحدات رحلتي</h2></div>'+termPicker()+'</div>'+
       '<div class="j-course-grid">'+units.map((unit,index)=>{const completed=unit.lessons.filter(l=>done(l.id)).length;const firstOpen=Math.max(0,units.findIndex(u=>u.lessons.some(l=>!done(l.id))));return '<details class="g1-unit"'+(index===firstOpen?' open':'')+'><summary class="g1-unit-head"><span class="j-unit-number" aria-hidden="true">'+ar(index+1)+'</span><span class="j-unit-visual" aria-hidden="true">'+unitScene(unit)+'</span><span class="j-unit-title"><h2>'+shown(unit.title)+'</h2><small class="j-unit-progress">'+ar(completed)+' من '+ar(unit.lessons.length)+' مكتملة</small><span class="j-unit-meter" aria-hidden="true"><i style="width:'+Math.round(completed/unit.lessons.length*100)+'%"></i></span></span>'+icon('arrow')+'</summary><div class="g1-path">'+unit.lessons.map(lessonButton).join('')+'</div></details>';}).join('')+'</div>';
   }
@@ -202,6 +250,8 @@
     closeSession();const route=currentRoute();
     document.title=C.title+' — '+routeNames[route]+' — الصف الثاني';
     app.innerHTML='<div class="j-shell"><aside class="j-sidebar"><a class="g1-brand" href="../../?change=1"><img src="../../assets/brand/logo-mascot-sm.webp" width="44" height="58" alt=""><span>بستان التعلّم<small>الصف الثاني · '+shown(C.title)+'</small></span></a><nav class="g1-nav" aria-label="أقسام المادة">'+Object.entries(routeNames).map(([id,name])=>'<a href="#/'+id+'" '+(id===route?'aria-current="page"':'')+'>'+icon(routes[id])+'<span class="g1-nav-full">'+name+'</span><span class="g1-nav-short">'+shortNames[id]+'</span></a>').join('')+'</nav></aside><div class="j-workspace" data-route="'+route+'"><header class="g1-topbar"><div class="j-topbar-title">'+shown(routeNames[route])+' <small>في '+shown(C.title)+'</small></div><div class="g1-actions"><span class="g1-connection" role="status">'+(navigator.onLine?'جاهزون لنتعلّم':'نتعلّم دون إنترنت')+'</span><a class="g1-switch" href="../../login.html?switch=1">تبديل الطالب</a></div></header><main id="main" class="g1-wrap" tabindex="-1">'+({home,basics,play,lab,report})[route]()+'</main><footer class="g1-footer">كل محاولة تساعدنا على الفهم.</footer></div><dialog class="g1-modal" id="g1-lesson-dialog" aria-labelledby="g1-activity-title"></dialog></div>';
+    /* Esc بعد شاشة النهاية المحفوظة يعيد رسم «رحلتي» فتظهر النجوم الجديدة. مستمع واحد لكل نافذة مرسومة (لا يتراكم مع كل درس). */
+    query('#g1-lesson-dialog').addEventListener('cancel',()=>{const ended=session;serial++;session=null;if(ended&&ended.saved)setTimeout(()=>{render();query('#main').focus();},0);});
 
   }
   function closeSession(){serial++;session=null;const dialog=query('#g1-lesson-dialog');if(dialog?.open)dialog.close();}
@@ -211,8 +261,7 @@
     const trigger=document.activeElement;closeSession();
     const items=(picked||(lesson.tasks||[]).map(task=>({task,from:lesson.id}))).map((it,idx)=>({task:it.task,idx,requeue:false,from:it.from||null}));
     session={trigger,token:serial,lesson,mode,steps:mode==='lesson'&&Array.isArray(lesson.steps)?lesson.steps:[],items,results:items.map(()=>({first:null,credit:0})),index:0,attempts:0,answered:false,busy:false,cur:{misses:0,level:0},missAt:null};
-    /* Esc بعد شاشة النهاية المحفوظة يعيد رسم «رحلتي» فتظهر النجوم الجديدة. */
-    const dialog=query('#g1-lesson-dialog');dialog.showModal();dialog.addEventListener('cancel',()=>{const ended=session;serial++;session=null;if(ended&&ended.saved)setTimeout(()=>{render();query('#main').focus();},0);},{once:true});drawStage();
+    query('#g1-lesson-dialog').showModal();drawStage();
   }
   const currentItem=()=>session?session.items[session.index-session.steps.length]||null:null;
   const sourceLesson=item=>(item&&item.from&&lessonById.get(item.from))||(session&&session.mode==='lesson'?session.lesson:null);
@@ -225,8 +274,9 @@
   function syncBar(){const bar=query('.g1-actionbar');if(bar)bar.hidden=![...bar.children].some(b=>!b.hidden);}
   function drawStage() {
     if(!session)return;session.cur={misses:0,level:0};session.missAt=null;session.drawnAt=Date.now();const {lesson,mode,index,steps}=session,item=currentItem(),task=item&&item.task,step=steps[index],total=steps.length+session.items.length;
-    const choiceOrder=task?task.choices.map((choice,i)=>({choice,i,sort:Math.random()})).sort((a,b)=>a.sort-b.sort):[];
-    query('#g1-lesson-dialog').innerHTML='<header class="g1-modal-head"><div><span class="g1-kicker">'+(mode==='review'?'نتذكّر ما تعلّمنا':mode==='adventure'?'مغامرة صغيرة':'نفهم ثم نجرّب')+'</span><h2 id="g1-activity-title">'+shown(lesson.title)+'</h2></div>'+button(icon('close'),'close','g1-close','aria-label="إغلاق التدريب"')+'</header><div class="g1-progress" role="progressbar" aria-label="خطوات النشاط" aria-valuemin="0" aria-valuemax="'+total+'" aria-valuenow="'+index+'"><span class="g1-progress-fill" style="width:'+Math.round(index/total*100)+'%"></span></div><div class="g1-modal-body"><p class="g1-caption" data-step-caption>الخطوة '+ar(index+1)+' من '+ar(total)+'</p><section class="g1-stage'+(item&&item.requeue?' g1-stage-again':'')+'">'+(task?(item.requeue?'<p class="g1-caption g1-retry-note">'+LOOP_TEXT.again+'</p>':'')+'<h3 class="g1-step-text">'+shown(task.prompt)+'</h3>'+scene(task.scene)+'<div class="g1-choices">'+choiceOrder.map(({choice,i})=>button((choice.scene?scene(choice.scene):'')+'<bdi dir="'+direction(choice.label)+'">'+shown(choice.label)+'</bdi>','answer','g1-choice','data-answer="'+i+'"')).join('')+'</div><p class="g1-feedback" role="status" id="g1-feedback-'+session.token+'" data-activity-feedback></p><div data-recall></div>':'<p class="g1-step-text">'+shown(step.text)+'</p>'+scene(step.scene))+'</section>'+(mode==='lesson'?reference(lesson):'')+'</div><div class="g1-actionbar">'+(task?button('نكمل '+icon('arrow'),'next','g1-primary','hidden'):button('هَيّا نجرّب '+icon('arrow'),'next'))+'</div>';
+    /* السؤال المعاد (requeue) يحمل موضع جوابه الأول (slot)، فينتقل الجواب إلى موضع آخر. */
+    const choiceOrder=task?order(task,session,item.requeue?item.slot:undefined):[];if(task)item.slot=choiceOrder.findIndex(row=>row.i===task.answer);
+    query('#g1-lesson-dialog').innerHTML='<header class="g1-modal-head"><div><span class="g1-kicker">'+(mode==='review'?LOOP_TEXT.reviewKicker:mode==='adventure'?'مغامرة صغيرة':'نفهم ثم نجرّب')+'</span><h2 id="g1-activity-title">'+shown(lesson.title)+'</h2></div>'+button(icon('close'),'close','g1-close','aria-label="إغلاق التدريب"')+'</header><div class="g1-progress" role="progressbar" aria-label="خطوات النشاط" aria-valuemin="0" aria-valuemax="'+total+'" aria-valuenow="'+index+'"><span class="g1-progress-fill" style="width:'+Math.round(index/total*100)+'%"></span></div><div class="g1-modal-body"><p class="g1-caption" data-step-caption>الخطوة '+ar(index+1)+' من '+ar(total)+'</p><section class="g1-stage'+(item&&item.requeue?' g1-stage-again':'')+'">'+(task?(item.requeue?'<p class="g1-caption g1-retry-note">'+LOOP_TEXT.again+'</p>':'')+'<h3 class="g1-step-text">'+shown(task.prompt)+'</h3>'+scene(task.scene)+'<div class="g1-choices">'+choiceOrder.map(({choice,i})=>button((choice.scene?scene(choice.scene):'')+'<bdi dir="'+direction(choice.label)+'">'+shown(choice.label)+'</bdi>','answer','g1-choice','data-answer="'+i+'"')).join('')+'</div><p class="g1-feedback" role="status" id="g1-feedback-'+session.token+'" data-activity-feedback></p><div data-recall aria-live="polite"></div>':'<p class="g1-step-text">'+shown(step.text)+'</p>'+scene(step.scene))+'</section>'+(mode==='lesson'?reference(lesson):'')+'</div><div class="g1-actionbar">'+(task?button('نكمل '+icon('arrow'),'next','g1-primary','hidden'):button('هَيّا نجرّب '+icon('arrow'),'next'))+'</div>';
     syncBar();const heading=query('.g1-step-text');heading.tabIndex=-1;heading.focus({preventScroll:true});query('#g1-lesson-dialog').scrollTop=0;
   }
   /* نهاية الجلسة: الدرجة من المحاولة الأولى، والنجوم، والإتقان (٨٠٪)، وجدول «نتذكّر»؛ كل القرارات في plan(). */
@@ -241,10 +291,11 @@
     current.saved=true;
     /* «أحسنت» في النهاية فقط لثلاث نجوم (٩٠٪ فأكثر). */
     const n=out.stars,tier=n===3?'done3':(lessonMode?'done':'roundDone')+n,heading=LOOP_TEXT[tier],mastered=out.mastered,rec=out.rec;
-    const note=lessonMode?(mastered?(out.entry?'أتقنّا الدرس، وسنتذكّره معًا بعد أيام.':n===3?'فهمنا الفكرة وجرّبناها معًا، وأتقنّا الدرس.':'أتقنّا الدرس.'):'نعيده مرة أخرى، فنفهمه أكثر.'):current.mode==='review'?(out.anyMiss?'نتذكّر ما أخطأنا فيه مرة أخرى غدًا.':'تذكّرنا ما تعلّمنا.'):(out.queued.length?'ما أخطأنا فيه يظهر في بطاقة «نتذكّر».':out.anyMiss?'نتعلّم ما أخطأنا فيه في دروس رحلتي.':'أجبنا عن أسئلة المغامرة كلها.');
+    const note=LOOP_TEXT[lessonMode?(mastered?(out.entry?'noteMasteredLater':n===3?'noteMasteredFull':'noteMastered'):'noteAgain'):current.mode==='review'?(out.anyMiss?'noteReviewMiss':'noteReviewDone'):(out.queued.length?'noteQueued':out.anyMiss?'noteAdventureMiss':'noteAdventureDone')];
     const nl=nextLesson(),hasNext=lessonMode&&nl&&!done(nl.id)&&nl.id!==current.lesson.id,homeIcon=actIcon(icon('home'));
-    const actions=lessonMode&&!mastered?button(actIcon(RETRY_ICON)+'<span>نحاول مرة أخرى</span>','replay','g1-primary g1-act')+button(homeIcon+'<span>نكمل رحلتنا</span>','finish','g1-secondary g1-act'):hasNext?button('<span>الدرس التالي</span>'+actIcon(icon('arrow')),'next-lesson','g1-primary g1-act')+button(homeIcon+'<span>نكمل رحلتنا</span>','finish','g1-secondary g1-act'):button(homeIcon+'<span>العودة إلى رحلتي</span>','finish','g1-primary g1-act');
-    query('#g1-lesson-dialog').innerHTML='<div class="g1-finish g1-finish-'+n+'"><img src="../../assets/img/'+(n===3?'av-celebrate':'av-encourage')+'.webp" width="170" height="170" alt="'+(n===3?'زيتون يحتفل بخطوتك':'زيتون يشجّعك')+'">'+starRow(n,'g1-stars-lg')+'<h2 id="g1-activity-title">'+heading+'</h2><p>'+note+'</p>'+(rec&&rec.best>points?'<p class="g1-best">أفضل نتيجة لنا في هذا الدرس: '+starRow(stars(rec.best),'g1-stars-sm')+'</p>':'')+'<div class="g1-finish-actions">'+actions+'</div></div>';
+    const goOn=button(homeIcon+'<span>'+LOOP_TEXT.goOnJourney+'</span>','finish','g1-secondary g1-act');
+    const actions=lessonMode&&!mastered?button(actIcon(RETRY_ICON)+'<span>'+LOOP_TEXT.tryAgain+'</span>','replay','g1-primary g1-act')+goOn:hasNext?button('<span>'+LOOP_TEXT.nextLesson+'</span>'+actIcon(icon('arrow')),'next-lesson','g1-primary g1-act')+goOn:button(homeIcon+'<span>'+LOOP_TEXT.backHome+'</span>','finish','g1-primary g1-act');
+    query('#g1-lesson-dialog').innerHTML='<div class="g1-finish g1-finish-'+n+'"><img src="../../assets/img/'+(n===3?'av-celebrate':'av-encourage')+'.webp" width="170" height="170" alt="'+(n===3?'زيتون يحتفل بخطوتك':'زيتون يشجّعك')+'">'+starRow(n,'g1-stars-lg')+'<h2 id="g1-activity-title">'+heading+'</h2><p>'+note+'</p>'+(rec&&rec.best>points?'<p class="g1-best">'+LOOP_TEXT.best+' '+starRow(stars(rec.best),'g1-stars-sm')+'</p>':'')+'<div class="g1-finish-actions">'+actions+'</div></div>';
     query('.g1-finish-actions button').focus();
   }
   /* «هَيّا نجرّب» و«نكمل» في المكان نفسه من الشريط: لمسة ثانية خلال TAP_GAP من رسم الخطوة تُهمل، فلا تُتخطّى خطوة شرح. */
@@ -253,9 +304,9 @@
   function logAnswer(index,ok,task){try{const R=window.BUSTAN_REPORT;if(!R||!R.record)return;const b=query('[data-answer="'+index+'"]')||document.activeElement;if(!b)return;const txt=x=>String(x==null?'':x).replace(/<[^>]*>/g,' ');const good=task.choices&&task.choices[task.answer];R.record(b,ok,{l:txt(session.lesson.title),q:txt(task.prompt),c:ok?'':txt(good&&(good.label||good.aria))})}catch(e){}}
   /* الإجابة (انظر judge وrecord): صحيحة من أول محاولة → «أحسنت!» والشرح. الخطأ الأول → تلميح، ولوحة «نتذكّر معًا» تعيد شرح الدرس،
      ويُطفأ الخيار الخاطئ فقط إن كانت الخيارات ثلاثة فأكثر. الخطأ الثاني → «لَا بَأْسَ، نَتَعَلَّمُ مَعًا:» والطريقة، ويضيء الجواب الصحيح فيختاره الطفل ليكمل، بلا مديح. */
-  function answer(index){if(!session||session.answered||session.busy)return;const item=currentItem(),task=item&&item.task;if(!task||!Number.isInteger(index)||index<0||index>=task.choices.length)return;
+  function answer(index){if(!session||session.answered||session.busy||!settled(session.drawnAt,Date.now()))return;const item=currentItem(),task=item&&item.task;if(!task||!Number.isInteger(index)||index<0||index>=task.choices.length)return;
     const pos=session.index-session.steps.length,options=task.choices.length,step=record(session,pos,index===task.answer,Date.now(),options);
-    /* null: لمسة خاطئة مكرّرة خلال TAP_GAP (نقرة مزدوجة) — تُهمل ولا تُحسب. */
+    /* null: لمسة خاطئة مكرّرة خلال TAP_GAP (نقرة مزدوجة)، أو لمسة خلال ANSWER_GAP من ظهور السؤال — تُهمل ولا تُحسب. */
     if(!step)return;session.attempts++;const verdict=step.verdict,feedback=query('[data-activity-feedback]');
     if(!verdict.done){logAnswer(index,false,task);
       /* يعود السؤال مرة واحدة في آخر الجلسة؛ يطول شريط التقدّم خطوة يراها الطفل. */
@@ -263,10 +314,11 @@
       const picked=query('[data-answer="'+index+'"]');let lostFocus=false;
       if(picked){picked.setAttribute('aria-pressed','false');picked.classList.remove('g1-shake');void picked.offsetWidth;picked.classList.add('g1-shake');if(verdict.disable){picked.disabled=true;picked.classList.add('g1-crossed');lostFocus=true;}}
       if(verdict.event==='recall'){
-        const source=sourceLesson(item),choice=task.choices[index],hint=(choice&&choice.why)||task.hint||(source&&source.hint)||'';
-        feedback.className='g1-feedback g1-retry';feedback.textContent=LOOP_TEXT.retry+' '+(hint?LOOP_TEXT.hintLead+' '+ar(hint):LOOP_TEXT.tryOther)+(step.requeued?' '+LOOP_TEXT.later:'');
-        /* «نتذكّر معًا»: شرح حقيقي فقط (انظر recallPlan): خطوات الدرس، أو شرح درس من الوحدة، أو شرح السؤال نفسه. */
-        const re=recallPlan(task,source,source&&unitOf.get(source.id)),recall=query('[data-recall]');
+        /* «نتذكّر معًا»: شرح حقيقي فقط (انظر recallPlan): خطوات الدرس، أو شرح درس من الوحدة، أو شرح السؤال نفسه.
+           التلميح فوقه بلا جملة تكرّرها اللوحة، واللوحة على ما أشار إليه التلميح (recallFeedback)؛ وإن لم يبقَ منه شيء: «لِنَنْظُرْ مَرَّةً أُخْرَى.» واللوحة. */
+        const source=sourceLesson(item),choice=task.choices[index],re=recallPlan(task,source,source&&unitOf.get(source.id)),recall=query('[data-recall]');
+        const fit=recallFeedback((choice&&choice.why)||task.hint||(source&&source.hint)||'',re.steps),hint=fit.hint;re.steps=fit.steps;
+        feedback.className='g1-feedback g1-retry';feedback.textContent=LOOP_TEXT.retry+(hint?' '+LOOP_TEXT.hintLead+' '+ar(hint):re.steps.length?'':' '+LOOP_TEXT.tryOther)+(step.requeued?' '+LOOP_TEXT.later:'');
         if(recall&&re.steps.length)recall.innerHTML='<details class="g1-recall" open><summary>'+icon('leaf')+' '+LOOP_TEXT.recall+'</summary><div class="g1-recall-body">'+re.steps.map(st=>'<div class="g1-recall-step"><p class="g1-recall-text">'+shown(st.text)+'</p>'+(st.scene&&!PRACTICE_SCENES.has(st.scene.type)?scene(st.scene):'')+'</div>').join('')+'</div></details>';
       }else{
         /* الطريقة والجواب: يضيء الخيار الصحيح، ولا يُطفأ شيء. */

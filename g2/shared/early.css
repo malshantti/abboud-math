@@ -58,7 +58,7 @@
 @keyframes g1-reveal{50%{box-shadow:0 0 0 9px #2f6fb033}}
 .g1-page .g1-shake{animation:g1-shake .32s ease-in-out}
 @keyframes g1-shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-.g1-page .g1-recall{width:100%;margin:0;border:2px dashed var(--edge);border-radius:18px;background:#fffdf6;text-align:right}
+.g1-page .g1-recall{width:100%;margin:0;border:2px dashed var(--edge);border-radius:18px;background:#fffdf6;text-align:start}
 .g1-page .g1-recall>summary{display:flex;align-items:center;gap:8px;min-height:52px;padding:8px 16px;font-weight:800;color:var(--accent);cursor:pointer}
 .g1-page .g1-recall>summary .g1-icon{width:26px;height:26px}
 .g1-page .g1-recall-body{display:grid;gap:10px;padding:0 14px 14px}
@@ -74,7 +74,7 @@
 .g1-page .g1-stars i{display:inline-flex}
 .g1-page .g1-star{width:28px;height:28px}
 .g1-page .g1-star-on .g1-star{fill:#e7a81e;stroke:#b37a07;stroke-width:1.2}
-.g1-page .g1-star-off .g1-star{fill:#fff;stroke:#c9cfbf;stroke-width:1.6}
+.g1-page .g1-star-off .g1-star{fill:#fff;stroke:#87907b;stroke-width:1.6}
 .g1-page .g1-stars-sm .g1-star{width:20px;height:20px}
 .g1-page .g1-stars-lg .g1-star{width:54px;height:54px}
 .g1-page .g1-finish-3 .g1-stars-lg i{animation:g1-pop .35s ease-out backwards}
@@ -84,6 +84,7 @@
 .g1-page .g1-best{display:flex;align-items:center;gap:8px;margin:0;font-size:18px;color:var(--muted)}
 .g1-page .g1-summary-stars .g1-star{width:25px;height:25px;fill:#e7a81e}
 .g1-page .g1-summary-stars small{font-size:15px;color:var(--muted)}
+.g1-page .g1-summary{flex-wrap:wrap}
 .g1-page .g1-lesson-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin-top:6px}
 .g1-page .g1-due-tag{display:inline-flex;align-items:center;gap:4px;padding:0 10px;border:2px solid #e3c271;border-radius:999px;background:#fff7dc;color:#7a5612;font-size:15px;font-weight:800}
 .g1-page .g1-due-tag .g1-icon{width:18px;height:18px}

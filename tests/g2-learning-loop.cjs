@@ -2,7 +2,8 @@
 /* حلقة التعلّم في محرّك الصف الثاني (g2/shared/early.js)، منقولة من الصف الأول (tests/early-learning-loop.cjs):
    مديح للمحاولة الأولى فقط، وتلميح و«نتذكّر معًا» بعد الخطأ الأول، والطريقة والجواب المضيء بعد الثاني، ولا إطفاء في سؤال من خيارين،
    وإعادة السؤال الخاطئ، ودرجة ونجوم وإتقان، وجدول «نتذكّر» (١/٣/٧ أيام)، وتوافق الحفظ القديم (version:1).
-   الجزء الأخير يشغّل كل درس في المواد الأربع في jsdom مع خطأ في كل سؤال، إن كان jsdom متاحًا (مثل tests/report-log.cjs):
+   الفحوص المهمة (اقتراض الشرح بالعملية الصحيحة، وعدم تكرار التلميح في اللوحة، وطول النص بعد الخطأ، ولمسة طائشة بعد «نكمل»، وموضع الجواب المعاد)
+   دوال نقية تعمل في المجموعة الافتراضية بلا jsdom. الجزء الأخير إضافي: يشغّل كل درس في المواد الأربع في jsdom مع خطأ في كل سؤال، إن كان jsdom متاحًا:
    NODE_PATH=<مجلد فيه jsdom> node tests/g2-learning-loop.cjs */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
@@ -85,6 +86,13 @@ const T0=now,reset=c=>{c.cur={misses:0,level:0};c.missAt=null;};
   const d=core(4);P.record(d,0,false,T0,2);eq(P.record(d,0,true,T0+50,2).verdict.event,'goodRetry','A quick right tap after a miss is never ignored');}
 {const one=core(1);ok(!P.record(one,0,false,T0,2).requeued,'One-task lesson: no immediate re-ask');
   const last=core(2);P.record(last,0,true,T0,2);reset(last);ok(!P.record(last,1,false,T0,2).requeued,'Miss on the last task is not re-asked at once');}
+/* لمسة طائشة بعد «نكمل»: أي لمسة على خيار خلال ANSWER_GAP من ظهور السؤال تُهمل (صحيحة أو خاطئة)، ولا تغيّر شيئًا. */
+{eq(P.ANSWER_GAP,350,'Answer taps are ignored for 350 ms after a question appears');
+  for(const correct of [false,true]){const c=core(3);c.drawnAt=T0;const before=JSON.stringify(c);
+    eq(P.record(c,0,correct,T0+80,2),null,'A '+(correct?'right':'wrong')+' tap 80 ms after the question appears is ignored');eq(JSON.stringify(c),before,'…and changes nothing (no miss, no score, no re-ask)');
+    eq(P.record(c,0,correct,T0+P.ANSWER_GAP-1,2),null,'…up to the end of the window');ok(P.record(c,0,correct,T0+P.ANSWER_GAP,2),'A tap once the window is over counts');}
+  ok(P.record(core(3),0,false,T0,2),'A session without drawnAt (older callers) is not blocked');ok(P.settled(T0,T0-5),'A clock that went back does not block taps');
+  eq([P.settled(undefined,T0),P.settled(T0,T0+100),P.settled(T0,T0+400)],[true,false,true],'settled(): no draw time, inside, after the window');}
 /* قاعدة الدرس القصير (تصحيح ذاتي): الخطأ الذي استدركه الطفل بنفسه = ٠٫٧٥. */
 {const one=core(1);P.record(one,0,false,T0,2);eq(P.record(one,0,true,T0+P.TAP_GAP,2).credit,P.SHORT_CREDIT,'Self-fix credit in a one-task lesson');eq(P.score(one.results),75,'= 75, 2 stars, not mastered');
   const g=core(1);P.record(g,0,false,T0,2);P.record(g,0,false,T0+P.TAP_GAP,2);eq(P.record(g,0,true,T0+2*P.TAP_GAP,2).credit,0,'The lit answer earns nothing');
@@ -101,6 +109,13 @@ const T0=now,reset=c=>{c.cur={misses:0,level:0};c.missAt=null;};
   const due={version:1,completed:{L:{at:'2026-12-01T10:00:00Z',attempts:1,best:60},M:{at:'2026-12-01T10:00:00Z',attempts:1,best:85}},rounds:0,last:null,review:{L:{box:0,due:now-1,n:1},M:{box:1,due:now-1,n:1}}};
   o=P.plan(due,{mode:'review',items:[{idx:0,from:'L'},{idx:1,from:'L'},{idx:2,from:'M'}],results:res(1,1,0),now,ids:L});
   eq([o.next.review.L,o.next.review.M],[{box:1,due:day(3),n:2},{box:0,due:day(1),n:2}],'Review round: all right = pass, a miss = tomorrow');eq(o.next.completed,due.completed,'Review round never changes completed or best');}
+/* موضع الجواب: السؤال المعاد ينتقل جوابه إلى موضع آخر (لا يُجاب من الذاكرة المكانية)، ولا يتكرر الموضع في سؤالين متتاليين. */
+{for(const n of [2,3,4]){const task={choices:Array.from({length:n},(_,i)=>({label:String(i)})),answer:n-1};
+    for(let avoid=0;avoid<n;avoid++)for(let k=0;k<60;k++){const cur={},rows=P.order(task,cur,avoid),pos=rows.findIndex(r=>r.i===task.answer);
+      if(pos===avoid||rows.length!==n||new Set(rows.map(r=>r.i)).size!==n)throw new Error('order(): re-asked answer stayed at slot '+avoid+' of '+n);}checks++;
+    const cur={};let last=-1;for(let k=0;k<40;k++){const pos=P.order(task,cur).findIndex(r=>r.i===task.answer);if(pos===last)throw new Error('order(): same slot twice in a row');last=pos;}checks++;}}
+eq([1,2,3,10,11,97,100,103].map(P.lessonsLabel),['درسًا واحدًا','درسين','٣ دروس','١٠ دروس','١١ درسًا','٩٧ درسًا','١٠٠ درس','١٠٣ دروس'],'«أتقنت …» names the lessons with the right number agreement');
+eq([1,2,3,11].map(P.waiting),['درس واحد ينتظر التذكّر','درسان ينتظران التذكّر','٣ دروس تنتظر التذكّر','١١ درسًا ينتظر التذكّر'],'Review card count agrees with the number');
 eq([0,1,2,3,10,11].map(P.daysLabel),['اليوم','غدًا','بعد يومين','بعد ٣ أيام','بعد ١٠ أيام','بعد ١١ يومًا'],'Report dates agree with the number');
 
 /* 7. «نتذكّر معًا» على محتوى الصف الثاني الحقيقي: لا تعليمات عامة («أقرأ السؤال…»)، ولا شرح يكتب الجواب. */
@@ -112,12 +127,62 @@ for(const subject of SUBJECTS){const C=course(subject),kinds={};
     for(const st of re.steps)ok(!/^أقرأ السؤال/.test(unvowel(st.text).trim()),subject+': no generic instruction in «نتذكّر معًا» ('+lesson.id+')');}
   ok((kinds.steps||0)+(kinds.unit||0)>0,subject+': the re-teach shows real lesson steps ('+JSON.stringify(kinds)+')');}
 
+/* 7.1 P0-1: «نتذكّر معًا» لا يقترض شرح درس آخر إلا إن كان فيه سؤال بالنص نفسه وبالبصمة نفسها (نوع المشهد، العملية، الحمل/الاستلاف، الصفر).
+   مراجعات الرياضيات نصّها عام («أوجد الناتج.»)، فكان «٥٥ − ٤٤» يأخذ شرح الجمع، و«١١ + ٣٠» شرح الطرح. */
+const opOf=t=>{const sc=t&&t.scene;if(!sc)return '';if(sc.operator!=null||sc.op!=null)return String(sc.operator??sc.op).replace('−','-');const v=String(sc.value||'');return [...new Set([...v].filter(ch=>'+-−×÷'.includes(ch)).map(ch=>ch==='−'?'-':ch))].join('');};
+{const math=course('math');let unit=0,named={};
+  for(const u of math.units)for(const l of u.lessons)for(const t of l.tasks){const re=P.recallPlan(t,l,u.lessons);if(re.kind!=='unit')continue;unit++;const src=u.lessons.find(x=>x.id===re.from),same=src.tasks.filter(x=>x.prompt===t.prompt);
+    ok(same.some(x=>P.teachKey(x)===P.teachKey(t)),'math '+l.id+': the borrowed lesson has a task with the same prompt and signature ('+P.teachKey(t)+')');
+    ok(same.some(x=>opOf(x)===opOf(t)&&(x.scene&&x.scene.type)===(t.scene&&t.scene.type)),'math '+l.id+': no «'+(t.scene&&t.scene.value)+'» re-taught with another operation or scene type (from '+src.id+')');
+    if(t.scene&&typeof t.scene.value==='string')named[l.id+' '+t.scene.value]=src.title;}
+  ok(unit>=60,'math: borrowed re-teach still used where it is safe ('+unit+' tasks)');
+  for(const [k,word] of [['m2-review-2 ٥٥ − ٤٤ = ؟','طرح'],['m2-review-2 ٧٩ − ٢٢ = ؟','طرح'],['m2-book-review-2-1 ٨٧ − ٣٤ = ؟','طرح'],['m2-review-2 ١١ + ٣٠ = ؟','الجمع'],['m2-review-6 ٢١٩ − ١١٦ = ؟','طرح'],['m2-book-review-6-1 ٨٧٥ − ٣٤٢ = ؟','طرح']])
+    ok(named[k]&&named[k].includes(word),'R6 case '+k+' → «'+named[k]+'»');
+  for(const k of ['m2-book-review-6-1 ٧٢ − ٤٦ = ؟','m2-review-6 ٣٨ + ٢٨ = ؟','m2-review-6 ١٩ + ٢٨ = ؟','m2-review-6 ٥٧٩ + ٢٠٢ = ؟'])ok(!named[k]||!/دون/.test(named[k]),'A borrowing/carrying task never takes a «without regrouping» lesson: '+k+' → «'+named[k]+'»');}
+{const ask=(value,answer)=>({prompt:'أوجد الناتج.',scene:{type:'symbol',value},choices:[{label:answer},{label:'٩٩'}],answer:0,explain:'نبدأ بالآحاد.'});
+  const lesson=(id,text,...tasks)=>({id,steps:[{text}],tasks}),review={id:'rv',steps:[{text:'أجيب عن أسئلة الوحدة.'}],tasks:[]};
+  const add=lesson('add','نجمع الآحاد ثم العشرات.',ask('٣٣ + ٢٢ = ؟','٥٥')),sub=lesson('sub','نطرح الآحاد ثم العشرات.',ask('٧٧ − ٢٢ = ؟','٥٥')),carry=lesson('carry','نجمع الآحاد، ونحمل العشرة.',ask('٣٨ + ٢٧ = ؟','٦٥'));
+  let r=P.recallPlan(ask('٨٨ − ٣٣ = ؟','٥٥'),review,[review,add]);eq(r.kind,'explain','Same prompt and same answer, other operation: no borrowed lesson (own explanation)');
+  r=P.recallPlan(ask('٨٨ − ٣٣ = ؟','٥٥'),review,[review,add,sub]);eq([r.kind,r.from],['unit','sub'],'…and the subtraction lesson is found');
+  eq(P.recallPlan(ask('٤٦ + ١٩ = ؟','٦٥'),review,[review,add]).kind,'explain','A carrying task does not take «without carrying»');
+  eq(P.recallPlan(ask('٤٦ + ١٩ = ؟','٦٥'),review,[review,add,carry]).from,'carry','…but takes the carrying lesson');
+  const add2=lesson('add2','طريقة أخرى للجمع.',ask('٤٢ + ١٣ = ؟','٥٥'));
+  eq(P.recallPlan(ask('٢١ + ١٤ = ؟','٣٥'),review,[review,add,add2]).kind,'explain','Same prompt and signature in two lessons, nothing to choose: no borrowing');
+  eq(P.recallPlan(ask('٢١ + ٣٤ = ؟','٥٥'),review,[review,add,add2]).from,'add','…the same answer decides');
+  eq(P.recallPlan(ask('٤٢ + ١٣ = ؟','٥٥'),review,[review,add,add2]).from,'add2','…and an identical task (same scene) decides first');
+  eq(P.recallPlan({...ask('٤١٧ + ٠ = ؟','٤١٧'),explain:'إضافة الصفر تبقي العدد كما هو.'},review,[review,add]).kind,'explain','Adding zero is not taught by plain addition');
+  eq([P.teachKey(ask('٥٥ − ٤٤ = ؟')),P.teachKey(ask('٧٢ − ٤٦ = ؟')),P.teachKey(ask('٥ − ٥ = ؟')),P.teachKey({scene:{type:'column-operation',a:38,b:27,op:'+'}}),P.teachKey({scene:{type:'operation',left:7,right:4,operator:'-'}}),P.teachKey({prompt:'أي عدد أكبر؟'})],
+    ['symbol|-|r|','symbol|-|R|','symbol|-|r|0','column-operation|+|R|','operation|-|r|','|||'],'teachKey(): type, operation, regrouping, zero');}
+
+/* 7.2 P1-1: بعد الخطأ الأول لا تُكرّر جملة واحدة في التلميح واللوحة، والنص قصير. */
+const flatT=v=>unvowel(String(v??'')).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]).replace(/[\s.،,:;؛!؟?«»"'()\-–—]/g,'');
+const sentences=v=>(String(v??'').match(/[^.!؟?:]+[.!؟?:]*/g)||[]).map(flatT).filter(x=>x.length>15);
+const loopText=vm.runInNewContext('({'+source.match(/const LOOP_TEXT=\{([^}]*)\}/)[1]+'})');
+const afterMiss={};
+for(const subject of SUBJECTS){const C=course(subject);let n=0,sum=0,max=0,shared=0,hinted=0;
+  for(const u of [...C.units,{lessons:C.foundations||[]}])for(const l of u.lessons)for(const t of l.tasks)for(const pick of t.choices.keys()){if(pick===t.answer)continue;
+    const re=P.recallPlan(t,l,u.lessons),fit=P.recallFeedback((t.choices[pick].why)||t.hint||l.hint||'',re.steps),panel=fit.steps.map(st=>flatT(st.text)).join('|');
+    if(fit.hint)hinted++;if(sentences(fit.hint).some(x=>panel.includes(x))||fit.steps.some(st=>flatT(st.text).length>15&&flatT(fit.hint).includes(flatT(st.text))))shared++;
+    ok(re.steps.length===0||fit.steps.length>0,subject+' '+l.id+': the panel never empties');ok(fit.steps.every(st=>re.steps.includes(st)),subject+' '+l.id+': the panel only narrows');
+    const text=(loopText.retry+' '+(fit.hint?loopText.hintLead+' '+fit.hint:fit.steps.length?'':loopText.tryOther)+' '+(fit.steps.length?loopText.recall+' '+fit.steps.map(st=>st.text).join(' '):'')).trim();
+    n++;sum+=text.length;max=Math.max(max,text.length);}
+  eq(shared,0,subject+': feedback and «نتذكّر معًا» share no sentence longer than 15 letters');afterMiss[subject]={avg:Math.round(sum/n),max,hinted};}
+ok(Object.values(afterMiss).every(x=>x.avg<=230&&x.max<=420),'Text after one miss stays short '+JSON.stringify(afterMiss));
+{const steps=[{text:'هَذَا عَلَمُ فِلَسْطِينَ. أَلْوَانُهُ الْأَسْوَدُ وَالْأَبْيَضُ.'},{text:'نَرْسُمُ الْعَلَمَ.'}];
+  eq(P.recallFeedback('ارْجِعْ إِلَى فِكْرَةِ الشَّرْحِ: هَذَا عَلَمُ فِلَسْطِينَ. أَلْوَانُهُ الْأَسْوَدُ وَالْأَبْيَضُ.',steps),{hint:'',steps:[steps[0]]},'A hint that repeats a step: no hint, the panel shows that step');
+  eq(P.recallFeedback('تَذَكَّرِ الْقَاعِدَةَ: أَلْوَانُهُ الْأَسْوَدُ وَالْأَبْيَضُ. انْظُرْ إِلَى أَعْلَى الْعَلَمِ.',steps),{hint:'تَذَكَّرِ الْقَاعِدَةَ: انْظُرْ إِلَى أَعْلَى الْعَلَمِ.',steps:[steps[0]]},'Only the repeated sentence leaves the hint; its lead-in stays with what is left');
+  eq(P.recallFeedback('ارْجِعْ إِلَى هَذِهِ الْجُمْلَةِ: «قَالَ يَاسِرٌ: نَسْأَلُ الْجَدَّ.»',[{text:'قَالَ يَاسِرٌ: نَسْأَلُ الْجَدَّ.'}]).hint,'','A quoted sentence with its own colon is still recognised');
+  eq(P.recallFeedback('انْظُرْ إِلَى الْأَلْوَانِ.',steps),{hint:'انْظُرْ إِلَى الْأَلْوَانِ.',steps},'A hint that repeats nothing is kept whole');
+  eq(P.recallFeedback('هَذَا عَلَمُ فِلَسْطِينَ.',[]),{hint:'هَذَا عَلَمُ فِلَسْطِينَ.',steps:[]},'No panel: the hint is kept');}
+
 /* 8. حرّاس المصدر. */
 const body=source.slice(source.indexOf('  function answer(index){'),source.indexOf("  app.addEventListener('click'"));
 ok(body.length>1500&&body.includes('function conclude('),'answer() and conclude() found');
 eq((body.match(/أحسن|رائع/g)||[]).length,1,'Praise written once in answer()/conclude()');ok(/feedback\.innerHTML=ev==='good'\?'أحسنت! '/.test(body),'«أحسنت!» only on the first-try branch');
 eq((body.match(/\.disabled=true/g)||[]).length,2,'Two disabling sites in answer()');ok(/if\(verdict\.disable\)\{picked\.disabled=true/.test(body),'A wrong pick is disabled only when judge() allows it (3+ options)');
-ok(/record\(session,pos,index===task\.answer,Date\.now\(\),options\);[\s\S]{0,120}if\(!step\)return;session\.attempts\+\+/.test(body),'answer() is driven by record(), and an ignored double tap counts nothing');
+ok(/record\(session,pos,index===task\.answer,Date\.now\(\),options\);[\s\S]{0,260}if\(!step\)return;session\.attempts\+\+/.test(body),'answer() is driven by record(), and an ignored double tap counts nothing');
+ok(/function answer\(index\)\{if\(!session\|\|session\.answered\|\|session\.busy\|\|!settled\(session\.drawnAt,Date\.now\(\)\)\)return;/.test(body),'answer() ignores a tap within ANSWER_GAP of the question appearing (P1-2)');
+ok(/recallFeedback\([^;]*re\.steps\),hint=fit\.hint;re\.steps=fit\.steps;/.test(body)&&body.indexOf('recallFeedback(')<body.indexOf("feedback.className='g1-feedback g1-retry'"),'The hint is fitted to the panel before the feedback is written (P1-1)');
 ok(/recallPlan\(task,source,/.test(body),'«نتذكّر معًا» uses recallPlan()');ok(/target\.classList\.add\('g1-reveal'\);target\.setAttribute\('aria-describedby',feedback\.id\)/.test(body),'Second miss lights the answer, described by the method text');
 ok(/next\.focus\(\);/.test(body)&&!/next\.focus\(\{preventScroll/.test(body),'Next button is focused without preventScroll');
 ok(/<div class="g1-actionbar">'\+\(task\?button\('نكمل /.test(source),'Next lives in the sticky action bar');ok(/\.g1-actionbar\{position:sticky;bottom:0/.test(css),'Action bar is sticky at the bottom of the dialog');
@@ -127,7 +192,12 @@ ok(/out=plan\(state,\{mode:current\.mode/.test(fin),'finish() delegates every de
 ok(/const ok=await save\(JSON\.stringify\(next\)\);if\(ok\)state=next;\s*if\(session!==current/.test(fin),'Save-on-close: state updated as soon as the save succeeds, even if the dialog was closed');
 ok(/function nextStage\(\)\{if\(!session\|\|session\.busy\)return;if\(Date\.now\(\)-\(session\.drawnAt\|\|0\)<TAP_GAP\)return;/.test(source),'«هَيّا نجرّب» ignores a second tap within the tap gap');
 ok(/session\.cur=\{misses:0,level:0\};session\.missAt=null;session\.drawnAt=Date\.now\(\);/.test(source),'drawStage resets the tap guards');
-ok(/dialog\.addEventListener\('cancel',\(\)=>\{const ended=session;[^}]*if\(ended&&ended\.saved\)/.test(source),'Esc after a saved finish re-renders home');
+ok(/addEventListener\('cancel',\(\)=>\{const ended=session;[^}]*if\(ended&&ended\.saved\)/.test(source),'Esc after a saved finish re-renders home');
+{const beginBody=source.slice(source.indexOf('  function begin('),source.indexOf('  const currentItem='));eq((source.match(/addEventListener\('cancel'/g)||[]).length,1,'One cancel listener in the engine');
+  ok(!/addEventListener/.test(beginBody)&&source.slice(source.indexOf('  function render() {'),source.indexOf('  function closeSession(')).includes("addEventListener('cancel'"),'…registered when the dialog is drawn, not once more per lesson');}
+ok(/<div data-recall aria-live="polite"><\/div>/.test(source),'The «نتذكّر معًا» panel is announced (aria-live)');
+ok(/choiceOrder=task\?order\(task,session,item\.requeue\?item\.slot:undefined\):\[\];if\(task\)item\.slot=/.test(source),'Choices are placed by order(); a re-asked task avoids its first slot');
+ok(/mode==='review'\?LOOP_TEXT\.reviewKicker:/.test(source),'Review round kicker differs from its title');
 /* الصوت: محرّك الصف الثاني لا يشغّل صوتًا تلقائيًا (لا تسجيلات عربية له)، فلا شيء يتجاوز «الصوت متوقف»؛ ولا صوت مولَّد. */
 ok(!/\bAU\.|G1_AUDIO|speechSynthesis|new Audio|\.play\(|autoplay/.test(source),'g2 engine plays no feedback audio and never generates speech');
 
@@ -138,6 +208,14 @@ for(const key of ['done2','done1','roundDone2','roundDone1'])ok(!/أحسنت|ر�
 for(const key of ['retry','later','recall','method','tapIt','goodRetry','recovered','answerIs','guided','again'])ok(/[ً-ْ]/.test(loop[key]),'Voweled like g2 feedback: '+key);
 const listed=new Set([...(audioNotes.match(/Not recorded[^\n]*\n([\s\S]*?)\n\n/)||[,''])[1].matchAll(/`([a-zA-Z0-9]+)`/g)].map(m=>m[1]));
 eq([...listed].sort(),Object.keys(loop).sort(),'g2/shared/AUDIO.md lists every learning-loop line as not recorded');
+const rows=Object.fromEntries([...audioNotes.matchAll(/^\| ([a-zA-Z0-9]+) \|[^|\n]*\| ([^|\n]+) \|$/gm)].map(m=>[m[1],m[2].trim()]));
+for(const [key,text] of Object.entries(loop))eq(rows[key],text,'AUDIO.md has the exact text of '+key);
+for(const n of [1,2,3,11])ok(audioNotes.includes(P.lessonsLabel(n))&&audioNotes.includes(P.waiting(n)),'AUDIO.md lists the counted lines for '+n);
+for(const [key,text] of Object.entries(loop))if(!['done3','mastered'].includes(key))ok(/[ً-ْ]/.test(text),'New loop line is voweled: '+key);
+ok(!/[ً-ْ]/.test(loop.done3+loop.mastered),'done3 and «أتقنت» stay unvoweled (they would have to choose أَتْمَمْتَ/أَتْمَمْتِ)');
+ok(unvowel(loop.done1).includes('نعيده')&&!unvowel(loop.noteAgain).includes('نعيده'),'The 1-star heading and its note do not both say «نعيده»');
+ok(loop.reviewKicker!==loop.reviewIntro,'Review kicker and title differ');
+for(const old of ['نعيده مرة أخرى، فنفهمه أكثر','أفضل نتيجة لنا في هذا الدرس',"'نتذكّر ما تعلّمنا'",'<span>نتذكّر الآن</span>',"'نتذكّره</span>'",'<span>نحاول مرة أخرى</span>','<span>الدرس التالي</span>',' نجومي: '])ok(!source.includes(old),'No hard-coded loop line left outside LOOP_TEXT: '+old);
 
 /* 10. رقم الإصدار (ll2) في الصفحات وعمّال الخدمة الأربعة. */
 for(const subject of SUBJECTS){const html=read('g2/'+subject+'/index.html'),sw=read('g2/'+subject+'/sw.js');
@@ -145,7 +223,8 @@ for(const subject of SUBJECTS){const html=read('g2/'+subject+'/index.html'),sw=r
   ok(sw.includes('"../shared/early.js?v=ll2"')&&sw.includes('"../shared/early.css?v=ll2"')&&/const V='[^']*-ll2'/.test(sw),subject+': worker caches ll2');}
 
 /* 11. jsdom: كل درس في المواد الأربع، مع خطأ في كل سؤال (وخطأين في كل ثالث سؤال)، كما فعل المراجع R2 في الصف الأول. */
-let jsdom;try{jsdom=require('jsdom');}catch(_){console.log('g2-learning-loop ok: '+checks+' checks (jsdom not installed; lesson drive skipped)');process.exit(0);}
+let jsdom;try{jsdom=require('jsdom');}catch(_){console.log('g2-learning-loop ok: '+checks+' checks (pure checks, text after one miss '+JSON.stringify(afterMiss)+')');
+  console.log('  SKIPPED (extra): jsdom lesson drive — jsdom is not installed. Run: NODE_PATH=<folder with jsdom> node tests/g2-learning-loop.cjs');process.exit(0);}
 const NOW=new Date(2026,11,16,9,0).getTime();
 function boot(subject,saved,opts={}){
   const errors=[],vc=new jsdom.VirtualConsole();vc.on('jsdomError',err=>errors.push(String(err&&err.message||err)));
@@ -175,8 +254,12 @@ const PRAISE=/أحسنت|رائع/;
     const playOne=async lesson=>{h.click(h.q('[data-lesson="'+lesson.id+'"]'));for(let i=0;i<lesson.steps.length;i++)h.click(h.q('.g1-actionbar [data-action="next"]'));
       let k=0;while(h.q('[data-step-caption]')&&k++<40){const task=shownTask(h,pool);assert.ok(task,subject+'/'+lesson.id+': task on screen found');tasksSeen++;
         const again=h.q('.g1-stage').classList.contains('g1-stage-again'),wrong=[...task.choices.keys()].filter(i=>i!==task.answer);
+        /* P1-2: لمسة طائشة 80 ms بعد ظهور السؤال لا تُحسب. */
+        h.w.__now+=80;h.q('[data-answer="'+wrong[0]+'"]').dispatchEvent(new h.w.MouseEvent('click',{bubbles:true}));
+        assert.ok(fb(h).textContent===''&&!h.q('.g1-shake'),subject+'/'+lesson.id+': a stray tap right after the question appears is ignored');
         h.click(h.q('[data-answer="'+wrong[0]+'"]'));const f1=fb(h);
         assert.ok(/g1-retry|g1-method/.test(f1.className)&&!PRAISE.test(f1.textContent),subject+'/'+lesson.id+': a miss is never praised');
+        if(f1.className.includes('g1-retry')){const panel=(h.q('[data-recall]').textContent||''),pf=flatT(panel);assert.ok(!sentences(f1.textContent).some(x=>pf.includes(x)),subject+'/'+lesson.id+': feedback and panel share no sentence');}
         if(!again){assert.equal(h.q('[data-answer="'+wrong[0]+'"]').disabled,task.choices.length>=3,subject+'/'+lesson.id+': only 3+ option tasks disable the wrong pick');if(task.choices.length===2)twoOption++;}
         if(again||k%3===0){if(!again)h.click(h.q('[data-answer="'+(wrong[1]??wrong[0])+'"]'));
           assert.ok(fb(h).className.includes('g1-method')&&h.q('.g1-reveal')&&Number(h.q('.g1-reveal').dataset.answer)===task.answer,subject+'/'+lesson.id+': second miss shows the method and lights the answer');}
@@ -198,7 +281,7 @@ const PRAISE=/أحسنت|رائع/;
   /* سيناريوهات: حفظ قديم، أول محاولة صحيحة، بطاقة «نتذكّر» وجولتها، المغامرة، الإغلاق أثناء الحفظ، النقر المزدوج. */
   const C=course('math'),u1=C.units[0],L0=u1.lessons[0],L1=u1.lessons[1];
   {const legacySave=JSON.stringify({version:1,completed:{[L0.id]:{at:'2026-10-18T10:00:00Z',attempts:2}},rounds:1,last:L0.id}),h=boot('math',legacySave);await h.tick();
-    eq(h.store.writes.length,0,'Legacy save loads with no write');ok(h.q('.g1-summary-stars').textContent.includes('نجومي: ١'),'Legacy completion counts one star');ok(h.q('[data-lesson="'+L0.id+'"]').classList.contains('g1-done'),'Legacy lesson keeps its check mark');ok(!h.q('.g1-review-card'),'Legacy save: no review card');
+    eq(h.store.writes.length,0,'Legacy save loads with no write');ok(h.q('.g1-summary-stars').textContent.includes(loopText.myStars+' ١'),'Legacy completion counts one star');ok(h.q('[data-lesson="'+L0.id+'"]').classList.contains('g1-done'),'Legacy lesson keeps its check mark');ok(!h.q('.g1-review-card'),'Legacy save: no review card');
     h.click(h.q('[data-lesson="'+L1.id+'"]'));for(let i=0;i<L1.steps.length;i++)h.click(h.q('[data-action="next"]'));
     let t=shownTask(h,L1.tasks);h.click(h.q('[data-answer="'+t.answer+'"]'));ok(/^أحسنت!/.test(fb(h).textContent)&&fb(h).className.includes('g1-success'),'First-try correct: «أحسنت!» and the explanation');
     while(h.q('[data-step-caption]')){h.click(h.q('[data-action="next"]'));await h.tick();if(!h.q('[data-step-caption]'))break;t=shownTask(h,L1.tasks);h.click(h.q('[data-answer="'+t.answer+'"]'));}
@@ -209,7 +292,7 @@ const PRAISE=/أحسنت|رائع/;
     await h.tick();const s=JSON.parse(h.store.value);eq(n,P.REVIEW_PER_LESSON,'Review round: two tasks of the due lesson, no teaching steps');eq(s.review[L0.id].box,1,'Review passed: next box (3 days)');eq(s.completed,due.completed,'Review round never changes completed or best');}
   {const h=boot('math',null);await h.tick();h.w.location.hash='/play';await h.tick();h.click(h.q('[data-action="adventure"]'));
     let n=0;while(h.q('[data-step-caption]')&&n++<10){const t=shownTask(h,u1.lessons.flatMap(l=>l.tasks));h.click(h.q('[data-answer="'+t.choices.findIndex((c,i)=>i!==t.answer)+'"]'));h.click(h.q('[data-answer="'+t.answer+'"]'));h.click(h.q('[data-action="next"]'));await h.tick();}
-    await h.tick();const s=JSON.parse(h.store.value);eq([s.rounds,Object.keys(s.completed).length,s.review],[1,0,undefined],'Adventure: a round, no completion, unstarted lessons not queued');ok(h.q('.g1-finish').textContent.includes('نتعلّم ما أخطأنا فيه في دروس رحلتي.'),'Adventure note makes no false promise');}
+    await h.tick();const s=JSON.parse(h.store.value);eq([s.rounds,Object.keys(s.completed).length,s.review],[1,0,undefined],'Adventure: a round, no completion, unstarted lessons not queued');ok(h.q('.g1-finish').textContent.includes(loopText.noteAdventureMiss),'Adventure note makes no false promise');}
   {const h=boot('math',null,{delay:200});await h.tick();const play=async lesson=>{h.click(h.q('[data-lesson="'+lesson.id+'"]'));for(let i=0;i<lesson.steps.length;i++)h.click(h.q('[data-action="next"]'));
       for(let k=0;k<lesson.tasks.length;k++){const t=shownTask(h,lesson.tasks);h.click(h.q('[data-answer="'+t.answer+'"]'));h.click(h.q('[data-action="next"]'));}};
     await play(L0);h.q('#g1-lesson-dialog').dispatchEvent(new h.w.Event('cancel'));await new Promise(r=>setTimeout(r,260));
