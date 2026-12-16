@@ -1,6 +1,6 @@
-/* عيّنة الصف السابع على المحرك المشترك — P3 الخطوة 5 من خطة التوحيد.
+/* عيّنة الصفين الخامس والسابع على المحرك المشترك — P3 الخطوة 5 وP4-1.
    --------------------------------------------------------------------------
-   يُحمَّل بعد explore.js في مواد سابع الأربع (وسم واحد في index.html،
+   يُحمَّل بعد explore.js في مواد الخامس والسابع (وسم واحد في index.html،
    خارج علامتي seo-guard/seo-intro فلا يمسّه مولّد tools/seo-pages.cjs).
    بلا علامة ?engine=2 يعود فورًا: سلوك الصفحة كما هو حرفيًا.
    للزائر بلا جلسة لا يعمل أصلًا: حارس SEO يحوّل وسمه إلى text/plain
@@ -14,7 +14,7 @@
         في engine.css)، ثم adapters.js ثم engine.js، ويجلب manifest.json
         الخاص بالمادة (مخزَّن في قائمة F لعامل الخدمة، فيعمل دون اتصال).
      3) يحوّل window.UNITS عبر ADAPTERS.fromUNITS، وينشئ المحرك ببيان
-        المادة (preset: core — سلّم XP سابع 100×1.25 وقلوب التصفير
+        المادة (preset: core — سلّم XP جيل core ‏100×1.25 وقلوب التصفير
         اليومي كما هما)، ثم يوجّه كل مسار قديم إلى engine.render،
         فيبقى هيكل الصفحة (الترويسة/التنقّل/بطاقة الحفظ دون اتصال التي
         يضيفها core.js في الرئيسية) كما هو، والمحتوى من المحرك الجديد.
@@ -33,9 +33,17 @@
        تشغيل اختبار المحرك القديم الذي يكتب حالته فوق تقدّم المحرك.
      - الورشة (lab) قائمتها كما هي، وفتح درس فيها يوجّه إلى تدريب
        المحرك الجديد (#/practice) بدل اختبار المحرك القديم.
-     - صوت العربية المسجّل مفاتيحه نقاط قواعد (g7ar-U10L2-gr-0) لا
-       معرّفات دروس، فلا يُوصَل بزرّ استماع المحرك بعد؛ صوت نطق
-       الإنجليزية يبقى كما هو خارج المحرك.
+     - صوت العربية المسجّل مفاتيحه نقاط قواعد (g7ar-U10L2-gr-0
+       وg5ar-U10L2-gr-0) لا معرّفات دروس، فلا يُوصَل بزرّ استماع
+       المحرك بعد؛ صوت نطق الإنجليزية يبقى كما هو خارج المحرك
+       (أزراره تراقب DOM فتظهر على بعض نصوص المحرك كما هي).
+     - إضافات دروس المواد الخاصة (مشاهد رياضيات خامس التفاعلية،
+       تدريبات عربي خامس، مهام إنجليزي خامس، محاكاة علوم خامس
+       المرتبطة بالدرس) ما زالت إضافات محرك قديم: صفحة الدرس تعرض
+       بطاقة توضيح تسمّيها بدل إسقاطها بصمت.
+     - عناصر المختبر ذات المعرّفات الخاصة (x-*) ليست دروسًا:
+       قائمتها تُعرض كما هي، وفتح عنصر يعرض بطاقة توضيح بدل
+       توجيهه إلى تدريب درس غير موجود.
      - اختبار الوحدة يُسجَّل إتقانه تحت معرّف الوحدة (U1) لا T:U1 كما
        في المحرك القديم؛ إتقان الدروس بمفاتيحها نفسها في الحالين.
      - صور صفحات الكتاب داخل الأسئلة (bmc img) لا يعرضها مشغّل
@@ -91,12 +99,28 @@
     ];
   }
 
+  /* إضافات درس خاصة بالمادة ما زالت إضافات محرك قديم (P4-1):
+     تُسمّى في بطاقة توضيح بدل أن تضيع بصمت عند الترحيل. */
+  function lessonExtraNames(env, lessonId, labItems) {
+    const names = [];
+    if (env.lessonVisualsTypes && env.lessonVisualsTypes[lessonId])
+      names.push('مشاهد «جرّب بنفسك» التفاعلية');
+    if (env.arx) names.push('تدريبات الدرس التفاعلية');
+    if (env.enTasks) names.push('مهام الاستماع والكتابة');
+    if ((labItems || []).some(it => it.k === 'sim' &&
+        (it.les || []).includes(lessonId)))
+      names.push('محاكاة المختبر المرتبطة بالدرس');
+    return names;
+  }
+
   /* بيان احتياطي من CFG إن تعذّر جلب manifest.json أو خالف CFG:
      مفتاح التقدّم من CFG دائمًا (هو السلطة)، وبادئة الكاش ap+'-'
-     كما هي في مواد سابع الأربع (g7math-/g7ar-/g7en-/g7sc-). */
-  function fallbackManifest(cfg) {
+     كما هي في مواد الخامس والسابع (g5math-/g7math- وأخواتها).
+     hasAudio: ملفات صوت موجودة فعلًا ولو CFG.audio خطأ (نطق
+     إنجليزي خامس وسابع) — features تصف ما هو موجود. */
+  function fallbackManifest(cfg, hasAudio) {
     const features = ['lab', 'adventures', 'basics'];
-    if (cfg.audio) features.push('audio');
+    if (cfg.audio || hasAudio) features.push('audio');
     return {
       grade: cfg.grade, subject: cfg.subject, title: cfg.title,
       progressKey: cfg.key, swPrefix: (cfg.ap || '') + '-',
@@ -111,7 +135,7 @@
     };
   }
 
-  const PILOT = { ACH, shuffleOpts, buildBasics, fallbackManifest };
+  const PILOT = { ACH, shuffleOpts, buildBasics, fallbackManifest, lessonExtraNames };
   if (typeof module !== 'undefined' && module.exports) module.exports = PILOT;
   if (typeof window !== 'undefined') window.ENGINE_PILOT = PILOT;
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -119,7 +143,7 @@
 
   const A = window.APP, C = window.CFG, U = window.UNITS;
   /* بلا APP/CFG/UNITS لا إقلاع: إما زائر نُزعت سكربتاته، أو صفحة ليست
-     مادة سابع — في الحالين لا نلمس شيئًا. */
+     مادة عيّنة — في الحالين لا نلمس شيئًا. */
   if (!A || !C || !Array.isArray(U) || !A.R) return;
 
   const R = A.R;
@@ -147,11 +171,12 @@
     s.onerror = () => reject(new Error(src));
     document.head.appendChild(s);
   });
+  const hasAudio = !!(window.AR_AUDIO || window.EN_AUDIO);
   const manifestP = fetch('manifest.json')
     .then(r => { if (!r.ok) throw new Error('manifest.json ' + r.status); return r.json(); })
     .then(m => (m && m.progressKey === C.key && m.grade === C.grade &&
-      m.subject === C.subject) ? m : fallbackManifest(C))
-    .catch(() => fallbackManifest(C));
+      m.subject === C.subject) ? m : fallbackManifest(C, hasAudio))
+    .catch(() => fallbackManifest(C, hasAudio));
 
   loadScript(ENGINE_BASE + 'adapters.js?v=engine1')
     .then(() => loadScript(ENGINE_BASE + 'engine.js?v=engine2'))
@@ -265,6 +290,16 @@
         renderLab(id) {
           if (!id) return oldRoutes.lab ? oldRoutes.lab() : '';
           const l = rawLesson[id];
+          if (!l) {
+            const item = ((window.LAB && window.LAB.items) || [])
+              .find(x => x.id === id);
+            return '<div class="card empty"><h2>المختبر' +
+              (item ? ': ' + A.esc(item.t) : '') + '</h2>' +
+              '<p class="mut">أنشطة المختبر التفاعلية ما زالت إضافات ' +
+              'المحرك القديم، وتُوصَل عند اكتمال ترحيل الصف حتى لا ' +
+              'تكتب حالتها فوق تقدّم المحرك الجديد.</p>' +
+              '<p><a class="btn alt" href="#/lab">المختبر</a></p></div>';
+          }
           return '<div class="card empty"><h2>الورشة: ' +
             A.esc(l ? l.t : id) + '</h2>' +
             '<p class="mut">تدريب متجدّد على هذا الدرس بمشغّل المحرك الجديد.</p>' +
@@ -280,7 +315,19 @@
             '<p><a class="btn alt" href="#/play">المغامرات</a></p></div>';
         },
         renderLessonExtra(l) {
-          if (!l || l.id !== 'ideas') return '';
+          if (!l) return '';
+          if (l.id !== 'ideas') {
+            const extras = lessonExtraNames({
+              lessonVisualsTypes: window.LESSON_VISUALS &&
+                window.LESSON_VISUALS.TYPES,
+              arx: window.ARX, enTasks: window.EN_TASKS
+            }, l.id, window.LAB && window.LAB.items);
+            if (!extras.length) return '';
+            return '<div class="card empty"><h2>إضافات هذا الدرس</h2>' +
+              '<p class="mut">' + A.esc(extras.join('، ')) +
+              ' ما زالت في المحرك الحالي، وتُوصَل عند اكتمال ترحيل ' +
+              'الصف. تقدّمك محفوظ بالمفتاح نفسه في الحالين.</p></div>';
+          }
           return U.map(u => '<div class="card"><b>' + A.esc(u.t) + '</b>' +
             (u.les || []).map(x => '<p style="margin:.6em 0 .2em">' +
               '<a href="#/lesson/' + A.esc(x.id) + '">' + A.esc(x.t) + '</a></p>' +
