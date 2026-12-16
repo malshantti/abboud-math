@@ -183,11 +183,14 @@ class Ar
         return isset($c[$code]) ? $c[$code][1].' — '.static::grade($c[$code][0]) : $code;
     }
 
-    /** Keys the sync API accepts (profiles.js PER list). */
-    public const SYNC_KEYS = ['abboud_math_v1', 'bustan_g8_english_v1', 'bustan_g6_math_v1', 'bustan_g6_english_v1', 'bustan_g6_arabic_v1', 'bustan_g6_science_v1', 'bustan_g8_arabic_v1', 'bustan_g8_science_v1', 'en_rate', 'en_sfx', 'en_zay', 'abboud_coach_cfg', 'bustan_last', 'bustan_grade', 'bustan_student_name', 'bustan_g1_math_v1', 'bustan_g1_arabic_v1', 'bustan_g1_english_v1', 'bustan_g1_life_v1', 'bustan_g2_math_v1', 'bustan_g2_arabic_v1', 'bustan_g2_english_v1', 'bustan_g2_life_v1', 'bustan_g3_math_v1', 'bustan_g3_arabic_v1', 'bustan_g3_english_v1', 'bustan_g3_science_v1', 'bustan_report_v1', 'bustan_g4_math_v1', 'bustan_g5_math_v1', 'bustan_g7_math_v1', 'bustan_g4_arabic_v1', 'bustan_g5_arabic_v1', 'bustan_g7_arabic_v1', 'bustan_g4_english_v1', 'bustan_g5_english_v1', 'bustan_g7_english_v1', 'bustan_g4_science_v1', 'bustan_g5_science_v1', 'bustan_g7_science_v1'];
+    /** Keys the sync API accepts: exactly profiles.js PER (checked by tests/progress-keys.cjs). Anything else comes back as rejected. */
+    public const SYNC_KEYS = ['abboud_math_v1', 'bustan_g8_english_v1', 'bustan_g6_math_v1', 'bustan_g6_english_v1', 'bustan_g6_arabic_v1', 'bustan_g6_science_v1', 'bustan_g8_arabic_v1', 'bustan_g8_science_v1', 'en_rate', 'en_sfx', 'en_zay', 'abboud_coach_cfg', 'bustan_last', 'bustan_grade', 'bustan_student_name', 'bustan_g1_math_v1', 'bustan_g1_arabic_v1', 'bustan_g1_english_v1', 'bustan_g1_life_v1', 'bustan_g2_math_v1', 'bustan_g2_arabic_v1', 'bustan_g2_english_v1', 'bustan_g2_life_v1', 'bustan_g3_math_v1', 'bustan_g3_arabic_v1', 'bustan_g3_english_v1', 'bustan_g3_science_v1', 'bustan_report_v1', 'bustan_g4_math_v1', 'bustan_g5_math_v1', 'bustan_g7_math_v1', 'bustan_g4_arabic_v1', 'bustan_g5_arabic_v1', 'bustan_g7_arabic_v1', 'bustan_g4_english_v1', 'bustan_g5_english_v1', 'bustan_g7_english_v1', 'bustan_g4_science_v1', 'bustan_g5_science_v1', 'bustan_g7_science_v1', 'bk_mostawa_v1', 'g8exam:u1u2:v1:last', 'bustan_journal_v1'];
 
-    /** Lessons per math course: prerequisites + non-review lessons (the ALLSK list in g6/math and g8/math app.js; checked by tests/admin-dashboard.cjs). */
-    public const LESSON_TOTALS = ['bustan_g6_math_v1' => 59, 'abboud_math_v1' => 59];
+    /**
+     * Lessons per course, for every active subject, counted from the subject data by tools/lesson-totals.cjs
+     * (tests/lesson-totals.cjs fails when they drift). "A lesson" is what lessonsDone() counts for that engine family.
+     */
+    public const LESSON_TOTALS = ['abboud_math_v1' => 59, 'bustan_g1_arabic_v1' => 174, 'bustan_g1_english_v1' => 157, 'bustan_g1_life_v1' => 42, 'bustan_g1_math_v1' => 79, 'bustan_g2_arabic_v1' => 90, 'bustan_g2_english_v1' => 156, 'bustan_g2_life_v1' => 50, 'bustan_g2_math_v1' => 91, 'bustan_g3_arabic_v1' => 90, 'bustan_g3_english_v1' => 32, 'bustan_g3_math_v1' => 42, 'bustan_g3_science_v1' => 18, 'bustan_g4_arabic_v1' => 30, 'bustan_g4_english_v1' => 25, 'bustan_g4_math_v1' => 52, 'bustan_g4_science_v1' => 29, 'bustan_g5_arabic_v1' => 50, 'bustan_g5_english_v1' => 25, 'bustan_g5_math_v1' => 43, 'bustan_g5_science_v1' => 17, 'bustan_g6_arabic_v1' => 112, 'bustan_g6_english_v1' => 18, 'bustan_g6_math_v1' => 59, 'bustan_g6_science_v1' => 23, 'bustan_g7_arabic_v1' => 55, 'bustan_g7_english_v1' => 25, 'bustan_g7_math_v1' => 31, 'bustan_g7_science_v1' => 30, 'bustan_g8_arabic_v1' => 99, 'bustan_g8_english_v1' => 14, 'bustan_g8_science_v1' => 25];
 
     /**
      * Useful progress for the owner from one subject's JSON blob, without assuming a single schema.
@@ -201,18 +204,10 @@ class Ar
         if (! is_array($data)) {
             return null;
         }
-        $done = null;
+        $done = static::lessonsDone($key, $data);
         $total = static::LESSON_TOTALS[$key] ?? null;
-        if (isset($data['skills']) && is_array($data['skills'])) {
-            $done = count(array_filter($data['skills'], fn ($s) => is_array($s) && ($s['status'] ?? null) === 'mastered'));
-            $total ??= count($data['skills']) ?: null;
-        } else {
-            foreach (['done', 'completed', 'lessons'] as $k) {
-                if (isset($data[$k]) && is_array($data[$k])) {
-                    $done = count(array_filter($data[$k]));
-                    break;
-                }
-            }
+        if ($total === null && ! in_array($key, ProgressMerge::EN_KEYS, true) && isset($data['skills']) && is_array($data['skills'])) {
+            $total = count($data['skills']) ?: null;
         }
         if ($total !== null && $done !== null) {
             $done = min($done, $total);
@@ -251,5 +246,107 @@ class Ar
             'quiz_avg' => $scores ? (int) round(array_sum($scores) / count($scores)) : null, 'quiz_count' => count($scores),
             'quiz_last' => array_reverse(array_slice($scores, -3)), 'last' => $last ?: null,
         ];
+    }
+
+    /** Unit tests, labs, adventures, basics and standards are not lessons; early-grade foundation lessons are counted apart by the app. */
+    private const NOT_LESSON = '/^(T|lab|adv|b|std):/';
+
+    /**
+     * Lessons finished in one subject blob, in the unit LESSON_TOTALS counts (tools/lesson-totals.cjs), or null when the blob has no
+     * lesson record. ui7 math: mastered skills. ui7 English: book units whose quiz best is 80% or more (the app's «متقنة»).
+     * Engine/g3/Arabic: done[lesson] with a score. Early g1/g2: completed[lesson] (foundations excluded).
+     */
+    public static function lessonsDone(string $key, array $data): ?int
+    {
+        if (in_array($key, ProgressMerge::EN_KEYS, true)) {
+            if (! is_array($data['units'] ?? null)) {
+                return isset($data['units']) || isset($data['xp']) ? 0 : null;
+            }
+            $n = 0;
+            foreach ($data['units'] as $id => $u) {
+                $best = is_array($u) && is_array($u['quiz'] ?? null) ? ($u['quiz']['best'] ?? null) : null;
+                $n += preg_match('/^U\d+$/', (string) $id) && is_numeric($best) && $best >= 80 ? 1 : 0;
+            }
+
+            return $n;
+        }
+        if (isset($data['skills']) && is_array($data['skills'])) {
+            return count(array_filter($data['skills'], fn ($s) => is_array($s) && ($s['status'] ?? null) === 'mastered'));
+        }
+        foreach (['done', 'completed', 'lessons'] as $k) {
+            if (isset($data[$k]) && is_array($data[$k])) {
+                if (array_is_list($data[$k])) {
+                    return count(array_filter($data[$k]));
+                }
+                $n = 0;
+                foreach ($data[$k] as $id => $v) {
+                    $id = (string) $id;
+                    $n += $v && ! preg_match(self::NOT_LESSON, $id) && ! ($k === 'completed' && str_contains($id, 'found')) ? 1 : 0;
+                }
+
+                return $n;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Finished items of one subject blob, id => score 0..100, in the ids homework uses (school bank lesson ids and 'T:unit' tests).
+     * Engine: done[lesson] and done['T:U1']. ui7 math: mastered skills, and 'T:U1' once the unit quiz was taken.
+     * ui7 English: unit 'U3' (quiz best, or practice accuracy) and 'T:U3' (quiz best). Early: completed[lesson] → 100.
+     */
+    public static function doneItems(string $key, array $data): array
+    {
+        $pct = fn ($v) => max(0, min(100, (int) round((float) $v)));
+        $out = [];
+        if (in_array($key, ProgressMerge::EN_KEYS, true)) {
+            foreach ((is_array($data['units'] ?? null) ? $data['units'] : []) as $id => $u) {
+                if (! is_array($u)) {
+                    continue;
+                }
+                $id = (string) $id;
+                $best = is_array($u['quiz'] ?? null) ? ($u['quiz']['best'] ?? null) : null;
+                $n = is_array($u['prac'] ?? null) && is_numeric($u['prac']['n'] ?? null) ? (int) $u['prac']['n'] : 0;
+                if (is_numeric($best)) {
+                    $out[$id] = $pct($best);
+                    $out['T:'.$id] = $pct($best);
+                } elseif ($n > 0) {
+                    $out[$id] = $pct(100 * (is_numeric($u['prac']['ok'] ?? null) ? (int) $u['prac']['ok'] : 0) / $n);
+                }
+            }
+
+            return $out;
+        }
+        if (isset($data['skills']) && is_array($data['skills'])) {
+            foreach ($data['skills'] as $id => $s) {
+                $id = (string) $id;
+                if (! is_array($s)) {
+                    continue;
+                }
+                $best = is_numeric($s['best'] ?? null) ? $pct($s['best']) : null;
+                if (preg_match('/^U\d+$/', $id)) {
+                    if ($best !== null) {
+                        $out['T:'.$id] = $best; // the unit quiz (#/quiz/U1) records its best score on the unit
+                    }
+                } elseif (($s['status'] ?? null) === 'mastered') {
+                    $out[$id] = $best === null ? 100 : max(80, $best); // mastery needs 80%; a diagnostic mastery has no score
+                }
+            }
+
+            return $out;
+        }
+        foreach ((is_array($data['done'] ?? null) && ! array_is_list($data['done']) ? $data['done'] : []) as $k => $v) {
+            if (is_string($k) && ! str_starts_with($k, 'lab:') && ! str_starts_with($k, 'adv:') && is_numeric($v) && $v > 0) {
+                $out[$k] = $pct($v);
+            }
+        }
+        foreach ((is_array($data['completed'] ?? null) && ! array_is_list($data['completed']) ? $data['completed'] : []) as $k => $v) {
+            if ($v) {
+                $out[(string) $k] = 100;
+            }
+        }
+
+        return $out;
     }
 }

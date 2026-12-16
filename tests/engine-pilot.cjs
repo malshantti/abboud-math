@@ -149,10 +149,11 @@ for (const s of SUBJECTS) {
                        'manifest.json'])
     check(F.includes(asset), tag + ': sw.js precaches ' + asset);
   const vSuffix = s.grade === 4
-    ? /const V='[^']*-20261216own1-20261216pilot1'/
+    ? /const V='[^']*-20261216own1-20261216pilot1(?:-[A-Za-z0-9]+)*'/
     : s.grade === 5
-      ? /const V='[^']*-20261216pilot1-20261216pilot5'/
-      : /const V='[^']*-20261216pilot4-20261216pilot5'/;
+      ? /const V='[^']*-20261216pilot1-20261216pilot5(?:-[A-Za-z0-9]+)*'/
+      : /const V='[^']*-20261216pilot4-20261216pilot5(?:-[A-Za-z0-9]+)*'/;
+  // later cache tokens may follow the pilot's (the cache convention appends them)
   check(vSuffix.test(sw), tag + ': sw.js version bumped for the pilot');
 
   /* --- مسار الإقلاع بالمحتوى الحقيقي --- */

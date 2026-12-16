@@ -10,20 +10,24 @@ use Illuminate\Support\Collection;
 
 /**
  * Teacher dashboard numbers for one section, read only from data the site already syncs:
- * subject blobs (done: lesson → score, quizzes) and the report log bustan_report_v1
+ * subject blobs (Ar::doneItems / Ar::lessonsDone for every engine family) and the report log bustan_report_v1
  * (per-lesson answers n/ok, last 40 wrong answers per subject, minutes per day). No new tracking.
  */
 class SchoolStats
 {
     public const SUBJECTS = ['math' => 'الرياضيات', 'arabic' => 'العربية', 'english' => 'الإنجليزية', 'science' => 'العلوم', 'life' => 'التربية الحياتية'];
 
-    /** Lessons per course, counted from each grade's content.js (UNITS[].les). Missing → show counts only. */
-    public const TOTALS = [
-        'g4-math' => 52, 'g4-arabic' => 30, 'g4-english' => 25, 'g4-science' => 29,
-        'g5-math' => 43, 'g5-arabic' => 50, 'g5-english' => 25, 'g5-science' => 17,
-        'g6-math' => 59, 'g6-science' => 23, 'g7-math' => 31, 'g7-arabic' => 55, 'g7-english' => 25, 'g7-science' => 30,
-        'g8-math' => 59, 'g8-science' => 25,
-    ];
+    /** Lessons per course (Ar::LESSON_TOTALS, counted from the subject data by tools/lesson-totals.cjs). Null → show counts only. */
+    public static function total(string $code): ?int
+    {
+        foreach (array_keys(Ar::KEYS) as $key) {
+            if (SyncController::subjectOf($key) === $code) {
+                return Ar::LESSON_TOTALS[$key] ?? null;
+            }
+        }
+
+        return null;
+    }
 
     public static function tz(): string
     {
@@ -73,14 +77,10 @@ class SchoolStats
         foreach (self::codes($grade) as $code => $key) {
             $blob = $rows->has($key) ? json_decode((string) $rows[$key]->value, true) : null;
             $blob = is_array($blob) ? $blob : [];
-            $done = [];
-            foreach ((array) ($blob['done'] ?? []) as $k => $v) {
-                if (is_string($k) && ! str_starts_with($k, 'lab:') && ! str_starts_with($k, 'adv:') && is_numeric($v) && $v > 0) {
-                    $done[$k] = max(0, min(100, (int) $v));
-                }
-            }
+            // Finished lessons and unit tests in every engine family (done{}, ui7 skills{}/units{}, early completed{}).
+            $done = Ar::doneItems($key, $blob);
             $p = $rows->has($key) ? Ar::progress($key, $rows[$key]->value, $rows[$key]->client_updated_at ?: null) : null;
-            $total = self::TOTALS[$code] ?? null;
+            $total = Ar::LESSON_TOTALS[$key] ?? null;
             $l = is_array($logSubj[$code] ?? null) ? $logSubj[$code] : [];
             $lessons = [];
             foreach ((array) ($l['lessons'] ?? []) as $name => $x) {
@@ -110,11 +110,11 @@ class SchoolStats
             }
             $n = $int($l['n'] ?? 0);
             $ok = min($n, $int($l['ok'] ?? 0));
-            $cnt = count($done);
+            $cnt = (int) (Ar::lessonsDone($key, $blob) ?? 0);
             $subjects[$code] = [
                 'code' => $code, 'name' => self::subjectName($code), 'opened' => $rows->has($key) || $l,
                 'done' => $cnt, 'total' => $total, 'pct' => $total ? min(100, (int) round(100 * $cnt / $total)) : null,
-                'score' => $done ? (int) round(array_sum($done) / $cnt) : null,
+                'score' => $done ? (int) round(array_sum($done) / count($done)) : null,
                 'quiz_avg' => $p['quiz_avg'] ?? null, 'quiz_count' => $p['quiz_count'] ?? 0,
                 'answered' => $n, 'correct' => $ok, 'acc' => $n ? (int) round(100 * $ok / $n) : null,
                 'min' => (int) round($int($l['ms'] ?? 0) / 60000), 'lessons' => $lessons, 'wrong' => array_reverse($wrong),
@@ -219,7 +219,7 @@ class SchoolStats
             $bySubject[$code] = ['name' => self::subjectName($code), 'slug' => explode('-', $code)[1],
                 'opened' => $rows->filter(fn ($r) => $r['subjects'][$code]['opened'])->count(),
                 'pct' => $ps->count() ? (int) round($ps->avg()) : null, 'done' => $n ? round($ds->avg(), 1) : 0,
-                'acc' => $as->count() ? (int) round($as->avg()) : null, 'total' => self::TOTALS[$code] ?? null];
+                'acc' => $as->count() ? (int) round($as->avg()) : null, 'total' => self::total($code)];
         }
 
         return [
