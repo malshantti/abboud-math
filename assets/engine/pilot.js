@@ -129,10 +129,10 @@
   ROUTES.forEach(r => { R[r] = loading; });
 
   const ENGINE_BASE = '../../assets/engine/';
-  ['tokens.css', 'components.css', 'engine.css'].forEach(f => {
+  [['tokens.css', 'engine1'], ['components.css', 'engine1'], ['engine.css', 'engine2']].forEach(([f, v]) => {
     const l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = ENGINE_BASE + f + '?v=engine1';
+    l.href = ENGINE_BASE + f + '?v=' + v;
     document.head.appendChild(l);
   });
   const loadScript = src => new Promise((resolve, reject) => {
