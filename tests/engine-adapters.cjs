@@ -11,7 +11,10 @@ const ADAPTERS = require(path.join(root, 'assets/engine/adapters.js'));
 
 let checks = 0;
 const check = (value, message) => { assert.ok(value, message); checks++; };
-const equal = (value, expected, message) => { assert.deepEqual(value, expected, message); checks++; };
+// Data loaded through vm lives in another realm (different Array/Object prototypes);
+// compare plain values so strict deepEqual checks content, not realm.
+const plain = v => (v && typeof v === 'object') ? structuredClone(v) : v;
+const equal = (value, expected, message) => { assert.deepEqual(plain(value), plain(expected), message); checks++; };
 
 // Load a browser data file (window.X = ...) the way the subject page does.
 function loadWindow(files) {
@@ -92,7 +95,7 @@ equal(ADAPTERS.printedPage(undefined), undefined, 'printedPage keeps absence abs
   const { UNITS } = loadWindow(['g6/arabic/content.js']);
   const out = ADAPTERS.fromUNITS(UNITS, { grade: 6, id: 'arabic', title: 'اللغة العربية — الصف السادس' });
   equal(out.units.length, 20, 'g6 arabic: 20 units');
-  equal(out.units.reduce((n, u) => n + u.lessons.length, 0), 109, 'g6 arabic: 109 section-lessons');
+  equal(out.units.reduce((n, u) => n + u.lessons.length, 0), 112, 'g6 arabic: 112 section-lessons (20 units x 5 sections + 12 poems)');
   const first = out.units[0];
   equal([first.id, first.part, first.n], ['P1U1', 1, 1], 'g6 arabic: first unit id/part/n');
   equal(first.title, 'حَديثُ ضَيْفِ إِبْراهيمَ', 'g6 arabic: unit title comes from sec.read.t');
