@@ -30,6 +30,8 @@ class FreeMonthTest extends TestCase
 
     public function test_welcome_mail_renders_free_until_date(): void
     {
+        // The promo date only counts while it is in the future, so pin "now" before it.
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-10 12:00', 'Asia/Gaza'));
         Setting::put(['free_month_until' => '2026-11-28']);
         $m = \App\Support\MailCenter::render('welcome', 'سارة', 'https://bustankids.com');
         $txt = implode(' ', $m['paragraphs']);

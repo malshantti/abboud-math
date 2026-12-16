@@ -29,7 +29,7 @@ class GoogleLoginTest extends TestCase
 
     public function test_login_page_shows_button_and_redirect_goes_to_google(): void
     {
-        $this->get('/account/login')->assertOk()->assertSee('الدخول بحساب جوجل');
+        $this->get('/account/login')->assertOk()->assertSee('الدخول بحساب Google');
         $r = $this->get('/account/google?return=/g1/');
         $r->assertRedirect();
         $loc = $r->headers->get('Location');

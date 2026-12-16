@@ -185,6 +185,6 @@ class EmailFeaturesTest extends TestCase
 
     public function test_login_page_links_to_forgot_password(): void
     {
-        $this->get('/account/login')->assertSee('نسيت كلمة السر؟')->assertSee('/account/forgot-password', false);
+        $this->get('/account/login')->assertSee('نسيت كلمة المرور؟')->assertSee('/account/forgot-password', false);
     }
 }
