@@ -40,7 +40,8 @@ assert.deepEqual(levelFor(0, growing), { level: 1, into: 0, need: 100 });
 assert.deepEqual(levelFor(99, growing), { level: 1, into: 99, need: 100 });
 assert.deepEqual(levelFor(100, growing), { level: 2, into: 0, need: 125 });
 assert.deepEqual(levelFor(225, growing), { level: 3, into: 0, need: 156 }); // round(125*1.25)
-assert.equal(levelFor(10000000, growing).level, 99); // السقف
+assert.equal(levelFor(10000000, growing).level, 46); // كما يعطي core.js:34 حرفيًا
+assert.equal(levelFor(1e13, growing).level, 99); // السقف (الوصول إليه يحتاج نحو 1.26e12 نقطة)
 
 /* ---------- المستوى: ثامن الثابت 200 (app.js:42) ---------- */
 const flat = PRESETS.ui7.xpScale;
