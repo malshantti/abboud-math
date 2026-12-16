@@ -31,6 +31,9 @@ The engine renders a big speaker button beside the prompt/step text and on every
 - After a miss: `goodRetry` (found it after the re-teach), `guided` / `answerIs` (tapped the lit answer), `recovered` (a returned task right first time).
 - End of lesson: `done` (3 stars, reused clip), `done2`, `done1`; end of an adventure/review round: `roundDone2`, `roundDone1`; home review card: `reviewIntro`.
 New `ENGINE` phrases are recorded by the next `node g1/shared/voice/build.cjs math arabic english life`; until then the engine shows the text and skips the missing clip silently.
+- Recorded fallbacks (`goOn` «نُكْمِلُ مَعًا.», `partDone` «أَنْهَيْنَا جُزْءًا، هَيَّا نُكْمِلُ.»): clips that already exist in `g1/shared/audio/` (recorded for `/mostawa/`, same voice), indexed for the four subjects. Where the exact phrase is not recorded yet, the engine plays the fallback instead: `guided`/`answerIs` → `goOn`; `done2`/`done1`/`roundDone2`/`roundDone1` → `partDone`; home review card speaker → `reviewIntro` → `goOn`. The finish screen and the review card have a speaker button that replays that main phrase, and icon buttons (↻ نحاول مرة أخرى، البيت = رحلتي، السهم = الدرس التالي).
+- All automatic feedback (after an answer, end of lesson) goes through `autoplay`, so it respects «الصوت متوقف»; speaker buttons always play.
+- Not yet recorded (checked by `tests/early-learning-loop.cjs` against the four `audio-index.js`): `goodRetry`, `recovered`, `recall`, `method`, `tapIt`, `buildIt`, `answerIs`, `guided`, `done2`, `done1`, `reviewIntro`, `roundDone2`, `roundDone1`.
 
 ## Letters, syllables, words in your own scenes
 Add the strings to a `speak` array anywhere in the lesson/task/scene object so the builder records them:

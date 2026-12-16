@@ -80,7 +80,7 @@ dialog.g1-modal{margin-block:max(10px,3dvh) auto}
 .g1-extra-tag{display:block;width:fit-content;margin-block:4px;padding:0 10px;border:2px solid var(--edge);border-radius:999px;font-size:15px;font-weight:700;color:var(--muted);vertical-align:middle}
 /* حلقة التعلّم (ll1): شريط أفعال ثابت، ونتذكّر معًا، والطريقة، والجواب المضيء، والنجوم، والصفر الواضح، وبطاقة «نتذكّر». */
 .g1-page .g1-modal{scroll-padding-bottom:120px}
-.g1-page .g1-actionbar{position:sticky;bottom:0;z-index:2;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;padding:12px 22px calc(12px + env(safe-area-inset-bottom,0px));background:var(--paper,#fff);border-top:2px solid var(--edge);box-shadow:0 -8px 18px -12px #1c362d55}
+.g1-page .g1-actionbar{position:sticky;bottom:0;z-index:2;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;padding:12px 22px;background:var(--paper,#fff);border-top:2px solid var(--edge);box-shadow:0 -8px 18px -12px #1c362d55}
 .g1-page .g1-modal .g1-actionbar{background:#fff}
 .g1-page .g1-actionbar>button{flex:1 1 220px;max-width:420px;min-height:64px;justify-content:center}
 .g1-page .g1-actionbar>.g1-ready{animation:g1-ready .9s ease-out 2}
@@ -138,4 +138,13 @@ dialog.g1-modal{margin-block:max(10px,3dvh) auto}
 .g1-page .g1-review-copy h2{margin:0;font-size:24px}
 .g1-page .g1-review-copy p{margin:2px 0 0;font-size:17px;color:var(--muted)}
 .g1-page .g1-review-card>.g1-primary{flex:0 1 auto}
-@media(max-width:600px){.g1-page .g1-actionbar{padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}.g1-page .g1-actionbar>button{min-height:58px}.g1-page .g1-stars-lg .g1-star{width:46px;height:46px}.g1-page .g1-review-card>.g1-primary{flex:1 1 100%}}
+/* أزرار بأيقونة تُفهم دون قراءة (↻ نعيد، البيت، السهم)، وأوراق تعدّ دروس «نتذكّر». */
+.g1-page .g1-act{gap:14px}
+.g1-page .g1-act-icon{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:#ffffff2e}
+.g1-page .g1-secondary .g1-act-icon{background:var(--light)}
+.g1-page .g1-act-icon .g1-icon{width:34px;height:34px;stroke:currentColor}
+.g1-page .g1-review-count{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.g1-page .g1-review-leaves{display:inline-flex;gap:2px}.g1-page .g1-review-leaves .g1-icon{width:26px;height:26px}
+.g1-page .g1-method-tip .g1-icon{display:inline-block;width:26px;height:26px;margin-inline-end:6px;vertical-align:middle}
+.g1-page .g1-finish .g1-say-row{justify-content:center}
+@media(max-width:600px){.g1-page .g1-actionbar{padding:10px 12px}.g1-page .g1-actionbar>button{min-height:58px}.g1-page .g1-stars-lg .g1-star{width:46px;height:46px}.g1-page .g1-review-card>.g1-primary{flex:1 1 100%}}
