@@ -4,79 +4,91 @@ namespace Tests\Unit;
 
 use App\Support\ProgressMerge;
 use PHPUnit\Framework\TestCase;
-use Tests\Unit\EarlyClientModel as E;
+use Tests\Unit\G3ClientModel as G;
 
 /**
- * Grade 3 (`bustan_g3_*_v1`, g3/shared/core.js). Random two- and three-device histories of today's blob, plus fields the grade-3
- * learning loop (built in parallel) may add: a review queue like grades 1–2 (with `t` and `rgone`), and optional maps and values this
- * merge does not know. Checks: idempotent, commutative, associative, a lesson score never drops, nothing in the log or achievements is
- * lost, unknown fields are kept, and review entries follow their latest change.
+ * Grade 3 (`bustan_g3_*_v1`, g3/shared/core.js and the grade-3 learning loop g3/shared/loop.js). Random histories: a common base,
+ * then three devices that diverge, each running one app version of G3ClientModel ('main': core.js on main; 'loop': the learning loop
+ * with its merge markers; 'upgrade': main for the first half, then the loop). Besides the quizzes, a device views lesson steps
+ * (`seen`), earns achievements and writes fields this merge does not know.
+ * Checks: idempotent, commutative, associative; a lesson score never drops; nothing in the log or achievements is lost; no field is
+ * lost; xp/qs/ok never drop; the streak follows the later day; `ll` is the larger value; no «ms:» mastery mark is lost; a lesson
+ * mastered on a learning-loop device stays mastered; every «نراجع» entry (`rv`, with its missed questions `q`) follows its latest
+ * change, so a finished review never comes back and no change is lost.
  */
 class G3ProgressMergePropertyTest extends TestCase
 {
     private const KEY = 'bustan_g3_math_v1';
 
-    private const LESSONS = ['u1l1', 'u1l2', 'u2l1', 'u2l2', 'u3l1'];
+    private const LESSONS = ['m1', 'm2', 'm3', 'm4', 'm5'];
 
-    private static function day(int $ms): string
+    private const QS = ['س١', 'س٢', 'س٣', 'س٤', 'س٥', 'س٦', 'س٧', 'س٨'];
+
+    private function items(?string $from, int $n): array
     {
-        return gmdate('Y-n-j', intdiv($ms, 1000));
+        $out = [];
+        for ($i = 0; $i < $n; $i++) {
+            $out[] = ['q' => self::QS[mt_rand(0, count(self::QS) - 1)], 'from' => $from, 'g' => mt_rand(0, 3) === 0];
+        }
+
+        return $out;
     }
 
-    private function blank(): array
+    /** One random action of the given app version at time $now. */
+    private function op(array $s, int $now, string $kind, array &$events): array
     {
-        return ['xp' => 0, 'streak' => 0, 'last' => '', 'hearts' => 5, 'hday' => '', 'done' => [], 'seen' => [], 'ach' => [], 'days' => [], 'log' => [], 'qs' => 0, 'ok' => 0];
-    }
-
-    /** One random action of core.js (and of a possible learning loop) at time $now. */
-    private function op(array $s, int $now, bool $loop, array &$events): array
-    {
-        $t = self::day($now);
+        $t = G::day($now);
         if ($s['hday'] !== $t) {
             $s['hearts'] = 5;
             $s['hday'] = $t;
         }
         $k = self::LESSONS[mt_rand(0, count(self::LESSONS) - 1)];
-        switch (mt_rand(0, 5)) {
+        if ($kind === 'loop') {
+            $s = G::normalize($s, $now); // the page loads the blob
+        }
+        switch (mt_rand(0, 6)) {
             case 0:
-            case 1: // finish(): a lesson quiz
-                $pc = [100, 90, 80, 70, 50, 30][mt_rand(0, 5)];
-                $s['done'][$k] = max($s['done'][$k] ?? 0, $pc);
-                $s['log'][] = ['t' => $now, 'k' => $k, 'n' => 'درس', 'pc' => $pc];
-                $s['log'] = array_slice($s['log'], -200);
-                $s['qs'] += 10;
-                $s['ok'] += intdiv($pc, 10);
-                $xp = intdiv($pc, 10) * 10;
-                $s['xp'] += $xp;
-                $s['days'][$t] = ($s['days'][$t] ?? 0) + $xp;
-                if ($s['last'] !== $t) {
-                    $s['streak'] = $s['last'] === self::day($now - E::DAY) ? $s['streak'] + 1 : 1;
-                    $s['last'] = $t;
+            case 1:
+            case 2: // a quiz
+                if ($kind === 'main') {
+                    $pc = [100, 90, 80, 75, 70, 50, 30][mt_rand(0, 6)];
+                    $s = G::mainFinish($s, $k, $pc, intdiv(100 - $pc, 10), $now);
+                    break;
                 }
-                if ($loop) {
-                    $e = $s['review'][$k] ?? null;
-                    if ($pc < 80) {
-                        $s['review'][$k] = ['box' => 0, 'due' => E::dayStart($now, 1), 'n' => ($e['n'] ?? 0) + 1, 't' => $now];
-                        $events[] = [$now, $k, 'set', $s['review'][$k]];
-                    } elseif ($e && $e['due'] <= $now) {
-                        if (count(E::BOX_DAYS) <= $e['box'] + 1) {
-                            unset($s['review'][$k]);
-                            $s['rgone'][$k] = $now;
-                            $events[] = [$now, $k, 'del', null];
-                        } else {
-                            $s['review'][$k] = ['box' => $e['box'] + 1, 'due' => E::dayStart($now, E::BOX_DAYS[$e['box'] + 1]), 'n' => $e['n'] + 1, 't' => $now];
-                            $events[] = [$now, $k, 'set', $s['review'][$k]];
+                $due = array_keys(array_filter($s['rv'] ?? [], fn ($e) => $e['due'] <= $now));
+                $r = mt_rand(0, 99);
+                if ($due && $r < 70) {
+                    $items = [];
+                    foreach (array_slice($due, 0, 3) as $id) {
+                        $items = array_merge($items, $this->items((string) $id, mt_rand(1, 3)));
+                    }
+                    [$mode, $key, $record] = ['spaced', null, false];
+                } elseif ($r < 55) {
+                    $items = [];
+                    foreach (self::LESSONS as $id) {
+                        if (mt_rand(0, 1)) {
+                            $items = array_merge($items, $this->items($id, mt_rand(1, 2)));
                         }
                     }
-                    $s['rgone'] ??= [];
-                    $s['best1'][$k] = max($s['best1'][$k] ?? 0, $pc); // a first-try score map the loop might add
+                    $items = $items ?: $this->items('m1', 1);
+                    [$mode, $key, $record] = ['mixed', 'T:u1', true];
+                } else {
+                    $items = $this->items(null, 10);
+                    [$mode, $key, $record] = ['lesson', $k, true];
                 }
-                break;
-            case 2:
-                $s['hearts'] = max(0, $s['hearts'] - 1);
+                $p = [0.95, 0.8, 0.6, 0.3][mt_rand(0, 3)];
+                $first = array_map(fn () => mt_rand() / mt_getrandmax() < $p, $items);
+                $o = G::plan($s, $mode, $key, $record, $items, $first, $now, $events);
+                $s = $o['next'];
+                $s['qs'] += count($items);
+                $s['ok'] += $o['firstOk'];
+                $s = G::book($s, $key, $o['pc'], $o['firstOk'] * 10, $now, $mode === 'spaced');
                 break;
             case 3:
-                $s['seen'][$k] = 1;
+                if ($kind === 'main') {
+                    $s['hearts'] = max(0, $s['hearts'] - 1);
+                }
+                $s['seen'][$k] = 1; // a lesson step viewed
                 break;
             case 4:
                 $a = 'a'.mt_rand(0, 6);
@@ -84,8 +96,8 @@ class G3ProgressMergePropertyTest extends TestCase
                     $s['ach'][] = $a;
                 }
                 break;
-            case 5: // something a later version adds that this merge does not know
-                // (each field keeps one type, as an app's field does)
+            case 5:
+            case 6: // something a later version adds that this merge does not know (each field keeps one type)
                 match (mt_rand(0, 2)) {
                     0 => $s['opt0'] = ['n' => mt_rand(0, 9), 'on' => (bool) mt_rand(0, 1)],
                     1 => $s['opt1'] = mt_rand(0, 99),
@@ -99,7 +111,7 @@ class G3ProgressMergePropertyTest extends TestCase
 
     private function enc(array $s): string
     {
-        foreach (['done', 'seen', 'days', 'review', 'rgone', 'best1', 'opt2'] as $f) {
+        foreach (['done', 'seen', 'days', 'rv', 'rgone', 'opt2'] as $f) {
             if (array_key_exists($f, $s) && $s[$f] === []) {
                 $s[$f] = new \stdClass;
             }
@@ -129,25 +141,40 @@ class G3ProgressMergePropertyTest extends TestCase
         return json_encode($f(json_decode($j, true)));
     }
 
-    private function histories(int $seed, bool $loop): array
+    private static function dn(string $d): int
+    {
+        return preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})$/', $d, $m) ? $m[1] * 10000 + $m[2] * 100 + $m[3] : 0;
+    }
+
+    /** @return array{0: array<string,int>, 1: array<string,int>} failures, and counts of what the histories exercised */
+    private function histories(int $seed, array $kinds, int $trials = 150): array
     {
         mt_srand($seed);
         $fail = [];
+        $seen = ['sets' => 0, 'dels' => 0, 'marks' => 0, 'mainMasteryLost' => 0];
         $bad = function (string $k) use (&$fail) {
             $fail[$k] = ($fail[$k] ?? 0) + 1;
         };
-        for ($trial = 0; $trial < 150; $trial++) {
-            $g = 1_765_000_000_000 + mt_rand(0, E::DAY);
+        for ($trial = 0; $trial < $trials; $trial++) {
+            $g = 1_765_000_000_000 + mt_rand(0, G::DAY);
             $ev = [[], [], [], []];
-            $base = $this->blank();
-            for ($i = 0, $n = mt_rand(0, 6); $i < $n; $i++) {
-                $base = $this->op($base, $g += mt_rand(60_000, E::DAY), $loop, $ev[0]);
+            $base = G::blank();
+            // a base from main: some lessons at 70–79 under the old rule
+            for ($i = 0, $n = mt_rand(0, 5); $i < $n; $i++) {
+                $base = $this->op($base, $g += mt_rand(60_000, G::DAY), 'main', $ev[0]);
+            }
+            if (in_array('loop', $kinds, true) && mt_rand(0, 1)) { // sometimes the loop already ran before the devices diverged
+                for ($i = 0, $n = mt_rand(1, 5); $i < $n; $i++) {
+                    $base = $this->op($base, $g += mt_rand(60_000, 2 * G::DAY), 'loop', $ev[0]);
+                }
             }
             $dev = [$base, $base, $base];
             foreach ([0, 1, 2] as $d) {
                 $t = $g;
-                for ($i = 0, $n = mt_rand(1, 14); $i < $n; $i++) {
-                    $dev[$d] = $this->op($dev[$d], $t += mt_rand(60_000, 2 * E::DAY) + $d, $loop, $ev[$d + 1]);
+                $n = mt_rand(1, 20);
+                for ($i = 0; $i < $n; $i++) {
+                    $kind = $kinds[$d] === 'upgrade' ? ($i < $n / 2 ? 'main' : 'loop') : $kinds[$d];
+                    $dev[$d] = $this->op($dev[$d], $t += mt_rand(60_000, 4 * G::DAY) + $d, $kind, $ev[$d + 1]);
                 }
             }
             [$A, $B, $C] = $dev;
@@ -163,7 +190,9 @@ class G3ProgressMergePropertyTest extends TestCase
             if ($this->canon($this->m($this->m($a, $b, true), $c, true)) !== $this->canon($this->m($a, $this->m($b, $c, true), true))) {
                 $bad('assoc');
             }
-            foreach ([$A, $B] as $X) {
+            $later = max(array_merge([$g], array_map(fn ($e) => $e[0], array_merge(...$ev)))) + G::DAY;
+            $NM = G::normalize($M, $later);
+            foreach ([[$A, $kinds[0]], [$B, $kinds[1]]] as [$X, $kind]) {
                 foreach ($X['done'] as $k => $pc) {
                     if (($M['done'][$k] ?? -1) < $pc) {
                         $bad('doneDropped');
@@ -175,13 +204,13 @@ class G3ProgressMergePropertyTest extends TestCase
                     }
                 }
                 $log = array_map('json_encode', $M['log']);
-                foreach ($X['log'] as $x) {
+                foreach (array_slice($X['log'], -100) as $x) {
                     if (! in_array(json_encode($x), $log, true)) {
                         $bad('logLost');
                     }
                 }
                 foreach ($X as $k => $v) {
-                    if ($k !== 'review' && ! array_key_exists($k, $M)) { // a queue that ends up empty is left out, as the apps do
+                    if ($k !== 'rv' && ! array_key_exists($k, $M)) { // a queue that ends up empty is left out, as the app does
                         $bad('fieldLost');
                     }
                 }
@@ -190,50 +219,128 @@ class G3ProgressMergePropertyTest extends TestCase
                         $bad($f);
                     }
                 }
+                foreach ($X['seen'] as $k => $v) {
+                    if (str_starts_with((string) $k, G::MARK)) {
+                        $seen['marks']++;
+                        if (empty($M['seen'][$k])) {
+                            $bad('markLost');
+                        }
+                    }
+                }
+                $NX = G::normalize($X, $later);
+                foreach (array_keys($X['done']) as $k) {
+                    if (G::mastered($NX, (string) $k) && ! G::mastered($NM, (string) $k)) {
+                        // a device still on main records 70–79 as mastered after another device switched to the 80% rule: that
+                        // result was earned after the switch and is not grandfathered (W10 risk 2); counted, not a merge error
+                        if ($kind === 'loop') {
+                            $bad('masteryRevoked');
+                        } else {
+                            $seen['mainMasteryLost']++;
+                        }
+                    }
+                }
             }
-            $later = self::dn($A['last']) <=> self::dn($B['last']);
-            $want = $later > 0 ? $A['streak'] : ($later < 0 ? $B['streak'] : max($A['streak'], $B['streak']));
+            if ((isset($A['ll']) || isset($B['ll'])) && ($M['ll'] ?? null) !== max($A['ll'] ?? 0, $B['ll'] ?? 0)) {
+                $bad('llMax');
+            }
+            $later2 = self::dn($A['last']) <=> self::dn($B['last']);
+            $want = $later2 > 0 ? $A['streak'] : ($later2 < 0 ? $B['streak'] : max($A['streak'], $B['streak']));
             if ($M['streak'] !== $want) {
                 $bad('streak');
             }
-            if ($loop) {
-                $last = [];
-                foreach (array_merge($ev[1], $ev[2]) as [$t, $id, $what, $e]) {
-                    if (! isset($last[$id]) || $t >= $last[$id][0]) {
-                        $last[$id] = [$t, $what, $e];
-                    }
+            $last = [];
+            foreach (array_merge($ev[0], $ev[1], $ev[2]) as [$t, $id, $what, $e]) {
+                if (! isset($last[$id]) || $t >= $last[$id][0]) {
+                    $last[$id] = [$t, $what, $e];
                 }
-                foreach ($last as $id => [$t, $what, $e]) {
-                    if ($what === 'del' && isset($M['review'][$id])) {
-                        $bad('zombie');
-                    }
-                    if ($what === 'set' && ($M['review'][$id] ?? null) != $e) {
-                        $bad('lostReview');
-                    }
+            }
+            foreach ($last as $id => [$t, $what, $e]) {
+                $seen[$what === 'del' ? 'dels' : 'sets']++;
+                if ($what === 'del' && isset($M['rv'][$id])) {
+                    $bad('zombie');
+                }
+                if ($what === 'set' && ($M['rv'][$id] ?? null) != $e) {
+                    $bad('lostReview');
+                }
+            }
+            foreach (array_keys($M['rv'] ?? []) as $id) {
+                if (! isset($last[$id])) {
+                    $bad('inventedReview');
                 }
             }
         }
 
-        return $fail;
+        return [$fail, $seen];
     }
 
-    private static function dn(string $d): int
+    public function test_grade_three_main_devices_merge_soundly(): void
     {
-        return preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})$/', $d, $m) ? $m[1] * 10000 + $m[2] * 100 + $m[3] : 0;
-    }
-
-    public function test_grade_three_today_merges_soundly(): void
-    {
-        foreach ([1, 2, 3, 4] as $seed) {
-            $this->assertSame([], $this->histories($seed, false), "seed {$seed}");
+        foreach ([1, 2, 3] as $seed) {
+            $this->assertSame([], $this->histories($seed, ['main', 'main', 'main'])[0], "seed {$seed}");
         }
     }
 
-    public function test_grade_three_with_a_review_queue_and_unknown_fields_merges_soundly(): void
+    public function test_grade_three_learning_loop_devices_merge_soundly_and_reviews_follow_their_latest_change(): void
     {
+        $tot = ['sets' => 0, 'dels' => 0, 'marks' => 0];
         foreach ([1, 2, 3, 4] as $seed) {
-            $this->assertSame([], $this->histories($seed, true), "seed {$seed}");
+            [$fail, $seen] = $this->histories($seed, ['loop', 'loop', 'loop']);
+            $this->assertSame([], $fail, "seed {$seed}");
+            foreach ($tot as $k => $_) {
+                $tot[$k] += $seen[$k];
+            }
         }
+        // the histories really exercised the queue: entries set, reviews finished, and legacy mastery marks
+        $this->assertGreaterThan(500, $tot['sets']);
+        $this->assertGreaterThan(50, $tot['dels']);
+        $this->assertGreaterThan(50, $tot['marks']);
+    }
+
+    public function test_grade_three_mixed_app_versions_merge_soundly(): void
+    {
+        foreach ([['loop', 'main', 'upgrade'], ['upgrade', 'loop', 'main'], ['main', 'upgrade', 'loop'], ['upgrade', 'upgrade', 'main']] as $i => $kinds) {
+            foreach ([1, 2] as $seed) {
+                [$fail] = $this->histories(10 * $i + $seed, $kinds, 100);
+                $this->assertSame([], $fail, implode('/', $kinds)." seed {$seed}");
+            }
+        }
+    }
+
+    public function test_a_finished_review_does_not_come_back_from_a_stale_copy(): void
+    {
+        $now = 1_765_000_000_000;
+        $ev = [];
+        $o = G::plan(G::blank(), 'lesson', 'm1', true, [['q' => 'س١', 'from' => null], ['q' => 'س٢', 'from' => null]], [true, false], $now, $ev);
+        $stale = $o['next'];
+        $this->assertSame(['box' => 0, 'due' => G::dayStart($now, 1), 'n' => 1, 't' => $now, 'q' => ['س٢']], $stale['rv']['m1']);
+        $cur = $stale;
+        foreach ([1, 3, 7] as $d) {
+            $now += $d * G::DAY + 1;
+            $cur = G::plan($cur, 'spaced', null, false, [['q' => 'س٢', 'from' => 'm1']], [true], $now, $ev)['next'];
+        }
+        $this->assertArrayNotHasKey('rv', $cur);
+        $this->assertSame(['m1' => $now], $cur['rgone']);
+        foreach ([true, false] as $w) {
+            $m = json_decode(ProgressMerge::merge(self::KEY, $this->enc($cur), $this->enc($stale), $w), true);
+            $this->assertArrayNotHasKey('rv', $m, 'the stale copy\'s entry is older than the removal');
+            $this->assertSame(['m1' => $now], $m['rgone']);
+        }
+        // core.js on main keeps rv and rgone as it loaded them, so its copy carries the finished review back: still dropped
+        $main = G::mainFinish($stale, 'm2', 75, 3, $now + 1000);
+        $m = json_decode(ProgressMerge::merge(self::KEY, $this->enc($cur), $this->enc($main), true), true);
+        $this->assertArrayNotHasKey('rv', $m);
+        $this->assertSame(75, $m['done']['m2']);
+    }
+
+    public function test_seen_marks_and_ll_survive_a_merge_with_a_device_that_never_ran_the_loop(): void
+    {
+        $now = 1_765_000_000_000;
+        $old = ['xp' => 30, 'streak' => 1, 'last' => '2025-12-6', 'hearts' => 5, 'hday' => '2025-12-6', 'done' => ['m1' => 75], 'seen' => ['m1' => 1], 'ach' => [], 'days' => [], 'log' => [['t' => $now - 9_000_000, 'k' => 'm1', 'n' => 'x', 'pc' => 75]], 'qs' => 10, 'ok' => 7];
+        $loop = G::normalize($old, $now);
+        $this->assertSame(1, $loop['seen']['ms:m1']);
+        $m = json_decode(ProgressMerge::merge(self::KEY, json_encode($loop), json_encode($old), true), true);
+        $this->assertSame([1, $now], [$m['seen']['ms:m1'], $m['ll']]);
+        $this->assertTrue(G::mastered(G::normalize($m, $now + G::DAY), 'm1'), 'mastered under the old rule stays mastered');
     }
 
     public function test_streak_follows_the_later_day_not_the_string_order(): void

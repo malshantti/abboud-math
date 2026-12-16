@@ -269,12 +269,22 @@ class ProgressMerge
 
     /**
      * Grade 3 (g3/shared/core.js, `blank()`): {xp, streak, last:'Y-M-D', hearts, hday:'Y-M-D', done{lesson:pc}, seen{}, ach[],
-     * days{'Y-M-D':xp}, log[{t,k,n,pc,review?}] (the app keeps 200), qs, ok}. The grade-3 learning loop is being built in parallel, so
-     * every field this merge does not know is kept as in early(), and an optional `review` queue with `rgone` is merged like grades 1–2.
+     * days{'Y-M-D':xp}, log[{t,k,n,pc,review?}] (the app keeps 200), qs, ok}, plus the optional fields of the grade-3 learning loop
+     * (g3/shared/loop.js, branch claude/g3-learning-loop):
+     * - `rv{lesson:{box, due, n, t?, q?[]}}`: the «نراجع» queue (boxes 1/3/7 days as in early.js; `q` = up to 6 missed question texts
+     *   that belong to the entry), and `rgone{lesson:ms}`: when a lesson left the queue. Merged per lesson like grades 1–2
+     *   (lessonQueue()), the whole entry (with its `q`) from its latest change. The loop writes `rgone` on every finished quiz, and
+     *   core.js on main keeps both fields untouched (it saves every field it loaded), so a side with `rv` or `rgone` has a queue.
+     * - `seen['ms:'+lesson] = 1`: a lesson mastered under the old 70% rule stays mastered. `seen` takes the max per key, so a mark
+     *   is never dropped.
+     * - `ll`: when the loop first loaded this blob. The larger value (maxDeep): a 70–79 result that a device recorded before it
+     *   switched stays grandfathered; it can also count one recorded on another device between the two switches (lenient: mastery is
+     *   never taken back, it may be given early).
+     * Every field this merge does not know is kept as in early().
      * - done: per lesson the best score (mastery is never taken back); seen, days: max per key; xp, qs, ok: max.
      * - ach: union (sorted). log: union by content, in time order, the last 200.
      * - streak belongs to the later `last` day (the larger streak on the same day); hearts belong to the later `hday` (the newer
-     *   side's on the same day).
+     *   side's on the same day). The loop no longer changes hearts and hides the counter; the values are still merged.
      */
     private static function g3(array $a, array $b, bool $newIsNewer): array
     {
@@ -319,35 +329,40 @@ class ProgressMerge
                 }
             }
         }
-        $ka = array_key_exists('review', $a) || array_key_exists('rgone', $a);
-        $kb = array_key_exists('review', $b) || array_key_exists('rgone', $b);
-        self::queueField($out, $a, $b, $newIsNewer, self::isMap($a['done']) ? array_keys($a['done']) : [], self::isMap($b['done']) ? array_keys($b['done']) : [], $ka, $kb);
+        // the loop writes `rgone` on every finished quiz and only a finished quiz changes `rv`, so a side with neither has never had
+        // a queue (a blob the loop only loaded has `ll` and `seen` marks, but its missing entries say nothing)
+        $ka = array_key_exists('rv', $a) || array_key_exists('rgone', $a);
+        $kb = array_key_exists('rv', $b) || array_key_exists('rgone', $b);
+        self::queueField($out, $a, $b, $newIsNewer, self::isMap($a['done']) ? array_keys($a['done']) : [], self::isMap($b['done']) ? array_keys($b['done']) : [], $ka, $kb, 'rv');
 
         return $out;
     }
 
-    /** Sets $out['review'] and $out['rgone'] from both sides (early(), g3()). A queue that ends up empty is left out, as the apps do. */
-    private static function queueField(array &$out, array $a, array $b, bool $newIsNewer, array $doneA, array $doneB, bool $knowsA, bool $knowsB): void
+    /**
+     * Sets $out[$field] (the queue: `review` in early.js, `rv` in g3) and $out['rgone'] from both sides (early(), g3()). A queue that
+     * ends up empty is left out, as the apps do.
+     */
+    private static function queueField(array &$out, array $a, array $b, bool $newIsNewer, array $doneA, array $doneB, bool $knowsA, bool $knowsB, string $field = 'review'): void
     {
         $tombs = self::tombs($a['rgone'] ?? null, $b['rgone'] ?? null);
         if (array_key_exists('rgone', $a) || array_key_exists('rgone', $b)) {
             $out['rgone'] = $tombs; // (updated below when the queue adds removals)
         }
-        if (! array_key_exists('review', $a) && ! array_key_exists('review', $b)) {
+        if (! array_key_exists($field, $a) && ! array_key_exists($field, $b)) {
             return;
         }
-        $ra = self::isMap($a['review'] ?? null) ? $a['review'] : [];
-        $rb = self::isMap($b['review'] ?? null) ? $b['review'] : [];
-        if ((array_key_exists('review', $a) && ! self::isMap($a['review'])) || (array_key_exists('review', $b) && ! self::isMap($b['review']))) {
+        $ra = self::isMap($a[$field] ?? null) ? $a[$field] : [];
+        $rb = self::isMap($b[$field] ?? null) ? $b[$field] : [];
+        if ((array_key_exists($field, $a) && ! self::isMap($a[$field])) || (array_key_exists($field, $b) && ! self::isMap($b[$field]))) {
             return; // not a queue this merge understands: maxDeep's result stands
         }
         $marks = fn (array $x, array $r) => array_key_exists('rgone', $x) || array_filter($r, fn ($e) => self::hasT($e)) !== [];
         $q = self::lessonQueue($ra, $rb, $tombs, ['knows' => $knowsA, 'marks' => $marks($a, $ra), 'done' => array_flip(array_map('strval', $doneA))],
             ['knows' => $knowsB, 'marks' => $marks($b, $rb), 'done' => array_flip(array_map('strval', $doneB))], $newIsNewer);
         if ($q) {
-            $out['review'] = $q;
+            $out[$field] = $q;
         } else {
-            unset($out['review']);
+            unset($out[$field]);
         }
         if ($tombs || array_key_exists('rgone', $a) || array_key_exists('rgone', $b)) {
             $out['rgone'] = $tombs;

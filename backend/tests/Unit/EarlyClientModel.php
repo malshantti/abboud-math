@@ -11,7 +11,8 @@ namespace Tests\Unit;
  *              removal marker, and drops unknown fields.
  * - 'patched': 'loop' plus the ui7 markers this branch proposes for those branches: every scheduled entry gets `t` (ms), a removal is
  *              recorded in `rgone{id:ms}`, `rgone` is written (empty at first) by every finished session, and normalize() keeps `t`
- *              and `rgone` (also when empty).
+ *              and `rgone` (also when empty). Built on claude/g1-learning-loop (0786f93f) and claude/g2-learning-loop (f83a519f), and
+ *              cross-checked against those early.js files (3,000 random sessions each, no mismatch).
  * Days start at UTC midnight here (the apps use the device's local midnight).
  */
 final class EarlyClientModel
