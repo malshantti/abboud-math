@@ -102,6 +102,11 @@
       progressKey: cfg.key, swPrefix: (cfg.ap || '') + '-',
       parts: true, features,
       theme: { part1: 'green', part2: 'gold' },
+      heroImage: {
+        src: '../../g8/math/img/zaytoun-garden-v2.webp',
+        alt: 'زيتون في قرية بين أشجار الزيتون ومسارات الاكتشاف',
+        width: 1536, height: 1024
+      },
       preset: 'core', ap: cfg.ap
     };
   }
@@ -129,7 +134,7 @@
   ROUTES.forEach(r => { R[r] = loading; });
 
   const ENGINE_BASE = '../../assets/engine/';
-  [['tokens.css', 'engine1'], ['components.css', 'engine1'], ['engine.css', 'engine2']].forEach(([f, v]) => {
+  [['tokens.css', 'engine1'], ['components.css', 'engine1'], ['engine.css', 'engine3']].forEach(([f, v]) => {
     const l = document.createElement('link');
     l.rel = 'stylesheet';
     l.href = ENGINE_BASE + f + '?v=' + v;
@@ -149,7 +154,7 @@
     .catch(() => fallbackManifest(C));
 
   loadScript(ENGINE_BASE + 'adapters.js?v=engine1')
-    .then(() => loadScript(ENGINE_BASE + 'engine.js?v=engine1'))
+    .then(() => loadScript(ENGINE_BASE + 'engine.js?v=engine2'))
     .then(() => manifestP)
     .then(boot)
     .catch(fail);
