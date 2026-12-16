@@ -116,7 +116,8 @@
 <script src="content-p2.js?v=col1"></script>
 <script src="../shared/loop.js?v=ll3"></script>
 <script src="../shared/core.js?v=a11y13-p1ux2-ll3"></script>
-<script src="math.js?v=20261104bk3"></script>
+<script src="math.js?v=20261104bk3-ex3"></script>
+<script src="content-ex.js?v=ex3"></script>
 <script src="../shared/g3.js?v=20261104p2m-dash1-ll3"></script>
 <script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{const showFail=()=>{if(document.getElementById('sw-fail'))return;const host=document.querySelector('.top-row')||document.querySelector('#app');if(!host)return;const n=document.createElement('p');n.id='sw-fail';n.setAttribute('role','alert');n.textContent='تعذّر تجهيز الدروس دون اتّصال. أبقِ الصفحة مفتوحة ثم اضغط إعادة المحاولة.';const b=document.createElement('button');b.className='btn alt';b.textContent='إعادة المحاولة';b.onclick=()=>{n.remove();navigator.serviceWorker.register('./sw.js').catch(showFail)};n.append(b);host.after(n)};navigator.serviceWorker.register('./sw.js').then(r=>{const w=r.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='redundant')showFail()})}).catch(showFail)});</script>
 </body>
