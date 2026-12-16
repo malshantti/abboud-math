@@ -46,12 +46,22 @@ for (const k of catalog) {
   ok(PROGRESS.includes(k), k + ' (catalog) is in profiles.js PROGRESS');
   ok(SYNC.includes(k), k + ' (catalog) is in Ar::SYNC_KEYS');
 }
-// the per-student results outside the subject folders, and the learning journal (shared contract)
-for (const k of ['bk_mostawa_v1', 'g8exam:u1u2:v1:last', 'bustan_journal_v1']) {
-  ok(PER.includes(k) && PROGRESS.includes(k) && SYNC.includes(k), k + ' is per student, progress and synced');
+// the learning journal (shared contract) is per student and synced
+ok(PER.includes('bustan_journal_v1') && PROGRESS.includes('bustan_journal_v1') && SYNC.includes('bustan_journal_v1'), 'bustan_journal_v1 is per student, progress and synced');
+// R5 P0-2: the reading check and the exam result keep children's names and their pages promise they stay on the device
+for (const k of ['bk_mostawa_v1', 'g8exam:u1u2:v1:last', 'g8exam:u1u2:v1', 'bustan_device_v1']) {
+  ok(!PER.includes(k) && !PROGRESS.includes(k) && !SYNC.includes(k), k + ' stays on the device (not per student, not synced)');
 }
-ok(!PER.includes('bustan_device_v1'), 'the device id stays on the device');
-ok(!PER.includes('g8exam:u1u2:v1'), 'the in-progress exam stays on the device');
+// R5 P1-5: the server takes at most MAX_ITEMS keys per request; the key list is longer, so sync.js must send in batches
+const ctl = fs.readFileSync(path.join(root, 'backend/app/Http/Controllers/Api/SyncController.php'), 'utf8');
+const maxItems = +(ctl.match(/const MAX_ITEMS = (\d+);/) || [])[1];
+ok(maxItems === 40, 'SyncController::MAX_ITEMS is 40 (production): ' + maxItems);
+ok(/'max:'\.self::MAX_ITEMS/.test(ctl), 'the request validation uses MAX_ITEMS');
+const syncSrc = fs.readFileSync(path.join(root, 'sync.js'), 'utf8');
+const batch = +(syncSrc.match(/SYNC_BATCH=(\d+)/) || [])[1];
+ok(batch > 0 && batch <= maxItems, 'sync.js SYNC_BATCH (' + batch + ') fits the server limit (' + maxItems + ')');
+ok(!/api\('students\/'\+s?i?d?[^)]*(progress|import)',\{method:'(PUT|POST)',body:\{items\}/.test(syncSrc), 'sync.js never sends all items in one request');
+
 // every catalog key also has a merge or a lesson total on the server side
 const totals = php.match(/LESSON_TOTALS = \[([^\]]+)\]/)[1];
 for (const k of catalog) ok(totals.includes("'" + k + "'"), k + ' has a lesson total');
