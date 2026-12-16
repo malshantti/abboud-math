@@ -28,7 +28,7 @@ const KIND_CHECK = {
 };
 const COLUMNS = ['priority', 'lesson_key', 'grade', 'subject', 'unit', 'title', 'kind', 'book_page', 'content_hash', 'code_hash', 'ai_status', 'ai_notes',
   'what_to_check', 'verdict', 'notes', 'book_edition_pages',
-  'ok_accuracy', 'ok_curriculum', 'ok_language', 'ok_age', 'ok_accessibility', 'ok_answers', 'reviewer_name', 'reviewer_role', 'reviewer_specialty', 'review_date'];
+  'ok_accuracy', 'ok_curriculum', 'ok_language', 'ok_age', 'ok_accessibility', 'ok_answers', 'reviewer_name', 'reviewer_display_name', 'consent_publish', 'reviewer_role', 'reviewer_specialty', 'review_date'];
 const AI_LABEL = { not_reviewed: 'لم يُراجَع آليًا', ai_reviewed: 'مراجعة آلية (ذكاء اصطناعي) — ليست مراجعة معلّم', ai_flagged: 'ملاحظات آلية (ذكاء اصطناعي) — تحتاج تحقق معلّم',
   ai_outdated: 'ملاحظة آلية على نسخة سابقة — تغيّر المحتوى بعدها، أعد التحقق' };
 
@@ -72,7 +72,7 @@ function build(root = ROOT) {
       const check = [KIND_CHECK[l.kind] || '', SUBJECT_CHECK[s.subject] || ''].filter(Boolean).join('؛ ') +
         (flagged.length ? '؛ ابدأ بالتحقق من الملاحظات الآلية في عمود ai_notes' : '');
       return [priority, l.key, l.grade, l.subject, l.unit ? (l.unit.id + ' ' + l.unit.title).trim() : '', l.title, l.kind, l.page == null ? '' : l.page, l.hash, s.codeHash,
-        AI_LABEL[l.ai.status] || l.ai.status, notes, check, '', '', '', '', '', '', '', '', '', '', '', '', ''];
+        AI_LABEL[l.ai.status] || l.ai.status, notes, check, '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''];
     });
     const header = COLUMNS.join(',');
     files[s.key + '.csv'] = '\ufeff' + header + '\n' + rows.map(r => r.map(cell).join(',')).join('\n') + '\n';

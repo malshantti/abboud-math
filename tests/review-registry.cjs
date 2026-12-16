@@ -90,29 +90,89 @@ if (baseHist) {
   const lost = b.lessons.filter(x => !histLessons.has(x)).concat(b.code.filter(x => !histCode.has(x)));
   check(lost.length === 0, REG.HISTORY + ' is grow-only; lines removed since ' + baseRef + ': ' + lost.slice(0, 5).join(', '));
 } else console.log('review-registry: ' + REG.HISTORY + ' not on ' + baseRef + ' yet; grow-only check skipped');
-assert.deepEqual(STATE.validateHuman(human, registry, knownHash), [], 'human records are valid');
+const knownCode = (key, hash) => histCode.has(key + '\t' + hash);
+const aliasFile = JSON.parse(read('content/review/aliases.json'));
+const aliases = aliasFile.aliases || {};
+for (const [from, to] of Object.entries(aliases)) {
+  check(!keys.has(from), 'alias source is no longer a registry key: ' + from);
+  check(STATE.keyResolver(registry, aliases)(from) !== null, 'alias resolves to a registry key: ' + from + ' → ' + to);
+}
+const humanOpts = { knownHash, knownCode, aliases };
+const humanCheck = STATE.checkHuman(human, registry, humanOpts);
+assert.deepEqual(humanCheck.errors, [], 'human records are valid');
 checks++;
+// A record for a lesson that is gone is history (orphaned), never a failure and never an approval.
+for (const w of humanCheck.warnings) console.log('review-registry: ' + w);
 
-// The validator itself: synthetic records (never written to disk).
+// The validator itself: synthetic records (never written to disk). Validation is
+// pinned to a fixed "today" so these checks do not depend on the clock.
+const T = { knownHash, knownCode, aliases, today: '2027-06-01' };
 const l0 = registry.lessons.find(l => l.key === 'g4-math/U6L2') || registry.lessons[0];
-const old = 'sha256:' + '0'.repeat(64);
-const good = { id: 'h-2027-01-15-001', lesson: l0.key, contentHash: l0.hash, status: 'human_approved', date: '2027-01-15', recordedBy: 'Owner',
-  reviewer: { name: 'Teacher Name', role: 'subject_teacher', specialty: 'رياضيات — الأساسية الدنيا' },
-  checklist: { accuracy: true, curriculum: true, language: true, age: true, accessibility: true, answers: true }, evidence: { book: 'ط١ ٢٠٢٠ ص١' } };
-check(STATE.validateHuman([good], registry).length === 0, 'a complete approval validates');
-const bad = (patch, why) => check(STATE.validateHuman([Object.assign({}, good, patch)], registry).length > 0, 'rejected: ' + why);
-bad({ lesson: 'g4-math/NOPE' }, 'unknown lesson');
+const code0 = registry.subjects.find(s => s.key === l0.key.split('/')[0]).codeHash;
+const old = 'sha256:' + '0'.repeat(64), sha = 'c'.repeat(64);
+const consent = { publish: true, date: '2027-01-10', method: 'written' };
+const good = { id: 'h-2027-01-15-001', lesson: l0.key, contentHash: l0.hash, codeHash: code0, status: 'human_approved', date: '2027-01-15', recordedBy: 'Owner',
+  reviewer: { displayName: 'أ. س.', role: 'subject_teacher', specialty: 'رياضيات — الأساسية الدنيا', consent },
+  checklist: { accuracy: true, curriculum: true, language: true, age: true, accessibility: true, answers: true }, evidence: { book: 'ط١ ٢٠٢٠ ص١', checklistSha256: sha } };
+const errsOf = recs => STATE.checkHuman(recs, registry, T);
+check(errsOf([good]).errors.length === 0 && errsOf([good]).valid.length === 1, 'a complete approval validates: ' + errsOf([good]).errors.join('; '));
+const bad = (patch, why) => {
+  const res = errsOf([Object.assign({}, good, patch)]);
+  check(res.errors.length > 0 && res.invalid[0] === 0 && res.valid.length === 0, 'rejected: ' + why);
+};
+const rev = patch => Object.assign({}, good.reviewer, patch);
 bad({ contentHash: old }, 'hash the lesson never had');
 bad({ status: 'ai_reviewed' }, 'AI status in human records');
-bad({ reviewer: { name: '', role: 'subject_teacher', specialty: 'x' } }, 'unnamed reviewer');
-bad({ reviewer: { name: 'Claude AI', role: 'subject_teacher', specialty: 'x' } }, 'AI posing as reviewer');
-bad({ reviewer: { name: 'Teacher Name', role: 'robot', specialty: 'x' } }, 'unknown role');
+bad({ reviewer: rev({ displayName: '' }) }, 'no display name');
+bad({ reviewer: rev({ displayName: 'Claude AI' }) }, 'AI posing as reviewer');
+bad({ reviewer: rev({ displayName: 'مساعد الذكاء الاصطناعي' }) }, 'AI posing as reviewer (Arabic)');
+bad({ reviewer: rev({ displayName: 'GPT bot' }) }, 'bot posing as reviewer');
+bad({ reviewer: rev({ displayName: 'AI' }) }, 'bare "AI" as reviewer');
+bad({ reviewer: rev({ kind: 'AI' }) }, 'reviewer.kind is not a field (any case)');
+bad({ reviewer: rev({ name: 'Full Name' }) }, 'full name stored in the public file');
+bad({ reviewer: rev({ displayName: 't@example.com' }) }, 'email in display name');
+bad({ reviewer: rev({ displayName: 'أ. س. ٠٥٩٩١٢٣٤٥٦' }) }, 'phone number in display name');
+bad({ reviewer: rev({ role: 'robot' }) }, 'unknown role');
+bad({ reviewer: rev({ consent: undefined }) }, 'no consent');
+bad({ reviewer: rev({ consent: { publish: false, date: '2027-01-10' } }) }, 'consent to publish refused');
+bad({ reviewer: rev({ consent: { publish: true, date: '2099-01-01' } }) }, 'consent dated in the future');
+bad({ recordedBy: 'Claude' }, 'record entered by an AI');
 bad({ checklist: { accuracy: true } }, 'approval with incomplete checklist');
-bad({ evidence: {} }, 'approval without book evidence');
+bad({ evidence: { checklistSha256: sha } }, 'approval without book evidence');
+bad({ evidence: { book: 'b' } }, 'verdict without checklistSha256');
+bad({ codeHash: undefined }, 'verdict without codeHash');
+bad({ codeHash: old }, 'code hash the subject never had');
 bad({ status: 'human_changes_requested', notes: '' }, 'change request without notes');
 bad({ id: 'x1' }, 'malformed id');
-check(STATE.validateHuman([good, good], registry).some(e => /duplicate/.test(e)), 'rejected: duplicate id');
-check(STATE.validateHuman([Object.assign({}, good, { reviewer: { name: 'Aisha Saleh', role: 'subject_teacher', specialty: 'x' } })], registry).length === 0, 'a real name that starts with "ai" is accepted');
+bad({ id: undefined }, 'missing id');
+bad({ id: 'h-2027-01-14-001' }, 'id date differs from the record date');
+bad({ date: '2027-13-45', id: 'h-2027-13-45-001' }, 'impossible date');
+bad({ date: '2099-01-01', id: 'h-2099-01-01-001' }, 'future date');
+bad({ recordedAt: '2027-01-01' }, 'recorded before the review date');
+bad({ lesson: undefined }, 'missing lesson');
+bad({ extra: 1 }, 'unknown top-level field');
+check(errsOf([good, good]).errors.some(e => /duplicate/.test(e)) && errsOf([good, good]).valid.length === 1, 'rejected: duplicate id (the second one only)');
+check(errsOf([Object.assign({}, good, { reviewer: rev({ displayName: 'Ai Nakamura' }) })]).errors.length === 0, 'the real given name "Ai" is accepted');
+check(errsOf([Object.assign({}, good, { reviewer: rev({ displayName: 'Aisha Saleh' }) })]).errors.length === 0, 'a real name that starts with "ai" is accepted');
+// The reviewer's probe records: no id, or a malformed id, with an AI name. Invalid by index.
+const probe = errsOf([{ reviewer: { name: 'Claude' }, id: undefined }, { id: 'x1', reviewer: { name: 'GPT bot' } }, good]);
+check(probe.invalid.join() === '0,1' && probe.valid.length === 1 && probe.valid[0].index === 2, 'records without a usable id are excluded by index');
+
+// Stable ids (M1): a version bump or an alias makes the record stale, an unknown key makes it history.
+const vl = registry.lessons.find(l => /-v\d+$/.test(l.key));
+const vOld = vl.key.replace(/-v(\d+)$/, (m, n) => '-v' + (Number(n) + 7));
+const vSub = registry.subjects.find(s => s.key === vl.key.split('/')[0]).codeHash;
+const vRec = Object.assign({}, good, { lesson: vOld, contentHash: old, codeHash: vSub });
+const vOpts = Object.assign({}, T, { knownHash: (k, h) => (k === vOld && h === old) || knownHash(k, h) });
+const vRes = STATE.checkHuman([vRec], registry, vOpts);
+check(vRes.errors.length === 0 && vRes.valid[0].record.lessonKey === vl.key, 'a -vN version bump resolves to the current key: ' + vRes.errors.join('; '));
+check(STATE.rows(registry, vRes.valid.map(v => v.record)).find(r => r.lesson.key === vl.key).stale === true, 'after a version bump the approval is stale, not invalid');
+const aRes = STATE.checkHuman([Object.assign({}, vRec, { lesson: 'g4-math/OLD-NAME', codeHash: code0 })], registry,
+  Object.assign({}, T, { aliases: { 'g4-math/OLD-NAME': l0.key }, knownHash: (k, h) => (k === 'g4-math/OLD-NAME' && h === old) }));
+check(aRes.errors.length === 0 && aRes.valid[0].record.lessonKey === l0.key, 'an alias maps a renamed key to the current one');
+const oRes = STATE.checkHuman([Object.assign({}, good, { lesson: 'g4-math/GONE', contentHash: old })], registry, Object.assign({}, T, { knownHash: (k, h) => k === 'g4-math/GONE' && h === old }));
+check(oRes.errors.length === 0 && oRes.orphaned.join() === '0' && oRes.valid.length === 0 && oRes.warnings.length === 1, 'a record for a lesson that is gone is orphaned history, not an error');
+check(STATE.checkHuman([Object.assign({}, good, { lesson: 'g4-math/NOPE' })], registry, T).invalid.join() === '0', 'unknown key with a hash it never had is invalid');
 
 // 5. Stale detection: an approval for an older hash is stale, never counted as approved.
 const staleRec = Object.assign({}, good, { id: 'h-2027-01-15-002', contentHash: old });
@@ -121,6 +181,9 @@ check(rowsStale[0].stale === true && rowsStale[0].approvedCurrent === false, 'ap
 check(STATE.summarise(rowsStale).humanApproved === 0 && STATE.summarise(rowsStale).stale === 1, 'stale approval is not counted as approved');
 const rowsOk = STATE.rows({ lessons: [l0] }, [good]);
 check(rowsOk[0].approvedCurrent && STATE.summarise(rowsOk).humanApproved === 1, 'approval with the current hash counts');
+const sub0 = registry.subjects.find(s => s.key === l0.key.split('/')[0]);
+const rowsCode = STATE.rows({ lessons: [l0], subjects: [Object.assign({}, sub0, { codeHash: old })] }, [good]);
+check(rowsCode[0].stale && rowsCode[0].staleWhy === 'code' && !rowsCode[0].approvedCurrent, 'approval goes stale when the subject code hash changes');
 const later = Object.assign({}, good, { id: 'h-2027-02-01-001', date: '2027-02-01', status: 'human_changes_requested', notes: 'fix' });
 check(STATE.rows({ lessons: [l0] }, [later, good])[0].human === 'human_changes_requested', 'the latest record per lesson and role wins');
 check(STATE.rows({ lessons: [l0] }, [])[0].human === 'needs_human', 'default human status is needs_human');
@@ -130,9 +193,10 @@ check(aiOnly[0].human === 'needs_human' && STATE.summarise(aiOnly).humanApproved
 // Report real stale human records (informational: they need re-review, not a code fix).
 const stale = [];
 let current = 0;
-for (const role of STATE.ROLES) for (const r of STATE.rows(registry, human, role)) { if (r.stale) stale.push(r); if (r.approvedCurrent) current++; }
+const validHuman = humanCheck.valid.map(v => v.record);
+for (const role of STATE.ROLES) for (const r of STATE.rows(registry, validHuman, role)) { if (r.stale) stale.push(r); if (r.approvedCurrent) current++; }
 console.log('review-registry: human records ' + human.length + ', current approvals ' + current + ', STALE ' + stale.length +
-  stale.slice(0, 20).map(r => '\n  stale: ' + r.lesson.key + ' (' + r.record.status + ' by ' + r.record.reviewer.name + ', ' + r.record.reviewer.role + ', ' + r.record.date + ')').join(''));
+  stale.slice(0, 20).map(r => '\n  stale (' + r.staleWhy + '): ' + r.lesson.key + ' (' + r.record.status + ' by ' + r.record.reviewer.displayName + ', ' + r.record.reviewer.role + ', ' + r.record.date + ')').join(''));
 
 // 5b. AI flags are tied to the hash they were made against (M4).
 const h1 = 'sha256:' + 'a'.repeat(64), h2 = 'sha256:' + 'b'.repeat(64);
@@ -172,9 +236,15 @@ const sw = read('admin/sw.js');
 for (const f of ['reviews.html', 'reviews.js', 'reviews.css', 'review-state.js']) check(sw.includes("'" + f + "'"), 'admin service worker caches ' + f);
 check(!/content\/review/.test(sw), 'review data is not precached (always fetched fresh)');
 check(/AI|ذكاء اصطناعي/.test(page) && /بشري|معلّم/.test(page), 'page distinguishes AI and human review');
+const robots = read('robots.txt');
+for (const d of ['/admin/', '/content/review/', '/reviews/']) check(new RegExp('^Disallow: ' + d.replace(/\//g, '\\/') + '$', 'm').test(robots), 'robots.txt disallows ' + d);
+check(!/content\/review|\/reviews\//.test(read('sitemap.xml')), 'sitemap does not list review data');
+const schema = JSON.parse(read('content/review/human/record.schema.json'));
+check(schema.properties.reviewer.required.includes('consent') && schema.properties.reviewer.required.includes('displayName') && !schema.properties.reviewer.properties.name, 'schema: display name and consent, no full name');
+check(JSON.stringify(Object.keys(schema.properties.reviewer.properties).sort()) === JSON.stringify(['consent', 'displayName', 'organization', 'role', 'specialty', 'years']), 'schema reviewer fields match the validator');
 
 // 8. The admin page itself, run against the real data with a minimal DOM (no browser, no network).
-async function runPage(humanOverride) {
+async function runPage(humanOverride, historyExtra) {
   const vm = require('node:vm');
   const els = new Map();
   const el = id => {
@@ -190,7 +260,8 @@ async function runPage(humanOverride) {
       fetched.push(url);
       const rel = path.relative(root, path.resolve(root, 'admin', url.split('?')[0]));
       if (!rel.startsWith('content/review/')) return Promise.reject(new Error('unexpected fetch ' + url));
-      const body = rel === 'content/review/human/records.json' && humanOverride ? humanOverride : JSON.parse(read(rel));
+      let body = rel === 'content/review/human/records.json' && humanOverride ? humanOverride : JSON.parse(read(rel));
+      if (rel === REG.HISTORY && historyExtra) body = { lessons: body.lessons.concat(historyExtra.lessons || []), code: body.code.concat(historyExtra.code || []) };
       return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) });
     }
   };
@@ -218,21 +289,50 @@ const arabicDigits = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d
   check(page1.el('checklist-link').href.endsWith('checklists/g4-math.csv'), 'checklist download follows the subject filter');
   check(/وكيل ذكاء اصطناعي/.test(page1.el('review-list').innerHTML) && !/[A-Z]-[a-z]+-teacher/.test(page1.el('review-list').innerHTML) && !/>ok</.test(page1.el('review-list').innerHTML), 'AI notes name an AI agent, never an internal agent id or a bare "ok"');
 
-  // With one valid current approval, one stale approval and one invalid record.
+  // With one valid current approval, one stale approval and invalid records of every kind.
+  // Dates are in the past so the page's own clock accepts them.
   const cur = registry.lessons.find(l => l.key === 'g4-math/U6L2'), other = registry.lessons.find(l => l.key === 'g4-math/U6L1');
-  const base = { status: 'human_approved', date: '2027-01-15', recordedBy: 'Owner', reviewer: { name: 'Teacher Name', role: 'subject_teacher', specialty: 'x' },
-    checklist: { accuracy: true, curriculum: true, language: true, age: true, accessibility: true, answers: true }, evidence: { book: 'b' } };
+  const g4code = registry.subjects.find(s => s.key === 'g4-math').codeHash;
+  const base = { status: 'human_approved', date: '2026-11-15', recordedBy: 'Owner', codeHash: g4code,
+    reviewer: { displayName: 'Teacher Name', role: 'subject_teacher', specialty: 'x', consent: { publish: true, date: '2026-11-10' } },
+    checklist: { accuracy: true, curriculum: true, language: true, age: true, accessibility: true, answers: true }, evidence: { book: 'b', checklistSha256: 'c'.repeat(64) } };
+  const fake = 'sha256:' + '1'.repeat(64);
   const page2 = await runPage([
-    Object.assign({}, base, { id: 'h-2027-01-15-001', lesson: cur.key, contentHash: cur.hash }),
-    Object.assign({}, base, { id: 'h-2027-01-15-002', lesson: other.key, contentHash: 'sha256:' + '1'.repeat(64) }),
-    Object.assign({}, base, { id: 'h-2027-01-15-003', lesson: other.key, contentHash: other.hash, reviewer: { name: '', role: 'subject_teacher', specialty: 'x' } })
-  ]);
+    Object.assign({}, base, { id: 'h-2026-11-15-001', lesson: cur.key, contentHash: cur.hash }),
+    Object.assign({}, base, { id: 'h-2026-11-15-002', lesson: other.key, contentHash: other.hash, codeHash: fake }), // code changed since → stale only if known
+    Object.assign({}, base, { id: 'h-2026-11-15-003', lesson: other.key, contentHash: other.hash, reviewer: Object.assign({}, base.reviewer, { displayName: '' }) })
+  ], { code: [['g4-math', fake]] });
   const cards = page2.el('review-stats').innerHTML;
   check(/معتمدة من معلّم<\/h2><p class="stat-value">١</.test(cards) && /قديمة بعد تعديل المحتوى<\/h2><p class="stat-value">١</.test(cards), 'page counts one current approval and one stale');
-  check(!page2.el('validation-panel').hidden && /reviewer\.name/.test(page2.el('validation-list').innerHTML), 'invalid human records are listed, not counted');
+  check(!page2.el('validation-panel').hidden && /displayName/.test(page2.el('validation-list').innerHTML), 'invalid human records are listed, not counted');
   page2.el('f-subject').value = 'g4-math'; page2.el('f-status').value = 'human_approved';
   page2.el('review-filters').listeners.input({ target: { id: 'f-status' } });
-  check((page2.el('review-list').innerHTML.match(/rv-approved"/g) || []).length === 1 && page2.el('review-list').innerHTML.includes('اعتمده Teacher Name'), 'only the current human approval is shown in approval styling, with the reviewer name');
+  check((page2.el('review-list').innerHTML.match(/rv-approved"/g) || []).length === 1 && page2.el('review-list').innerHTML.includes('اعتمده Teacher Name'), 'only the current human approval is shown in approval styling, with the display name');
+  page2.el('f-status').value = 'stale';
+  page2.el('review-filters').listeners.input({ target: { id: 'f-status' } });
+  check(page2.el('review-list').innerHTML.includes('تغيّر محرّك التمارين بعد المراجعة البشرية'), 'a code-hash change shows as "practice engine changed"');
+
+  // H1: records that are invalid for any reason never show as an approval, whatever their error text says.
+  const okFor = (patch) => Object.assign({}, base, { lesson: cur.key, contentHash: cur.hash }, patch);
+  const invalids = [
+    { reviewer: { name: 'Claude' }, id: undefined },                                  // reviewer's probe 1
+    { id: 'x1', reviewer: { name: 'GPT bot' } },                                       // reviewer's probe 2
+    okFor({ id: undefined }),                                                         // no id, otherwise complete
+    okFor({ id: 'h-2026-11-15-009', lesson: 'g4-math/NOPE' }),                        // unknown lesson, never-seen hash
+    okFor({ id: 'h-2026-11-15-010', contentHash: 'sha256:' + '2'.repeat(64) }),       // non-current, never-seen hash
+    okFor({ id: 'h-2099-01-01-001', date: '2099-01-01' }),                            // future date
+    okFor({ id: 'h-2026-11-15-011', reviewer: Object.assign({}, base.reviewer, { consent: undefined }) }), // no consent
+    okFor({ id: 'h-2026-11-15-012', codeHash: undefined }),                           // missing required field
+    okFor({ id: 'h-2026-11-15-013', reviewer: Object.assign({}, base.reviewer, { displayName: 'مساعد الذكاء الاصطناعي' }) })
+  ];
+  const page3 = await runPage(invalids);
+  check(/معتمدة من معلّم<\/h2><p class="stat-value">٠</.test(page3.el('review-stats').innerHTML), 'no invalid record is counted as an approval');
+  check(!/rv-approved"/.test(page3.el('review-list').innerHTML) && /لا توجد مراجعة بشرية صالحة/.test(page3.el('review-status').innerHTML), 'no invalid record is shown as an approval, and the page says none is valid');
+  check(!page3.el('validation-panel').hidden && (page3.el('validation-list').innerHTML.match(/<li>/g) || []).length >= invalids.length, 'every invalid record is listed as a problem');
+  // A valid record for a lesson that is gone is shown as history only.
+  const page4 = await runPage([okFor({ id: 'h-2026-11-15-020', lesson: 'g4-math/GONE', contentHash: 'sha256:' + '3'.repeat(64) })], { lessons: [['g4-math/GONE', 'sha256:' + '3'.repeat(64)]] });
+  check(!page4.el('history-panel').hidden && page4.el('history-list').innerHTML.includes('g4-math/GONE') && /stat-value">٠</.test(page4.el('review-stats').innerHTML.split('معتمدة من معلّم')[1]), 'orphaned records are shown as history, never counted');
+  check(!page4.el('history-list').innerHTML.includes('Claude') && page2.el('review-list').innerHTML.indexOf('Full Name') < 0, 'page shows display names only');
 
   console.log('review-registry: ' + checks + ' checks passed (' + registry.lessons.length + ' lessons, ' + autoFiles.length + ' AI import file(s))');
 })().catch(e => { console.error(e); process.exitCode = 1; });

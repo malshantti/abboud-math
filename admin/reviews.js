@@ -6,7 +6,7 @@
   var BASE = '../content/review/';
   var SUBJECTS = { math: 'الرياضيات', arabic: 'اللغة العربية', english: 'اللغة الإنجليزية', science: 'العلوم والحياة', life: 'التنشئة الوطنية والحياتية' };
   var PAGE = 150;
-  var state = { registry: null, auto: {}, human: [], rows: [], shown: PAGE };
+  var state = { registry: null, auto: {}, human: [], orphaned: [], history: { lessons: [], code: [] }, aliases: {}, rows: [], shown: PAGE };
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
@@ -29,13 +29,14 @@
   }
   function humanBadge(row) {
     var r = row.record, label, cls;
-    if (row.stale) { cls = 'rv-stale'; label = RS.LABELS.stale; }
-    else if (row.human === 'human_approved') { cls = 'rv-approved'; label = 'اعتمده ' + r.reviewer.name; }
-    else if (row.human === 'human_changes_requested') { cls = 'rv-changes'; label = 'طلب ' + r.reviewer.name + ' تعديلات'; }
-    else if (row.human === 'human_in_review') { cls = 'rv-review'; label = 'قيد المراجعة لدى ' + r.reviewer.name; }
+    var who = r ? r.reviewer.displayName : '';
+    if (row.stale) { cls = 'rv-stale'; label = row.staleWhy === 'code' ? RS.LABELS.stale_code : RS.LABELS.stale; }
+    else if (row.human === 'human_approved') { cls = 'rv-approved'; label = 'اعتمده ' + who; }
+    else if (row.human === 'human_changes_requested') { cls = 'rv-changes'; label = 'طلب ' + who + ' تعديلات'; }
+    else if (row.human === 'human_in_review') { cls = 'rv-review'; label = 'قيد المراجعة لدى ' + who; }
     else { cls = 'rv-none'; label = RS.LABELS.needs_human; }
-    var who = r ? ' title="' + esc((RS.ROLE_LABELS[r.reviewer.role] || r.reviewer.role) + ' · ' + r.reviewer.specialty + ' · ' + r.date) + '"' : '';
-    return '<span class="rv-badge ' + cls + '"' + who + '><span class="rv-tag">بشري</span>' + esc(label) + '</span>';
+    var title = r ? ' title="' + esc((RS.ROLE_LABELS[r.reviewer.role] || r.reviewer.role) + ' · ' + r.reviewer.specialty + ' · ' + r.date) + '"' : '';
+    return '<span class="rv-badge ' + cls + '"' + title + '><span class="rv-tag">بشري</span>' + esc(label) + '</span>';
   }
 
   function renderStats(s) {
@@ -138,22 +139,36 @@
       reg.lessons.forEach(function (l) { (l.ai.refs || []).forEach(function (ref) { files[ref.split('#')[0]] = true; }); });
       return Promise.all([
         Promise.all(Object.keys(files).map(function (f) { return getJSON(BASE + 'auto/' + f + '.json').then(function (d) { state.auto[f] = d; }); })),
-        getJSON(BASE + 'human/records.json').then(function (h) { state.human = Array.isArray(h) ? h : []; })
+        getJSON(BASE + 'human/records.json').then(function (h) { state.human = h; }),
+        // Optional: without them an older hash counts as unknown (record invalid, never an approval).
+        getJSON(BASE + 'hash-history.json').then(function (h) { state.history = h || state.history; }, function () {}),
+        getJSON(BASE + 'aliases.json').then(function (a) { state.aliases = (a && a.aliases) || {}; }, function () {})
       ]);
     }).then(function () {
-      var problems = RS.validateHuman(state.human, state.registry, function () { return true; });
-      if (problems.length) {
-        $('validation-list').innerHTML = problems.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('');
+      var hist = {}, code = {};
+      (state.history.lessons || []).forEach(function (p) { hist[p[0] + '\t' + p[1]] = true; });
+      (state.history.code || []).forEach(function (p) { code[p[0] + '\t' + p[1]] = true; });
+      var raw = state.human;
+      var res = RS.checkHuman(raw, state.registry, {
+        knownHash: function (k, h) { return !!hist[k + '\t' + h]; }, knownCode: function (k, h) { return !!code[k + '\t' + h]; }, aliases: state.aliases });
+      // Only records that passed validation are shown or counted. Excluded by index, never by matching text.
+      state.human = res.valid.map(function (v) { return v.record; });
+      state.orphaned = res.orphaned.map(function (i) { return raw[i]; });
+      if (res.errors.length) {
+        $('validation-list').innerHTML = res.errors.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('');
         $('validation-panel').hidden = false;
-        // Invalid records are not shown as reviews.
-        var bad = {}; problems.forEach(function (p) { var m = /\((h-[^)]+)\)/.exec(p); if (m) bad[m[1]] = true; });
-        state.human = state.human.filter(function (r) { return r && !bad[r.id]; });
+      }
+      if (state.orphaned.length) {
+        $('history-list').innerHTML = state.orphaned.map(function (r) {
+          return '<li><code>' + esc(r.lesson) + '</code> — ' + esc(RS.LABELS[r.status] || r.status) + ' · ' + esc(r.reviewer.displayName) + ' · ' + esc(r.date) + '</li>';
+        }).join('');
+        $('history-panel').hidden = false;
       }
       $('f-subject').innerHTML = '<option value="">الكل</option>' + state.registry.subjects.map(function (s) { return '<option value="' + esc(s.key) + '">' + esc(subjectName(s.key)) + '</option>'; }).join('');
       var aiFiles = Object.keys(state.auto);
       $('review-status').innerHTML = state.human.length
-        ? 'سجلّات بشرية: ' + num(state.human.length) + '. استيرادات آلية: ' + esc(aiFiles.join('، ') || 'لا شيء') + '.'
-        : '<b>لا توجد أي مراجعة بشرية مسجّلة بعد.</b> كل ما يظهر أدناه من نوع «آلي» هو تدقيق بالذكاء الاصطناعي (' + esc(aiFiles.join('، ') || 'لا شيء') + ') ويحتاج تحقق معلّم.';
+        ? 'سجلّات بشرية صالحة: ' + num(state.human.length) + (res.invalid.length ? '، ومستبعدة لأنها غير صالحة: ' + num(res.invalid.length) : '') + '. استيرادات آلية: ' + esc(aiFiles.join('، ') || 'لا شيء') + '.'
+        : (res.invalid.length ? '<b>لا توجد مراجعة بشرية صالحة.</b> استُبعد ' + num(res.invalid.length) + ' سجلّ غير صالح (انظر أسفل الصفحة). ' : '<b>لا توجد أي مراجعة بشرية مسجّلة بعد.</b>') + ' كل ما يظهر أدناه من نوع «آلي» هو تدقيق بالذكاء الاصطناعي (' + esc(aiFiles.join('، ') || 'لا شيء') + ') ويحتاج تحقق معلّم.';
       recompute();
       var params = new URLSearchParams(location.search);
       if (params.get('subject')) { $('f-subject').value = params.get('subject'); renderList(); }

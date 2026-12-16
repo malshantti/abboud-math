@@ -1,0 +1,5 @@
+{
+  "schema": "bustan-review-aliases/1",
+  "note": "Hand-written. When a lesson id is renamed, map the old registry key to the new one here so earlier human reviews follow it and show as stale (the hash changed) instead of orphaned. Ids that only change a -vN suffix (g1 Arabic) need no entry: the only registry key that differs by the suffix is used. Never map a key that is still in the registry.",
+  "aliases": {}
+}
