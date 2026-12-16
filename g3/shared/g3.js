@@ -7,10 +7,30 @@ const {esc,ic,quiz,shuffle,pick,ar}=A;
 const ORD=['الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة','السابعة','الثامنة','التاسعة','العاشرة','الحادية عشرة','الثانية عشرة','الثالثة عشرة','الرابعة عشرة','الخامسة عشرة','السادسة عشرة','السابعة عشرة','الثامنة عشرة','التاسعة عشرة','العشرون','الحادية والعشرون','الثانية والعشرون','الثالثة والعشرون','الرابعة والعشرون','الخامسة والعشرون','السادسة والعشرون','السابعة والعشرون','الثامنة والعشرون','التاسعة والعشرون','الثلاثون'];
 const LES=[];G.units.forEach(u=>u.les.forEach(l=>{l.u=u;LES.push(l)}));
 const find=id=>LES.find(l=>l.id===id);
+// حلقة التعلّم (loop.js): الإتقان ٨٠٪ من المحاولة الأولى، وما أُتقن بالقاعدة القديمة يبقى متقنًا.
+const LP=window.G3LOOP||null,isM=k=>A.mastered?A.mastered(k):(S.done[k]||0)>=80;
 const img=n=>'../shared/img/zaytoun-'+n+'.webp';
 // أسئلة الدرس: الثابتة من المحتوى + المولَّدة (للرياضيات)
-function lesQs(l,n){let q=(l.qs||[]).slice();const g=l.gen&&X.gen&&X.gen[l.gen];if(g){for(let i=0;i<12;i++)q.push(g())}
- q=shuffle(q);const seen=new Set();q=q.filter(x=>{const k=x.q+'|'+x.o[x.a];if(seen.has(k))return false;seen.add(k);return true});return q.slice(0,n||8)}
+// اختبار الدرس عشرة أسئلة: أسئلة الكتاب أوّلًا، ويكمّلها مولّد الدرس إن وُجد (الرياضيات)، وإلّا فكلّ أسئلة الدرس.
+// كلّ سؤال يحمل درسه (from) وخطوة الشرح التي تعلّمه (st)، ليعرضها الاختبار بعد الخطأ ولتعود في «نراجع».
+const tagQ=l=>q=>Object.assign({},q,{from:l.id,st:LP?LP.stepFor(l,q):-1});
+function lesQs(l,n){const g=l.gen&&X.gen&&X.gen[l.gen];
+ if(LP)return LP.pickQuiz(l.qs||[],g||null,n||LP.QUIZ_N).map(tagQ(l));
+ let q=(l.qs||[]).slice();if(g){for(let i=0;i<12;i++)q.push(g())}
+ q=shuffle(q);const seen=new Set();q=q.filter(x=>{const k=x.q+'|'+x.o[x.a];if(seen.has(k))return false;seen.add(k);return true});return q.slice(0,n||10).map(tagQ(l))}
+// كلّ أسئلة الدرس الثابتة وثلاثة مولَّدة: مخزون جولة «نراجع» (الأسئلة الخاطئة تُختار منه أوّلًا).
+function poolOf(l){const g=l.gen&&X.gen&&X.gen[l.gen],out=shuffle(l.qs||[]);if(g)for(let i=0;i<3;i++){try{out.push(Object.assign({},g(),{g:1}))}catch(e){}}return out.map(tagQ(l))}
+// خطوة الشرح التي يفتحها زرّ «اقرأ الشرح مرّة أخرى» في الاختبار.
+C.stepOf=q=>{const l=q&&find(q.from),s=l&&Number.isInteger(q.st)&&q.st>=0?l.steps[q.st]:null;return s?{h:s.h,b:s.b,say:s.say}:null};
+const lessonQuiz=l=>quiz(lesQs(l),{key:l.id,title:l.t,back:'#/u/'+l.id,loop:'lesson'});
+// «نراجع»: الدروس التي حان موعد مراجعتها (دون الإتقان، أو فيها خطأ) بعد ١ ثمّ ٣ ثمّ ٧ أيّام.
+const dueLes=()=>LP?LP.dueList(S,Date.now(),LES.map(l=>l.id)).map(find).filter(Boolean):[];
+function startReview(){const r=LP.reviewPick(S,Date.now(),id=>{const l=find(id);return l?poolOf(l):[]},LES.map(l=>l.id));if(!r.qs.length)return;
+ const names={};r.ids.forEach(id=>{const l=find(id);if(l)names[id]=l.t});quiz(shuffle(r.qs),{title:'نراجع',back:'#/home',loop:'spaced',review:true,names})}
+const waitLine=n=>n===1?'درس واحد ينتظر المراجعة':n===2?'درسان ينتظران المراجعة':LP.lessonsLabel(n)+' تنتظر المراجعة';
+function reviewCard(){const due=dueLes();if(!due.length)return '';const shown=due.slice(0,LP.REVIEW_LESSONS);
+ return '<section class="review-card" aria-labelledby="rv-t"><span class="rv-ic" aria-hidden="true">'+ic('swap')+'</span><div class="rv-txt"><h2 id="rv-t">نراجع</h2><p>'+waitLine(due.length)+': '+shown.map(l=>esc(l.t)).join('، ')+(due.length>shown.length?'…':'')+'</p></div>'+
+  '<button type="button" class="btn" id="rvgo">نراجع الآن <span aria-hidden="true">←</span></button></section>'}
 C.sections=()=>LES.map(l=>({key:l.id,name:l.t,href:'#/u/'+l.id})).concat(G.units.map(u=>({key:'T:'+u.id,name:'اختبار الوحدة: '+u.t,href:'#/test/'+u.id})));
 const bk=(pg)=>'<span class="tag">'+ic('feather')+' كتاب الطالب ص '+pg+'</span>';
 // ———— رحلتي ————
@@ -18,7 +38,7 @@ const bk=(pg)=>'<span class="tag">'+ic('feather')+' كتاب الطالب ص '+p
 const GOAL=50;
 const who=()=>{try{return (localStorage.getItem('bustan_student_name')||'').trim()}catch(e){return ''}};
 R.home=function(){const m=A.mastery(S.done),nm=who();
- const next=LES.find(l=>(S.done[l.id]||0)<70),all=!next,nl=next||LES[0],nui=G.units.indexOf(nl.u),began=LES.some(l=>S.done[l.id]!=null||S.seen[l.id]);
+ const next=LES.find(l=>!isM(l.id)),all=!next,nl=next||LES[0],nui=G.units.indexOf(nl.u),began=LES.some(l=>S.done[l.id]!=null||S.seen[l.id]);
  let h='<div class="g3-dash"><div class="welcome-row"><div><span class="eyebrow">'+ic('leaf')+' تعلّم كلّ يوم</span><h1>أهلًا'+(nm?' '+esc(nm):'')+'، <span>ما الدرس التالي؟</span></h1><p>'+esc(G.name)+' · أتقنت '+m.lessons+' من '+m.total+' درسًا</p></div>'+
   '<button type="button" class="map-link" id="tomap">'+ic('compass')+'<span>خريطة رحلتي</span></button></div><div class="dashboard-grid"><div class="learning-column">';
  // الدرس التالي
@@ -28,15 +48,16 @@ R.home=function(){const m=A.mastery(S.done),nm=who();
  if(!S.seen.place)h+='<a class="hero-footnote" href="#/place">'+ic('compass')+' لست متأكّدًا من أين تبدأ؟ اختبار قصير لتحديد البداية</a>';
  else if(S.seen.place!=='skip'){const u=G.units.find(x=>x.id===S.seen.place);if(u)h+='<a class="hero-footnote" href="#/place">'+ic('compass')+' نقترح أن تبدأ من الوحدة '+ORD[G.units.indexOf(u)]+'. أعد الاختبار</a>'}
  h+='</div></section>';
+ h+=reviewCard();
  // اختصارات
  const QA=[['#/basics','book','sun','الأساسيات','بطاقات قلّابة واختبار قصير'],['#/play','compass','review','المغامرات','سباق وألعاب ومراجعة'],['#/lab','lab','lab','المختبر','جرّب الفكرة بنفسك']];
  h+='<div class="quick-actions">'+QA.map(q=>'<a class="quick-action" href="'+q[0]+'"><span class="quick-icon '+q[2]+'-icon">'+ic(q[1])+'</span><span><b>'+q[3]+'</b><small>'+q[4]+'</small></span><span aria-hidden="true">←</span></a>').join('')+'</div>';
  // الوحدات ودروسها
  h+='<section class="g3-units-sec" id="g3-map"><div class="section-heading"><div><span class="eyebrow">'+esc(G.term)+'</span><h2>خريطة رحلتي</h2></div></div>';
- G.units.forEach((u,ui)=>{if(u.part)h+='<div class="part-h">'+esc(u.part)+'</div>';const d=u.les.filter(l=>(S.done[l.id]||0)>=70).length;
+ G.units.forEach((u,ui)=>{if(u.part)h+='<div class="part-h">'+esc(u.part)+'</div>';const d=u.les.filter(l=>isM(l.id)).length;
   h+='<div class="unit-band b'+(ui%4)+'" id="unit-'+u.id+'"><div><small>الوحدة '+ORD[ui]+' · '+d+'/'+u.les.length+'</small><b>'+esc(u.t)+'</b></div><a href="#/u/'+u.les[0].id+'">افتح</a></div><div class="path">';
-  u.les.forEach(l=>{const sc=S.done[l.id];h+='<div class="node-w"><a class="node '+(sc>=70?'done':'')+'" href="#/u/'+l.id+'" aria-label="'+esc(l.t)+'">'+ic(sc>=70?'check':l.lab?'lab':'book')+'</a>'+esc(l.t)+'</div>'});
-  h+='<div class="node-w"><a class="node '+((S.done['T:'+u.id]||0)>=70?'done':'')+'" href="#/test/'+u.id+'" style="border-radius:18px" aria-label="اختبار الوحدة">'+ic('trophy')+'</a>اختبار الوحدة</div></div>'});
+  u.les.forEach(l=>{const ok=isM(l.id);h+='<div class="node-w"><a class="node '+(ok?'done':'')+'" href="#/u/'+l.id+'" aria-label="'+esc(l.t)+(ok?' (متقن)':'')+'">'+ic(ok?'check':l.lab?'lab':'book')+'</a>'+esc(l.t)+'</div>'});
+  h+='<div class="node-w"><a class="node '+(isM('T:'+u.id)?'done':'')+'" href="#/test/'+u.id+'" style="border-radius:18px" aria-label="اختبار الوحدة'+(isM('T:'+u.id)?' (متقن)':'')+'">'+ic('trophy')+'</a>اختبار الوحدة</div></div>'});
  h+='</section></div>';
  // قطاف اليوم وشجرتك تكبر
  const got=S.days[A.today()]||0,pc=Math.min(100,Math.round(got/GOAL*100)),L=A.lvl(),ri=Math.min(A.LV.length-1,Math.floor((L.l-1)/2));
@@ -47,29 +68,46 @@ R.home=function(){const m=A.mastery(S.done),nm=who();
   '<div class="level-track" role="img" aria-label="التقدّم نحو المستوى التالي"><i style="width:'+Math.round(L.x/L.need*100)+'%"></i></div>'+
   '<div class="growth-stats"><span><b>'+ar(S.streak||0)+'</b><small>يوم متتالٍ</small></span><span><b>'+ar(m.lessons)+'</b><small>درسًا أتقنته</small></span></div></section></aside></div></div>';
  return h+'<p class="source-note mut small">'+esc(G.source)+'</p>'};
-R.after_home=()=>{const b=A.$('#tomap');if(b)b.onclick=()=>{const t=A.$('#g3-map');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}};
+R.after_home=()=>{const b=A.$('#tomap');if(b)b.onclick=()=>{const t=A.$('#g3-map');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})};const rv=A.$('#rvgo');if(rv)rv.onclick=startReview};
 // ———— صفحة الدرس ————
 R.u=function(id){const l=find(id);if(!l)return R.home();const u=l.u,ui=G.units.indexOf(u),sc=S.done[id];
  let h='<div class="mut small"><a href="#/home">رحلتي</a> / الوحدة '+ORD[ui]+': '+esc(u.t)+'</div><h2>'+esc(l.t)+'</h2><nav class="tabsec">'+u.les.map(x=>'<a href="#/u/'+x.id+'" class="'+(x.id===id?'on':'')+'">'+esc(x.t)+'</a>').join('')+'</nav>';
  h+='<div class="card hero"><img src="'+img('teacher')+'" alt="" width="80"><div><b>سأتعلّم في هذا الدرس</b><ul class="pts">'+l.goals.map(g=>'<li>'+esc(g)+'</li>').join('')+'</ul>'+bk(l.pg)+'</div></div>';
  h+='<a class="btn big" href="#/s/'+id+'/0">'+ic('play')+' ابدأ الدرس</a>';
- h+='<div class="grid g3-acts" style="margin-top:12px"><button class="tile c1" id="go"><span class="ti">'+ic('compass')+'</span><b>تدرّب</b><small>'+(sc!=null?'أفضل نتيجة: '+sc+'٪':'أسئلة مع زرّ «تحقّق»')+'</small></button>'+
+ h+='<div class="grid g3-acts" style="margin-top:12px"><button class="tile c1" id="go"><span class="ti">'+ic('compass')+'</span><b>تدرّب</b><small>'+(sc!=null?'أفضل نتيجة: '+sc+'٪'+(isM(id)?' · متقن':''):'عشرة أسئلة مع زرّ «تحقّق»')+'</small></button>'+
   (l.lab&&X.labs&&X.labs[l.lab]?'<a class="tile c2" href="#/l/'+l.lab+(l.labMode?'/'+encodeURIComponent(l.labMode):'')+'"><span class="ti">'+ic('lab')+'</span><b>أجرّب</b><small>'+esc(X.labs[l.lab].t)+'</small></a>':'')+'</div>';
  return h};
-R.after_u=id=>{const l=find(id);const g=A.$('#go');if(g)g.onclick=()=>quiz(lesQs(l),{key:id,title:l.t,back:'#/u/'+id})};
+R.after_u=id=>{const l=find(id);const g=A.$('#go');if(g)g.onclick=()=>lessonQuiz(l)};
 // خطوات الدرس: بطاقة واحدة في كلّ مرّة
 R.s=function(id,n){const l=find(id);if(!l)return R.home();n=+n||0;const st=l.steps,s=st[n];if(!s)return location.hash='#/u/'+id,null;
  S.seen[id]=1;A.save();
  const dots='<div class="g3-dots" aria-label="الخطوة '+(n+1)+' من '+st.length+'">'+st.map((_,i)=>'<i class="'+(i<n?'d':i===n?'c':'')+'"></i>').join('')+'</div>';
  let h='<div class="mut small"><a href="#/u/'+id+'">'+esc(l.t)+'</a></div>'+dots+'<div class="card g3-step"><h3>'+esc(s.h)+(s.say?' '+A.say(s.say):'')+'</h3>'+s.b+'</div>';
- if(s.ck)h+='<div class="card g3-ck"><b>'+ic('eye')+' سؤال سريع</b><p class="qq">'+s.ck.q+'</p><div class="chips">'+shuffle(s.ck.o.map((o,i)=>[o,i])).map(([o,i])=>'<button class="chip big" data-ck="'+i+'">'+o+'</button>').join('')+'</div><div class="readout" id="ckr" hidden></div></div>';
+ if(s.ck)h+='<div class="card g3-ck"><b>'+ic('eye')+' سؤال سريع</b><p class="qq" id="ckq">'+s.ck.q+'</p><div class="chips" role="group" aria-labelledby="ckq">'+shuffle(s.ck.o.map((o,i)=>[o,i])).map(([o,i])=>'<button class="chip big" data-ck="'+i+'">'+o+'</button>').join('')+'</div><div class="readout" id="ckr" role="status" aria-live="polite"></div><div class="g3-recall" id="ckrec" tabindex="-1" hidden></div></div>';
  h+='<div class="row g3-nav">'+(n>0?'<a class="btn alt" href="#/s/'+id+'/'+(n-1)+'">السابق</a>':'')+(n<st.length-1?'<a class="btn" href="#/s/'+id+'/'+(n+1)+'">التالي</a>':'<button class="btn acc" id="go">'+ic('compass')+' تدرّب الآن</button>')+'</div>';
  return h};
-R.after_s=(id,n)=>{const l=find(id),s=l&&l.steps[+n||0];if(!s)return;const g=A.$('#go');if(g)g.onclick=()=>quiz(lesQs(l),{key:id,title:l.t,back:'#/u/'+id});
- if(s.ck)A.$$('[data-ck]').forEach(b=>b.onclick=()=>{const ok=+b.dataset.ck===s.ck.a;A.$$('[data-ck]').forEach(x=>x.classList.remove('ok','bad'));b.classList.add(ok?'ok':'bad');const r=A.$('#ckr');r.hidden=false;r.textContent=ok?'أحسنت! '+(s.ck.ex||''):'حاول مرّة أخرى.';A.digits(r)});
+R.after_s=(id,n)=>{n=+n||0;const l=find(id),s=l&&l.steps[n];if(!s)return;const g=A.$('#go');if(g)g.onclick=()=>lessonQuiz(l);
+ if(s.ck)stepCheck(l,n);
  if(s.init&&X.init&&X.init[s.init])X.init[s.init]()};
+// «سؤال سريع» في الخطوة: الخطأ الأوّل يُطفئ الخيار ويعطي تلميحًا من الخطوة نفسها ويعيد عرض محتواها في «نتذكّر»؛
+// الخطأ الثاني يُظهر الجواب الصحيح وطريقته. لا مديح بعد خطأ. لمسة خلال ٣٥٠ ملّ ثانية من الظهور، ولمسة خاطئة مكرّرة خلال ٧٠٠، تُهملان.
+function stepCheck(l,n){const s=l.steps[n],ck=s.ck,st={misses:0,missAt:null,shownAt:Date.now()},rc=LP?LP.recall(l,n):null,how=LP?LP.method(l,n):(ck.ex||'');
+ const chips=A.$$('[data-ck]'),out=A.$('#ckr'),box=A.$('#ckrec'),right=chips.find(x=>+x.dataset.ck===ck.a);
+ const say=(html)=>{out.innerHTML=html;A.digits(out)};
+ chips.forEach(b=>b.onclick=()=>{if(b.disabled||st.done)return;const ok=+b.dataset.ck===ck.a,v=LP?LP.check(st,ok,Date.now()):{event:ok?'good':st.misses++?'reveal':'hint'};if(!v)return;
+  if(ok){chips.forEach(x=>x.disabled=true);b.classList.remove('reveal');b.classList.add('ok');
+   say(v.event==='good'?'<b>أحسنت!</b> '+esc(how):v.event==='goodRetry'?'<b>صحيح.</b> '+esc(how):'<b>نعم، هذا هو الجواب.</b>');return}
+  b.classList.add('bad');b.disabled=true;
+  if(v.event==='hint'){say('<b>ليس بعد.</b> تلميح: '+esc(rc?rc.hint:'اقرأ الشرح مرّة أخرى.'));
+   if(rc&&(rc.html||rc.back!=null)){box.innerHTML='<b class="rec-h">'+ic('leaf')+' نتذكّر</b>'+rc.html+(rc.back!=null?'<a class="btn alt rec-back" href="#/s/'+l.id+'/'+rc.back+'">'+ic('book')+' اقرأ '+(rc.story?(/النصّ|النص/.test(s.h)?'النصّ كاملًا':'القصّة كاملةً'):'الشرح كاملًا')+'</a>':'');box.hidden=false;A.digits(box);
+    try{box.scrollIntoView({block:'nearest'})}catch(e){}}
+   const next=chips.find(x=>!x.disabled);if(next)next.focus({preventScroll:true});return}
+  right.classList.add('reveal');right.setAttribute('aria-describedby','ckr');
+  say('<b>الجواب الصحيح: '+ck.o[ck.a]+'.</b> '+(how?esc(how):'انظر إلى «نتذكّر» لتعرف السبب.'));
+  if(how&&!box.hidden&&LP&&LP.fold(box.textContent).includes(LP.fold(how).slice(0,40)))box.hidden=true;
+  right.focus({preventScroll:true})})}
 // اختبار الوحدة
-R.test=uid=>{const u=G.units.find(x=>x.id===uid);if(!u)return R.home();setTimeout(()=>{let q=[];u.les.forEach(l=>q=q.concat(lesQs(l,4)));quiz(shuffle(q).slice(0,12),{key:'T:'+uid,title:'اختبار الوحدة: '+u.t,back:'#/home'})},0);return '<p class="mut">جارٍ تحضير اختبار الوحدة…</p>'};
+R.test=uid=>{const u=G.units.find(x=>x.id===uid);if(!u)return R.home();setTimeout(()=>{let q=[];u.les.forEach(l=>q=q.concat(lesQs(l,4)));quiz(shuffle(q).slice(0,12),{key:'T:'+uid,title:'اختبار الوحدة: '+u.t,back:'#/home',loop:'mixed'})},0);return '<p class="mut">جارٍ تحضير اختبار الوحدة…</p>'};
 // ———— تحديد المستوى (اختياريّ) ————
 let PL=null;
 R.place=function(){return '<h2>من أين أبدأ؟</h2><div class="card hero"><img src="'+img('think')+'" alt="" width="80"><div><p>سؤالان من كلّ وحدة. لا يؤثّر الاختبار في نقاطك ولا في الإتقان، ويمكنك تخطّيه.</p></div></div><button class="btn big" id="pgo">'+ic('play')+' ابدأ الاختبار</button><button class="btn alt big" id="pskip" style="margin-top:10px">تخطَّ وابدأ من الوحدة الأولى</button>'};
@@ -92,8 +130,8 @@ const ADV=[['race','سباق الدقيقة','أجب عن أكبر عدد من �
 R.play=()=>'<h2>المغامرات</h2><div class="grid">'+ADV.map((a,i)=>'<a class="tile c'+i+'" href="#/adv/'+a[0]+'"><span class="ti">'+ic(a[3])+'</span><b>'+a[1]+'</b><small>'+a[2]+'</small></a>').join('')+'</div>';
 let RACE=null;
 R.adv=id=>{
- if(id==='mix'||id==='review'){setTimeout(()=>{let ls=LES;if(id==='review'){ls=LES.filter(l=>S.done[l.id]!=null&&S.done[l.id]<70);if(!ls.length)ls=LES.filter(l=>S.done[l.id]==null);if(!ls.length)ls=LES}
-   let q=[];ls.forEach(l=>q=q.concat(lesQs(l,3)));quiz(shuffle(q).slice(0,10),{key:'adv:'+id,title:id==='mix'?'رحلة الوحدات':'مراجعة ذكيّة',back:'#/play'})},0);return '<p class="mut">جارٍ التحضير…</p>'}
+ if(id==='mix'||id==='review'){setTimeout(()=>{let ls=LES;if(id==='review'){ls=LES.filter(l=>S.done[l.id]!=null&&!isM(l.id));if(!ls.length)ls=LES.filter(l=>S.done[l.id]==null);if(!ls.length)ls=LES}
+   let q=[];ls.forEach(l=>q=q.concat(lesQs(l,3)));quiz(shuffle(q).slice(0,10),{key:'adv:'+id,title:id==='mix'?'رحلة الوحدات':'مراجعة ذكيّة',back:'#/play',loop:'mixed'})},0);return '<p class="mut">جارٍ التحضير…</p>'}
  if(id==='match'){const pool=shuffle([].concat(...G.basics.map(b=>b.cards.map(c=>[c[0],c[1],b.ltr]))));const seen=new Set(),pairs=[];for(const p of pool){if(seen.has(p[0])||seen.has(p[1]))continue;seen.add(p[0]);seen.add(p[1]);pairs.push(p);if(pairs.length===4)break}
   RACE={pairs,left:pairs.length};return '<h2>لعبة المطابقة</h2><p class="mut">اختر بطاقة من اليمين ثمّ ما يناسبها من اليسار.</p><div class="g3-match"><div>'+pairs.map((p,i)=>'<button class="chip big'+(p[2]?' ltr':'')+'" data-m="a'+i+'">'+p[0]+'</button>').join('')+'</div><div>'+shuffle(pairs.map((p,i)=>[p,i])).map(([p,i])=>'<button class="chip big" data-m="b'+i+'">'+p[1]+'</button>').join('')+'</div></div><div class="readout" id="mres" hidden></div>'}
  if(id==='race')return '<h2>سباق الدقيقة</h2><div class="card hero"><img src="'+img('encourage')+'" alt="" width="80"><div><p>لديك ٦٠ ثانية. كلّ إجابة صحيحة تزيد نقاطك.</p><p class="mut small">أفضل نتيجة: <b>'+(S.seen.race||0)+'</b></p></div></div><button class="btn big" id="rgo">'+ic('bolt')+' انطلق</button><div id="rbox"></div>';
