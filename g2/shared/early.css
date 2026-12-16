@@ -43,3 +43,64 @@
 .g1-card,.g1-unit,.g1-lab{box-shadow:none}
 .g1-node,.g1-switch,.g1-close{border-bottom-width:4px}
 .g1-choice.g1-crossed,.g1-choice.g1-crossed:disabled{opacity:.45;text-decoration:line-through;border-style:dashed;cursor:not-allowed}.g1-retry-note{color:var(--accent);font-weight:700}
+/* حلقة التعلّم (ll2، منقولة من الصف الأول): شريط أفعال ثابت، ونتذكّر معًا، والطريقة، والجواب المضيء، والنجوم، وبطاقة «نتذكّر». */
+.g1-page .g1-modal{scroll-padding-bottom:120px}
+.g1-page .g1-actionbar{position:sticky;bottom:0;z-index:2;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;padding:12px 22px;background:#fff;border-top:2px solid var(--edge);box-shadow:0 -8px 18px -12px #1c362d55}
+.g1-page .g1-actionbar>button{flex:1 1 220px;max-width:420px;min-height:64px;justify-content:center}
+.g1-page .g1-actionbar>.g1-ready{animation:g1-ready .9s ease-out 2}
+@keyframes g1-ready{0%{box-shadow:0 5px 0 var(--shadow),0 0 0 0 #487d4680}70%{box-shadow:0 5px 0 var(--shadow),0 0 0 16px #487d4600}100%{box-shadow:0 5px 0 var(--shadow),0 0 0 0 #487d4600}}
+.g1-page .g1-feedback.g1-method,.g1-page .g1-feedback.g1-retry,.g1-page .g1-feedback.g1-neutral{flex-wrap:wrap}
+.g1-page .g1-feedback.g1-method{border:2px solid #9bb7d4;background:#eef4fb;color:#24486b}
+.g1-page .g1-feedback.g1-neutral{border:2px solid #b9c8d6;background:#f3f6f9;color:#2f4a5e}
+.g1-page .g1-method-tip{flex-basis:100%;font-size:18px;font-weight:700;color:#2f5f8f}
+.g1-page .g1-method-tip .g1-icon{display:inline-block;width:26px;height:26px;margin-inline-end:6px;vertical-align:middle}
+.g1-page .g1-choice.g1-reveal{position:relative;border-color:#2f6fb0;background:#e8f1fb;box-shadow:0 0 0 4px #2f6fb0;animation:g1-reveal 1.1s ease-in-out 3}
+@keyframes g1-reveal{50%{box-shadow:0 0 0 9px #2f6fb033}}
+.g1-page .g1-shake{animation:g1-shake .32s ease-in-out}
+@keyframes g1-shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.g1-page .g1-recall{width:100%;margin:0;border:2px dashed var(--edge);border-radius:18px;background:#fffdf6;text-align:right}
+.g1-page .g1-recall>summary{display:flex;align-items:center;gap:8px;min-height:52px;padding:8px 16px;font-weight:800;color:var(--accent);cursor:pointer}
+.g1-page .g1-recall>summary .g1-icon{width:26px;height:26px}
+.g1-page .g1-recall-body{display:grid;gap:10px;padding:0 14px 14px}
+.g1-page .g1-recall-step{display:grid;gap:8px;justify-items:center}
+.g1-page .g1-recall-text{margin:0;font-size:21px;line-height:1.7}
+.g1-page .g1-recall-step>*:not(.g1-recall-text){min-height:0;max-width:100%;margin:0}
+.g1-page .g1-recall svg{max-height:140px}
+.g1-page .g1-recall-step .g1-icon{width:38px;height:38px}
+.g1-page .g1-recall .g1-art-symbol bdi{font-size:46px;line-height:1.3}
+.g1-page .g1-stage-again>.g1-step-text::before{content:"";display:inline-block;width:12px;height:12px;margin-inline-end:10px;border-radius:50%;background:#e0a526;vertical-align:middle}
+/* النجوم */
+.g1-page .g1-stars{display:inline-flex;gap:4px;align-items:center;direction:rtl;vertical-align:middle}
+.g1-page .g1-stars i{display:inline-flex}
+.g1-page .g1-star{width:28px;height:28px}
+.g1-page .g1-star-on .g1-star{fill:#e7a81e;stroke:#b37a07;stroke-width:1.2}
+.g1-page .g1-star-off .g1-star{fill:#fff;stroke:#c9cfbf;stroke-width:1.6}
+.g1-page .g1-stars-sm .g1-star{width:20px;height:20px}
+.g1-page .g1-stars-lg .g1-star{width:54px;height:54px}
+.g1-page .g1-finish-3 .g1-stars-lg i{animation:g1-pop .35s ease-out backwards}
+.g1-page .g1-finish-3 .g1-stars-lg i:nth-child(2){animation-delay:.12s}.g1-page .g1-finish-3 .g1-stars-lg i:nth-child(3){animation-delay:.24s}
+.g1-page .g1-finish-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%}
+.g1-page .g1-finish-actions>button{flex:1 1 220px;max-width:340px}
+.g1-page .g1-best{display:flex;align-items:center;gap:8px;margin:0;font-size:18px;color:var(--muted)}
+.g1-page .g1-summary-stars .g1-star{width:25px;height:25px;fill:#e7a81e}
+.g1-page .g1-summary-stars small{font-size:15px;color:var(--muted)}
+.g1-page .g1-lesson-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin-top:6px}
+.g1-page .g1-due-tag{display:inline-flex;align-items:center;gap:4px;padding:0 10px;border:2px solid #e3c271;border-radius:999px;background:#fff7dc;color:#7a5612;font-size:15px;font-weight:800}
+.g1-page .g1-due-tag .g1-icon{width:18px;height:18px}
+.g1-page .g1-lesson.g1-due{border-color:#e3c271}
+/* بطاقة «نتذكّر» في رحلتي */
+.g1-page .g1-review-card{display:flex;flex-direction:row;align-items:center;gap:16px;flex-wrap:wrap;margin:18px 0 0;padding:16px 20px;border:2px solid #e3c271;border-radius:20px;background:#fffaf0}
+.g1-page .g1-review-icon{display:grid;place-items:center;width:58px;height:58px;border-radius:18px;background:#fff1c9;color:#8a6414;flex:none}
+.g1-page .g1-review-icon .g1-icon{width:34px;height:34px}
+.g1-page .g1-review-copy{flex:1 1 220px;min-width:0}
+.g1-page .g1-review-copy h2{margin:0;font-size:24px}
+.g1-page .g1-review-copy p{margin:2px 0 0;font-size:17px;color:var(--muted)}
+.g1-page .g1-review-card>.g1-primary{flex:0 1 auto;margin-top:0}
+.g1-page .g1-review-count{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.g1-page .g1-review-leaves{display:inline-flex;gap:2px}.g1-page .g1-review-leaves .g1-icon{width:26px;height:26px}
+/* أزرار بأيقونة تُفهم دون قراءة (↻ نعيد، البيت، السهم). */
+.g1-page .g1-act{gap:14px}
+.g1-page .g1-act-icon{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:#ffffff2e}
+.g1-page .g1-secondary .g1-act-icon{background:var(--light)}
+.g1-page .g1-act-icon .g1-icon{width:34px;height:34px;stroke:currentColor}
+@media(max-width:600px){.g1-page .g1-actionbar{padding:10px 12px}.g1-page .g1-actionbar>button{min-height:58px}.g1-page .g1-stars-lg .g1-star{width:46px;height:46px}.g1-page .g1-review-card>.g1-primary{flex:1 1 100%}.g1-page .g1-lesson-meta{justify-content:flex-start}}
