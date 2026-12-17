@@ -13,7 +13,7 @@ const PL=['الآحاد','العشرات','المئات','الألوف','عشر�
 const G={};
 // ——— الصف الرابع ———
 G.g4read=()=>{const n=rnd(100000,999999),d=String(n).split('').map(Number);const parts=d.map((x,i)=>x*10**(5-i)).filter(x=>x);return Q('ما العدد المكتوب بالصورة الموسّعة: '+L(parts.map(sep).join(' + '))+' ؟',n,[n+9000,Number(String(n).split('').reverse().join('')),n-90000,n+100000,n-1,n-10,n-100].filter(x=>x>0&&x<1e6),'نجمع قيم المنازل: '+sep(n)+'.',sep)};
-G.g4big=()=>{const m=rnd(1,9),r=rnd(0,999999),n=m*1e6+r;return Q('ما العدد الذي يتكوّن من '+m+' ملايين و'+sep(r)+' ؟',n,[m*1e5+r,m*1e6+r*10%1e6,(m+1)*1e6+r,m*1e7+r],'الملايين منزلة السابعة: '+m+' × ١٬٠٠٠٬٠٠٠ + '+sep(r)+' = '+sep(n)+'.',sep)};
+G.g4big=()=>{const m=rnd(1,9),r=rnd(0,999999),n=m*1e6+r;const M=m===1?'مليون واحد':m===2?'مليونين':m+' ملايين';return Q('ما العدد الذي يتكوّن من '+M+' و'+sep(r)+' ؟',n,[m*1e5+r,m*1e6+r*10%1e6,(m+1)*1e6+r,m*1e7+r],'الملايين هي المنزلة السابعة: '+m+' × ١٬٠٠٠٬٠٠٠ + '+sep(r)+' = '+sep(n)+'.',sep)};
 function placeWithin(digits){const n=rnd(10**(digits-1),10**digits-1),s=String(n),positions=[...s].map((d,j)=>s.length-1-j).filter(i=>s[s.length-1-i]!=='0'),i=pick(positions),dg=s[s.length-1-i],v=Number(dg)*10**i;return T('ما القيمة المنزلية للرقم '+dg+' في المنزلة «'+PL[i]+'» من العدد '+L(sep(n))+' ؟',L(sep(v)),[...new Set([Number(dg)*10**((i+1)%digits),Number(dg)*10**(i?i-1:2),Number(dg)])].filter(x=>x!==v).slice(0,3).map(x=>L(sep(x))),'الرقم '+dg+' في منزلة '+PL[i]+'، فقيمته '+dg+' × '+sep(10**i)+' = '+sep(v)+'.')}
 G.g4place6=()=>placeWithin(6);
 G.g4place=()=>placeWithin(7);
