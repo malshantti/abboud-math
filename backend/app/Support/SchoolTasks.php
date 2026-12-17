@@ -53,7 +53,7 @@ class SchoolTasks
     public static function courses(int $grade): array
     {
         $out = [];
-        foreach (array_keys(SchoolStats::TOTALS + ['g'.$grade.'-math' => 0, 'g'.$grade.'-arabic' => 0, 'g'.$grade.'-english' => 0, 'g'.$grade.'-science' => 0]) as $code) {
+        foreach (['g'.$grade.'-math', 'g'.$grade.'-arabic', 'g'.$grade.'-english', 'g'.$grade.'-science'] as $code) {
             if (str_starts_with($code, 'g'.$grade.'-') && self::bank($code)) {
                 $out[$code] = SchoolStats::subjectName($code);
             }
@@ -62,15 +62,18 @@ class SchoolTasks
         return $out;
     }
 
+    /** ui7 apps (g6/g8 math and English) have no #/test/ view: their unit quiz is #/quiz/U1 (math) and #/q/U1 (English). */
+    public const UI7_QUIZ = ['g6-math' => '#/quiz/', 'g8-math' => '#/quiz/', 'g6-english' => '#/q/', 'g8-english' => '#/q/'];
+
     /** The link a student follows from «واجباتي»: the site login syncs, then opens the lesson or unit test. */
     public static function link(string $code, string $item): string
     {
         [$g, $s] = explode('-', $code, 2);
         if (str_starts_with($item, 'T:')) {
-            $hash = '#/test/'.substr($item, 2);
-        } elseif ($code === 'g6-math') {
-            $hash = '#/lesson/'.$item;              // g6 math routes lessons as #/lesson/S1-1-1
-        } elseif ($code === 'g6-arabic' || $code === 'g6-english') {
+            $hash = (self::UI7_QUIZ[$code] ?? '#/test/').substr($item, 2);
+        } elseif ($code === 'g6-math' || $code === 'g8-math') {
+            $hash = '#/lesson/'.$item;              // ui7 math routes lessons as #/lesson/S1-1-1
+        } elseif ($code === 'g6-arabic' || $code === 'g6-english' || $code === 'g8-english') {
             $hash = '#/u/'.preg_replace('/L\d+$/', '', $item); // bank lesson P1U1L1 / U3L1 → unit page #/u/P1U1 / #/u/U3
         } else {
             $hash = '#/u/'.$item;
@@ -81,7 +84,7 @@ class SchoolTasks
 
     // ---------- Homework ----------
 
-    /** Per student: items done (score) for one homework, from the synced subject blob (done[lessonId] / done['T:unit']). */
+    /** Per student: items done (score) for one homework, from the synced subject blob (Ar::doneItems: done[lessonId] / done['T:unit'], ui7 skills/units, early completed). */
     public static function homeworkRows(SchoolHomework $hw, Collection $statsRows): array
     {
         $out = [];
@@ -90,7 +93,9 @@ class SchoolTasks
             $ids = $r['subjects'][$hw->subject]['ids'] ?? [];
             $items = [];
             foreach ($hw->items as $it) {
-                $items[$it] = isset($ids[$it]) ? (int) $ids[$it] : null;
+                // ui7 English keeps progress per unit: bank lesson U3L1 is done when unit U3 is (Ar::doneItems).
+                $unit = in_array($hw->subject, ['g6-english', 'g8-english'], true) && preg_match('/^(U\d+)L\d+$/', (string) $it, $m) ? $m[1] : null;
+                $items[$it] = isset($ids[$it]) ? (int) $ids[$it] : ($unit !== null && isset($ids[$unit]) ? (int) $ids[$unit] : null);
             }
             $doneN = count(array_filter($items, fn ($v) => $v !== null));
             $scores = array_filter($items, fn ($v) => $v !== null);
