@@ -27,7 +27,7 @@ for(const f of ['g3/shared/core.css','g6/arabic/core.css','g8/arabic/core.css','
 }
 for(const f of ['g1/shared/early.css','g2/shared/early.css'])ok(/\.g1-page :focus-visible\{outline:4px solid #9a5d12/.test(read(f)),f+' darker amber ring');
 // outline:none / 0 is only allowed where something else shows focus
-const allowed=/^(main:focus|main:focus,main:focus-visible|#app:focus|\.g1-step-text:focus:not\(:focus-visible\)|\.nl-marker|\.star|\.field input\[type=password\])$/;
+const allowed=/^(main:focus|main:focus,main:focus-visible|#app:focus|\.g1-step-text:focus:not\(:focus-visible\)|\.g3-recall:focus:not\(:focus-visible\)|\.nl-marker|\.star|\.field input\[type=password\])$/;
 const files=['g1/shared/early.css','g2/shared/early.css','g3/shared/core.css','g3/shared/g3.css'];
 for(const g of ['g6','g8'])for(const s of fs.readdirSync(path.join(root,g)))if(fs.statSync(path.join(root,g,s)).isDirectory())
  for(const f of fs.readdirSync(path.join(root,g,s)))if(f.endsWith('.css'))files.push(`${g}/${s}/${f}`);

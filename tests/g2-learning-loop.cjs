@@ -220,7 +220,7 @@ for(const old of ['نعيده مرة أخرى، فنفهمه أكثر','أفضل
 /* 10. رقم الإصدار (ll2) في الصفحات وعمّال الخدمة الأربعة. */
 for(const subject of SUBJECTS){const html=read('g2/'+subject+'/index.html'),sw=read('g2/'+subject+'/sw.js');
   ok(html.includes('../shared/early.js?v=ll2')&&html.includes('../shared/early.css?v=ll2'),subject+': page loads ll2');
-  ok(sw.includes('"../shared/early.js?v=ll2"')&&sw.includes('"../shared/early.css?v=ll2"')&&/const V='[^']*-ll2'/.test(sw),subject+': worker caches ll2');}
+  ok(/"\.\.\/shared\/early\.js\?v=ll2(-\w+)*"/.test(sw)&&/"\.\.\/shared\/early\.css\?v=ll2(-\w+)*"/.test(sw)&&/const V='[^']*-ll2(-\w+)*'/.test(sw),subject+': worker caches ll2 (later tokens may follow)');}
 
 /* 11. jsdom: كل درس في المواد الأربع، مع خطأ في كل سؤال (وخطأين في كل ثالث سؤال)، كما فعل المراجع R2 في الصف الأول. */
 /* علامات الدمج في الخادم (W11، I3): t وقت آخر تغيير لمدخل «نتذكّر»، وrgone{id:وقت} للدروس التي انتهى تذكّرها. */

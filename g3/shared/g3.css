@@ -276,7 +276,7 @@ h2{font-size:25px}h3{font-size:21px}
 .chip.reveal{border-color:var(--ok);box-shadow:0 0 0 4px var(--ok-bg),0 0 0 6px var(--ok);animation:g3-reveal 1.2s ease-in-out 2}
 @keyframes g3-reveal{50%{box-shadow:0 0 0 6px var(--ok-bg),0 0 0 9px var(--ok)}}
 .g3-recall{margin-top:12px;padding:10px 14px;border-radius:14px;background:var(--pri-l);border-inline-start:5px solid var(--acc);font-size:20px;line-height:1.9}
-.g3-recall:focus{outline:none}.g3-recall .rec-h{display:flex;align-items:center;gap:6px;font-size:17px;color:var(--pri-d)}.g3-recall .rec-h svg{width:20px;height:20px}
+.g3-recall:focus:not(:focus-visible){outline:none}.g3-recall .rec-h{display:flex;align-items:center;gap:6px;font-size:17px;color:var(--pri-d)}.g3-recall .rec-h svg{width:20px;height:20px}
 .g3-recall table{border-collapse:collapse;margin:6px auto;font-size:19px;max-width:100%}.g3-recall td,.g3-recall th{border:2px solid var(--line);padding:4px 10px;text-align:center}
 .g3-recall .big-ex{font-size:clamp(20px,6vw,26px);font-weight:800;text-align:center;direction:ltr;margin:6px 0}.g3-recall .ar-t{font-family:Naskh,serif;font-size:23px;line-height:2}
 .g3-recall svg{max-width:100%;height:auto}.g3-recall p{margin:6px 0}.g3-recall .rec-back{margin-top:6px;min-height:48px;font-size:17px}.g3-recall .rec-back svg{width:20px;height:20px}
