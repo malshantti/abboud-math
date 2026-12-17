@@ -80,7 +80,7 @@ R.quiz=function(){if(!Q)return location.hash='#/home',null;const q=Q.qs[Q.i];con
  '<div class="chk"><button class="btn big" id="qchk" disabled>تحقّق</button></div></div><div class="fb" id="fb"><div class="in"><div><b id="fbt"></b><div id="fbx" class="small"></div></div><button class="btn" id="qnext">متابعة</button></div></div>'};
 R.after_quiz=function(){if(!Q)return;let sel=-1;const q=Q.qs[Q.i];
  $$('.opt').forEach(b=>b.onclick=()=>{if($('#fb').classList.contains('show'))return;$$('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=+b.dataset.i;$('#qchk').disabled=false});
- $('#qx').onclick=()=>{Q=null;history.back()};
+ $('#qx').onclick=()=>{const go=()=>{Q=null;history.back()};if(window.BUSTAN_QUIT&&(Q.i>0||$('#fb').classList.contains('show')))BUSTAN_QUIT.ask({opener:$('#qx'),onLeave:go});else go()};
  $('#qchk').onclick=()=>{if(sel<0)return;const ok=q.oo[sel].ok;S.qs++;if(ok){Q.ok++;S.ok++}else{S.hearts=Math.max(0,S.hearts-1);Q.wrong.push(q)}save();hdr();
   $$('.opt').forEach((b,i)=>{if(q.oo[i].ok)b.classList.add('ok');else if(i===sel)b.classList.add('bad')});
   const fb=$('#fb');fb.className='fb show '+(ok?'ok':'bad');$('#fbt').innerHTML=ok?pick(['أحسنت!','إجابة صحيحة','رائع، تابع']):'الإجابة الصحيحة: '+(q.html?q.oo.find(o=>o.ok).t:esc(q.oo.find(o=>o.ok).t));

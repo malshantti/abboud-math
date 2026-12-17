@@ -25,6 +25,8 @@ const ic=(n,cls)=>'<svg class="'+(cls||'')+'" viewBox="0 0 24 24" fill="none" st
 const blank=()=>({xp:0,streak:0,last:'',hearts:5,hday:'',done:{},seen:{},ach:[],days:{},log:[],qs:0,ok:0});
 const storedProgress=()=>window.PROFILES&&PROFILES.readProgress?PROFILES.readProgress(K):localStorage.getItem(K);
 let S;try{S=Object.assign(blank(),JSON.parse(storedProgress()||'{}'))}catch(e){S=blank()}
+// حلقة التعلّم (loop.js): تضيف حقولًا اختياريّة فقط (ll، rv، علامات ms: في seen) ولا تغيّر done ولا log؛ تُحفظ مع أوّل حفظ عاديّ.
+const LP=window.G3LOOP||null;if(LP)S=Object.assign(blank(),LP.normalize(S,Date.now()));
 const writeProgress=window.PROFILES&&PROFILES.writer?PROFILES.writer(K):v=>{try{localStorage.setItem(K,v);return true}catch(e){return false}};
 const save=()=>writeProgress(JSON.stringify(S));
 if(S.hday!==today()){S.hearts=5;S.hday=today();save()}
@@ -32,7 +34,8 @@ function addXP(n){n=window.BK_XP?window.BK_XP(n):n;S.xp+=n;const t=today();S.day
  if(S.last!==t){const y=new Date(Date.now()-864e5);const ys=y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate();S.streak=S.last===ys?S.streak+1:1;S.last=t}save();hdr()}
 const LV=['بذرة','برعم','شتلة','غصن','شجيرة','شجرة','زيتونة','بستان'];
 const lvl=()=>{let l=1,need=100,x=S.xp;while(x>=need&&l<99){x-=need;l++;need=Math.round(need*1.25)}return{l,x,need}};
-function hdr(){const L=lvl();$('#hstreak').textContent=ar(S.streak);$('#hpts').textContent=ar(S.xp);const hh=$('#hhearts');if(hh){hh.textContent=ar(S.hearts);const pill=hh.closest('.pill');if(pill)pill.setAttribute('aria-label','القلوب: '+ar(S.hearts))}
+// القلوب لم تعد تتغيّر (ll3)، فعدّادها مخفيّ في الرأس (والقيمة المحفوظة S.hearts تبقى كما هي).
+function hdr(){const L=lvl();$('#hstreak').textContent=ar(S.streak);$('#hpts').textContent=ar(S.xp);const hh=$('#hhearts');if(hh){const pill=hh.closest('.pill');if(pill)pill.hidden=true}
  $('#hlvl').textContent=ar(L.l);$('#hlvlname').textContent=LV[Math.min(LV.length-1,Math.floor((L.l-1)/2))];$('#hxp').style.width=Math.round(L.x/L.need*100)+'%';$('#hxp').setAttribute('role','progressbar');$('#hxp').setAttribute('aria-valuemin','0');$('#hxp').setAttribute('aria-valuemax','100');$('#hxp').setAttribute('aria-valuenow',String(Math.round(L.x/L.need*100)));$('#hxpt').textContent=ar(L.x)+' / '+ar(L.need)}
 // الصوت: ملفات مسجّلة فقط، ولا قراءة آلية (T20). إن تعذّر الملفّ يبقى النصّ وحده ويُقال ذلك بوضوح.
 const AUD=window.AR_AUDIO||{};let cur=null;
@@ -57,34 +60,79 @@ function render(){if(window.APP&&window.APP.stopSim)window.APP.stopSim();if(cur)
  $('#page-label').textContent=({home:'رحلتي',basics:'الأساسيات',play:'المغامرات',lab:'المختبر',ach:'إنجازاتي',report:'تقرير التعلّم'})[t]||'';
  try{app.querySelectorAll('details a[href]:not([aria-label])').forEach(x=>{const t=x.textContent.replace(/\s+/g,' ').trim();if(t)x.setAttribute('aria-label',t)});}catch(e){}digits(app);if(R['after_'+r])R['after_'+r](...a.map(decodeURIComponent));digits(app);if(r!=='quiz')scrollTo(0,0);app.focus({preventScroll:true})}
 addEventListener('hashchange',render);
-// الاختبار
+// الاختبار (حلقة التعلّم ll3): الدرجة من المحاولة الأولى، والسؤال الخاطئ يعود مرّة واحدة في آخر الاختبار بترتيب خيارات جديد،
+// ولمسة خلال ٣٥٠ ملّ ثانية من ظهور السؤال تُهمل. بعد الخطأ: الجواب، وشرحه (q.ex) إن وُجد، وزرّ يعرض خطوة الدرس التي تشرحه.
+// القلوب لا تنقص بعد الآن: عدّاد يهبط بلا وظيفة عقاب لا يعلّم (C-pedagogy P1-4).
+// meta.loop: lesson (اختبار الدرس) | spaced (جولة «نراجع») | mixed (اختبار الوحدة والمغامرات) | بلا (تحديد المستوى، الأساسيّات، إعادة الأخطاء).
 let Q=null;
-function quiz(qs,meta){if(!qs.length){toast('لا تتوافر أسئلة لهذا النشاط في الوحدة المختارة؛ اختر نشاطًا آخر.');return}Q={qs:qs.map(q=>{const o=q.o.map((t,i)=>({t,ok:i===q.a}));return Object.assign({},q,{oo:q.keep?o:shuffle(o)})}),i:0,ok:0,meta,wrong:[]};location.hash='#/quiz';if(curRoute==='quiz')render()}
+const LOOPS=['lesson','spaced','mixed'];
+function quiz(qs,meta){if(!qs.length){toast('لا تتوافر أسئلة لهذا النشاط في الوحدة المختارة؛ اختر نشاطًا آخر.');return}meta=meta||{};
+ Q={qs:qs.map((q,idx)=>{const o=q.o.map((t,i)=>({t,ok:i===q.a}));return Object.assign({},q,{oo:q.keep?o:shuffle(o),idx,back:false})}),i:0,meta,res:qs.map(()=>({first:null})),wrong:[],requeue:!!LP&&LOOPS.includes(meta.loop),shownAt:null};
+ location.hash='#/quiz';if(curRoute==='quiz')render()}
+const stepOf=q=>{try{return C.stepOf?C.stepOf(q):null}catch(e){return null}};
 R.quiz=function(){if(!Q)return location.hash='#/home',null;const q=Q.qs[Q.i];const pc=Math.round(Q.i/Q.qs.length*100);
- return '<div class="qz"><div class="qbar"><button class="x" id="qx" aria-label="إنهاء">'+ic('x')+'</button><div class="track" role="progressbar" aria-label="التقدّم في الاختبار" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pc+'"><div class="fill" style="width:'+pc+'%"></div></div><span class="pill" style="background:var(--bad-bg);color:var(--bad)">'+ic('heart')+' <b>'+ar(S.hearts)+'</b></span></div>'+
- (q.pre?'<div class="mut small">'+q.pre+'</div>':'')+'<div class="qq">'+q.q+(q.say?' '+say(q.say):'')+'</div>'+(q.img?'<figure class="book"><img src="'+q.img+'" alt="" loading="lazy"></figure>':'')+
- '<div class="opts">'+q.oo.map((o,i)=>'<button class="opt'+(q.arOpt?' ar':'')+'" data-i="'+i+'">'+(q.html?o.t:esc(o.t))+'</button>').join('')+'</div>'+
- '<div class="chk"><button class="btn big" id="qchk" disabled>تحقّق</button></div></div><div class="fb" id="fb" aria-live="polite"><div class="in"><div><b id="fbt"></b><div id="fbx" class="small"></div></div><button class="btn" id="qnext">متابعة</button></div></div>'};
-R.after_quiz=function(){if(!Q)return;let sel=-1;const q=Q.qs[Q.i];
- $$('.opt').forEach(b=>b.onclick=()=>{if($('#fb').classList.contains('show'))return;$$('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=+b.dataset.i;$('#qchk').disabled=false});
- $('#qx').onclick=()=>{Q=null;history.back()};
- $('#qchk').onclick=()=>{if(sel<0)return;const ok=q.oo[sel].ok;logAnswer($('.opt[data-i="'+sel+'"]'),ok,q);S.qs++;if(ok){Q.ok++;S.ok++}else{S.hearts=Math.max(0,S.hearts-1);Q.wrong.push(q)}save();hdr();
-  $$('.opt').forEach((b,i)=>{if(q.oo[i].ok)b.classList.add('ok');else if(i===sel)b.classList.add('bad')});
-  const fb=$('#fb');fb.className='fb show '+(ok?'ok':'bad');$('#fbt').innerHTML=ok?pick(['أحسنت!','إجابة صحيحة','رائع، تابع']):'الإجابة الصحيحة: '+(q.html?q.oo.find(o=>o.ok).t:esc(q.oo.find(o=>o.ok).t));
-  $('#fbx').innerHTML=q.ex?esc(q.ex):'';digits(fb);$('#qnext').className='btn '+(ok?'ok':'bad');$('#qchk').disabled=true;$('#qnext').focus()};
- $('#qnext').onclick=()=>{Q.i++;if(Q.i>=Q.qs.length)return finish();render()}};
+ return '<div class="qz"><div class="qbar"><button class="x" id="qx" aria-label="إنهاء">'+ic('x')+'</button><div class="track" role="progressbar" aria-label="التقدّم في الاختبار" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pc+'"><div class="fill" style="width:'+pc+'%"></div></div><span class="qcount" aria-label="السؤال '+ar(Q.i+1)+' من '+ar(Q.qs.length)+'">'+ar(Q.i+1)+' / '+ar(Q.qs.length)+'</span></div>'+
+ '<section class="card qstep" id="qstep" hidden aria-labelledby="qsteph"></section>'+
+ (q.back?'<div class="qback">'+ic('swap')+' سؤال نعود إليه</div>':'')+
+ (q.pre?'<div class="mut small">'+q.pre+'</div>':'')+'<div class="qq" id="qq">'+q.q+(q.say?' '+say(q.say):'')+'</div>'+(q.img?'<figure class="book"><img src="'+q.img+'" alt="" loading="lazy"></figure>':'')+
+ '<div class="opts" role="group" aria-labelledby="qq">'+q.oo.map((o,i)=>'<button class="opt'+(q.arOpt?' ar':'')+'" data-i="'+i+'">'+(q.html?o.t:esc(o.t))+'</button>').join('')+'</div>'+
+ '<div class="chk"><button class="btn big" id="qchk" disabled>تحقّق</button></div></div><div class="fb" id="fb" aria-live="polite"><div class="in"><div class="fbtxt"><b id="fbt"></b><div id="fbx" class="small"></div></div><button class="btn" id="qnext">متابعة</button></div></div>'};
+const settled=()=>!LP||LP.settled(Q&&Q.shownAt,Date.now());
+// زرّ «اقرأ الشرح مرّة أخرى»: يفتح خطوة الدرس التي تشرح السؤال فوق السؤال نفسه، دون مغادرة الاختبار، ويغلقها بلمسة أخرى.
+function showStep(q,btn){const box=$('#qstep'),st=stepOf(q);if(!box||!st)return;const open=box.hidden;
+ if(open){box.innerHTML='<h3 id="qsteph" tabindex="-1">'+ic('book')+' '+esc(st.h)+(st.say?' '+say(st.say):'')+'</h3><div class="g3-step qstep-b">'+st.b+'</div>';box.hidden=false;digits(box);
+  try{const calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;box.scrollIntoView({behavior:calm?'auto':'smooth',block:'start'})}catch(e){}const h=$('#qsteph');if(h)h.focus({preventScroll:true})}
+ else{box.hidden=true;box.innerHTML='';btn.focus()}
+ btn.setAttribute('aria-expanded',String(open));const t=btn.querySelector('span');if(t)t.textContent=open?'أخفِ الشرح':'اقرأ الشرح مرّة أخرى'}
+R.after_quiz=function(){if(!Q)return;let sel=-1;const q=Q.qs[Q.i];Q.shownAt=Date.now();
+ $$('.opt').forEach(b=>b.onclick=()=>{if($('#fb').classList.contains('show')||b.disabled||!settled())return;$$('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=+b.dataset.i;$('#qchk').disabled=false});
+ $('#qx').onclick=()=>{const go=()=>{Q=null;history.back()};if(window.BUSTAN_QUIT&&(Q.i>0||$('#fb').classList.contains('show')))BUSTAN_QUIT.ask({opener:$('#qx'),onLeave:go});else go()};
+ $('#qchk').onclick=()=>{if(sel<0||$('#fb').classList.contains('show')||!settled())return;const ok=q.oo[sel].ok;
+  const v=LP?LP.answer({items:Q.qs,pos:Q.i,res:Q.res,shownAt:Q.shownAt,requeue:Q.requeue},ok,Date.now()):{event:ok?'good':'miss',praise:ok,requeued:false};if(!v)return;
+  if(!LP)Q.res[q.idx].first=ok;
+  if(v.requeued){const c=Q.qs[Q.qs.length-1];c.oo=q.keep?q.oo.slice():LP.reorder(q.oo)}
+  logAnswer($('.opt[data-i="'+sel+'"]'),ok,q);S.qs++;if(ok)S.ok++;if(!ok&&!Q.wrong.some(w=>w.idx===q.idx))Q.wrong.push(q);save();hdr();
+  $$('.opt').forEach((b,i)=>{b.disabled=true;if(q.oo[i].ok)b.classList.add('ok');else if(i===sel)b.classList.add('bad')});
+  const good=q.oo.find(o=>o.ok),gt=q.html?good.t:esc(good.t),fb=$('#fb');fb.className='fb show '+(ok?'ok':'bad');$('.qz').classList.add('fbopen');
+  // المديح للإجابة الصحيحة من أوّل مرّة فقط؛ السؤال العائد يُقال عنه «صحيح» بلا مديح.
+  $('#fbt').innerHTML=v.event==='good'?pick(['أحسنت!','إجابة صحيحة','رائع، تابع']):v.event==='recovered'?'صحيح، تذكّرتها هذه المرّة.':'الإجابة الصحيحة: '+gt;
+  let x=q.ex?'<p class="fbex">'+esc(q.ex)+'</p>':'';if(v.requeued)x+='<p class="fbnote">سيعود هذا السؤال بعد قليل.</p>';
+  const st=!ok&&stepOf(q);if(st)x+='<p class="fbstepw"><button type="button" class="fbstep" id="qstepb" aria-expanded="false" aria-controls="qstep">'+ic('book')+'<span>اقرأ الشرح مرّة أخرى</span></button> <span class="fbfrom">'+esc(st.h)+'</span></p>';
+  $('#fbx').innerHTML=x;digits(fb);const sb=$('#qstepb');if(sb)sb.onclick=()=>showStep(q,sb);
+  $('#qnext').className='btn '+(ok?'ok':'bad');$('#qchk').disabled=true;Q.fbAt=Date.now();$('#qnext').focus()};
+ // «متابعة» تظهر تحت الإصبع بعد «تحقّق»، فلمسة خلال ٣٥٠ ملّ ثانية من ظهور التصحيح تُهمل (لمسة مزدوجة لا تتخطّى الشرح؛ R9 P2-3).
+ $('#qnext').onclick=()=>{if(!$('#fb').classList.contains('show')||LP&&!LP.settled(Q.fbAt,Date.now()))return;Q.i++;if(Q.i>=Q.qs.length)return finish();render()}};
 // يسجّل الإجابة في تقرير الأهل (report-log.js). الاسم logAnswer وليس report حتى لا يتعارض مع دالّة عامّة.
 function logAnswer(b,ok,q){try{const RL=window.BUSTAN_REPORT;if(!RL||!RL.record||!b)return;const txt=x=>String(x==null?'':x).replace(/<[^>]*>/g,' ');const good=q.oo.find(o=>o.ok);RL.record(b,ok,{l:txt((Q.meta&&Q.meta.title)||''),q:txt(q.q),c:ok?'':txt(good&&good.t)})}catch(e){}}
-function finish(){const n=Q.qs.length,pc=Math.round(Q.ok/n*100),xp=Q.ok*10+(pc===100?20:0);addXP(xp);const m=Q.meta||{};
- if(m.key&&!m.review){S.done[m.key]=Math.max(S.done[m.key]||0,pc)}const log={t:Date.now(),k:m.key||'',n:m.title||'',pc};if(m.review)log.review=true;S.log.push(log);if(S.log.length>200)S.log.shift();save();checkAch();
- try{if(m.key&&!m.review)dispatchEvent(new CustomEvent('bustan:learn',{detail:{type:'quiz_result',subject:'g'+C.grade+'-'+C.subject,lesson:m.key,score:pc}}))}catch(e){}// سجلّ المتعلّم (journal.js)
- const wrong=Q.wrong;window.__g3wrong=wrong;Q=null;$('#app').innerHTML='<div class="page qz end card"><img src="../shared/img/'+(pc>=70?'zaytoun-celebrate':'zaytoun-encourage')+'.webp" alt=""><h2>'+(pc>=90?'ممتاز!':pc>=70?'عمل جيّد':'نتعلّم من الخطأ')+'</h2><div class="statrow"><div><div class="big-n">'+pc+'٪</div>الدقّة</div><div><div class="big-n">+'+xp+'</div>نقاط</div></div>'+
- (m.review?'<p class="mut">هذا تدريب لتصحيح الأخطاء، ولا يغيّر نتيجة إتقان الدرس أو النشاط.</p>':'')+
+// نهاية الاختبار: LP.plan يقرّر كلّ شيء (الدرجة من المحاولة الأولى، أفضل نتيجة، الإتقان، «نراجع»، النقاط)، وهنا العرض فقط.
+// النقاط: ١٠ لكلّ إجابة صحيحة من أوّل مرّة، و٢٠ مرّة واحدة حين يُتقن الدرس أوّل مرّة (لا مكافأة للتخمين ولا للسؤال العائد).
+function finish(){const m=Q.meta||{},now=Date.now(),originals=Q.qs.filter(x=>!x.back);
+ const r=LP?LP.plan(S,{mode:m.loop||'none',key:m.key||null,record:!!m.key&&!m.review,items:Q.qs,res:Q.res,now}):(()=>{const ok=originals.filter(x=>Q.res[x.idx].first).length,pc=Math.round(ok/originals.length*100),next=Object.assign({},S);if(m.key&&!m.review){next.done=Object.assign({},S.done);next.done[m.key]=Math.max(S.done[m.key]||0,pc)}return{next,pc,firstOk:ok,xp:ok*10,nowMastered:pc>=70,wasMastered:false,newly:false,changed:{}}})();
+ for(const k of Object.keys(r.next))S[k]=r.next[k];if(!('rv' in r.next))delete S.rv;
+ // lp:1 يَسِم ما تكتبه هذه الحلقة في السجلّ، فما لم يُوسَم كتبته النسخة القديمة (إتقان ٧٠٪ يبقى؛ loop.js legacyKeys).
+ const pc=r.pc,xp=r.xp,log={t:now,k:m.key||'',n:m.title||'',pc};if(m.review)log.review=true;if(LP)log.lp=1;S.log.push(log);if(S.log.length>200)S.log.shift();addXP(xp);checkAch();
+  try{if(m.key&&!m.review)dispatchEvent(new CustomEvent('bustan:learn',{detail:{type:'quiz_result',subject:'g'+C.grade+'-'+C.subject,lesson:m.key,score:pc}}))}catch(e){}// سجلّ المتعلّم (journal.js)
+ const wrong=Q.wrong;window.__g3wrong=wrong;Q=null;const names=m.names||{},days=e=>LP&&e?LP.daysLabel(LP.daysUntil(e.due,now)):'';
+ const recorded=!!m.key&&!m.review,lesson=m.loop==='lesson',good=recorded?r.nowMastered&&pc>=80:pc>=80;
+ let note='';
+ if(m.loop==='spaced')note='<ul class="rvres">'+Object.keys(r.changed).map(id=>{const e=r.changed[id];return '<li><b>'+esc(names[id]||id)+'</b>: '+(e?(e.box===0?'نعود إليه ':'نراجعه ')+days(e)+'.':'أتقنت مراجعته.')+'</li>'}).join('')+'</ul>';
+ else if(recorded){const what=lesson?'هذا الدرس':'هذا الاختبار';
+  if(pc>=80)note='<p class="endnote">أتقنت '+what+(r.newly?'، ولك ٢٠ نقطة للإتقان':'')+'.</p>';
+  else if(r.wasMastered)note='<p class="endnote">لم تصل إلى ٨٠٪ هذه المرّة، ويبقى '+what+' متقنًا من قبل.</p>';
+  else note='<p class="endnote">يُتقَن '+what+' حين تكون ٨٠٪ من الإجابات أو أكثر صحيحة من المحاولة الأولى.</p>';
+  const e=lesson&&r.changed[m.key];if(e)note+='<p class="mut">يعود في «نراجع» '+days(e)+'.</p>'}
+ else if(m.review)note='<p class="mut">هذا تدريب لتصحيح الأخطاء، ولا يغيّر نتيجة إتقان الدرس أو النشاط.</p>';
+ const head=m.loop==='spaced'?'أنهيت المراجعة':pc>=90?'ممتاز!':good?'عمل جيّد':'نتعلّم من الخطأ';
+ $('#app').innerHTML='<div class="page qz end card"><img src="../shared/img/'+(pc>=80?'zaytoun-celebrate':'zaytoun-encourage')+'.webp" alt=""><h2 id="endh" tabindex="-1">'+head+'</h2><div class="statrow"><div><div class="big-n">'+pc+'٪</div>من المحاولة الأولى</div><div><div class="big-n">+'+xp+'</div>نقاط</div></div>'+note+
  (wrong.length?'<div class="card" style="text-align:right"><b>راجع هذه:</b><ul>'+wrong.map(q=>'<li>'+q.q.replace(/<[^>]+>/g,'')+' — <b>'+(q.html?q.o[q.a]:esc(q.o[q.a]))+'</b></li>').join('')+'</ul></div>':'')+
  '<div class="row" style="justify-content:center;margin-top:12px">'+(wrong.length?'<button class="btn acc" id="again">أعِد الأخطاء</button>':'')+'<a class="btn" href="'+(m.back||'#/home')+'">متابعة</a></div></div>';digits($('#app'));
- const ag=$('#again');if(ag)ag.onclick=()=>quiz(wrong,Object.assign({},m,{review:true}))}
+ const eh=$('#endh');if(eh)eh.focus();
+ const ag=$('#again');if(ag)ag.onclick=()=>quiz(wrong.map(q=>({q:q.q,o:q.o,a:q.a,ex:q.ex,html:q.html,keep:q.keep,arOpt:q.arOpt,pre:q.pre,img:q.img,say:q.say,from:q.from,st:q.st,sl:q.sl})),Object.assign({},m,{review:true,loop:null}))}
 // نتائج الأنشطة تبقى محفوظة، ويُقاس إتقان المنهاج من أقسامه وحدها.
-function mastery(done){const keys=new Set(C.sections().map(i=>i.key));return{total:keys.size,lessons:[...keys].filter(k=>(done||{})[k]>=70).length,extra:Object.keys(done||{}).filter(k=>!keys.has(k)&&done[k]>=70).length}}
+// أقسام المنهاج: متقن عند ٨٠٪ من المحاولة الأولى، وما أُتقن بالقاعدة القديمة (٧٠٪) يبقى متقنًا. الأنشطة الإضافيّة تبقى بقاعدة ٧٠٪.
+function isMastered(d,k){return LP?LP.mastered(d,k):((d&&d.done)||{})[k]>=70}
+function mastery(done,src){src=src||(done===S.done?S:{done});const keys=new Set(C.sections().map(i=>i.key));return{total:keys.size,lessons:[...keys].filter(k=>isMastered(src,k)).length,extra:Object.keys(done||{}).filter(k=>!keys.has(k)&&done[k]>=70).length}}
+const mastered=k=>isMastered(S,k);
 // الإنجازات
 function nextGoal(){try{const got=new Set(S.ach||[]);const n=ACH.find(a=>!got.has(a[0])&&!a[3]());const st=S.streak||0;const today=S.last===(d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate())(new Date());
 const msg=st>0?(today?'أحسنت! سلسلتك '+st+' يوم — عُد غداً لتكبر.':'سلسلتك '+st+' يوم — تمرين واحد اليوم يحافظ عليها.'):'ابدأ سلسلتك اليوم بتمرين واحد.';
@@ -124,16 +172,18 @@ const sv=$('#pgSave');
 if(sv)sv.onclick=async()=>{const a=latinPin($('#pgSet1').value),b=latinPin($('#pgSet2').value);if(!/^[0-9]{4,6}$/.test(a)){err('اكتب من ٤ إلى ٦ أرقام.');return}if(a!==b){err('الرقمان غير متطابقين.');return}await P.setParent(a);unlock()};}
 R.report=function(){const P=window.PROFILES;if(P&&!reportOk)return reportGateHtml(!P.hasParent());let name='';try{const s=JSON.parse(localStorage.getItem('bustan_session')||'null');const p=P&&P.list().find(x=>x.id===(s&&s.id));name=p?p.name:''}catch(e){}
  const d=(P&&(()=>{try{const s=JSON.parse(localStorage.getItem('bustan_session'));return P.dataOf(s.id,K)}catch(e){return null}})())||S;
- const items=C.sections(),counts=mastery(d.done);const days=[];for(let i=6;i>=0;i--){const t=new Date(Date.now()-i*864e5);const k=t.getFullYear()+'-'+(t.getMonth()+1)+'-'+t.getDate();days.push([t.toLocaleDateString('ar',{weekday:'short'}),(d.days||{})[k]||0])}
+ const items=C.sections(),counts=mastery(d.done,d);const days=[];for(let i=6;i>=0;i--){const t=new Date(Date.now()-i*864e5);const k=t.getFullYear()+'-'+(t.getMonth()+1)+'-'+t.getDate();days.push([t.toLocaleDateString('ar',{weekday:'short'}),(d.days||{})[k]||0])}
  const mx=Math.max(10,...days.map(x=>x[1]));const acc=d.qs?Math.round(d.ok/d.qs*100):0;
- const weak=items.filter(i=>d.done[i.key]!=null&&d.done[i.key]<70);
+ const weak=items.filter(i=>d.done[i.key]!=null&&!isMastered(d,i.key));
+ const now=Date.now(),due=LP?Object.keys(d.rv||{}).filter(k=>items.some(i=>i.key===k)).sort((a,b)=>d.rv[a].due-d.rv[b].due):[];
  return '<h2>تقرير التعلّم'+(name?' — '+esc(name):'')+'</h2><p class="mut">'+C.title+'. ملخّص للأهل من التقدّم المحفوظ على هذا الجهاز.</p>'+'<div class="card" id="parent-rec" style="border-inline-start:5px solid #1d5fa8"><b>توصية للأهل</b><p>'+(()=>{const nx=items.find(i=>d.done[i.key]==null);if(weak.length)return 'ننصح بمراجعة <a href="'+weak[0].href+'">'+esc(weak[0].name)+'</a> مع طفلكم، فنتيجته '+d.done[weak[0].key]+'٪.';if(!Object.keys(d.done||{}).length)return 'لم يبدأ طفلكم بعد. ابدؤوا معًا بأول درس'+(nx?': <a href="'+nx.href+'">'+esc(nx.name)+'</a>':'')+'.';if(!(d.streak>1))return 'عشر دقائق يوميًا تكفي للحفاظ على التقدّم'+(nx?'. الدرس التالي: <a href="'+nx.href+'">'+esc(nx.name)+'</a>':'')+'.';return 'أداء جيد، شجّعوا طفلكم على المتابعة'+(nx?' بالدرس التالي: <a href="'+nx.href+'">'+esc(nx.name)+'</a>':'')+'.'})()+'</p></div>'+
  '<div class="statrow"><div><div class="big-n">'+(d.xp||0)+'</div>نقاط</div><div><div class="big-n">'+(d.streak||0)+'</div>أيّام متتالية</div><div><div class="big-n">'+acc+'٪</div>دقّة الإجابات</div><div><div class="big-n">'+counts.lessons+'/'+counts.total+'</div>أقسام المنهاج المتقنة</div></div>'+
  '<div class="card"><b>الأنشطة الإضافية</b><p class="mut">'+(n=>{const m=n%100;return n===0?'لا أنشطة':n===1?'نشاط واحد':n===2?'نشاطان':(n>=100&&m<3)?n+' نشاط':(m>=3&&m<=10)?n+' أنشطة':n+' نشاطًا'})(counts.extra)+' بنتيجة ٧٠٪ فأكثر في الأساسيات واختبارات الوحدات والمختبر والمغامرات. تبقى نتائجها محفوظة، ولا تدخل في عدّ أقسام المنهاج.</p></div>'+
  '<div class="card"><b>نشاط آخر سبعة أيّام</b><div style="display:flex;gap:8px;align-items:flex-end;height:120px;margin-top:10px">'+days.map(x=>'<div style="flex:1;text-align:center"><div style="height:'+Math.round(x[1]/mx*90)+'px;background:var(--pri);border-radius:6px 6px 0 0"></div><small>'+x[0]+'</small></div>').join('')+'</div></div>'+
+ (due.length?'<div class="card"><b>مواعيد «نراجع»</b><p class="mut small">ما لم يُتقَن أو أخطأ فيه طفلكم يعود في بطاقة «نراجع» بعد يوم، ثمّ ثلاثة أيّام، ثمّ سبعة.</p><ul>'+due.map(k=>{const i=items.find(x=>x.key===k);return '<li><a href="'+i.href+'">'+esc(i.name)+'</a>: '+LP.daysLabel(LP.daysUntil(d.rv[k].due,now))+'</li>'}).join('')+'</ul></div>':'')+
  (weak.length?'<div class="card"><b>يحتاج إلى مراجعة</b><ul>'+weak.map(i=>'<li><a href="'+i.href+'">'+esc(i.name)+'</a> ('+d.done[i.key]+'٪)</li>').join('')+'</ul></div>':'')+
- allStudents()+'<div class="card"><div class="table-scroll"><table class="rep"><tr><th>القسم</th><th>أفضل نتيجة</th></tr>'+items.map(i=>'<tr><td><a href="'+i.href+'">'+esc(i.name)+'</a></td><td>'+(d.done[i.key]!=null?'<div class="bar"><i style="width:'+d.done[i.key]+'%"></i></div>':'<span class="mut small">لم يبدأ</span>')+'</td></tr>').join('')+'</table></div></div><div class="row"><button class="btn alt" onclick="print()">طباعة التقرير</button><button class="btn alt" id="csv">تنزيل CSV</button><button class="btn alt" id="share" hidden>مشاركة</button></div>'};
-function stuRows(){const P=window.PROFILES;if(!P)return[];return P.list().map(p=>{const d=P.dataOf(p.id,K)||{};const m=mastery(d.done);const last=(d.log||[]).slice(-1)[0];return[p.name,d.xp||0,d.streak||0,d.qs?Math.round(d.ok/d.qs*100):0,m.lessons+'/'+m.total,m.extra,last?new Date(last.t).toLocaleDateString('ar'):'—']})}
+ allStudents()+'<div class="card"><div class="table-scroll"><table class="rep"><tr><th>القسم</th><th>أفضل نتيجة</th></tr>'+items.map(i=>'<tr><td><a href="'+i.href+'">'+esc(i.name)+'</a>'+(isMastered(d,i.key)?' <span class="tag">متقن</span>':'')+'</td><td>'+(d.done[i.key]!=null?'<div class="bar" role="img" aria-label="'+d.done[i.key]+'٪"><i style="width:'+d.done[i.key]+'%"></i></div>':'<span class="mut small">لم يبدأ</span>')+'</td></tr>').join('')+'</table></div><p class="mut small">يُعدّ القسم متقنًا حين تكون ٨٠٪ من إجاباته أو أكثر صحيحة من المحاولة الأولى. ما أتقنه طفلكم بالقاعدة السابقة (٧٠٪) يبقى متقنًا.</p></div><div class="row"><button class="btn alt" onclick="print()">طباعة التقرير</button><button class="btn alt" id="csv">تنزيل CSV</button><button class="btn alt" id="share" hidden>مشاركة</button></div>'};
+function stuRows(){const P=window.PROFILES;if(!P)return[];return P.list().map(p=>{const d=P.dataOf(p.id,K)||{};const m=mastery(d.done,d);const last=(d.log||[]).slice(-1)[0];return[p.name,d.xp||0,d.streak||0,d.qs?Math.round(d.ok/d.qs*100):0,m.lessons+'/'+m.total,m.extra,last?new Date(last.t).toLocaleDateString('ar'):'—']})}
 function allStudents(){const rows=stuRows();if(rows.length<1)return '';return '<div class="card"><b>كلّ الطّلّاب على هذا الجهاز</b><div class="table-scroll"><table class="rep"><tr><th>الطّالب</th><th>النّقاط</th><th>أيّام متتالية</th><th>الدّقّة</th><th>أقسام المنهاج المتقنة</th><th>أنشطة إضافية بنتيجة ٧٠٪ فأكثر</th><th>آخر نشاط</th></tr>'+rows.map(r=>'<tr>'+r.map((x,i)=>'<td>'+esc(x)+(i===3?'٪':'')+'</td>').join('')+'</tr>').join('')+'</table></div></div>'}
 function csvBlob(){const rows=[['الطالب','النقاط','أيام متتالية','الدقة %','أقسام المنهاج المتقنة','أنشطة إضافية بنتيجة ٧٠٪ فأكثر','آخر نشاط']].concat(stuRows());const txt='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');return new Blob([txt],{type:'text/csv'})}
 R.after_report=function(){if($('#pgGo')||$('#pgSave')){bindReportGate();return}const name='report-'+C.ap+'.csv';$('#csv').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(csvBlob());a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
@@ -142,6 +192,6 @@ R.after_report=function(){if($('#pgGo')||$('#pgSave')){bindReportGate();return}c
 const fig=(src,pg,cap,eager)=>'<figure class="book"><img src="bookimg/'+src+'" alt="'+esc(cap||('صفحة '+pg+' من كتاب الطالب'))+'" loading="'+(eager?'eager':'lazy')+'" decoding="async"><figcaption>'+ic('book')+'من كتاب الطالب ص '+pg+(cap?' — '+esc(cap):'')+'</figcaption></figure>';
 $('#theme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('abboud_theme',t)}catch(e){}};
 $$('[data-ic]').forEach(e=>e.insertAdjacentHTML('afterbegin',ic(e.dataset.ic)));
-window.APP={$,$$,esc,ar,rnd,pick,shuffle,ic,S,save,addXP,quiz,R,render,say,fig,toast,digits,checkAch,hdr,mastery,lvl,LV,today};
+window.APP={$,$$,esc,ar,rnd,pick,shuffle,ic,S,save,addXP,quiz,R,render,say,fig,toast,digits,checkAch,hdr,mastered,isMastered,mastery,lvl,LV,today};
 addEventListener('DOMContentLoaded',()=>{hdr();render()});
 })();

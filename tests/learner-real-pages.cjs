@@ -10,15 +10,21 @@ let checks = 0; const ok = (v, m) => { assert.ok(v, m); checks++; }, eq = (a, b,
 const app8 = fs.readFileSync(path.join(root, 'g8/english/app.js'), 'utf8');
 ok(/const today=\(\)=>new Date\(\)\.toISOString\(\)\.slice\(0,10\)/.test(app8) && /log\.push\(\{d:today\(\)/.test(app8), 'g8 English logs a UTC date without a time');
 let jsdom; try { jsdom = require('jsdom'); } catch (e) { console.log('learner-real-pages: ' + checks + ' checks passed (jsdom not installed; real-page test skipped)'); process.exit(0); }
-const { JSDOM, VirtualConsole, ResourceLoader } = jsdom;
-class RL extends ResourceLoader { fetch(url) { const u = new URL(url); if (u.host !== 'bustankids.com') return null; try { return Promise.resolve(fs.readFileSync(path.join(root, decodeURIComponent(u.pathname)))); } catch (e) { return Promise.reject(e); } } }
+const { JSDOM, VirtualConsole, ResourceLoader, requestInterceptor } = jsdom;
+// Pages load their own scripts from the repo. jsdom 27+ (CI pins 31.3.0) uses requestInterceptor; older jsdom has ResourceLoader.
+// Anything outside the test host gets an empty 404, so nothing reaches the network.
+const MIME = { js: 'application/javascript', css: 'text/css', json: 'application/json', html: 'text/html', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
+const local = url => { const u = new URL(url); if (u.host !== 'bustankids.com') return null; try { return fs.readFileSync(path.join(root, decodeURIComponent(u.pathname))); } catch (e) { return null; } };
+const resources = () => requestInterceptor
+  ? { interceptors: [requestInterceptor(req => { const b = local(req.url), ext = new URL(req.url).pathname.split('.').pop(); return b ? new Response(b, { headers: { 'Content-Type': MIME[ext] || 'application/octet-stream' } }) : new Response('', { status: 404 }); })] }
+  : new (class extends ResourceLoader { fetch(url) { const b = local(url); return b ? Promise.resolve(b) : null; } })();
 global.window = globalThis; require(path.join(root, 'learner-index.js'));
 const IDX = globalThis.BUSTAN_LESSONS.subjects;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function open(code, hash, extra) {
   const d = IDX[code], vc = new VirtualConsole();
   const prof = Object.assign({ bustan_profiles: JSON.stringify([{ id: 'pA', name: 'سارة', avatar: 'idle', pin: null, salt: null, created: 1 }]), bustan_session: JSON.stringify({ id: 'pA', t: 1, token: 'x' }), bustan_owner: 'pA', bustan_p_pA__store_v1: '1', bustan_grade: String(d.g), ['bustan_warm_g' + d.g + '_' + d.s]: 'skip', bustan_tour_v1: '1', bustan_account: '1' }, extra || {});
-  const dom = new JSDOM(fs.readFileSync(path.join(root, d.p, 'index.html'), 'utf8'), { runScripts: 'dangerously', resources: new RL(), url: 'https://bustankids.com/' + d.p + hash, virtualConsole: vc, pretendToBeVisual: true,
+  const dom = new JSDOM(fs.readFileSync(path.join(root, d.p, 'index.html'), 'utf8'), { runScripts: 'dangerously', resources: resources(), url: 'https://bustankids.com/' + d.p + hash, virtualConsole: vc, pretendToBeVisual: true,
     beforeParse(w) { for (const [k, v] of Object.entries(prof)) w.localStorage.setItem(k, v); w.fetch = () => Promise.reject(new Error('offline test')); w.matchMedia = () => ({ matches: false, addListener() {}, addEventListener() {} }); w.scrollTo = () => {}; w.HTMLMediaElement.prototype.play = () => Promise.resolve(); w.HTMLMediaElement.prototype.pause = () => {}; w.HTMLElement.prototype.scrollIntoView = function () {}; w.BUSTAN_NEXT_DELAY = 300;
       w.requestIdleCallback = () => 0; // sync.js comfort() font scan: getComputedStyle on every element is very slow in jsdom and unrelated here
       if (w.HTMLDialogElement && !w.HTMLDialogElement.prototype.showModal) { w.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); }; w.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); }; } } });
