@@ -101,7 +101,9 @@ function boot(sub,saved){const html=read('g3/'+sub+'/index.html');
  const go=async h=>{w.location.hash=h;await tick();await tick()};
  return {w,$,$$,click,go,tick,data:()=>JSON.parse(store.value||'{}'),lastQuiz:()=>quizzes[quizzes.length-1]||[]}}
 (async()=>{const tally={quizShown:0,quizEx:0,stepChecks:0,basicsShown:0,basicsEx:0};
- for(const sub of SUBJECTS){const B=boot(sub,{xp:10,hearts:3,hday:'2026-12-16',done:{},seen:{}}),{w,$,$$,click,go,data}=B;const G=w.G3,L=G.units.flatMap(u=>u.les);
+ // today's date in the engine's own format, so the stored hearts count as today's and must stay as they are
+const TD=(d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate())(new Date());
+for(const sub of SUBJECTS){const B=boot(sub,{xp:10,hearts:3,hday:TD,done:{},seen:{}}),{w,$,$$,click,go,data}=B;const G=w.G3,L=G.units.flatMap(u=>u.les);
   ok($('#hhearts')&&$('#hhearts').closest('.pill').hidden===true,sub+': heart counter hidden in the header');
   // «سؤال سريع»: الشرح بعد الخطأ الثاني مع الجواب، وبعد التصحيح من المحاولة الثانية، وبعد الصواب من أوّل مرّة.
   for(const l of L)for(let n=0;n<l.steps.length;n++){const ck=l.steps[n].ck;if(!ck)continue;const at=sub+' '+l.id+'/'+n,ex=w.G3LOOP.method(l,n);tally.stepChecks++;
@@ -120,7 +122,7 @@ function boot(sub,saved){const html=read('g3/'+sub+'/index.html');
     ok(fx&&fx.textContent.trim().length>3,sub+' '+l.id+' quiz feedback shows an explanation: '+qt.slice(0,40));
     if(it.length)ok(it.some(x=>x.ex&&F(x.ex)===F(fx.textContent)),sub+' '+l.id+' the explanation is the question’s own');
     tally.quizEx++;click($('#qnext'));await B.tick();await B.tick()}}
-  const d=data();eq([d.hearts,d.hday],[3,'2026-12-16'],sub+': stored hearts untouched after many misses');
+  const d=data();eq([d.hearts,d.hday],[3,TD],sub+': stored hearts untouched after many misses');
   ok(d.rv&&Object.values(d.rv).every(e=>Number.isInteger(e.t))&&d.rgone&&typeof d.rgone==='object',sub+': review entries saved with t, and rgone saved');
   // «اختبر نفسك» في الأساسيّات: شرح البطاقة بعد كلّ إجابة.
   for(const b of G.basics){await go('#/b/'+b.id);click($('#go'));await B.tick();await B.tick();let guard=0;
