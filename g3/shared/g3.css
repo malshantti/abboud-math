@@ -165,6 +165,8 @@ h2{font-size:25px}h3{font-size:21px}
 .top .pill{background:none;padding:0;gap:5px;font-size:16px;color:var(--mut)}
 .top .pill svg{width:21px;height:21px}
 .top .pill.streak{color:var(--acc-d)}.top .pill.gems{color:var(--pri)}.top .pill.hearts{color:var(--bad)}
+/* القلوب لم تعد تتغيّر (حلقة التعلّم ll3)، فلا نعرض عدّادها في الرأس. القيمة المحفوظة S.hearts تبقى كما هي. */
+.top .pill.hearts{display:none!important}
 .top .pill.streak b{color:var(--acc-d)}.top .pill.gems b{color:var(--pri)}.top .pill.hearts b{color:var(--bad)}
 .top .mini{background:var(--card);border:1px solid var(--line);color:var(--mut)}
 .tabs .side-brand,.tabs .bk-logout{display:none!important}
@@ -260,3 +262,31 @@ h2{font-size:25px}h3{font-size:21px}
 .garden-copy .hero-footnote{font-size:15px}.g3-dash .eyebrow{font-size:15px}.daily-card .goal-message{font-size:15px}
 .garden-hero{container-type:inline-size}@container (max-width:640px){.garden-copy .hero-label em{display:none}}
 @media(max-width:600px){.garden-copy .hero-footnote{font-size:14px}.g3-dash .eyebrow,.daily-card .goal-message{font-size:14px}}
+/* ll3: حلقة التعلّم — الاختبار (العدّاد، السؤال العائد، الشرح بعد الخطأ)، «سؤال سريع» (التلميح و«نتذكّر»)، وبطاقة «نراجع» */
+.qcount{flex:none;min-width:58px;text-align:center;font-weight:800;color:var(--mut);font-size:16px}
+.qback{display:inline-flex;align-items:center;gap:6px;background:var(--blue-bg);color:var(--tx);border-radius:10px;padding:2px 12px;font-size:16px;font-weight:800}.qback svg{width:20px;height:20px}
+.qstep{border-inline-start:5px solid var(--blue);margin:0 0 14px;scroll-margin-top:90px}.qstep h3{display:flex;align-items:center;gap:8px;margin-top:0}.qstep h3 svg{width:24px;height:24px;flex:none;color:var(--blue)}
+.qz.fbopen{padding-bottom:min(46vh,320px)}
+.opt:disabled{cursor:default}.opt:disabled:hover{background:var(--card)}.opt.ok:disabled:hover{background:var(--ok-bg)}.opt.bad:disabled:hover{background:var(--bad-bg)}
+.fb .fbtxt{flex:1 1 260px;min-width:0}.fb .fbex,.fb .fbnote,.fb .fbstepw{margin:4px 0 0;font-size:17px;line-height:1.7;color:var(--tx)}.fb .fbnote{font-weight:700}
+.fbstep{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 12px;border:2px solid currentColor;border-radius:12px;background:var(--card);color:var(--pri-d);font:inherit;font-size:16px;font-weight:800;cursor:pointer}.fbstep svg{width:20px;height:20px}
+.fbfrom{color:var(--mut);font-size:15px}
+.readout:empty{display:none}.g3-ck .readout{margin-top:10px;font-weight:600}.g3-ck .readout b{font-weight:800}
+.chip:disabled{cursor:default}.chip.bad:disabled{opacity:.75}
+.chip.reveal{border-color:var(--ok);box-shadow:0 0 0 4px var(--ok-bg),0 0 0 6px var(--ok);animation:g3-reveal 1.2s ease-in-out 2}
+@keyframes g3-reveal{50%{box-shadow:0 0 0 6px var(--ok-bg),0 0 0 9px var(--ok)}}
+.g3-recall{margin-top:12px;padding:10px 14px;border-radius:14px;background:var(--pri-l);border-inline-start:5px solid var(--acc);font-size:20px;line-height:1.9}
+.g3-recall:focus:not(:focus-visible){outline:none}.g3-recall .rec-h{display:flex;align-items:center;gap:6px;font-size:17px;color:var(--pri-d)}.g3-recall .rec-h svg{width:20px;height:20px}
+.g3-recall table{border-collapse:collapse;margin:6px auto;font-size:19px;max-width:100%}.g3-recall td,.g3-recall th{border:2px solid var(--line);padding:4px 10px;text-align:center}
+.g3-recall .big-ex{font-size:clamp(20px,6vw,26px);font-weight:800;text-align:center;direction:ltr;margin:6px 0}.g3-recall .ar-t{font-family:Naskh,serif;font-size:23px;line-height:2}
+.g3-recall svg{max-width:100%;height:auto}.g3-recall p{margin:6px 0}.g3-recall .rec-back{margin-top:6px;min-height:48px;font-size:17px}.g3-recall .rec-back svg{width:20px;height:20px}
+.review-card{display:flex;align-items:center;gap:14px;margin-top:16px;padding:14px 16px;background:var(--card);border:2px solid var(--acc);border-radius:18px}
+.review-card .rv-ic{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#fdf1dc;color:var(--acc-d)}.review-card .rv-ic svg{width:26px;height:26px}
+.review-card .rv-txt{flex:1;min-width:0}.review-card h2{font-size:21px;margin:0}.review-card p{margin:2px 0 0;font-size:16px;line-height:1.6;color:var(--mut)}
+.review-card .btn{flex:none;min-height:52px;font-size:18px}
+[data-theme=dark] .review-card .rv-ic{background:#3a2e18}
+@media(max-width:999px){.review-card{order:1;margin-top:0}}
+@media(max-width:560px){.review-card{flex-wrap:wrap}.review-card .btn{flex:1 1 100%}}
+.endnote{font-weight:800;margin:10px 0 0}.rvres{text-align:start;margin:10px auto 0;max-width:460px}
+@media(prefers-reduced-motion:reduce){.chip.reveal{animation:none}}
+[data-theme=dark] .fbstep{color:#8fae6d}

@@ -120,9 +120,11 @@ function start(id,mode,quiz){const u=E.byId[id];if(!u)return go('#/home');const 
  if(!qs.length){page('تدريب',`<a class="back" href="${back(id)}">${I('back','ic')} رجوع</a><div class="note">لا توجد أسئلة من هذا النوع لهذه الوحدة بعد.</div>`,'home');return}
  SES={id,mode,quiz,qs,i:0,ok:0,res:[],z:{}};SES.zp=AU.zay(quiz?15:mode==='order'?14:mode==='spell'?13:mode==='listen'?11:10);show()}
 const back=id=>/^F/.test(id)?'#/f/'+id:'#/u/'+id;
+// الخروج بعد الإجابة عن سؤال واحد على الأقل يسأل أولًا، لأن نتيجة الجولة لا تُحفظ إلا في نهايتها
+document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('.qtop-en .back');const s=SES;if(!x||!s||!s.res.length||s.i>=s.qs.length||!window.BUSTAN_QUIT)return;e.preventDefault();BUSTAN_QUIT.ask({opener:x,onLeave:()=>{location.hash=x.getAttribute('href')}})});
 const modeName={mix:'تدريب',listen:'استماع',spell:'إملاء',order:'ترتيب الحوار',grammar:'قواعد',review:'مراجعة الأخطاء',place:'تحديد المستوى'};
 function show(){const s=SES,q=s.qs[s.i];const u=E.byId[s.id];const lab=s.quiz?'اختبار':modeName[s.mode];
- const top=`<div class="qtop-en"><a class="back" href="${s.mode==='place'?'#/home':back(s.id)}">${I('x','ic')}</a><div class="bar"><i style="width:${100*s.i/s.qs.length}%"></i></div><b class="qcount">السؤال ${s.i+1} من ${s.qs.length}</b></div>`;
+ const top=`<div class="qtop-en"><a class="back" href="${s.mode==='place'?'#/home':back(s.id)}" aria-label="إنهاء">${I('x','ic')}</a><div class="bar"><i style="width:${100*s.i/s.qs.length}%"></i></div><b class="qcount">السؤال ${s.i+1} من ${s.qs.length}</b></div>`;
  let body='';const aud=q.audio?`<div class="qa">${AUB(q.audio,{big:1,label:'استمع'})}${speedBar()}</div>`:'';
  if(q.type==='mc'||q.type==='listen'){const arOpt=/[\u0600-\u06FF]/.test(q.ans);body=`${aud}${q.en?`<p class="qen" dir="ltr" lang="en">${esc(q.en).replace('___','<span class="gap">_____</span>')}</p>`:''}<div class="opts-en${arOpt?' ar':''}">${q.opts.map((o,i)=>`<button class="opt" type="button" data-i="${i}" ${arOpt?'':'dir="ltr" lang="en"'}>${esc(o)}</button>`).join('')}</div>`}
  else if(q.type==='pic')body=`${aud}<div class="opts-pic">${q.opts.map((o,i)=>`<button class="opt pic" type="button" data-i="${i}" aria-label="الصورة ${i+1}"><img src="bookimg/${o}" alt="" decoding="async"><small>ص ${q.pages[o]}</small></button>`).join('')}</div>`;
