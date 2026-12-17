@@ -1,0 +1,320 @@
+category	file	lesson_ids	field	display_text	spoken_text_sent_to_TTS	clip_mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u1-l1,en-foundation	explain	Hello — مرحبًا	Hello — مرحبًا	g1/shared/audio/0adab1810046e6.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u1-l1,en-u5-mixed-review-1,en-foundation	explain	Goodbye — إلى اللقاء	Goodbye␁إِلَى اللِّقَاءِ	g1/shared/audio/141c6c420f9661.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u1-l2	explain	Good morning — صباح الخير	Good morning␁صَبَاح الْخَيْرِ	g1/shared/audio/17e8b8fe871778.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u1-l2,en-u5-mixed-review-1	explain	Good afternoon — مساء الخير	Good afternoon␁مَسَاء الْخَيْرِ	g1/shared/audio/0ede35f2bc387c.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u1-say-name	prompt	يسأل الطفل: What’s your name? تقول ميرا:	يَسْأَلُ الطِّفْلُ␁What ’ s your name␁تَقُولُ مَيْرًا␁	g1/shared/audio/0036a56cf70c6a.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u1-say-name	explain	My name’s Mira. تعني: اسمي ميرا.	My name ’ s Mira␁تَعْنِي␁اُسْمِي مَيْرًا␁	g1/shared/audio/13303c29d8d379.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u1-say-name,en-u5-mixed-review-1	explain	What’s your name? سؤال عن الاسم.	What ’ s your name␁سُؤَالٌ عَن الْاِسْمِ␁	g1/shared/audio/0a3dfd56bd565f.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u1-greeting-variants	prompt	ألتقي صديقي فيقول: Hi! كيف أرد؟	أَلْتَقِي صَدِيقَي فَيَقُولُ␁Hi␁كَيْف أَرَدٌّ ؟	g1/shared/audio/1f321dbde3d3cb.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u1-greeting-variants	explain	Hello! تحية عند اللقاء.	Hello␁تَحِيَّةَ عِنْد اللِّقَاءِ␁	g1/shared/audio/1db2e86f2b204c.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u1-greeting-variants,en-u5-mixed-review-1	explain	Bye! تحية عند المغادرة.	Bye␁تَحِيَّةَ عِنْد الْمُغَادِرَةِ␁	g1/shared/audio/10ce52b61020d7.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u1-chant,en-u5-skills-review-1	explain	Hello, hello! Hello, Tala! Goodbye, goodbye! Goodbye, Sami!	Hello, hello! Hello, Tala! Goodbye, goodbye! Goodbye, Sami!	g1/shared/audio/0e5e37874ee271.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u2-l1,en-u2-listen,en-u2-say,en-u5-skills-review-1	explain	bread — خبز	bread␁خُبْزٌ	g1/shared/audio/06eacc6027a7d1.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u2-l1,en-u2-listen,en-u5-mixed-review-2	explain	cheese — جبن	cheese␁جِبِنَّ	g1/shared/audio/0339b1cdc9b376.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u2-l2,en-u2-listen,en-u5-l1	explain	egg — بيضة	egg␁بُيْضَةً	g1/shared/audio/1f0d16c62fe961.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u2-l2,en-u2-listen,en-u5-mixed-review-2,en-u16-l2,en-u16-listen	explain	olive — حبّة زيتون	olive — حبّة زيتون	g1/shared/audio/011de22edf4934.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u2-numbers-1	text	١ نقولها بالإنجليزية: one. أعدّ العناصر.	١ نقولها بالإنجليزية: one. أعدّ العناصر.	g1/shared/audio/05fda2eda4451d.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u2-numbers-1	text	٢ نقولها بالإنجليزية: two. أعدّ العناصر.	٢ نقولها بالإنجليزية: two. أعدّ العناصر.	g1/shared/audio/026401c816fa99.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u2-numbers-1	explain	١ نقولها: one.	١ نَقُولُهَا␁one␁	g1/shared/audio/116e0b71835a15.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u2-numbers-1,en-u5-mixed-review-2	explain	٢ نقولها: two.	٢ نَقُولُهَا␁two␁	g1/shared/audio/12da2aec53ebba.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u2-numbers-3	text	٣ نقولها بالإنجليزية: three. أعدّ العناصر.	٣ نقولها بالإنجليزية: three. أعدّ العناصر.	g1/shared/audio/1366e8663de609.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u2-numbers-3,en-u5-mixed-review-3	explain	٣ نقولها: three.	٣ نَقُولُهَا␁three␁	g1/shared/audio/12626e7d2899df.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u2-more-words-1	explain	nut تعني: حبة مكسرات.	nut تَعْنِي␁حُبَّةُ مَكْسِرَاتٍ␁	g1/shared/audio/18f00bd1f65240.mp3
+B-tts-ar-Hamed(mixed)	g1/english/content.js	en-u2-more-words-1,en-u5-mixed-review-3	explain	melon تعني: شمّام.	melon تعني: شمّام.	g1/shared/audio/0e992d80bba7e0.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u2-more-words-2,en-u5-mixed-review-3	explain	date تعني: تمرة.	date تَعْنِي␁تَمْرَةٌ␁	g1/shared/audio/1754e160f30e85.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u2-chant,en-u5-skills-review-1	explain	Bread and cheese, Bread and cheese, One, two, three, Eat with me!	Bread and cheese, Bread and cheese, One, two, three, Eat with me!	g1/shared/audio/1e2f824c5e7735.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u3-l1,en-u3-listen,en-u3-say,en-u5-l1,en-u5-skills-review-2	explain	cat — قطة	cat␁قِطَّةً	g1/shared/audio/1f05922aec414f.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u3-l1,en-u3-listen,en-u5-l2,en-u5-mixed-review-3	explain	dog — كلب	dog␁كَلْبٌ	g1/shared/audio/1e42aa7187968e.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u3-l2,en-u3-listen	explain	rabbit — أرنب	rabbit␁أَرْنَبٌ	g1/shared/audio/1dcd1d0529eafc.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u3-l2,en-u3-listen,en-u5-mixed-review-4	explain	goat — ماعز	goat␁مَاعِزٌ	g1/shared/audio/1aaf4f43fa00bd.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u3-numbers-4	text	٤ نقولها بالإنجليزية: four. أعدّ العناصر.	٤ نقولها بالإنجليزية: four. أعدّ العناصر.	g1/shared/audio/1e3d7ddde7d66d.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u3-numbers-4	text	٥ نقولها بالإنجليزية: five. أعدّ العناصر.	٥ نقولها بالإنجليزية: five. أعدّ العناصر.	g1/shared/audio/0580e0a3f4f2bb.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u3-numbers-4	explain	٤ نقولها: four.	٤ نَقُولُهَا␁four␁	g1/shared/audio/0fcd8facc76fe7.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u3-numbers-4,en-u5-mixed-review-4	explain	٥ نقولها: five.	٥ نَقُولُهَا␁five␁	g1/shared/audio/18e71c1f784d84.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u3-numbers-6	text	٦ نقولها بالإنجليزية: six. أعدّ العناصر.	٦ نقولها بالإنجليزية: six. أعدّ العناصر.	g1/shared/audio/1d7838354a214b.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u3-numbers-6,en-u5-mixed-review-4	explain	٦ نقولها: six.	٦ نَقُولُهَا␁six␁	g1/shared/audio/16ca7619883d81.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u3-more-words-1	explain	insect تعني: حشرة.	insect تَعْنِي␁حَشَرَةٌ␁	g1/shared/audio/180835764aaea8.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u3-more-words-1,en-u5-mixed-review-4	explain	kitten تعني: هرة صغيرة.	kitten تَعْنِي␁هِرَّةُ صَغِيرَةُ␁	g1/shared/audio/1e5e9defc6bf9c.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u3-more-words-2	explain	lion تعني: أسد.	lion تَعْنِي␁أَسَدٌّ␁	g1/shared/audio/070f562cd53adf.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u3-more-words-2,en-u5-mixed-review-5	explain	zebra تعني: حمار وحشي.	zebra تَعْنِي␁حِمَارُ وَحْشِيٍّ␁	g1/shared/audio/18b5f458e7c8d3.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u3-chant,en-u5-skills-review-2	explain	Cat, cat, dog, dog, Rabbit, goat, and lion!	Cat, cat, dog, dog, Rabbit, goat, and lion!	g1/shared/audio/1322e34b91a8be.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u4-l1,en-u4-listen,en-u4-say,en-u5-l2,en-u5-skills-review-2,en-u5-skills-review-3	explain	hand — يد	hand — يد	g1/shared/audio/1216564f34bebb.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u4-l1,en-u4-listen,en-u5-mixed-review-5	explain	nose — أنف	nose␁أَنْفِ	g1/shared/audio/0dcb84727dcc8d.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u4-l2,en-u4-listen	explain	head — رأس	head␁رَأْسٌ	g1/shared/audio/13bcaa24881d1c.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u4-l2,en-u4-listen,en-u5-mixed-review-5	explain	leg — ساق	leg␁سَاقٌ	g1/shared/audio/15dc61e3240172.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u4-numbers-7	text	٧ نقولها بالإنجليزية: seven. أعدّ العناصر.	٧ نقولها بالإنجليزية: seven. أعدّ العناصر.	g1/shared/audio/1554317277e662.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u4-numbers-7	text	٨ نقولها بالإنجليزية: eight. أعدّ العناصر.	٨ نقولها بالإنجليزية: eight. أعدّ العناصر.	g1/shared/audio/09d852842b2a92.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u4-numbers-7	explain	٧ نقولها: seven.	٧ نَقُولُهَا␁seven␁	g1/shared/audio/002cd11072361a.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u4-numbers-7,en-u5-mixed-review-5	explain	٨ نقولها: eight.	٨ نَقُولُهَا␁eight␁	g1/shared/audio/116d56fa999557.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u4-numbers-9	text	٩ نقولها بالإنجليزية: nine. أعدّ العناصر.	٩ نقولها بالإنجليزية: nine. أعدّ العناصر.	g1/shared/audio/0adbe9b1fca425.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u4-numbers-9	text	١٠ نقولها بالإنجليزية: ten. أعدّ العناصر.	١٠ نقولها بالإنجليزية: ten. أعدّ العناصر.	g1/shared/audio/1843c1505cd597.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u4-numbers-9	explain	٩ نقولها: nine.	٩ نَقُولُهَا␁nine␁	g1/shared/audio/1b26dc16e968c2.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u4-numbers-9,en-u5-mixed-review-6	explain	١٠ نقولها: ten.	١٠ نَقُولُهَا␁ten␁	g1/shared/audio/11eaa02bf74c10.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u4-more-words-1	explain	finger تعني: إصبع.	finger تَعْنِي␁إِصْبَعٌ␁	g1/shared/audio/1f11c890247ba4.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u4-more-words-1,en-u5-mixed-review-6	explain	face تعني: وجه.	face تَعْنِي␁وَجْهٌ␁	g1/shared/audio/0086975dd8ec3f.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u4-more-words-2,en-u5-mixed-review-6	explain	mouth تعني: فم.	mouth تَعْنِي␁فَمٌ␁	g1/shared/audio/0db734e85a3a81.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u4-chant,en-u5-skills-review-3	explain	Head and hand, Nose and face, Leg and finger, Mouth in place!	Head and hand, Nose and face, Leg and finger, Mouth in place!	g1/shared/audio/1aef078757315c.mp3
+B-tts-ar-Hamed(mixed)	g1/english/content.js	en-u5-mixed-review-2,en-u1-letter-pairs,en-u9-letters-review-1	prompt	أي حرف صغير يقابل C؟	أَيُّ حَرْفٍ صَغِيرٍ يُقَابِلُ C؟	g1/shared/audio/083d8f1aaee47d.mp3
+B-tts-ar-Hamed(mixed)	g1/english/content.js	en-u5-mixed-review-2,en-u1-letter-pairs,en-u9-letters-review-1	explain	c هو الحرف الصغير المقابل لـ C.	c هُوَ الْحَرْفُ الصَّغِيرُ الْمُقَابِلُ لِـ C.	g1/shared/audio/134d5acb30b4a0.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u6-l1,en-u6-listen,en-u6-say,en-u9-l1,en-u9-skills-review-1	explain	book — كتاب	book␁كِتَابٌ	g1/shared/audio/12f47c2295f865.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u6-l1,en-u6-listen,en-u9-l2,en-u9-mixed-review-1	explain	bag — حقيبة	bag␁حَقِيبَةً	g1/shared/audio/0cce752d182ad6.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u6-l2,en-u6-listen	explain	pencil — قلم رصاص	pencil␁قَلَمَ رَصَاصٍ	g1/shared/audio/11ac40162b803e.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u6-l2,en-u6-listen,en-u9-mixed-review-1	explain	desk — طاولة دراسية	desk␁طَاوِلَةَ دِرَاسِيَّةَ	g1/shared/audio/1e381b92e8ddbd.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u6-more-words-1	explain	board تعني: لوح الكتابة.	board تَعْنِي␁لَوَّحَ الْكِتَابَةُ␁	g1/shared/audio/1455be6ab99832.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u6-more-words-1,en-u9-mixed-review-1	explain	teacher تعني: معلم أو معلمة.	teacher تَعْنِي␁مُعَلِّمٌ أَو مُعَلِّمَةٌ␁	g1/shared/audio/0674b742958cf4.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u6-whats-this	prompt	أرى الصورة وأسمع سؤال شخص كبير: What’s this? أختار الرد.	أَرَى الصُّورَةَ وَأَسْمَعُ سُؤَالَ شَخْصِ كَبِيرِ␁What ’ s this␁أَخْتَارُ الرَّدَّ␁	g1/shared/audio/03e4654e3b5168.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u6-whats-this	explain	الصورة لقلم رصاص: It’s a pencil.	الصُّورَةُ لِقَلَمَ رَصَاصٍ␁It ’ s a pencil␁	g1/shared/audio/0eaf36a1d25d15.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u6-whats-this,en-u9-mixed-review-1	explain	What’s this? سؤال عن شيء.	What ’ s this␁سُؤَالٌ عَن شَيْءٍ␁	g1/shared/audio/138d7492a83169.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u6-book-letters-ac	prompt	أي صورة تبدأ بصوت /a/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / a /؟	g1/shared/audio/05f1d9aac9e403.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u6-book-letters-ac	explain	apple: a /a/	apple: a /a/	g1/shared/audio/1fff032ea5e3ef.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u6-book-letters-ac,en-u9-book-review-1,en-u17-book-letters-fksz	prompt	أي صورة تبدأ بصوت /k/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / k /؟	g1/shared/audio/165af319680ab1.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u6-book-letters-ac,en-u9-book-review-1	explain	cat: c /k/	cat: c /k/	g1/shared/audio/19dffc23203081.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u1-letter-pairs,en-u9-letters-review-1	prompt	أي حرف صغير يقابل A؟	أَيَّ حَرْفِ صَغِيرِ يُقَابِلُ A ؟	g1/shared/audio/00856144349465.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u1-letter-pairs,en-u9-letters-review-1	explain	a هو الحرف الصغير المقابل لـ A.	a هُو الْحَرْفِ الصَّغِيرِ الْمُقَابِلِ ل A␁	g1/shared/audio/00cc00d024c952.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u6-chant,en-u9-skills-review-1	explain	Book and bag, Pencil and desk, Stand up, sit down, Now we rest!	Book and bag, Pencil and desk, Stand up, sit down, Now we rest!	g1/shared/audio/1dfb3ab4dc6b90.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u6-classroom-phrases,en-u9-skills-review-1	explain	Open your book. — افتح كتابك.	Open your book .— اِفْتَحْ كِتَابَكَ␁	g1/shared/audio/0c570a7090cbec.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u6-classroom-phrases	explain	Listen. — استمع.	Listen .— اِسْتَمَعَ␁	g1/shared/audio/0bc266a34a5932.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u6-classroom-phrases	explain	Look. — انظر.	Look .— اُنْظُرْ␁	g1/shared/audio/1ad174ee24816e.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u7-l1,en-u7-listen,en-u7-say,en-u9-l2,en-u9-skills-review-2	explain	Mum — أمي	Mum␁أُمِّيٌّ	g1/shared/audio/0fd4881232e0dc.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u7-l1,en-u7-listen,en-u9-mixed-review-2	explain	Dad — أبي	Dad␁أبِي	g1/shared/audio/06c5f251097c5a.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u7-l2,en-u7-listen	explain	sister — أخت	sister␁أُخْتٌ	g1/shared/audio/02dddcdb7c41c6.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u7-l2,en-u7-listen,en-u9-mixed-review-2	explain	brother — أخ	brother — أخ	g1/shared/audio/1c232f3a3f239b.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u7-more-words-1	explain	baby تعني: طفل رضيع.	baby تَعْنِي␁طِفْلُ رَضيعُ␁	g1/shared/audio/05c0df88916053.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u7-more-words-1,en-u9-mixed-review-2	explain	me تعني: أنا.	me تَعْنِي␁أَنَا␁	g1/shared/audio/183a38389d3ae1.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u7-family-talk	explain	my brother تعني أخي.	my brother تَعْنِي أَخِي␁	g1/shared/audio/0ded168f6f1414.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u7-family-talk,en-u9-mixed-review-2	explain	Who’s this? سؤال عن شخص.	Who ’ s this␁سُؤَالٌ عَن شَخْصٍ␁	g1/shared/audio/0b489c381aa37e.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u7-book-letters-eo	prompt	أي صورة تبدأ بصوت /e/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / e /؟	g1/shared/audio/15e45495e96a4b.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u7-book-letters-eo	explain	egg: e /e/	egg: e /e/	g1/shared/audio/14c674279f08d1.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u7-book-letters-eo,en-u9-book-review-1	prompt	أي صورة تبدأ بصوت /o/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / o /؟	g1/shared/audio/0f129f36624510.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u7-book-letters-eo,en-u9-book-review-1	explain	olive: o /o/	olive: o /o/	g1/shared/audio/048e2d7c0dff38.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u7-chant,en-u9-skills-review-2	explain	Mum and Dad, Sister, brother, Baby and me, We love each other!	Mum and Dad, Sister, brother, Baby and me, We love each other!	g1/shared/audio/1c9ab86714a797.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u8-l1,en-u8-listen,en-u8-say,en-u9-skills-review-2,en-u9-skills-review-3	explain	water — ماء	water␁مَاءً	g1/shared/audio/1440007934d258.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u8-l1,en-u8-listen,en-u9-l1,en-u9-mixed-review-3	explain	milk — حليب	milk␁حَلِيبٌ	g1/shared/audio/193df70d2b7c30.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u8-l2,en-u8-listen	explain	apple juice — عصير تفاح	apple juice␁عَصِيرَ تُفَّاحٍ	g1/shared/audio/0c4b935153cb29.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u8-l2,en-u8-listen,en-u9-mixed-review-3	explain	orange juice — عصير برتقال	orange juice␁عَصِيرَ بُرْتُقَالٍ	g1/shared/audio/07c1826eca3845.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u8-more-words-1	explain	tea تعني: شاي.	tea تَعْنِي␁شَاي␁	g1/shared/audio/071d5ac94f3f40.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u8-more-words-1,en-u9-mixed-review-3	explain	coffee تعني: قهوة.	coffee تَعْنِي␁قَهْوَةٌ␁	g1/shared/audio/052fe610159c58.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u8-drink-talk	prompt	ما الرد المناسب للصورة عن السؤال: What’s this?	مَا الرَّدِّ الْمُنَاسِبِ لِلصُّورَةَ عَن السُّؤَالِ␁What ’ s this␁	g1/shared/audio/1ac6eb2780ffa2.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u8-drink-talk	explain	الصورة للماء: It’s water.	الصُّورَةُ لِلْمَاءَ␁It ’ s water␁	g1/shared/audio/1d2df34e0173df.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u8-drink-talk,en-u9-mixed-review-3	explain	milk تعني حليبًا.	milk تعني حليبًا.	g1/shared/audio/0aa56e6ffe0ed7.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u8-book-letters-dgq	prompt	أي صورة تبدأ بصوت /d/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / d /؟	g1/shared/audio/1a2b7b9b5a64fa.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u8-book-letters-dgq	explain	dog: d /d/	dog: d /d/	g1/shared/audio/17d2827e8601ea.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u8-book-letters-dgq	prompt	أي صورة تبدأ بصوت /g/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / g /؟	g1/shared/audio/1d5222af9b0ce3.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u8-book-letters-dgq	explain	goat: g /g/	goat: g /g/	g1/shared/audio/1e35ca795a7b0a.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u8-book-letters-dgq,en-u9-book-review-1	prompt	أي صورة تبدأ بصوت /kw/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / kw /؟	g1/shared/audio/065889f1260695.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u8-book-letters-dgq,en-u9-book-review-1	explain	queen: q /kw/	queen: q /kw/	g1/shared/audio/0b7f98162d0568.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u8-chant,en-u9-skills-review-3	explain	Water, milk, Tea for me, Apple juice, One, two, three!	Water, milk, Tea for me, Apple juice, One, two, three!	g1/shared/audio/184b845a10033b.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u10-l1,en-u10-listen,en-u10-say,en-u14-l1,en-u14-skills-review-1	explain	ball — كرة	ball␁كُرَةً	g1/shared/audio/0248a8b1e09cf3.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u10-l1,en-u10-listen,en-u14-mixed-review-1	explain	doll — دمية	doll␁دَمِيَّةً	g1/shared/audio/0be31f8aeb3d39.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u10-l2,en-u10-listen	explain	kite — طائرة ورقية	kite␁طَائِرَةَ وَرُقِيَّةً	g1/shared/audio/155f730a494c77.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u10-l2,en-u10-listen,en-u14-mixed-review-1	explain	balloon — بالون	balloon␁بَالونٌ	g1/shared/audio/08d0529b289c1e.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u10-more-words-1	explain	yo-yo تعني: لعبة اليويو.	yo - yo تَعْنِي␁لُعْبَةُ اليويو␁	g1/shared/audio/1c3aff81208992.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u10-more-words-1,en-u14-mixed-review-1	explain	skates تعني: حذاء تزلج.	skates تَعْنِي␁حِذَاءُ تَزَلُّجٍ␁	g1/shared/audio/19b5680436bb11.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u10-where-toy	explain	Where’s my ball? سؤال عن مكان الكرة.	Where ’ s my ball␁سُؤَالٌ عَن مَكَانِ الْكُرَةِ␁	g1/shared/audio/1679f206bb25ac.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u10-where-toy,en-u14-mixed-review-1	prompt	يشير شخص كبير إلى مكان بعيد ويقول: There! ما المقصود؟	يُشِيرُ شَخْصُ كَبِيرُ إِلَى مَكَانِ بَعيدِ وَيَقُولُ␁There␁مَا الْمَقْصُودِ ؟	g1/shared/audio/1e9aec142ee215.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u10-where-toy,en-u14-mixed-review-1	explain	There! تعني هناك، أما Here! فتعني هنا.	There␁تَعْنِي هُنَاك ، أَمَّا Here␁فَتَعْنِي هُنَا␁	g1/shared/audio/1ef689914b8381.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u10-chant,en-u14-skills-review-1	explain	Ball and doll, Kite and yo-yo, Where’s my ball? Here! There!	Ball and doll, Kite and yo-yo, Where’s my ball? Here! There!	g1/shared/audio/11cc2642a3fcea.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u11-l1,en-u11-listen,en-u11-say,en-u14-l1,en-u14-skills-review-1,en-u14-skills-review-2	explain	car — سيارة	car␁سَيَّارَةً	g1/shared/audio/164bb251084f18.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u11-l1,en-u11-listen,en-u14-mixed-review-2	explain	bus — حافلة	bus␁حَافِلَةً	g1/shared/audio/0d5f3f165329be.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u11-l2,en-u11-listen	explain	bike — دراجة	bike␁دَرَّاجَةً	g1/shared/audio/1a2b41f8ca9de3.mp3
+B-tts-ar-Hamed(mixed)	g1/english/content.js	en-u11-l2,en-u11-listen,en-u14-mixed-review-2	explain	taxi — سيارة أجرة	taxi␁سَيَّارَةَ أَجْرَةٍ	g1/shared/audio/106039eadcab50.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u11-more-words-1,en-u14-mixed-review-2	explain	van تعني: شاحنة صغيرة.	van تَعْنِي␁شَاحِنَةُ صَغِيرَةُ␁	g1/shared/audio/1c938e78e0470a.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u11-how-many	prompt	أعدّ الصور. ما جواب How many taxis?	أعدّ الصور. ما جواب How many taxis?	g1/shared/audio/0f782521c5449c.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u11-how-many	explain	العدد ثلاثة، فنقول Three taxis.	الْعَدَدُ ثَلَاثَةً ، فَنَقُولُ Three taxis␁	g1/shared/audio/024a421d74b29b.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u11-how-many,en-u14-mixed-review-2	explain	How many? سؤال عن العدد.	How many␁سُؤَالٌ عَن الْعَدَدِ␁	g1/shared/audio/18d1f471e335f8.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u11-book-letters-ilt	prompt	أي صورة تبدأ بصوت /i/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / i /؟	g1/shared/audio/06bb2aa0e04abe.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u11-book-letters-ilt	explain	insect: i /i/	insect: i /i/	g1/shared/audio/0c2d8991e5ed08.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u11-book-letters-ilt	prompt	أي صورة تبدأ بصوت /l/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / l /؟	g1/shared/audio/10f752f20e6063.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u11-book-letters-ilt	explain	lemon: l /l/	lemon: l /l/	g1/shared/audio/0e991379f37b38.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u11-book-letters-ilt,en-u14-book-review-1	prompt	أي صورة تبدأ بصوت /t/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / t /؟	g1/shared/audio/1c387c1587ccce.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u11-book-letters-ilt,en-u14-book-review-1	explain	taxi: t /t/	taxi: t /t/	g1/shared/audio/0aa8a90eae6dec.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u11-chant,en-u14-skills-review-2	explain	Car and bus, Bike and van, How many taxis? Five taxis!	Car and bus, Bike and van, How many taxis? Five taxis!	g1/shared/audio/1804e4dc60e941.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u12-l1,en-u12-listen,en-u12-say,en-u14-skills-review-2	explain	red — أحمر	red␁أَحَمَّرَ	g1/shared/audio/108c913976180a.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u12-l1,en-u12-listen,en-u14-mixed-review-3	explain	green — أخضر	green␁أَخَضِرٌ	g1/shared/audio/0501fdcbf4d40d.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u12-l2,en-u12-listen	explain	blue — أزرق	blue␁أَزَرَقَ	g1/shared/audio/1ae7f16462f572.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u12-l2,en-u12-listen,en-u14-mixed-review-3	explain	yellow — أصفر	yellow␁أَصِفْرٌ	g1/shared/audio/1fed45f05e941a.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u12-more-words-1	explain	white تعني: أبيض.	white تَعْنِي␁أَبُيْضٌ␁	g1/shared/audio/10fd9361892d0d.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u12-more-words-1,en-u14-mixed-review-3	explain	black تعني: أسود.	black تَعْنِي␁أَسُودٌ␁	g1/shared/audio/1462798f0b0839.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u12-more-words-2,en-u14-mixed-review-3	explain	umbrella تعني: مظلة.	umbrella تَعْنِي␁مِظَلَّةٌ␁	g1/shared/audio/11d965f8f5092f.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u12-colour-talk	prompt	أنظر إلى اللون. ما الرد على What colour?	أَنَظَرٌ إِلَى اللَّوْنِ␁مَا الرَّدِّ عَلَى What colour␁	g1/shared/audio/1f8bf2a53c4452.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u12-colour-talk	explain	الدائرة حمراء: Red.	الدَّائِرَةُ حَمْرَاءُ␁Red␁	g1/shared/audio/110be270fb335a.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u12-colour-talk,en-u14-mixed-review-4	explain	What colour? سؤال عن اللون.	What colour␁سُؤَالٌ عَن اللَّوْنِ␁	g1/shared/audio/057961e0c3e7c5.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u12-book-letters-bhp	prompt	أي صورة تبدأ بصوت /b/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / b /؟	g1/shared/audio/15133d88ef6b59.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u12-book-letters-bhp	explain	ball: b /b/	ball: b /b/	g1/shared/audio/03fa6f2d7fa4fd.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u12-book-letters-bhp	prompt	أي صورة تبدأ بصوت /h/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / h /؟	g1/shared/audio/1a0f0bd7577cf4.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u12-book-letters-bhp	explain	hand: h /h/	hand: h /h/	g1/shared/audio/0964499be43f5a.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u12-book-letters-bhp,en-u14-book-review-1	prompt	أي صورة تبدأ بصوت /p/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / p /؟	g1/shared/audio/188a9a4487840c.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u12-book-letters-bhp,en-u14-book-review-1	explain	pen: p /p/	pen: p /p/	g1/shared/audio/1cf69200ce429c.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u12-chant,en-u14-skills-review-3	explain	Red and green, Blue and white, Yellow and black, What colour? Bright!	Red and green, Blue and white, Yellow and black, What colour? Bright!	g1/shared/audio/0d223e81cd7cc8.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u13-l1,en-u13-listen,en-u13-say,en-u14-skills-review-3	explain	t-shirt — قميص قصير الكمَّيْن	t-shirt — قميص قصير الكمَّيْن	g1/shared/audio/126442f597ecef.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u13-l1,en-u13-listen,en-u14-l2,en-u14-mixed-review-4	explain	shoes — حذاء	shoes␁حِذَاءً	g1/shared/audio/0713d8567b554d.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u13-l2,en-u13-listen,en-u14-l2	explain	dress — فستان	dress␁فُسْتَانٌ	g1/shared/audio/0d4a5c718133bb.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u13-l2,en-u13-listen,en-u14-mixed-review-4	explain	jeans — بنطال جينز	jeans␁بِنْطَالَ جينز	g1/shared/audio/0da9ce5d9869b4.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u13-more-words-1	explain	shorts تعني: سروال قصير.	shorts تَعْنِي␁سِرْوَالُ قَصِيرُ␁	g1/shared/audio/1515ef5193b4d6.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u13-more-words-1,en-u14-mixed-review-4	explain	skirt تعني: تنورة.	skirt تَعْنِي␁تَنُّورَةٌ␁	g1/shared/audio/1f0be693c4a21a.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u13-clothes-colour	explain	red تعني أحمر، وskirt تعني تنورة.	red تَعْنِي أحْمَرُ ، وskirt تَعْنِي تَنُّورَةٌ␁	g1/shared/audio/0357a3fccd9546.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u13-clothes-colour,en-u14-mixed-review-5	explain	blue تعني أزرق، وjeans بنطال جينز.	blue تَعْنِي أَزْرَقُ ، وjeans بِنْطَالَ جينز␁	g1/shared/audio/0920b33fa1e3fa.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u13-book-letters-mnr	prompt	أي صورة تبدأ بصوت /m/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / m /؟	g1/shared/audio/026c7fbd5466b1.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u13-book-letters-mnr	explain	milk: m /m/	milk: m /m/	g1/shared/audio/08dc86e1f76870.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u13-book-letters-mnr	prompt	أي صورة تبدأ بصوت /n/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / n /؟	g1/shared/audio/1521bec2c31c5b.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u13-book-letters-mnr	explain	nose: n /n/	nose: n /n/	g1/shared/audio/1ef457d21e6d59.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u13-book-letters-mnr,en-u14-book-review-1	prompt	أي صورة تبدأ بصوت /r/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / r /؟	g1/shared/audio/0e8eb9c7559235.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u13-book-letters-mnr,en-u14-book-review-1	explain	rabbit: r /r/	rabbit: r /r/	g1/shared/audio/125ef5a6717fe9.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u13-chant,en-u14-skills-review-3	explain	T-shirt, shoes, Shorts and jeans, A red skirt, Blue jeans!	T-shirt, shoes, Shorts and jeans, A red skirt, Blue jeans!	g1/shared/audio/10cd547b32e672.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u15-l1,en-u15-listen,en-u15-say,en-u18-l1,en-u18-skills-review-1	explain	bed — سرير	bed␁سَرِيرٌ	g1/shared/audio/0cd2ac941e8367.mp3
+B-tts-ar-Hamed(mixed)	g1/english/content.js	en-u15-l1,en-u15-listen,en-u18-mixed-review-1	explain	table — طاولة	table␁طَاوِلَةً	g1/shared/audio/10715050ec3666.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u15-l2,en-u15-listen,en-u18-l2	explain	window — نافذة	window␁نَافِذَةً	g1/shared/audio/11be8d93dfdcbc.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u15-l2,en-u15-listen,en-u18-mixed-review-1	explain	door — باب	door␁بَابٌ	g1/shared/audio/0517c3f58a9c1e.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u15-more-words-1	explain	chair تعني: كرسي.	chair تَعْنِي␁كُرْسِيٌّ␁	g1/shared/audio/1358e7ae5faba0.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u15-more-words-1,en-u18-mixed-review-1	explain	box تعني: صندوق.	box تَعْنِي␁صُنْدُوقٌ␁	g1/shared/audio/04ecc736f99c75.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u15-bedroom-place	explain	الكرة تحت الصندوق: under.	الْكُرَةُ تَحْت الصُّنْدُوقِ␁under␁	g1/shared/audio/0a268e8478cdb9.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u15-bedroom-place,en-u18-mixed-review-1	prompt	ألاحظ الكرة وأكمل: It’s ... the box.	أَلَاحَظَ الْكُرَةُ وَأَكْمَلُ␁It ’ s ... the box␁	g1/shared/audio/0052e5212662fd.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u15-bedroom-place	explain	الكرة داخل الصندوق: in.	الْكَرَّةُ دَاخِلُ الصُّنْدُوقِ␁in␁	g1/shared/audio/01b73ed121282c.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u15-bedroom-place,en-u15-book-where-answer,en-u18-mixed-review-1,en-u18-book-review-1	explain	الكرة على الصندوق: on.	الْكُرَةُ عَلَى الصُّنْدُوقِ␁on␁	g1/shared/audio/1c38e5aa5313ba.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u15-book-letters-vwx	prompt	أي صورة تبدأ بصوت /v/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / v /؟	g1/shared/audio/1de7a72eb72ec8.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u15-book-letters-vwx	explain	van: v /v/	van: v /v/	g1/shared/audio/041acfc0013596.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u15-book-letters-vwx	prompt	أي صورة تبدأ بصوت /w/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / w /؟	g1/shared/audio/1b04701be19d66.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u15-book-letters-vwx	explain	window: w /w/	window: w /w/	g1/shared/audio/198f0af84e98ec.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u15-book-letters-vwx,en-u18-book-review-1	prompt	أي كلمة تنتهي بصوت /ks/؟	أَيَّ كَلِمَةٍ تَنْتَهِي بِصَوْتِ / ks /؟	g1/shared/audio/0994634f7f5191.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u15-book-letters-vwx,en-u18-book-review-1	explain	fox: x /ks/	fox: x /ks/	g1/shared/audio/18550067ad1071.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u15-book-where-answer	explain	Where’s للسؤال عن مكان الشيء.	Where ’ s لِلسُّؤَالَ عَن مَكَانِ الشَّيْءِ␁	g1/shared/audio/0a9b2a520bca5b.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u15-book-where-answer,en-u18-book-review-1	prompt	أنظر إلى الكرة. ما جواب Where’s the ball?	أَنَظَرٌ إِلَى الْكُرَةِ␁مَا جَوَابِ Where ’ s the ball␁	g1/shared/audio/05a3b158f4104f.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u15-chant,en-u18-skills-review-1	explain	Bed and table, Chair and box, Window, door, In, on, under!	Bed and table, Chair and box, Window, door, In, on, under!	g1/shared/audio/0f3f1570a5c452.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u16-l1,en-u16-listen,en-u16-say,en-u18-l1,en-u18-skills-review-1,en-u18-skills-review-2	explain	apple — تفاحة	apple␁تُفَّاحَةً	g1/shared/audio/12adf1681a6283.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u16-l1,en-u16-listen,en-u18-l2,en-u18-mixed-review-2	explain	orange — برتقالة	orange␁بُرْتُقَالَةً	g1/shared/audio/044d796f45a8ec.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u16-l2,en-u16-listen,en-u18-mixed-review-2	explain	lemon — ليمونة	lemon␁لَيْمُونَةً	g1/shared/audio/0044e274d15195.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u16-more-words-1	explain	grape تعني: حبة عنب.	grape تَعْنِي␁حُبَّةُ عِنَبٍ␁	g1/shared/audio/0c9a403c96cfe6.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u16-more-words-1,en-u18-mixed-review-2	explain	banana تعني: موزة.	banana تَعْنِي␁مَوْزَةٌ␁	g1/shared/audio/0058974355645a.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u16-more-words-2,en-u18-mixed-review-2	explain	fig تعني: تينة.	fig تَعْنِي␁تينَةٌ␁	g1/shared/audio/0e332af3b6ea90.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u16-size-talk	text	big تعني: كبير. small تعني: صغير.	big تَعْنِي␁كَبِيرٌ␁small تَعْنِي␁صَغِيرٌ␁	g1/shared/audio/107d2756160e78.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u16-size-talk	explain	small تعني صغيرًا.	small تعني صغيرًا.	g1/shared/audio/0823d90abd38da.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u16-size-talk,en-u18-mixed-review-3	prompt	ما معنى very big؟	مَا مُعَنَّى very big ؟	g1/shared/audio/02835fe5f64b07.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u16-size-talk,en-u18-mixed-review-3	explain	very هنا تعني جدًا.	very هنا تعني جدًا.	g1/shared/audio/0c76e136e9ee6f.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u16-book-letters-juy	prompt	أي صورة تبدأ بصوت /j/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / j /؟	g1/shared/audio/0197c8056a29bf.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u16-book-letters-juy	explain	jeans: j /j/	jeans: j /j/	g1/shared/audio/1e553a714e11d4.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u16-book-letters-juy	prompt	أي صورة تبدأ بصوت /u/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / u /؟	g1/shared/audio/1cfbae98778a73.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u16-book-letters-juy	explain	umbrella: u /u/	umbrella: u /u/	g1/shared/audio/0dd5b10feaa35a.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u16-book-letters-juy,en-u18-book-review-1	prompt	أي صورة تبدأ بصوت /y/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / y /؟	g1/shared/audio/057607db40e7f0.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u16-book-letters-juy,en-u18-book-review-1	explain	yo-yo: y /y/	yo-yo: y /y/	g1/shared/audio/19bcaf3e828a75.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u16-book-one-many	prompt	ألاحظ الثمار. ما الرد المناسب عن What are these?	أَلَاحَظَ الثِّمَارُ␁مَا الرَّدِّ الْمُنَاسِبِ عَن What are these␁	g1/shared/audio/0e33c5a252c407.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u16-book-one-many	explain	تظهر أكثر من برتقالة؛ أستعمل They’re oranges.	تَظْهَرُ أَكْثَرُ مِن بُرْتُقَالَةٍ ؛ أَسَتَعْمَلُ They ’ re oranges␁	g1/shared/audio/13c80ca06f4190.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u16-book-one-many,en-u18-book-review-1	explain	عن ثمرة واحدة أسأل What’s this?	عَن ثَمَرَةٍ وَاحِدَةٍ أَسَأَلَ What ’ s this␁	g1/shared/audio/10b5af13e5ff99.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u16-book-size-comparison	explain	الكرة داخل الإطار هي الأصغر في هذه المجموعة: very small.	الْكَرَّةُ دَاخِلُ الْإِطَارِ هِي الْأَصْغَرِ فِي هَذِه الْمَجْمُوعَةِ␁very small␁	g1/shared/audio/0ffdd73bb3106a.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u16-book-size-comparison,en-u18-book-review-2	explain	الكرة داخل الإطار هي الأكبر في هذه المجموعة: very big.	الْكَرَّةُ دَاخِلُ الْإِطَارِ هِي الْأكْبَرِ فِي هَذِه الْمَجْمُوعَةِ␁very big␁	g1/shared/audio/1de48b23f39994.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u16-chant,en-u18-skills-review-2	explain	Orange, lemon, Grape and fig, Apple, olive, Very big!	Orange, lemon, Grape and fig, Apple, olive, Very big!	g1/shared/audio/1dea8575e72708.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u17-l1	explain	This is my friend. تعني: هذا صديقي.	This is my friend␁تَعْنِي␁هَذَا صَدِيقِيٌّ␁	g1/shared/audio/07e77a08009751.mp3
+B-tts-ar-Hamed(mixed)	g1/english/content.js	en-u17-l1,en-u18-mixed-review-3	prompt	ماذا تعني This is my friend.؟	مَاذَا تَعْنِي This is my friend .؟	g1/shared/audio/11f5021d5b1942.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u17-l2	explain	Stand up. تعني: قف.	Stand up␁تَعْنِي␁قِفْ␁	g1/shared/audio/13cc2a7870e7dc.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u17-l2,en-u18-mixed-review-3	explain	Sit down. تعني: اجلس.	Sit down␁تَعْنِي␁اِجْلِسْ␁	g1/shared/audio/14137da99ad9a2.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u17-friends-height	explain	She’s tall. تعني هي طويلة.	She ’ s tall␁تَعْنِي هِي طَوِيلَةٍ␁	g1/shared/audio/1928d8dbc37899.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u17-friends-height,en-u18-mixed-review-3	prompt	ما معنى: Jump up and down.؟	مَا مَعْنًى␁Jump up and down .؟	g1/shared/audio/1d2b5226c93e0a.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u17-book-letters-fksz	prompt	أي صورة تبدأ بصوت /f/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / f /؟	g1/shared/audio/17522f29d98500.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u17-book-letters-fksz	explain	fish: f /f/	fish: f /f/	g1/shared/audio/1310c063c0ac21.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u17-book-letters-fksz	explain	kite: k /k/	kite: k /k/	g1/shared/audio/087d1f740ffe52.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u17-book-letters-fksz	prompt	أي صورة تبدأ بصوت /s/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / s /؟	g1/shared/audio/1e12964a512413.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u17-book-letters-fksz	explain	sun: s /s/	sun: s /s/	g1/shared/audio/0fac492cf26242.mp3
+C-human-ar-narrator(mixed)	g1/english/content.js	en-u17-book-letters-fksz,en-u18-book-review-2	prompt	أي صورة تبدأ بصوت /z/؟	أَيَّ صُورَةٍ تَبْدَأُ بِصَوْتِ / z /؟	g1/shared/audio/0e7310d52c254c.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u17-book-letters-fksz,en-u18-book-review-2	explain	zoo: z /z/	zoo: z /z/	g1/shared/audio/1feeed0a43a9e1.mp3
+A-tts-ar-Hamed(English-only)	g1/english/content.js	en-u17-chant,en-u18-skills-review-2	explain	Stand up! Sit down! Jump up and down! This is my friend!	Stand up! Sit down! Jump up and down! This is my friend!	g1/shared/audio/1d4aa126ae4123.mp3
+B-tts-ar-Hamed(mixed)	g1/english/foundations.js	en-found-numbers	explain	اثنان: two.	اثنان␁two␁	g1/shared/audio/01d84657f2e634.mp3
+B-tts-ar-Hamed(mixed)	g1/english/foundations.js	en-found-numbers	explain	خمسة: five.	خَمْسَةٌ␁five␁	g1/shared/audio/08fb3505fc8e87.mp3
+B-tts-ar-Hamed(mixed)	g1/english/foundations.js	en-found-numbers	prompt	ما معنى three؟	مَا مُعَنَّى three ؟	g1/shared/audio/0d40ff4d7f15e8.mp3
+C-human-ar-narrator(mixed)	g1/english/foundations.js	en-found-numbers	explain	three تعني ثلاثة.	three تَعْنِي ثَلَاثَةٌ␁	g1/shared/audio/0f8ee222490610.mp3
+C-human-ar-narrator(mixed)	g1/english/foundations.js	en-found-colours	explain	الشجرة خضراء: green.	الشَّجَرَةُ خَضْرَاءُ␁green␁	g1/shared/audio/118d9055191c34.mp3
+C-human-ar-narrator(mixed)	g1/english/foundations.js	en-found-colours	explain	الشمس صفراء: yellow.	الشَّمْسُ صَفْرَاءُ␁yellow␁	g1/shared/audio/1f3328330352dc.mp3
+C-human-ar-narrator(mixed)	g1/english/foundations.js	en-found-colours	prompt	ماذا تعني red؟	مَاذَا تَعْنِي red ؟	g1/shared/audio/0c069c89dba0f5.mp3
+C-human-ar-narrator(mixed)	g1/english/foundations.js	en-found-colours	explain	red تعني أحمر.	red تَعْنِي أحْمَرُ␁	g1/shared/audio/076c3a44b3680c.mp3
+A-tts-ar-Hamed(English-only)	g1/english/foundations.js	en-found-classroom	explain	This is a book.	This is a book.	g1/shared/audio/1e380273c839a5.mp3
+A-tts-ar-Hamed(English-only)	g1/english/foundations.js	en-found-classroom	explain	This is a pen.	This is a pen.	g1/shared/audio/0d732732a7ac70.mp3
+A-tts-ar-Hamed(English-only)	g1/english/foundations.js	en-found-classroom	explain	This is a desk.	This is a desk.	g1/shared/audio/1f7c7f10b837f0.mp3
+D-g3-ar-narration(reads English vocab/phrases)	g3/english/content.js (AR_AUDIO, step.say)	en1-lang	step.say	see g3/AUDIO.md row en1-lang		g3/english/audio/en1-lang.mp3
+D-g3-ar-narration(reads English vocab/phrases)	g3/english/content.js (AR_AUDIO, step.say)	en1-words	step.say	see g3/AUDIO.md row en1-words		g3/english/audio/en1-words.mp3
+D-g3-ar-narration(reads English vocab/phrases)	g3/english/content.js (AR_AUDIO, step.say)	en2-lang	step.say	see g3/AUDIO.md row en2-lang		g3/english/audio/en2-lang.mp3
+D-g3-ar-narration(reads English vocab/phrases)	g3/english/content.js (AR_AUDIO, step.say)	en2-words	step.say	see g3/AUDIO.md row en2-words		g3/english/audio/en2-words.mp3
+D-g3-ar-narration(reads English vocab/phrases)	g3/english/content.js (AR_AUDIO, step.say)	en3-lang	step.say	see g3/AUDIO.md row en3-lang		g3/english/audio/en3-lang.mp3
+D-g3-ar-narration(reads English vocab/phrases)	g3/english/content.js (AR_AUDIO, step.say)	en3-words	step.say	see g3/AUDIO.md row en3-words		g3/english/audio/en3-words.mp3
+D-g3-ar-narration(reads English vocab/phrases)	g3/english/content.js (AR_AUDIO, step.say)	en4-lang	step.say	see g3/AUDIO.md row en4-lang		g3/english/audio/en4-lang.mp3
+D-g3-ar-narration(reads English vocab/phrases)	g3/english/content.js (AR_AUDIO, step.say)	en4-words	step.say	see g3/AUDIO.md row en4-words		g3/english/audio/en4-words.mp3
+D-g3-ar-narration(reads English vocab/phrases)	g3/english/content.js (AR_AUDIO, step.say)	en6-lang	step.say	see g3/AUDIO.md row en6-lang		g3/english/audio/en6-lang.mp3
+D-g3-ar-narration(reads English vocab/phrases)	g3/english/content.js (AR_AUDIO, step.say)	en6-words	step.say	see g3/AUDIO.md row en6-words		g3/english/audio/en6-words.mp3
+D-g3-ar-narration(reads English vocab/phrases)	g3/english/content.js (AR_AUDIO, step.say)	en7-lang	step.say	see g3/AUDIO.md row en7-lang		g3/english/audio/en7-lang.mp3
+D-g3-ar-narration(reads English vocab/phrases)	g3/english/content.js (AR_AUDIO, step.say)	en7-words	step.say	see g3/AUDIO.md row en7-words		g3/english/audio/en7-words.mp3
+D-g3-ar-narration(reads English vocab/phrases)	g3/english/content.js (AR_AUDIO, step.say)	en8-lang	step.say	see g3/AUDIO.md row en8-lang		g3/english/audio/en8-lang.mp3
+D-g3-ar-narration(reads English vocab/phrases)	g3/english/content.js (AR_AUDIO, step.say)	en8-words	step.say	see g3/AUDIO.md row en8-words		g3/english/audio/en8-words.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	يُستعمل فعل الكينونة للتعريف والوصف: I am، he/she/it is، you/we/they are. النفي بإضافة not، والسؤال بتقديم الفعل على الفاعل.		g6/english/audio-ar/fg0-8406032a.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	I/he/she/it was، you/we/they were.		g6/english/audio-ar/fg1-8cdff8a1.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	للتعبير عن الملكية: I/you/we/they have، he/she/it has. النفي: don't have / doesn't have، والسؤال: Do you have …? / Does she have …?		g6/english/audio-ar/fg2-26836233.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	للعادات والحقائق. نضيف s أو es للفعل مع he/she/it. النفي بـ don't/doesn't + الفعل الأصلي، والسؤال بـ Do/Does في البداية.		g6/english/audio-ar/fg3-96d424aa.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	ضمائر الفاعل: I, you, he, she, it, we, they. ضمائر المفعول: me, you, him, her, it, us, them. صفات الملكية: my, your, his, her, its, our, their.		g6/english/audio-ar/fg4-f7fc7e0e.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	لما يحدث الآن: am/is/are + فعل + ing.		g6/english/audio-ar/fg5-5f7339df.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	للتعبير عن وجود شيء: There is مع المفرد، There are مع الجمع.		g6/english/audio-ar/fg6-7d34189a.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	الحركات القصيرة: a في cat، e في bed، i في sit، o في hot، u في cup		g6/english/audio-ar/fp0-94276a00.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	في th تضع طرف لسانك بين أسنانك برفق.		g6/english/audio-ar/z8-msa.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نستعمل الماضي البسيط لحدث انتهى في الماضي. الأفعال المنتظمة تأخذ ed مثل missed وcrashed، وبعضها شاذّ مثل fall → fell وbreak → broke. وفي السؤال والنفي نستعمل did مع الفعل في صيغته الأصلية.		g6/english/audio-ar/g6u1g0.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نبدأ الجملة بحرف كبير (capital letter) وننهيها بنقطة (full stop).		g6/english/audio-ar/g6u1g1.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نستعمل but لنربط فكرتين متعاكستين في جملة واحدة.		g6/english/audio-ar/g6u2g0.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نستعمل الماضي المستمر (was / were + الفعل + ing) لحدث كان مستمرًّا في الماضي، ثم نذكر بعد when الحدث القصير الذي قطعه بالماضي البسيط.		g6/english/audio-ar/g6u3g0.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نسأل عن التجارب بـ Have you ever + التصريف الثالث للفعل؟ ونجيب Yes, I have. أو No, I haven't.		g6/english/audio-ar/g6u10g0.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نستعمل الماضي البسيط مع زمن محدّد مثل two years ago.		g6/english/audio-ar/g6u10g1.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نستعمل never مع المضارع التام لنقول إننا لم نفعل الشيء في حياتنا قطّ: I've never + التصريف الثالث.		g6/english/audio-ar/g6u11g0.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نستعمل since مع نقطة بداية الزمن (since yesterday)، و for مع مدة الزمن (for a week).		g6/english/audio-ar/g6u12g0.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نستعمل until بمعنى «حتى» لنقول متى ينتهي الشيء.		g6/english/audio-ar/g6u12g1.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نستعمل المضارع البسيط للحقائق العلمية، ونضيف s للفعل مع he / she / it.		g6/english/audio-ar/g6u13g0.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نعبّر عن رأينا بـ I think ...، ونوافق بـ I agree with you، ونعارض بـ I don't agree with you.		g6/english/audio-ar/g6u15g0.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	more exciting than للمقارنة، و the most exciting للتفضيل.		g6/english/audio-ar/g6u15g1.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نستعمل because لنذكر سبب حبّنا لأصدقائنا.		g6/english/audio-ar/g6u16g0.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	بعض الأفعال يأتي بعدها الفعل مع ing مثل enjoy و hate و love، وبعضها يأتي بعدها to مع الفعل مثل hope و promise و want.		g6/english/audio-ar/g6u16g1.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نصف كيف نفعل الشيء بإضافة ly إلى الصفة غالبًا: quick → quickly، clear → clearly، rude → rudely.		g6/english/audio-ar/g6u17g0.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نراجع لغة الوحدات 15–17: ظروف الحال مثل slowly و angrily، و I agree with you.		g6/english/audio-ar/g6u18g0.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نكتب التاريخ بالعدد الترتيبي: the 13th of August، ونقرؤه the thirteenth of August.		g6/english/audio-ar/g6u3g1.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	ننهي السؤال بعلامة استفهام (question mark).		g6/english/audio-ar/g6u3g2.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نستعمل while مع الماضي المستمر لحدث طويل كان يجري، ويقع خلاله حدث آخر.		g6/english/audio-ar/g6u4g0.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نضع فاصلة (comma) بعد الجزء الذي يبدأ بـ while في أول الجملة، وبين الأشياء في القائمة.		g6/english/audio-ar/g6u4g1.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نقارن بين اثنين بـ stronger than، ونفضّل واحدًا على الجميع بـ the strongest.		g6/english/audio-ar/g6u5g1.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نستعمل should لنقدّم نصيحة، و shouldn't لننصح بعدم فعل شيء، ويأتي بعدهما الفعل في صيغته الأصلية.		g6/english/audio-ar/g6u6g0.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نستعمل because لنذكر السبب.		g6/english/audio-ar/g6u6g1.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نستعمل May I ...? أو Can I ...? لنطلب الإذن بأدب، ونجيب Yes, of course. أو Go ahead.		g6/english/audio-ar/g6u7g0.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نضع علامة التعجب (exclamation mark) بعد جملة فيها فرح أو دهشة.		g6/english/audio-ar/g6u7g1.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نستعمل must لما يجب فعله، و mustn't (must not) لما يُمنع فعله، ويأتي بعدهما الفعل في صيغته الأصلية.		g6/english/audio-ar/g6u8g0.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نستعمل الفاصلة العليا في الاختصار مثل mustn't و don't، وفي الملكية مثل Ben's mum.		g6/english/audio-ar/g6u8g1.mp3
+E-g6-audio-ar(Arabic grammar explanation containing English)	g6/english/audio-ar.js	-	map key	نراجع لغة الوحدات 6–8: النصيحة بـ should، والإلزام بـ must، والاستئذان بـ May I.		g6/english/audio-ar/g6u9g0.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	يُستعمل فعل الكينونة للتعريف والوصف: I am، he/she/it is، you/we/they are. النفي بإضافة not، والسؤال بتقديم الفعل على الفاعل.		g8/english/audio-ar/fg0-8406032a.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	I/he/she/it was، you/we/they were.		g8/english/audio-ar/fg1-8cdff8a1.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	للتعبير عن الملكية: I/you/we/they have، he/she/it has. النفي: don't have / doesn't have، والسؤال: Do you have …? / Does she have …?		g8/english/audio-ar/fg2-26836233.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	للعادات والحقائق. نضيف s أو es للفعل مع he/she/it. النفي بـ don't/doesn't + الفعل الأصلي، والسؤال بـ Do/Does في البداية.		g8/english/audio-ar/fg3-96d424aa.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	ضمائر الفاعل: I, you, he, she, it, we, they. ضمائر المفعول: me, you, him, her, it, us, them. صفات الملكية: my, your, his, her, its, our, their.		g8/english/audio-ar/fg4-f7fc7e0e.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	لما يحدث الآن: am/is/are + فعل + ing.		g8/english/audio-ar/fg5-5f7339df.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	للتعبير عن وجود شيء: There is مع المفرد، There are مع الجمع.		g8/english/audio-ar/fg6-7d34189a.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	الحركات القصيرة: a في cat، e في bed، i في sit، o في hot، u في cup		g8/english/audio-ar/fp0-94276a00.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	يُستعمل المضارع البسيط للتعبير عن العادات والأفعال المتكرّرة والحقائق الثابتة، ويتكوّن من الفعل في صيغته الأصلية مع إضافة (s/es) للمفرد الغائب. أمّا المضارع المستمر فيُعبّر عن حدثٍ يجري الآن أو في فترةٍ مؤقّتة، ويتكوّن من (am/is/are + الفعل + ing).		g8/english/audio-ar/u1g0-7c11001c.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	يُستعمل المضارع المستمر أيضًا لوصف أمرٍ يتغيّر تدريجيًّا عبر فترةٍ طويلة، وغالبًا مع أفعال مثل get وgrow وrise وfall.		g8/english/audio-ar/u1g1-69250b06.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	هناك أفعال تدلّ على الحالة أو الشعور أو المعرفة لا تُستعمل عادةً في صيغة المستمر، مثل: love, like, hate, know, prefer, mean, need, understand, want.		g8/english/audio-ar/u1g2-d6562f62.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	تُستعمل الأفعال look, smell, taste, sound, feel, seem في المضارع البسيط للتعبير عن الانطباع، ويتبعها صفة، أو like + اسم، أو (seem + to + فعل).		g8/english/audio-ar/u2g0-6b507fe2.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	تُستعمل can للقدرة في الحاضر وcould للقدرة في الماضي، ويأتي بعدهما الفعل في صيغته الأصلية دون to. والنفي: can't / couldn't.		g8/english/audio-ar/u2g1-789c2488.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	تُستعمل (used to + الفعل) للتعبير عن فعلٍ كان يتكرّر في الماضي ولم يعد يحدث. في السؤال والنفي نستعمل did / didn't + use to (دون d).		g8/english/audio-ar/u2g2-5d9c27a2.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	يتكوّن المضارع التامّ من (have/has + التصريف الثالث للفعل)، ويربط الماضي بالحاضر. just تعني (للتوّ) وتأتي قبل التصريف الثالث، وalready تعني (بالفعل/مسبقًا)، وyet تأتي في آخر الجملة المنفية أو السؤال بمعنى (بعد/حتى الآن).		g8/english/audio-ar/u3g0-f86fa557.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	نسأل عن التجارب في الحياة بـ (Have you ever + التصريف الثالث؟)، ونستعمل never للنفي.		g8/english/audio-ar/u3g1-0c30ef45.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	تُستعمل for مع مدّة زمنية (for three weeks)، وsince مع نقطة بداية في الزمن (since 1890).		g8/english/audio-ar/u3g2-7ffc0e3e.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	يتكوّن من (have/has + been + الفعل + ing)، ويُعبّر عن فعلٍ بدأ في الماضي واستمرّ حتى الآن، وغالبًا مع for وsince.		g8/english/audio-ar/u4g0-6f9cff73.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	للنصيحة نستعمل: had better ('d better) + الفعل، وshould. وللاقتراح: What about + فعل بـ ing؟ ونفي had better هو had better not.		g8/english/audio-ar/u4g1-27697ebd.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	must وhave to للإلزام، وmustn't للمنع (لا يجوز)، أمّا don't have to فتعني عدم الضرورة، وshouldn't تعني (لا ينبغي).		g8/english/audio-ar/u4g2-c8b633c8.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	صفات الملكية (my, your, his, her, our, their) تأتي قبل الاسم، أمّا ضمائر الملكية (mine, yours, his, hers, ours, theirs) فتحلّ محلّ الاسم. ونسأل عن المالك بـ Whose.		g8/english/audio-ar/u5g0-5a41c8f1.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	تُستعمل too للموافقة في الجمل المثبتة، وeither للموافقة في الجمل المنفية، وتأتيان في آخر الجملة.		g8/english/audio-ar/u5g1-6bf3be34.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	some- تعني (شخص/شيء/مكان ما)، وevery- تعني (كلّ الناس/كلّ شيء/كلّ مكان)، وتأتي مع فعلٍ مفرد.		g8/english/audio-ar/u5g2-1841221e.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	تُستعمل هذه الصيغة للحقائق العامّة والقواعد والنصائح: الشرط في المضارع البسيط وجواب الشرط في المضارع البسيط أو مع should/must/have to.		g8/english/audio-ar/u6g0-0afed919.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	تتكوّن من (If + المضارع البسيط، + will / won't + الفعل) للحديث عن نتيجةٍ محتملة في المستقبل.		g8/english/audio-ar/u6g1-044c1628.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	للصفات القصيرة نضيف er للمقارنة وest للتفضيل (with the)، وللصفات الطويلة نستعمل more / the most. وللمساواة: as + صفة + as، وللنفي: not as … as.		g8/english/audio-ar/u8g0-7c020ee5.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	تُقارن الظروف المنتهية بـ ly باستعمال more، أمّا الظروف الشاذّة: hard → harder، fast → faster، well → better.		g8/english/audio-ar/u8g1-ba092b22.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	تُستعمل some في الجمل المثبتة وفي العروض والطلبات، وany في النفي والسؤال، مع الأسماء المعدودة الجمع وغير المعدودة.		g8/english/audio-ar/u9g0-e156878b.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	How many مع الأسماء المعدودة الجمع، وHow much مع الأسماء غير المعدودة وللسؤال عن السعر. وكذلك many / much.		g8/english/audio-ar/u9g1-523c05db.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	نستعمل a/an مع المفرد المعدود غير المحدّد، وthe مع الشيء المعروف أو المحدّد، ولا نستعمل أداةً عند الحديث عن الأشياء بشكلٍ عامّ.		g8/english/audio-ar/u9g2-db2b2442.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	نحدّد الشخص بقول (the one + with + صفة جسدية أو شيء) أو (the one + in + لباس) أو بموقعه (on the left / in the centre).		g8/english/audio-ar/u10g0-86fefe46.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	تُستعمل who للأشخاص، وwhich للأشياء، وthat لكليهما، لربط جملتين وتحديد الاسم المقصود.		g8/english/audio-ar/u10g1-08b70d22.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	نعرض بـ Would you like …? ونقبل بـ Yes, please / I'd love to، ونرفض بلطف بـ No, thanks، ونعبّر عن التفضيل بـ I'd prefer to + الفعل.		g8/english/audio-ar/u11g0-7d8ca46c.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	نعبّر عن الغرض أو السبب بـ (to + الفعل) أو (in order to + الفعل).		g8/english/audio-ar/u11g1-0933165e.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	عند نقل كلامٍ قيل للتوّ نستعمل says (يقول) دون تغيير زمن الفعل، مع تغيير الضمائر حسب المعنى.		g8/english/audio-ar/u12g0-f9562856.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	عند نقل السؤال يصبح ترتيب الكلمات كترتيب الجملة الخبرية (الفاعل ثمّ الفعل) دون do/does ودون علامة استفهام.		g8/english/audio-ar/u12g1-65587436.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	عبارات مهمّة للمكالمات: ... speaking للتعريف بالنفس، Could I speak to …? لطلب شخص، Could you hold, please? للانتظار.		g8/english/audio-ar/u12g2-2cb376b4.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	بعض الأفعال المركّبة لا تأخذ مفعولًا (hurry up). وبعضها يأخذ مفعولًا يأتي بعد الحرف أو بينهما (turn off the computer / turn the computer off)، أمّا إذا كان المفعول ضميرًا فيأتي بين الفعل والحرف فقط (turn it off).		g8/english/audio-ar/u13g0-4038f029.mp3
+E-g8-audio-ar(Arabic grammar explanation containing English)	g8/english/audio-ar.js	-	map key	في th تضع طرف لسانك بين أسنانك برفق.		g8/english/audio-ar/z8-msa.mp3
