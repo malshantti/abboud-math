@@ -86,7 +86,7 @@ function showStep(q,btn){const box=$('#qstep'),st=stepOf(q);if(!box||!st)return;
  btn.setAttribute('aria-expanded',String(open));const t=btn.querySelector('span');if(t)t.textContent=open?'أخفِ الشرح':'اقرأ الشرح مرّة أخرى'}
 R.after_quiz=function(){if(!Q)return;let sel=-1;const q=Q.qs[Q.i];Q.shownAt=Date.now();
  $$('.opt').forEach(b=>b.onclick=()=>{if($('#fb').classList.contains('show')||b.disabled||!settled())return;$$('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=+b.dataset.i;$('#qchk').disabled=false});
- $('#qx').onclick=()=>{Q=null;history.back()};
+ $('#qx').onclick=()=>{const go=()=>{Q=null;history.back()};if(window.BUSTAN_QUIT&&(Q.i>0||$('#fb').classList.contains('show')))BUSTAN_QUIT.ask({opener:$('#qx'),onLeave:go});else go()};
  $('#qchk').onclick=()=>{if(sel<0||$('#fb').classList.contains('show')||!settled())return;const ok=q.oo[sel].ok;
   const v=LP?LP.answer({items:Q.qs,pos:Q.i,res:Q.res,shownAt:Q.shownAt,requeue:Q.requeue},ok,Date.now()):{event:ok?'good':'miss',praise:ok,requeued:false};if(!v)return;
   if(!LP)Q.res[q.idx].first=ok;
