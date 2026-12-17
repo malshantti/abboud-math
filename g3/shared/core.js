@@ -111,6 +111,7 @@ function finish(){const m=Q.meta||{},now=Date.now(),originals=Q.qs.filter(x=>!x.
  for(const k of Object.keys(r.next))S[k]=r.next[k];if(!('rv' in r.next))delete S.rv;
  // lp:1 يَسِم ما تكتبه هذه الحلقة في السجلّ، فما لم يُوسَم كتبته النسخة القديمة (إتقان ٧٠٪ يبقى؛ loop.js legacyKeys).
  const pc=r.pc,xp=r.xp,log={t:now,k:m.key||'',n:m.title||'',pc};if(m.review)log.review=true;if(LP)log.lp=1;S.log.push(log);if(S.log.length>200)S.log.shift();addXP(xp);checkAch();
+  try{if(m.key&&!m.review)dispatchEvent(new CustomEvent('bustan:learn',{detail:{type:'quiz_result',subject:'g'+C.grade+'-'+C.subject,lesson:m.key,score:pc}}))}catch(e){}// سجلّ المتعلّم (journal.js)
  const wrong=Q.wrong;window.__g3wrong=wrong;Q=null;const names=m.names||{},days=e=>LP&&e?LP.daysLabel(LP.daysUntil(e.due,now)):'';
  const recorded=!!m.key&&!m.review,lesson=m.loop==='lesson',good=recorded?r.nowMastered&&pc>=80:pc>=80;
  let note='';
