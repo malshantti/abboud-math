@@ -86,6 +86,80 @@ if(!selG&&!acct){try{const l=JSON.parse(get('bustan_last')||'null');if(l)selG=l.
 renderGrades();renderSubjects();renderResume();
 addEventListener('bustan-rules',()=>{renderGrades();renderSubjects();renderResume()});
 if(q.has('change'))setTimeout(()=>$('#s1h').scrollIntoView({block:'start'}),50);
+// ——— صفحتي: «أكمل من حيث توقفت» و«اليوم» وحلقات تقدّم مواد الصف (learner.js + journal.js) ———
+ICON.fire='<path d="M12 21c-4 0-7-2.7-7-6.6 0-3.1 2-5.2 3.7-7 .3 1.8 1.1 3 2.3 3.6C11 7.5 12.6 5 15.5 3c-.3 2.8.6 4.6 2 6.3 1.1 1.4 1.5 2.9 1.5 4.6 0 4.1-3 7.1-7 7.1z"/>';
+ICON.star='<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>';
+ICON.play='<path d="M8 5.5v13l10-6.5z"/>';ICON.check='<path d="M5 12.5l4.5 4.5L19 7.5"/>';
+const LN='ln1';
+const plural=(n,one,two,few,many)=>n===1?one:n===2?two:n>=3&&n<=10?AR(n)+' '+few:AR(n)+' '+many;
+const daysW=n=>n>0?plural(n,'يوم واحد','يومان','أيام','يومًا'):'تبدأ اليوم';
+const starsW=n=>n>0?plural(n,'نجمة واحدة','نجمتان','نجوم','نجمة'):'لا نجوم بعد';
+// مفعول به لـ«أتممت»: منصوب (درسًا واحدًا، درسين، ٣ دروس، ١١ درسًا).
+const lessonsW=n=>plural(n,'درسًا واحدًا','درسين','دروس','درسًا');
+function loadLearner(){
+ if(window.LEARNER&&window.JOURNAL&&window.BUSTAN_LESSONS)return Promise.resolve(true);
+ const one=f=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=f+'?v='+LN;s.onload=ok;s.onerror=no;document.body.append(s)});
+ return ['learner-index.js','learner.js','journal.js'].reduce((p,f)=>p.then(()=>window[{'learner-index.js':'BUSTAN_LESSONS','learner.js':'LEARNER','journal.js':'JOURNAL'}[f]]||one(f)),Promise.resolve()).then(()=>!!(window.LEARNER&&window.JOURNAL&&window.BUSTAN_LESSONS));
+}
+const splitCode=c=>{const m=/^g(\d+)-([a-z]+)$/.exec(c||'');return m?{g:+m[1],s:m[2]}:null};
+const openable=c=>{const x=splitCode(c);return x&&active(x.g,x.s)&&ent(x.g,x.s)==='ok'?active(x.g,x.s):null};
+// رابط الدرس نسبيّ إلى جذر الموقع (الصفحة الرئيسية في الجذر نفسه)
+const rel=h=>String(h||'').replace(/^\/+/,'');
+/* أين يكمل الطفل في مادة: آخر درس فتحه إن لم يكتمل، وإلا الدرس التالي بترتيب الكتاب. */
+function pickLesson(sum,lastId){
+ const L=window.LEARNER,st=L.lessonStates(sum.subject,L.read(sum.subject));
+ const lid=lastId||(sum.lastLesson&&sum.lastLesson.id);
+ if(lid&&st&&st.lessons[lid]&&!st.lessons[lid].done){const t=L.lessonTitle(sum.subject,lid);if(t)return{id:lid,title:t,href:L.lessonHref(sum.subject,lid),resume:true}}
+ return sum.nextLesson?Object.assign({resume:false},sum.nextLesson):null;
+}
+function learnerHome(){
+ const L=window.LEARNER,J=window.JOURNAL,box=$('#learn');if(!box||!L||!J)return;
+ // view(): السجلّ، ولا يقلّ عمّا حقّقه الطفل في مواده قبله (LEARNER.legacy)، فلا تظهر سلسلة طفل قديم صفرًا.
+ let j=null,st=null;try{j=J.read();st=J.view?J.view():J.stats(j)}catch(e){return}
+ const sums={};L.codes().forEach(c=>{if(openable(c))try{sums[c]=L.summary(c)}catch(e){}});
+ const started=Object.values(sums).filter(x=>x.done>0||x.lastLesson||x.updatedAt).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+ const G=fixedG||selG||(j.last&&splitCode(j.last.subject)&&splitCode(j.last.subject).g)||(started[0]&&started[0].grade)||null;
+ // البطاقة الكبرى
+ let cont=null;
+ if(j.last&&sums[j.last.subject]){const p=pickLesson(sums[j.last.subject],j.last.lesson);if(p)cont={sum:sums[j.last.subject],l:p}}
+ if(!cont)for(const x of started){const p=pickLesson(x);if(p){cont={sum:x,l:p};break}}
+ let fresh=false;
+ if(!cont&&G){const f=C.subjects.map(s=>sums['g'+G+'-'+s.id]).find(x=>x&&x.nextLesson);if(f){cont={sum:f,l:Object.assign({resume:false},f.nextLesson)};fresh=true}}
+ const subj=c=>C.subjects.find(s=>s.id===splitCode(c).s)||{};
+ const link=(x,l)=>rel(l&&l.href||L.lessonHref(x.subject));
+ let html=`<h2 class="vh" id="learn-h">صفحتي</h2>`;
+ html+=`<ul class="ln-stats" aria-label="إنجازك"><li class="ln-fire${st.activeToday?' on':''}">${svg('fire',22)}<span><b>${esc(daysW(st.streak))}</b><small>سلسلة أيامك${st.activeToday?' · تعلّمت اليوم':''}</small></span></li><li class="ln-star">${svg('star',22)}<span><b>${esc(starsW(st.stars))}</b><small>نجومك</small></span></li></ul>`;
+ if(cont){const s=subj(cont.sum.subject);
+  const head=fresh?'ابدأ رحلتك':'أكمل من حيث توقفت',verb=cont.l.resume?'أكمل الدرس':fresh?'ابدأ':'الدرس التالي';
+  html+=`<section class="ln-cont" aria-labelledby="ln-cont-h"><span class="ri si c-${s.color||'g'}">${svg(s.icon||'sprout',30)}</span><span class="rt"><h3 id="ln-cont-h">${head}</h3><b class="ln-title" id="ln-cont-t" dir="auto">${esc(cont.l.title)}</b><small>${esc(sname(splitCode(cont.sum.subject).s))} · ${esc(gname(cont.sum.grade))}${cont.l.unit?' · <span dir="auto">'+esc(cont.l.unit)+'</span>':''}</small></span><a class="btn" data-code="${esc(cont.sum.subject)}" href="${esc(link(cont.sum,cont.l))}" aria-describedby="ln-cont-t">${verb} ${svg('go',18)}</a></section>`;
+ }
+ // «اليوم»: اقتراح واحد لكل مادة بدأها الطفل (غير مادة البطاقة الكبرى)
+ const today=started.filter(x=>!cont||x.subject!==cont.sum.subject).slice(0,6);
+ if(today.length){
+  html+=`<section class="ln-today" aria-labelledby="ln-today-h"><h3 id="ln-today-h">اليوم</h3><ul>`+today.map(x=>{const s=subj(x.subject),p=pickLesson(x),e=openable(x.subject);
+   const t=p?`<b dir="auto">${esc(p.title)}</b>`:'<b>أتممت دروس المادة كلّها</b>',sub=`${esc(sname(splitCode(x.subject).s))}${x.grade!==G?' · '+esc(gname(x.grade)):''}`;
+   return `<li><a data-code="${esc(x.subject)}" href="${esc(p?link(x,p):e.path)}"><span class="si c-${s.color||'g'}">${svg(s.icon||'sprout',22)}</span><span class="tt">${t}<small>${sub} · ${p?(p.resume?'أكمل الدرس':'الدرس التالي'):'راجع ما تعلّمت'}</small></span>${svg('go',18)}</a></li>`}).join('')+`</ul></section>`;
+ }
+ // حلقة تقدّم لكل مادة في صفّ الطفل
+ const ring=G?C.subjects.map(s=>sums['g'+G+'-'+s.id]).filter(Boolean):[];
+ if(ring.length){
+  const R=18,CIR=2*Math.PI*R;
+  html+=`<section class="ln-rings" aria-labelledby="ln-rings-h"><h3 id="ln-rings-h">موادّ ${esc(gname(G))}</h3><ul>`+ring.map(x=>{const s=subj(x.subject),e=openable(x.subject),pc=x.percent;
+   const lbl=`${sname(splitCode(x.subject).s)}: ${AR(pc)}٪، `+(x.done?`أتممت ${lessonsW(x.done)} من ${AR(x.total)}`:`لم يكتمل أي درس بعد من ${AR(x.total)}`);
+   return `<li><a data-code="${esc(x.subject)}" href="${esc(e.path)}" aria-label="${esc(lbl)}"><span class="ring c-${s.color||'g'}"><svg viewBox="0 0 44 44" width="64" height="64" aria-hidden="true" focusable="false"><circle cx="22" cy="22" r="${R}" class="tr"/>${pc>0?`<circle cx="22" cy="22" r="${R}" class="pr" stroke-dasharray="${(CIR*pc/100).toFixed(2)} ${CIR.toFixed(2)}" transform="rotate(-90 22 22)"/>`:''}</svg><span class="pc" aria-hidden="true">${AR(pc)}٪</span></span><span class="rn" aria-hidden="true">${esc(sname(splitCode(x.subject).s))}<small>${AR(x.done)} / ${AR(x.total)}</small></span></a></li>`}).join('')+`</ul></section>`;
+ }
+ if(!cont&&!today.length&&!ring.length){box.classList.add('hidden');box.innerHTML='';$('#all-h').classList.add('hidden');return}
+ html+=`<p class="ln-all"><a href="#all-h">${svg('swap',18)} كل المواد</a></p>`;
+ box.innerHTML=html;box.classList.remove('hidden');
+ $('#all-h').classList.remove('hidden');$('#resume').classList.add('hidden');
+ const hp=document.querySelector('#student-home .hero p');if(hp)hp.textContent=cont&&!fresh?'تابع درسك، أو اختر مادة أخرى.':'اختر درسك، وزيتون يرافقك في كل خطوة.';
+ box.querySelectorAll('a[data-code]').forEach(a=>a.addEventListener('click',()=>{const x=splitCode(a.dataset.code),e=openable(a.dataset.code);if(e)set('bustan_last',JSON.stringify({grade:x.g,subject:x.s,path:e.path,t:Date.now()}))}));
+}
+const renderLearner=()=>{try{learnerHome()}catch(e){/* تبقى قائمة المواد كما هي */}};
+loadLearner().then(ok=>{if(ok)renderLearner()}).catch(()=>{});
+addEventListener('bustan-rules',renderLearner);
+addEventListener('storage',e=>{if(!e.key||/bustan_journal_v1$|^bustan_p_/.test(e.key))renderLearner()});
+addEventListener('bustan:progress-restored',renderLearner);
 // الوضع الليلي (المفتاح نفسه المستخدم داخل المادة)
 const tb=$('#theme');const paint=()=>{const d=document.documentElement.dataset.theme==='dark';tb.innerHTML=svg(d?'sun':'moon',22)};paint();
 tb.onclick=()=>{const d=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=d;set('abboud_theme',d);paint()};

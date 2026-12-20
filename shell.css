@@ -131,3 +131,49 @@
 /* UX #11: header tap targets >=44px on phones */
 @media (max-width:899px){.top .switch-mini,.top .themebtn,.top button,.top [role=button],.top a.iconbtn{min-width:44px!important;min-height:44px!important;box-sizing:border-box}}
 @media (max-width:899px){.top a.mini,.bk-shell-bar a,.top a:not(.skip-link){min-height:44px!important;min-width:44px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}}
+/* شارة المتعلّم (shell.js): سلسلة واحدة ونجوم واحدة لكل المواد، صغيرة وهادئة. */
+.bk-learn{display:inline-flex;align-items:center;gap:3px;flex:none;padding:2px 10px;border-radius:999px;background:rgba(127,127,127,.14);color:inherit;font:800 15px/1.6 Baloo,Cairo,sans-serif;text-decoration:none;white-space:nowrap;min-height:36px;box-sizing:border-box}
+.bk-learn b{font-weight:800}
+.bk-learn-s{margin-inline-start:6px}
+.bk-learn-f,.bk-learn-s{font-size:14px;line-height:1}
+.bk-learn:not(.bk-learn-today) .bk-learn-f{filter:grayscale(1);opacity:.6}
+.bk-learn:hover{background:rgba(127,127,127,.22)}
+.bk-learn:focus-visible{outline:3px solid #dca349;outline-offset:2px}
+.g1-topbar .bk-learn{min-height:46px;padding:4px 12px;background:#fff;border:1.5px solid #e1e7d7;color:#4e6635;font-size:17px}
+[data-theme=dark] .g1-topbar .bk-learn{background:#1c2620;border-color:#34432f;color:#dfe8d6}
+.bk-sub-hidden{display:none!important}
+@media(max-width:420px){.bk-learn{padding:2px 7px;font-size:14px;gap:2px}.bk-learn-s{margin-inline-start:3px}.g1-topbar .bk-learn{padding:4px 9px;font-size:15px}}
+/* الصفان الأول والثاني على الهاتف: الشارة إضافة إلى ثلاثة أزرار دائرية، فتُختصر إلى 🔥 والعدد بعرض زرّ واحد
+   (النجوم في اسمها المقروء)، وتقلّ الفراغات، ويختفي نص الشعار عند ٣٦٠ وأقل، ويلتف الصف إن ظهر «نتعلّم دون إنترنت». */
+@media(max-width:420px){
+ .g1-topbar .g1-actions{gap:6px!important;flex-wrap:wrap!important;row-gap:6px!important}
+ .g1-topbar .bk-learn{min-width:46px;padding:4px 6px;justify-content:center;font-size:15px}
+ .g1-topbar .bk-learn-s,.g1-topbar .bk-learn-n{display:none}
+}
+@media(max-width:360px){.g1-topbar .bk-crumb-home{display:none}}
+
+/* «ماذا بعد»: لوحة سفلية بعد إكمال درس (shell.js) */
+.bk-next{position:fixed;inset:0;z-index:9990;display:flex;align-items:flex-end;justify-content:center;font-family:Baloo,Cairo,Tahoma,sans-serif}
+.bk-next-back{position:absolute;inset:0;background:rgba(20,30,22,.45)}
+.bk-next-in{position:relative;width:min(560px,100%);max-height:90vh;overflow:auto;box-sizing:border-box;background:#fff;color:#293a2d;border-radius:24px 24px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:10px;animation:bkNextUp .28s ease-out}
+@keyframes bkNextUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.bk-next h2{margin:0 0 0 44px;font-size:22px;line-height:1.35}
+.bk-next-stars{font-size:18px;white-space:nowrap}
+.bk-next-l{margin:0;color:#5b6557;font:600 15px/1.6 Cairo,sans-serif;overflow-wrap:anywhere}
+.bk-next-x{position:absolute;top:12px;inset-inline-end:12px;width:44px;height:44px;border-radius:14px;border:1.5px solid #e5e9df;background:#fff;color:inherit;font:700 24px/1 sans-serif;cursor:pointer}
+.bk-next-go,.bk-next-alt{display:block;text-decoration:none;border-radius:18px;padding:12px 16px;min-height:48px;box-sizing:border-box}
+.bk-next-go{background:#6c854c;color:#fff;box-shadow:0 4px 0 #4e6635}
+.bk-next-alt{background:#edf4f7;color:#293a2d;border:1.5px solid #d6e3ea}
+.bk-next-go small,.bk-next-alt small{display:block;font:700 13px Cairo,sans-serif;opacity:.9}
+.bk-next-go b,.bk-next-alt b{display:block;font-size:17px;line-height:1.45;overflow-wrap:anywhere}
+.bk-next-all{margin:0;font-weight:800;font-size:17px}
+.bk-next-s{margin:2px 0 0;font:700 14.5px/1.6 Cairo,sans-serif;color:#b45309}
+.bk-next-later{align-self:center;min-height:44px;padding:6px 18px;border:0;background:none;color:#46798d;font:800 15px Cairo,sans-serif;cursor:pointer;text-decoration:underline}
+.bk-next a:focus-visible,.bk-next button:focus-visible{outline:3px solid #46798d;outline-offset:2px}
+[data-theme=dark] .bk-next-in{background:#243129;color:#e6edde}
+[data-theme=dark] .bk-next-x{background:#243129;border-color:#3a493a}
+[data-theme=dark] .bk-next-l{color:#abb7a2}
+[data-theme=dark] .bk-next-alt{background:#263d46;color:#e6edde;border-color:#35545f}
+[data-theme=dark] .bk-next-s{color:#fdba74}
+[data-theme=dark] .bk-next-later{color:#9cc3d5}
+@media(prefers-reduced-motion:reduce){.bk-next-in{animation:none}}
