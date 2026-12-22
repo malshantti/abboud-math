@@ -288,11 +288,14 @@
     const current=session;if(!current||current.busy)return;current.busy=true;
     const lessonMode=current.mode==='lesson',out=plan(state,{mode:current.mode,lessonId:lessonMode?current.lesson.id:null,items:current.items,results:current.results,now:Date.now(),ids,isDone:done,attempts:current.attempts});
     const next=out.next,points=out.points;
+    /* سجلّ المتعلّم (journal.js): «أتمّ الدرس» أوّل مرّة يُتقنه فقط؛ سجلّ قديم بلا best أُنهي بقاعدة النسخة السابقة فلا يُعاد عدّه. */
+    const prev=(state.completed||{})[current.lesson&&current.lesson.id],firstMastery=lessonMode&&out.mastered&&!(prev&&(prev.masteredAt||!Number.isInteger(prev.best)));
     /* الحالة تُحدَّث بمجرد نجاح الحفظ، حتى لو أُغلقت النافذة أثناءه، فلا يمحو الدرسُ التالي هذا الدرسَ من التخزين. */
     const ok=await save(JSON.stringify(next));if(ok)state=next;
     if(session!==current||serial!==current.token){if(ok)setTimeout(()=>{if(!session){render();query('#main').focus();}},0);return;}
     if(!ok){current.busy=false;query('.g1-modal-body').innerHTML='<p class="g1-notice" role="alert">تعذّر حفظ الخطوة. تأكّد من ملف الطالب والمساحة المتاحة، ثم أعد المحاولة.</p>'+button('أحاول حفظ الخطوة','retry-save');const bar=query('.g1-actionbar');if(bar)bar.hidden=true;return;}
     current.saved=true;
+    if(firstMastery)try{dispatchEvent(new CustomEvent('bustan:learn',{detail:{type:'lesson_complete',subject:'g2-'+C.id,lesson:current.lesson.id,score:points,stars:out.stars}}))}catch(_){}
     /* «أحسنت» في النهاية فقط لثلاث نجوم (٩٠٪ فأكثر). */
     const n=out.stars,tier=n===3?'done3':(lessonMode?'done':'roundDone')+n,heading=LOOP_TEXT[tier],mastered=out.mastered,rec=out.rec;
     const note=LOOP_TEXT[lessonMode?(mastered?(out.entry?'noteMasteredLater':n===3?'noteMasteredFull':'noteMastered'):'noteAgain'):current.mode==='review'?(out.anyMiss?'noteReviewMiss':'noteReviewDone'):(out.queued.length?'noteQueued':out.anyMiss?'noteAdventureMiss':'noteAdventureDone')];
@@ -372,10 +375,17 @@
 
     else if(action==='print')window.print();
   });
-  window.addEventListener('hashchange',()=>{render();query('#main').focus();});
+  /* رابط مباشر من صفحة الطفل الرئيسية أو لوحة «ماذا بعد» (learner.js): #/home?l=<id> يختار فصل الدرس الدراسي ثم يفتح الدرس نفسه،
+     فيصل الطفل إلى الدرس الموعود لا إلى درس الفصل المعروض. يُستبدل الرابط بـ #/home فلا يُعاد فتحه عند التحديث. */
+  function openLinked(){const m=/^#\/home\?l=([^&#]+)/.exec(location.hash);if(!m||!state)return false;
+    try{history.replaceState(null,'',location.pathname+location.search+'#/home');}catch(_){}
+    let id='';try{id=decodeURIComponent(m[1]);}catch(_){return false;}
+    const lesson=curriculum.find(l=>l.id===id)||curriculum.find(l=>(merged[l.id]||[]).includes(id));if(!lesson)return false;
+    term=lesson.term||1;render();begin(lesson);return true;}
+  window.addEventListener('hashchange',()=>{if(openLinked())return;render();query('#main').focus();});
   window.addEventListener('storage',event=>{if(['bustan_owner','bustan_session'].includes(event.key))closeSession();});
   for(const event of ['online','offline'])window.addEventListener(event,()=>{const target=query('.g1-connection');if(target)target.textContent=navigator.onLine?'جاهزون لنتعلّم':'نتعلّم دون إنترنت';});
-  P.ready.then(ok=>{if(!ok){app.innerHTML='<p class="g1-notice" role="alert">'+esc(P.error()||'تعذّر قراءة ملفك. أعد فتحه من صفحة الدخول.')+'</p>';return;}if(!P.PER.includes(C.key)){app.innerHTML='<p class="g1-notice" role="alert">أعد فتح الموقع متصلًا بالإنترنت لاستكمال تجهيز الصف الثاني.</p>';return;}student=P.current();if(!student){location.replace('../../login.html?next='+encodeURIComponent('g2/'+C.id+'/'));return;}save=P.writer(C.key);state=normalize(P.readProgress(C.key),ids);render();try{if(P.current()?.id===student.id)localStorage.setItem('bustan_last',JSON.stringify({grade:2,subject:C.id,path:'g2/'+C.id+'/',t:Date.now()}));}catch(_){}
+  P.ready.then(ok=>{if(!ok){app.innerHTML='<p class="g1-notice" role="alert">'+esc(P.error()||'تعذّر قراءة ملفك. أعد فتحه من صفحة الدخول.')+'</p>';return;}if(!P.PER.includes(C.key)){app.innerHTML='<p class="g1-notice" role="alert">أعد فتح الموقع متصلًا بالإنترنت لاستكمال تجهيز الصف الثاني.</p>';return;}student=P.current();if(!student){location.replace('../../login.html?next='+encodeURIComponent('g2/'+C.id+'/'));return;}save=P.writer(C.key);state=normalize(P.readProgress(C.key),ids);render();openLinked();try{if(P.current()?.id===student.id)localStorage.setItem('bustan_last',JSON.stringify({grade:2,subject:C.id,path:'g2/'+C.id+'/',t:Date.now()}));}catch(_){}
     if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{const target=query('.g1-connection');if(target)target.textContent='تعذّر تجهيز الأنشطة دون إنترنت. أبقِ الصفحة مفتوحة.';});
   }).catch(()=>{app.innerHTML='<p class="g1-notice" role="alert">تعذّر فتح ملف الطالب. عُد إلى صفحة الدخول.</p>';});
 })();
