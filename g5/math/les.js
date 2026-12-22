@@ -22,7 +22,18 @@ const FX=(l,s)=>String(s).replace(/(^|[\s(«>])ص\s*([0-9٠-٩]+(?:\s*[–-]\s*[
 A.bookPage=PGL;A.bookText=FX;
 const ALLT=uniqT(LES.flatMap(l=>(l.terms||[]).map(t=>[t[0],FX(l,t[1])])));
 function bookQs(l){const E=(window.CFG||{}).subject==='english',W=t=>E?'<span class="ltr" dir="ltr">'+esc(t)+'</span>':esc(t);return (l.bmc||[]).map(b=>({img:b[4]||'',context:b[5]||null,html:E?1:0,q:W(FX(l,b[0]))+'<br><small class="mut">من أسئلة كتاب الطالب ص '+PGL(l,b[3])+'</small>',o:E?b[1].map(t=>W(FX(l,t))):b[1].map(t=>FX(l,t)),a:b[2],keep:b[1].length<3?0:0,ex:(b[5]&&b[5].feedback)||'الإجابة: '+FX(l,b[1][b[2]])+' (كتاب الطالب ص '+PGL(l,b[3])+')'}))}
-function lesQs(l){if(l.bo&&(l.bmc||[]).length)return shuffle(bookQs(l)).slice(0,14);const g=gens(l).length,bk=shuffle(bookQs(l)),n=Math.max(10,Math.min(bk.length,14));const rest=shuffle(termQs(l,g?2:4).concat(factQs(l,g?2:4)).concat(genQs(l,g?6:0)));return shuffle(bk.concat(rest).slice(0,n))}
+/* اختبار الدرس يتجدّد في كل محاولة، فلا يُجتاز من الذاكرة: أسئلة الكتاب نصف الاختبار أو أكثر بقليل فقط (عيّنة عشوائية منها)،
+   وأسئلة المولّدات بأعداد جديدة كل مرّة (دروس الرياضيات التي لها مولّدات)، ثم المفاهيم بالاتّجاهين والصواب والخطأ.
+   وفي الجلسة نفسها تُقدَّم أسئلة الكتاب التي لم تظهر في المحاولة السابقة (LAST في الذاكرة فقط، لا يُحفظ).
+   ما لا يكفي يُكمَل من الكتاب ثم من المولّدات، فطول الاختبار كما كان (١٠ إلى ١٤). دروس «الكتاب فقط» (bo) كما هي. */
+const LAST=new Map(),qk=q=>String(q.q);
+function lesQs(l){let bk=shuffle(bookQs(l));if(l.bo&&bk.length)return bk.slice(0,14);
+ const seen=LAST.get(l.id)||new Set();bk=bk.filter(q=>!seen.has(qk(q))).concat(bk.filter(q=>seen.has(qk(q))));
+ const g=gens(l).length,n=Math.max(10,Math.min(bk.length,14)),take=(a,k)=>a.splice(0,Math.max(0,k));
+ const gn=g?genQs(l,n):[],tf=shuffle(termQs(l,4).concat(factQs(l,4)));
+ const out=take(bk,Math.ceil(n*(g?0.4:0.6))).concat(take(gn,Math.round(n*0.4)));LAST.set(l.id,new Set(out.map(qk)));
+ out.push(...take(tf,n-out.length));out.push(...take(bk,n-out.length));out.push(...take(gn,n-out.length));
+ return shuffle(out)}
 A.gen={termQs,factQs,numQs:genQs,lesQs,bookQs,LES,NUM:Object.fromEntries(LES.map(l=>[l.id,gens(l)]))};
 R.home=function(){return ''};
 R.u=function(id){const l=LES.find(x=>x.id===id);if(!l)return R.home();S.seen[id]=1;A.save();const u=l.u;
