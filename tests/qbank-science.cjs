@@ -1,5 +1,5 @@
 'use strict';
-// AI-written question banks for science in grades 4, 5 and 7 (g4/science, g5/science, g7/science qbank.js).
+// AI-written question banks for science in grades 4, 5 and 7 (g4/science, g5/science, g7/science qbank-ai.js).
 // Each file defines window.QBANK = { lessonId: [ {q, o, a, ex, src}, ... ] }. This test checks the shape only;
 // it cannot judge scientific accuracy (that needs a teacher's review). Checked here:
 // - the file says it is AI-written and not teacher-reviewed, and is dated
@@ -21,12 +21,12 @@ const norm = s => String(s)
 const counts = {};
 for (const g of ['g4', 'g5', 'g7']) {
   const dir = path.join(root, g, 'science');
-  const src = fs.readFileSync(path.join(dir, 'qbank.js'), 'utf8');
+  const src = fs.readFileSync(path.join(dir, 'qbank-ai.js'), 'utf8');
   const head = src.split('\n').slice(0, 4).join('\n');
   ok(/AI-written/.test(head) && /NOT teacher-reviewed/.test(head) && /2026-12-23/.test(head), g + ': header marks the bank AI-written, not teacher-reviewed, dated');
   const ctx = vm.createContext({ window: {} });
   vm.runInContext(fs.readFileSync(path.join(dir, 'content.js'), 'utf8'), ctx);
-  vm.runInContext(src, ctx, { filename: g + '/science/qbank.js' });
+  vm.runInContext(src, ctx, { filename: g + '/science/qbank-ai.js' });
   const UNITS = ctx.window.UNITS, QB = ctx.window.QBANK;
   ok(Array.isArray(UNITS) && QB && typeof QB === 'object', g + ': content and bank load');
   const LES = {}; UNITS.forEach(u => u.les.forEach(l => { LES[l.id] = l; }));

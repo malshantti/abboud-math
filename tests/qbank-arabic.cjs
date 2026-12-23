@@ -1,5 +1,5 @@
 'use strict';
-// Arabic grades 4, 5 and 7: the extra question bank gX/arabic/qbank.js (window.QBANK, AI-written, not teacher-reviewed).
+// Arabic grades 4, 5 and 7: the extra question bank gX/arabic/qbank-ai.js (window.QBANK, AI-written, not teacher-reviewed).
 // Checks shape (8 per lesson, 3-4 distinct options, a in range, non-empty ex and src), that every lesson id exists in
 // content.js (window.UNITS) and every UNITS lesson has a bank, that src points at a real part of the lesson, that the file
 // header marks it as AI-written and not reviewed, and that no question repeats a book item, a worked example, a term,
@@ -15,8 +15,8 @@ const jacc = (a, b) => { const A = words(a), B = words(b); if (!A.size || !B.siz
 const SRC = /^(pts|terms|facts|ex|bq|bmc)\[(\d+)\]$/;
 const totals = {};
 for (const g of ['g4', 'g5', 'g7']) {
-  const d = path.join(root, g, 'arabic'), file = path.join(d, 'qbank.js');
-  ok(fs.existsSync(file), g + ': qbank.js exists');
+  const d = path.join(root, g, 'arabic'), file = path.join(d, 'qbank-ai.js');
+  ok(fs.existsSync(file), g + ': qbank-ai.js exists');
   const src = fs.readFileSync(file, 'utf8'), head = src.split('\n').slice(0, 6).join('\n');
   ok(/AI-written/.test(head) && /NOT teacher-reviewed/.test(head) && /2026-12-23/.test(head), g + ': header marks the bank as AI-written, not teacher-reviewed, dated');
   ok(!/<[a-z\/][^>]*>/i.test(src.slice(src.indexOf('\nwindow.QBANK'))), g + ': no HTML in the bank data');

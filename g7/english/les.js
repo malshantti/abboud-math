@@ -16,7 +16,10 @@ function unitT(l){const u=l.u;return u&&u.les?uniqT(u.les.flatMap(x=>(x.terms||[
 function distinct2(ans,near,pool,n){const a=distinct(ans,near,n);return a.length>=n?a:a.concat(distinct(ans,pool.filter(x=>!a.some(y=>strip(y)===strip(x))),n-a.length))}
 function termQs(l,n){const near=unitT(l);return shuffle(uniqT(l.terms||[])).slice(0,n).map((t,i)=>{const d=NOPG(FX(l,t[1]));return i%2?{q:'ما المقصود بـ«'+esc(t[0])+'»؟',o:[d,...distinct2(d,near.map(x=>NOPG(x[1])),ALLT.map(x=>NOPG(x[1])),3)],a:0,ex:t[0]+': '+FX(l,t[1])}:{q:'أيّ مفهوم يدلّ عليه التّعريف الآتي؟<br>'+esc(FX(l,t[1])),o:[t[0],...distinct2(t[0],near.map(x=>x[0]),ALLT.map(x=>x[0]),3)],a:0,ex:t[0]+': '+FX(l,t[1])}}).filter(q=>q.o.length>=3)}
 function factQs(l,n){return shuffle((l.facts||[]).slice()).slice(0,n).map(f=>({q:'صواب أم خطأ؟<br>'+esc(FX(l,f[0])),o:['صواب','خطأ'],a:f[1]?0:1,keep:1,ex:f[1]?'العبارة صحيحة.':'العبارة غير صحيحة.'}))}
-const gens=l=>(l.gen||[]).filter(k=>MG[k]);
+/* مولّدات الدرس: من المحتوى (l.gen) ومن mgen2.js (MG_EXTRA) حيث وُجد. بنك الأسئلة qbank.js (QBANK) كتبه Claude ولم يراجعه معلم بعد (2026-12-23). */
+const MGX=window.MG_EXTRA||{},QB=window.QBANK||{};
+const gens=l=>[...new Set((l.gen||[]).concat(MGX[l.id]||[]))].filter(k=>MG[k]);
+function bankQs(l){return (QB[l.id]||[]).filter(x=>x&&x.q&&Array.isArray(x.o)&&x.o.length>=2&&Number.isInteger(x.a)&&x.a>=0&&x.a<x.o.length).map(x=>({q:esc(x.q),o:x.o.map(o=>esc(o)),a:x.a,ex:x.ex||'',ai:1}))}
 function genQs(l,n){const ks=gens(l),o=[];if(!ks.length)return o;for(let i=0;i<n;i++)o.push(MG[ks[i%ks.length]]());return o}
 const P2=l=>!!l&&(l.part===2||(l.u&&l.u.part===2)||+l.pg>=1000);
 const pageDigits=n=>String(n).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
@@ -40,8 +43,10 @@ function lesQs(l,mark){let bk=shuffle(bookQs(l));if(l.bo&&bk.length)return bk.sl
  const seen=LAST.get(l.id)||new Set();bk=bk.filter(q=>!seen.has(qk(q))).concat(bk.filter(q=>seen.has(qk(q))));
  const g=gens(l).length,n=Math.max(10,Math.min(bk.length,14)),take=(a,k)=>a.splice(0,Math.max(0,k));
  const gn=g?genU(l,n):[],tf=shuffle(termQs(l,4).concat(factQs(freshFacts(l),4)));
- const out=take(bk,Math.ceil(n*(g?0.4:0.6))).concat(take(gn,Math.round(n*0.4)));if(mark)LAST.set(l.id,new Set(out.map(qk)));
- out.push(...take(tf,n-out.length));out.push(...take(bk,n-out.length));out.push(...take(gn,n-out.length));
+ let qb=shuffle(bankQs(l));qb=qb.filter(q=>!seen.has(qk(q))).concat(qb.filter(q=>seen.has(qk(q))));
+ /* الكتاب ٤٠٪ حين يوجد مولّد أو بنك، وإلا ٦٠٪؛ ثم المولّدات، ثم البنك، ثم المفاهيم والصواب والخطأ */
+ const out=take(bk,Math.ceil(n*(g||qb.length?0.4:0.6))).concat(take(gn,Math.round(n*0.4))).concat(take(qb,Math.round(n*(g?0.2:0.4))));
+ out.push(...take(tf,n-out.length));out.push(...take(qb,n-out.length));out.push(...take(bk,n-out.length));out.push(...take(gn,n-out.length));if(mark)LAST.set(l.id,new Set(out.map(qk)));
  return shuffle(out)}
 A.gen={termQs,factQs,numQs:genQs,lesQs,bookQs,LES,NUM:Object.fromEntries(LES.map(l=>[l.id,gens(l)]))};
 R.home=function(){return ''};

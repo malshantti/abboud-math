@@ -1,6 +1,6 @@
 'use strict';
 /* New question sources for grades 4, 5 and 7 math, part-2 lessons that had no generator
-   (gX/math/mgen2.js → window.MG + window.MG_EXTRA, gX/math/qbank.js → window.QBANK).
+   (gX/math/mgen2.js → window.MG + window.MG_EXTRA, gX/math/qbank-ai.js → window.QBANK).
    AI-written content, not teacher-reviewed (2026-12-23).
    - mgen2.js adds new keys only; every existing mgen.js key keeps the same function.
    - Every lesson with no generator today gets new generators (MG_EXTRA) or 8 static questions (QBANK).
@@ -70,7 +70,7 @@ function load(gr) {
   for (const f of ['content.js', 'mgen.js']) vm.runInContext(read(gr + '/math/' + f), ctx, { filename: f });
   const before = Object.assign({}, w.MG);
   vm.runInContext(read(gr + '/math/mgen2.js'), ctx, { filename: gr + '/math/mgen2.js' });
-  const qb = path.join(root, gr, 'math/qbank.js'); if (fs.existsSync(qb)) vm.runInContext(fs.readFileSync(qb, 'utf8'), ctx, { filename: qb });
+  const qb = path.join(root, gr, 'math/qbank-ai.js'); if (fs.existsSync(qb)) vm.runInContext(fs.readFileSync(qb, 'utf8'), ctx, { filename: qb });
   return { w, before };
 }
 
