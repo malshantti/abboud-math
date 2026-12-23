@@ -39,11 +39,11 @@ const SCHEMA = 'bustan-review-registry/1';
 // Subject-local files that hold or extend lesson data (never UI/engine code).
 const DATA_FILE = /^(content[\w-]*|data|illustrations|foundations|book-activities|book-skills|skill-drills|practice|bank)\.js$/;
 // Subject-local practice files loaded only to attach per-lesson slices to the lesson hash.
-const ATTACH_FILE = /^(mgen|gen|gen5|math|tasks|labdata|bookfig|bookimg|lesson-visuals)\.js$/;
+const ATTACH_FILE = /^(mgen|mgen2|gen|gen5|math|tasks|labdata|bookfig|bookimg|lesson-visuals|qbank-ai)\.js$/;
 // Attach files that are nothing but per-lesson data: fully covered by lesson hashes, so
 // they stay out of the subject codeHash. Generator files also hold shared helpers, so
 // they are in both.
-const ATTACH_ONLY = /^(tasks|labdata|bookfig|bookimg)\.js$/;
+const ATTACH_ONLY = /^(tasks|labdata|bookfig|bookimg|qbank-ai)\.js$/;
 // g3 math.js builds G3X from inside an IIFE that reads window.APP: give it an inert stub.
 const NEEDS_APP_STUB = /^math\.js$/;
 const SECTION_LABEL = { read: 'القراءة', poem: 'النصّ الشعري', grammar: 'القواعد', balagha: 'البلاغة', imla: 'الإملاء', khatt: 'الخطّ', taabir: 'التعبير' };
@@ -199,7 +199,10 @@ function attachments(g, shape, it) {
   if (it.kind === 'section') return {};
   const raw = shape === 'CURR' ? it.payload.item : shape === 'ENC' ? it.payload.unit : it.payload;
   const id = String(it.id), a = {};
-  if (shape === 'UNITS' && g.MG && names(raw && raw.gen).length) a.gen = pick(g.MG, names(raw.gen));
+  // UNITS lessons: generators named in the lesson plus mgen2.js extras (MG_EXTRA), and the AI-written question bank (qbank.js QBANK)
+  const extra = shape === 'UNITS' ? names(own(g.MG_EXTRA, id)) : [];
+  if (shape === 'UNITS' && g.MG && (names(raw && raw.gen).length || extra.length)) a.gen = pick(g.MG, [...new Set(names(raw && raw.gen).concat(extra))]);
+  if (shape === 'UNITS' && own(g.QBANK, id) !== undefined) a.qbank = own(g.QBANK, id);
   if (shape === 'G3' && g.G3X) {
     if (names(raw && raw.gen).length) a.gen = pick(g.G3X.gen, names(raw.gen));
     if (names(raw && raw.lab).length) a.lab = pick(g.G3X.labs, names(raw.lab));
