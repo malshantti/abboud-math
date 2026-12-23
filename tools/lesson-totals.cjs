@@ -7,7 +7,7 @@
  * The unit of "a lesson" follows what each engine family stores as done (see Ar::lessonsDone):
  *   early g1/g2  G1_COURSE.units[].lessons without `mergedInto`          → completed[id]
  *   g3           G3.units[].les (content.js + content-p2.js)             → done[id]
- *   engine       UNITS[].les (g4, g5, g7, g6/g8 science)                 → done[U1L1]
+ *   engine       UNITS[].les (g4, g5, g7, g6/g8 science; content*.js)    → done[U1L1]
  *   g6/g8 arabic UNITS × ORD sections present (ar.js)                    → done['P1U1:read']
  *   ui7 math     prerequisites + non-review lessons (app.js ALLSK)       → skills[id].status = mastered
  *   ui7 english  ENC.units (book units, data.js)                         → units[U1].quiz.best ≥ 80
@@ -57,7 +57,9 @@ function g3(dir) {
 }
 
 function engine(dir) {
-  const ctx = run(dir, ['content.js']);
+  // content.js plus any content-*.js the page loads after it (g7 math: content-u7-u8.js adds units 7 and 8), in page order.
+  const files = pageScripts(dir, /^(?!content[\w-]*\.js$)/);
+  const ctx = run(dir, files.length ? files : ['content.js']);
   const les = ctx.UNITS.flatMap(u => u.les || []);
   return { total: les.length, ids: les.map(l => l.id) };
 }

@@ -1,0 +1,152 @@
+{
+ "schema": "bustan-review-auto/1",
+ "kind": "ai",
+ "title": "AI-written lessons, 2026-12-23: grade 7 math part 2, units 7 and 8",
+ "disclaimer": "Automated AI record only. These lessons were written by an AI and no teacher has reviewed them. Each record flags the lesson (ai_flagged) so it is listed for human review; it is not an approval. Human statuses live only in content/review/human/.",
+ "commit": "3d3819c8",
+ "hash_scheme": 2,
+ "default_status": "not_reviewed",
+ "sources": 1,
+ "records": [
+  {
+   "id": "AIW-2026-12-23.g7-math.U7L1",
+   "key": "g7-math/U7L1",
+   "status": "ai_flagged",
+   "severity": "P1",
+   "note": "درس جديد كتبه الذكاء الاصطناعي (Claude) في 2026-12-23 لاستكمال الجزء الثاني من كتاب السابع: العنوان والصفحة من فهرس الكتاب، أمّا النقاط والمفاهيم والعبارات والأمثلة والمولّدات فكتابة آلية لم يراجعها معلّم. يحتاج مراجعة معلّم رياضيات ومطابقة مع صفحات الكتاب.",
+   "report": "claude/curr-g7 (roadmap phase 7)",
+   "reviewer": {
+    "kind": "ai",
+    "agent": "claude-curr-g7"
+   },
+   "contentHash": "sha256:03396c32c65814b4462afd1b3aaa273ba125ae9f07d3bd29007338319da913aa",
+   "at": "2026-12-23"
+  },
+  {
+   "id": "AIW-2026-12-23.g7-math.U7L2",
+   "key": "g7-math/U7L2",
+   "status": "ai_flagged",
+   "severity": "P1",
+   "note": "درس جديد كتبه الذكاء الاصطناعي (Claude) في 2026-12-23 لاستكمال الجزء الثاني من كتاب السابع: العنوان والصفحة من فهرس الكتاب، أمّا النقاط والمفاهيم والعبارات والأمثلة والمولّدات فكتابة آلية لم يراجعها معلّم. يحتاج مراجعة معلّم رياضيات ومطابقة مع صفحات الكتاب.",
+   "report": "claude/curr-g7 (roadmap phase 7)",
+   "reviewer": {
+    "kind": "ai",
+    "agent": "claude-curr-g7"
+   },
+   "contentHash": "sha256:e2eadb92e05a1bab0faa0c8878e42fc9abc340cf408ff93d1c9b60f3f3c39b79",
+   "at": "2026-12-23"
+  },
+  {
+   "id": "AIW-2026-12-23.g7-math.U7L3",
+   "key": "g7-math/U7L3",
+   "status": "ai_flagged",
+   "severity": "P1",
+   "note": "درس جديد كتبه الذكاء الاصطناعي (Claude) في 2026-12-23 لاستكمال الجزء الثاني من كتاب السابع: العنوان والصفحة من فهرس الكتاب، أمّا النقاط والمفاهيم والعبارات والأمثلة والمولّدات فكتابة آلية لم يراجعها معلّم. يحتاج مراجعة معلّم رياضيات ومطابقة مع صفحات الكتاب.",
+   "report": "claude/curr-g7 (roadmap phase 7)",
+   "reviewer": {
+    "kind": "ai",
+    "agent": "claude-curr-g7"
+   },
+   "contentHash": "sha256:0c4546a69f969b1da6f7af1ac0e055ecf1ffa2b481be8512a39d0411fb92c268",
+   "at": "2026-12-23"
+  },
+  {
+   "id": "AIW-2026-12-23.g7-math.U7L4",
+   "key": "g7-math/U7L4",
+   "status": "ai_flagged",
+   "severity": "P1",
+   "note": "درس جديد كتبه الذكاء الاصطناعي (Claude) في 2026-12-23 لاستكمال الجزء الثاني من كتاب السابع: العنوان والصفحة من فهرس الكتاب، أمّا النقاط والمفاهيم والعبارات والأمثلة والمولّدات فكتابة آلية لم يراجعها معلّم. يحتاج مراجعة معلّم رياضيات ومطابقة مع صفحات الكتاب.",
+   "report": "claude/curr-g7 (roadmap phase 7)",
+   "reviewer": {
+    "kind": "ai",
+    "agent": "claude-curr-g7"
+   },
+   "contentHash": "sha256:b4c352ae4cf232af119bec89473a31f0e7bd95eb4ab67dccd0393f96ae537006",
+   "at": "2026-12-23"
+  },
+  {
+   "id": "AIW-2026-12-23.g7-math.U7L5",
+   "key": "g7-math/U7L5",
+   "status": "ai_flagged",
+   "severity": "P1",
+   "note": "درس جديد كتبه الذكاء الاصطناعي (Claude) في 2026-12-23 لاستكمال الجزء الثاني من كتاب السابع: العنوان والصفحة من فهرس الكتاب، أمّا النقاط والمفاهيم والعبارات والأمثلة والمولّدات فكتابة آلية لم يراجعها معلّم. يحتاج مراجعة معلّم رياضيات ومطابقة مع صفحات الكتاب.",
+   "report": "claude/curr-g7 (roadmap phase 7)",
+   "reviewer": {
+    "kind": "ai",
+    "agent": "claude-curr-g7"
+   },
+   "contentHash": "sha256:1b2c9ec8ec567b65d2a1b63f840868c89c8329ed871dd4d2e67564f5103dc2b1",
+   "at": "2026-12-23"
+  },
+  {
+   "id": "AIW-2026-12-23.g7-math.U7L6",
+   "key": "g7-math/U7L6",
+   "status": "ai_flagged",
+   "severity": "P1",
+   "note": "درس جديد كتبه الذكاء الاصطناعي (Claude) في 2026-12-23 لاستكمال الجزء الثاني من كتاب السابع: العنوان والصفحة من فهرس الكتاب، أمّا النقاط والمفاهيم والعبارات والأمثلة والمولّدات فكتابة آلية لم يراجعها معلّم. يحتاج مراجعة معلّم رياضيات ومطابقة مع صفحات الكتاب.",
+   "report": "claude/curr-g7 (roadmap phase 7)",
+   "reviewer": {
+    "kind": "ai",
+    "agent": "claude-curr-g7"
+   },
+   "contentHash": "sha256:04cdb8735bd2c68222c54958e804bb4899a5bef159af060592fb230e81473ac1",
+   "at": "2026-12-23"
+  },
+  {
+   "id": "AIW-2026-12-23.g7-math.U8L1",
+   "key": "g7-math/U8L1",
+   "status": "ai_flagged",
+   "severity": "P1",
+   "note": "درس جديد كتبه الذكاء الاصطناعي (Claude) في 2026-12-23 لاستكمال الجزء الثاني من كتاب السابع: العنوان والصفحة من فهرس الكتاب، أمّا النقاط والمفاهيم والعبارات والأمثلة والمولّدات فكتابة آلية لم يراجعها معلّم. يحتاج مراجعة معلّم رياضيات ومطابقة مع صفحات الكتاب.",
+   "report": "claude/curr-g7 (roadmap phase 7)",
+   "reviewer": {
+    "kind": "ai",
+    "agent": "claude-curr-g7"
+   },
+   "contentHash": "sha256:2ba40c2c0b2cc2b0021215703405ea122966e0b8fcc777f8e0084214a1a98689",
+   "at": "2026-12-23"
+  },
+  {
+   "id": "AIW-2026-12-23.g7-math.U8L2",
+   "key": "g7-math/U8L2",
+   "status": "ai_flagged",
+   "severity": "P1",
+   "note": "درس جديد كتبه الذكاء الاصطناعي (Claude) في 2026-12-23 لاستكمال الجزء الثاني من كتاب السابع: العنوان والصفحة من فهرس الكتاب، أمّا النقاط والمفاهيم والعبارات والأمثلة والمولّدات فكتابة آلية لم يراجعها معلّم. يحتاج مراجعة معلّم رياضيات ومطابقة مع صفحات الكتاب.",
+   "report": "claude/curr-g7 (roadmap phase 7)",
+   "reviewer": {
+    "kind": "ai",
+    "agent": "claude-curr-g7"
+   },
+   "contentHash": "sha256:586b652dd8e8212aef16ab3c6bf36c3ad3ab5aca7f7cf869daf131facd706cbb",
+   "at": "2026-12-23"
+  },
+  {
+   "id": "AIW-2026-12-23.g7-math.U8L3",
+   "key": "g7-math/U8L3",
+   "status": "ai_flagged",
+   "severity": "P1",
+   "note": "درس جديد كتبه الذكاء الاصطناعي (Claude) في 2026-12-23 لاستكمال الجزء الثاني من كتاب السابع: العنوان والصفحة من فهرس الكتاب، أمّا النقاط والمفاهيم والعبارات والأمثلة والمولّدات فكتابة آلية لم يراجعها معلّم. يحتاج مراجعة معلّم رياضيات ومطابقة مع صفحات الكتاب.",
+   "report": "claude/curr-g7 (roadmap phase 7)",
+   "reviewer": {
+    "kind": "ai",
+    "agent": "claude-curr-g7"
+   },
+   "contentHash": "sha256:2ed607ac0eadce9e14e23ab54e29a1f8d85788de9ad50cadcc48966a1223c6f5",
+   "at": "2026-12-23"
+  },
+  {
+   "id": "AIW-2026-12-23.g7-math.U8L4",
+   "key": "g7-math/U8L4",
+   "status": "ai_flagged",
+   "severity": "P1",
+   "note": "درس جديد كتبه الذكاء الاصطناعي (Claude) في 2026-12-23 لاستكمال الجزء الثاني من كتاب السابع: العنوان والصفحة من فهرس الكتاب، أمّا النقاط والمفاهيم والعبارات والأمثلة والمولّدات فكتابة آلية لم يراجعها معلّم. يحتاج مراجعة معلّم رياضيات ومطابقة مع صفحات الكتاب.",
+   "report": "claude/curr-g7 (roadmap phase 7)",
+   "reviewer": {
+    "kind": "ai",
+    "agent": "claude-curr-g7"
+   },
+   "contentHash": "sha256:3c78edd6eeeb8a49125515e07241702fce56825458ce92278441802039f3dac4",
+   "at": "2026-12-23"
+  }
+ ]
+}
