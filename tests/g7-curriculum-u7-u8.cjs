@@ -57,6 +57,7 @@ for (const l of NEW) {
   const text = JSON.stringify([l.pts, l.terms, l.facts, l.ex]);
   for (const m of text.matchAll(/\(ص\s*([0-9٠-٩]+)/g)) ok(['66', '67', '68', '69'].includes(m[1]), l.id + ': cites only pages seen in bookimg, got ' + m[1]);
 }
+{ const owner = {}; for (const l of U.flatMap(u => u.les)) for (const p of l.img || []) { ok(!owner[p], 'book page p' + p + ' shown in one lesson only (' + (owner[p] || '') + ' ' + l.id + ')'); owner[p] = l.id; } ok(owner[1065] === 'U7L1' && owner[1069] === 'U7L2', 'unit 7 pages 65-69 belong to unit 7, not to U6L5'); }
 ok(!/\b\d+\.\d+/.test(read('g7/math/content-u7-u8.js').replace(/^\/\/.*$/gm, '')), 'no decimal points in the new content (the separator convention is still an open decision)');
 ok(/الذكاء الاصطناعي/.test(read('g7/math/content-u7-u8.js').split('\n').slice(0, 3).join('\n')) && /لم يراجعه معلّم/.test(read('g7/math/content-u7-u8.js').split('\n').slice(0, 3).join('\n')), 'header marks the file as AI-written and not teacher-reviewed');
 
