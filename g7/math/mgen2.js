@@ -52,7 +52,7 @@ G.g7subsets=()=>{const t=rnd(0,2);let n,desc;
  else if(t===1){let s='';const pool=mix(range(1,9)).slice(0,rnd(2,5));while(s.length<7)s+=pick(pool);n=uniq([...s]).length;desc='س = {هـ: هـ أحد أرقام العدد '+L(s)+'}'}
  else{const w=pick(WORDS);n=w[1];desc='س = {ع: ع أحد أحرف كلمة «'+w[0]+'»}'}
  return NP('كم عدد المجموعات الجزئيّة للمجموعة '+desc+'؟',2**n,[2*n,n*n,2**(n-1),n+1,2**n-1],'عدد عناصر س = '+n+'، وعدد المجموعات الجزئيّة = 2 أس '+n+' = '+2**n+' (ومنها Ø و س نفسها).')};
-G.g7comp=()=>{const t=rnd(0,2);
+G.g7setcomp=()=>{const t=rnd(0,2);
  if(t<2){const m=rnd(8,12),K=range(1,m),opts=[['هـ من قواسم العدد '+(m-m%2),x=>(m-m%2)%x===0],['هـ عدد فرديّ',x=>x%2===1],['هـ عدد زوجيّ',x=>x%2===0],['هـ من مضاعفات العدد 3',x=>x%3===0],['هـ عدد أوّليّ',x=>x>1&&range(2,x-1).every(y=>x%y)]],o=pick(opts),S=K.filter(o[1]),C=K.filter(x=>!o[1](x));
   const q='ك = {1، 2، …، '+m+'}، س = {هـ: '+o[0]+'، هـ ∈ ك}. ';
   if(t===0)return ST(q+'أجد سَ (متمّمة س).',C,[S,K,C.slice(1),C.concat([S[0]])],'سَ هي عناصر ك غير الموجودة في س: س = '+SET(S)+'، إذن سَ = '+SET(C)+'.');
@@ -114,8 +114,8 @@ G.g7lin2=()=>{const v=pick(VARS);
  return NP('عدد يساوي '+MTH[k]+' عدد آخر، ومجموع العددين '+S+'. ما العدد '+(big?'الأكبر':'الأصغر')+'؟',big?k*sm:sm,[big?sm:k*sm,S/k,S/2,S-k],'نفرض العدد الأصغر س، فالأكبر '+k+'س، و س + '+k+'س = '+S+'، أي '+(k+1)+'س = '+S+'، إذن س = '+sm+' والأكبر '+k*sm+'.')};
 
 for(const k of Object.keys(G))if(!(k in MG))MG[k]=G[k];
-const U5=['g7setlist','g7member','g7subsets','g7comp','g7setops','g7setdiff'],U6=['g7eval','g7simplify','g7lin1','g7lin2'];
+const U5=['g7setlist','g7member','g7subsets','g7setcomp','g7setops','g7setdiff'],U6=['g7eval','g7simplify','g7lin1','g7lin2'];
 window.MG_EXTRA=Object.assign(window.MG_EXTRA||{},{
- U5L1:['g7setlist'],U5L2:['g7member'],U5L3:['g7subsets'],U5L4:['g7comp'],U5L5:['g7setops'],U5L6:['g7setdiff'],U5L7:U5,
+ U5L1:['g7setlist'],U5L2:['g7member'],U5L3:['g7subsets'],U5L4:['g7setcomp'],U5L5:['g7setops'],U5L6:['g7setdiff'],U5L7:U5,
  U6L1:['g7eval'],U6L2:['g7simplify'],U6L3:['g7lin1'],U6L4:['g7lin2'],U6L5:U6});
 })();

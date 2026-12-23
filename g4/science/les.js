@@ -35,7 +35,7 @@ function bookQs(l){const E=(window.CFG||{}).subject==='english',W=t=>E?'<span cl
    ما لا يكفي يُكمَل من الكتاب ثم من المولّدات، فطول الاختبار كما كان (١٠ إلى ١٤). دروس «الكتاب فقط» (bo) كما هي. */
 const LAST=new Map(),qk=q=>String(q.q),okey=q=>strip(String(q.q).replace(/<[^>]*>/g,''))+'|'+q.o.map(o=>strip(o)).sort().join('|');
 /* أسئلة مولّدة بلا تكرار داخل الاختبار، وبخيارات مختلفة: بعض المولّدات لها أسئلة قليلة ممكنة، فلا نأخذ أكثر من المختلف منها. */
-function genU(l,k){const ks=gens(l),o=[],s=new Set();if(!ks.length)return o;for(let i=0;i<k*20&&o.length<k;i++){const q=MG[ks[i%ks.length]]();if(!q||!q.o||new Set(q.o.map(x=>strip(String(x)))).size!==q.o.length)continue;const key=okey(q);if(s.has(key))continue;s.add(key);o.push(q)}return o}
+function genU(l,k){const ks=gens(l),o=[],s=new Set();if(!ks.length)return o;for(let i=0;i<k*20&&o.length<k;i++){const q=MG[ks[i%ks.length]]();if(!q||!q.o||new Set(q.o.map(x=>strip(String(x)).replace(/<[^>]*>/g,'').replace(/[\s\u2066-\u2069\u200e\u200f]/g,''))).size!==q.o.length)continue;const key=okey(q);if(s.has(key))continue;s.add(key);o.push(q)}return o}
 /* صواب أم خطأ لا يكرّر عبارةً موجودة في أسئلة الكتاب، فلا يكشف أحدهما الآخر. */
 function freshFacts(l){const blob=(l.bmc||[]).map(b=>strip(FX(l,b[0]))+' '+b[1].map(t=>strip(FX(l,t))).join(' ')).concat((QB[l.id]||[]).map(x=>strip(x.q||'')+' '+(x.o||[]).map(t=>strip(t)).join(' '))).join(' ');return Object.assign(Object.create(l),{facts:(l.facts||[]).filter(f=>{const t=strip(FX(l,f[0])).replace(/[.،؛!؟]+$/,'');return t.length<8||!blob.includes(t)})})}
 /* mark: اختبار الدرس فقط يسجّل ما عُرض من الكتاب في هذه الجلسة؛ اختبار الوحدة والمراجعات والفحوص لا تُحسب محاولة. */

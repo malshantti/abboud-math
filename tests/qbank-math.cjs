@@ -235,7 +235,7 @@ V.g7subsets = (q, w) => { const s = T(q); let m, n;
   else if ((m = s.match(/أحد أحرف كلمة «(\S+)»\}؟$/))) n = new Set([...m[1]]).size;
   else { m = s.match(/س = (\{[^}:]*\})؟$/); assert.ok(m, w); n = new Set(setOf(m[1])).size; }
   between(n, 1, 5, w); oneNum(q, 2 ** n, w); };
-V.g7comp = (q, w) => { const s = T(q); let m, K, S;
+V.g7setcomp = (q, w) => { const s = T(q); let m, K, S;
   if ((m = s.match(/^ك = \{1، 2، …، (\d+)\}، س = \{هـ: (.+)، هـ ∈ ك\}\. /))) { K = range(1, +m[1]); let p;
     const f = (p = m[2].match(/^هـ من قواسم العدد (\d+)$/)) ? (x => +p[1] % x === 0) : { 'هـ عدد فرديّ': x => x % 2 === 1, 'هـ عدد زوجيّ': x => x % 2 === 0, 'هـ من مضاعفات العدد 3': x => x % 3 === 0, 'هـ عدد أوّليّ': isPrime }[m[2]]; assert.ok(f, w); S = K.filter(f); }
   else { m = s.match(/^ك = (\{.*?\})، س = (\{.*?\})\. /); assert.ok(m, w); K = setOf(m[1]).map(Number); S = setOf(m[2]).map(Number); ok(S.every(x => K.includes(x)), w + ': س ⊆ ك'); }
