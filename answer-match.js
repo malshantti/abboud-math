@@ -1,21 +1,22 @@
 /* Shared typed-answer matching for lessons — the same conservative rules as the school quiz grader
    (backend/app/Support/SchoolTasks::answerMatches): exact after normalisation, the same number written
-   another way (0.5 = ½ = 1/2 = ٠٫٥), or the same Arabic words with an optional «ال». Wrong stays wrong. */
+   another way (0.5 = ½ = 1/2 = ٠,٥ = ٠٫٥), or the same Arabic words with an optional «ال». Wrong stays wrong. */
 (function (root) {
   'use strict';
-  const MAP = {'أ':'ا','إ':'ا','آ':'ا','ٱ':'ا','ى':'ي','ة':'ه','،':',','٫':'.','٬':',','−':'-','–':'-','\u00a0':' ','’':"'",'‘':"'",'ʼ':"'"};
+  const MAP = {'أ':'ا','إ':'ا','آ':'ا','ٱ':'ا','ى':'ي','ة':'ه','،':',','٫':'.','٬':'','−':'-','–':'-','\u00a0':' ','’':"'",'‘':"'",'ʼ':"'"};
   const letters = v => String(v == null ? '' : v)
     .replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6f0)
     .replace(/[أإآٱىة،٫٬−–\u00a0’‘ʼ]/g, c => MAP[c])
     .replace(/[\u064B-\u065F\u0670\u0640\u200B-\u200F\u061C\uFEFF]/g, '');
-  const norm = v => letters(String(v == null ? '' : v).replace(/\*/g, '×')).replace(/\s+/g, ' ').trim().toLowerCase();
+  const comma = v => /\(/.test(v) ? v : v.replace(/\d+(?:,\d{3}){2,}(?!\d)/g, m => m.replace(/,/g, '')).replace(/(\d),(\d)/g, '$1.$2'); /* «٢,٥ سم» = «2.5 سم»؛ الأزواج المرتبة (٣،٥) تبقى كما هي */
+  const norm = v => comma(letters(String(v == null ? '' : v).replace(/\*/g, '×')).replace(/\s+/g, ' ').trim().toLowerCase());
   const trimPunct = v => v.replace(/^[\s«»"']+|[\s.,،!?؟؛;:«»"']+$/g, '');
   const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
   function number(v) {
     let s = letters(String(v == null ? '' : v).replace(/½/g, '1/2').replace(/¼/g, '1/4').replace(/¾/g, '3/4').replace(/⅓/g, '1/3').replace(/⅔/g, '2/3').replace(/[÷⁄∕]/g, '/'));
     s = trimPunct(s.replace(/\s+/g, ' ').trim()).replace(/\s*\/\s*/g, '/').replace(/^\((.*)\)$/, '$1');
     const dec = t => {
-      if (/^\d{1,3}(,\d{3})+$/.test(t)) t = t.replace(/,/g, ''); else if (/^\d+,\d+$/.test(t)) t = t.replace(',', '.');
+      if (/^\d{1,3}(,\d{3}){2,}$/.test(t)) t = t.replace(/,/g, ''); /* فاصلة واحدة = كسر عشري كما في الكتب (٠,٥) */ else if (/^\d+,\d+$/.test(t)) t = t.replace(',', '.');
       const m = t.match(/^(\d+)(?:\.(\d+))?$|^\.(\d+)$/); if (!m) return null;
       const frac = ((m[2] || '') !== '' ? m[2] : (m[3] || '')).replace(/0+$/, ''), int = (m[1] || '').replace(/^0+/, '');
       if (int.length + frac.length > 9) return null;
