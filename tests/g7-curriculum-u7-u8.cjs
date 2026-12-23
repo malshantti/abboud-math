@@ -68,7 +68,7 @@ for (const l of NEW) for (const [q, a] of l.ex) {
   for (const seg of AR(a).split(/[،؛:]|\(|\)/)) {
     const parts = seg.split('=').map(s => s.replace(/°/g, '').trim());
     if (parts.length < 2 || !parts.every(p => /^\d([\d\s+−×÷/]*\d)?$/.test(p))) continue;
-    const val = p => Function('return ' + p.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/'))();
+    const val = p => Function('return ' + p.replace(/(\d+)\/(\d+)/g, '($1/$2)').replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/'))();
     const v = parts.map(val);
     for (let i = 1; i < v.length; i++) ok(Math.abs(v[i] - v[0]) < 1e-9, l.id + ': worked example holds: ' + seg.trim());
   }
