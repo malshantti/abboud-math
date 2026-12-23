@@ -216,7 +216,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const go = w.document.querySelector('#go'); ok(go, id + ': practice button'); go.click(); await wait(300);
     ok(w.location.hash === '#/quiz' && w.document.querySelectorAll('.opt').length >= 2, id + ': lesson quiz opens with options');
     w.document.querySelector('.opt').click(); w.document.querySelector('#qchk').click(); await wait(50);
-    ok(w.document.querySelector('#fb').classList.contains('show'), id + ': an answer is checked and explained');
+    { const tn = w.document.querySelector('#qtry'); ok(w.document.querySelector('#fb').classList.contains('show') || (tn && tn.style.display === 'block' && /ليس بعد/.test(tn.textContent)), id + ': an answer is checked: explained, or a first wrong pick gets a second try'); }
   }
   w.location.hash = '#/test/U8'; await wait(500);
   ok(w.location.hash === '#/quiz' && w.document.querySelectorAll('.opt').length >= 2, 'unit 8 test opens');
