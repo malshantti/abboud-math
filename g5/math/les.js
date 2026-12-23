@@ -19,7 +19,7 @@ function factQs(l,n){return shuffle((l.facts||[]).slice()).slice(0,n).map(f=>({q
 /* مولّدات الدرس: من المحتوى (l.gen) ومن mgen2.js (MG_EXTRA) حيث وُجد. بنك الأسئلة qbank.js (QBANK) كتبه Claude ولم يراجعه معلم بعد (2026-12-23). */
 const MGX=window.MG_EXTRA||{},QB=window.QBANK||{};
 const gens=l=>[...new Set((l.gen||[]).concat(MGX[l.id]||[]))].filter(k=>MG[k]);
-function bankQs(l){return (QB[l.id]||[]).filter(x=>x&&x.q&&Array.isArray(x.o)&&x.o.length>=2&&Number.isInteger(x.a)&&x.a>=0&&x.a<x.o.length).map(x=>({q:esc(x.q),o:x.o.map(o=>esc(o)),a:x.a,ex:x.ex||'',ai:1}))}
+function bankQs(l){return (QB[l.id]||[]).filter(x=>x&&x.q&&Array.isArray(x.o)&&x.o.length>=2&&Number.isInteger(x.a)&&x.a>=0&&x.a<x.o.length).map(x=>({q:esc(x.q),o:x.o.slice(),a:x.a,ex:x.ex||'',ai:1}))}
 function genQs(l,n){const ks=gens(l),o=[];if(!ks.length)return o;for(let i=0;i<n;i++)o.push(MG[ks[i%ks.length]]());return o}
 const P2=l=>!!l&&(l.part===2||(l.u&&l.u.part===2)||+l.pg>=1000);
 const pageDigits=n=>String(n).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
@@ -37,7 +37,7 @@ const LAST=new Map(),qk=q=>String(q.q),okey=q=>strip(String(q.q).replace(/<[^>]*
 /* أسئلة مولّدة بلا تكرار داخل الاختبار، وبخيارات مختلفة: بعض المولّدات لها أسئلة قليلة ممكنة، فلا نأخذ أكثر من المختلف منها. */
 function genU(l,k){const ks=gens(l),o=[],s=new Set();if(!ks.length)return o;for(let i=0;i<k*20&&o.length<k;i++){const q=MG[ks[i%ks.length]]();if(!q||!q.o||new Set(q.o.map(x=>strip(String(x)))).size!==q.o.length)continue;const key=okey(q);if(s.has(key))continue;s.add(key);o.push(q)}return o}
 /* صواب أم خطأ لا يكرّر عبارةً موجودة في أسئلة الكتاب، فلا يكشف أحدهما الآخر. */
-function freshFacts(l){const blob=(l.bmc||[]).map(b=>strip(FX(l,b[0]))+' '+b[1].map(t=>strip(FX(l,t))).join(' ')).join(' ');return Object.assign(Object.create(l),{facts:(l.facts||[]).filter(f=>{const t=strip(FX(l,f[0])).replace(/[.،؛!؟]+$/,'');return t.length<8||!blob.includes(t)})})}
+function freshFacts(l){const blob=(l.bmc||[]).map(b=>strip(FX(l,b[0]))+' '+b[1].map(t=>strip(FX(l,t))).join(' ')).concat((QB[l.id]||[]).map(x=>strip(x.q||'')+' '+(x.o||[]).map(t=>strip(t)).join(' '))).join(' ');return Object.assign(Object.create(l),{facts:(l.facts||[]).filter(f=>{const t=strip(FX(l,f[0])).replace(/[.،؛!؟]+$/,'');return t.length<8||!blob.includes(t)})})}
 /* mark: اختبار الدرس فقط يسجّل ما عُرض من الكتاب في هذه الجلسة؛ اختبار الوحدة والمراجعات والفحوص لا تُحسب محاولة. */
 function lesQs(l,mark){let bk=shuffle(bookQs(l));if(l.bo&&bk.length)return bk.slice(0,14);
  const seen=LAST.get(l.id)||new Set();bk=bk.filter(q=>!seen.has(qk(q))).concat(bk.filter(q=>seen.has(qk(q))));
