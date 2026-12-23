@@ -23,16 +23,24 @@ for (const [grade,subject] of [[6,'arabic'],[8,'science']]) {
   A.quiz([q3('الإجابة: أ (كتاب الطالب ص ١٠ ج١)'),q3('لأن أ هو الصحيح.')],{key,title:'ت',back:'#/home'});A.render();
   const h0=A.S.hearts;
   x.opts[1].onclick();x.get('#qchk').onclick();
-  ok(x.get('#fb').className.includes('try'),tag+': first wrong pick shows a try-again note');
+  ok(x.get('#qtry').style.display==='block'&&/ليس بعد/.test(x.get('#qtry').textContent)&&!x.get('#fb').className.includes('show'),tag+': first wrong pick shows a try-again note above the choices, not the bottom panel');
   ok(A.S.hearts===h0&&A.S.qs===0,tag+': no heart lost and nothing counted yet');
-  ok(x.opts[1].disabled===true&&x.get('#qnext').style.display==='none',tag+': the wrong choice is locked and Continue is hidden');
+  ok(x.opts[1].disabled===true&&x.opts[1].className.includes('tried')&&!x.opts[1].className.includes('bad'),tag+': the wrong choice is locked, marked tried (not bad, so the parent report counts the question once)');
   x.opts[1].onclick();ok(!x.opts[1].className.includes('sel'),tag+': the locked choice cannot be picked again');
   x.opts[0].onclick();x.get('#qchk').onclick();
   ok(/المحاولة الثانية/.test(x.get('#fbt').innerHTML)&&A.S.hearts===h0&&A.S.ok===0&&A.S.qs===1,tag+': right on the second try: praised, no heart lost, not counted as first-try right');
   ok(x.get('#fbx').innerHTML==='كتاب الطالب ص ١٠ ج١',tag+': a book answer note shows only its source, not the answer twice');
   x.get('#qnext').onclick();x.opts.forEach(o=>{o.disabled=false;o.className=''});
   x.opts[1].onclick();x.get('#qchk').onclick();x.opts[2].onclick();x.get('#qchk').onclick();
-  ok(A.S.hearts===h0-1&&x.get('#fb').className.includes('bad')&&x.get('#fbx').innerHTML==='لأن أ هو الصحيح.',tag+': wrong twice: one heart, the answer and its reason');
+  ok(x.get('#qtry').style.display==='none'&&A.S.hearts===h0-1&&x.get('#fb').className.includes('bad')&&x.get('#fbx').innerHTML==='لأن أ هو الصحيح.',tag+': wrong twice: one heart, the answer and its reason');
+  x.get('#qnext').onclick();
+  const again=x.get('#again');ok(typeof again.onclick==='function',tag+': the end screen offers the review round');
+  again.onclick();x.opts.forEach(o=>{o.disabled=false;o.className='';o.style={}});
+  x.opts[0].onclick();x.get('#qchk').onclick();
+  ok(!/المحاولة الثانية/.test(x.get('#fbt').innerHTML)&&x.get('#fb').className.includes('ok'),tag+': in the review round a first-try right answer is not called a second try');
+  x.get('#qnext').onclick();x.opts.forEach(o=>{o.disabled=false;o.className='';o.style={}});
+  x.opts[1].onclick();x.get('#qchk').onclick();
+  ok(x.get('#qtry').style.display==='block'&&!x.get('#fb').className.includes('bad'),tag+': the review round gives a second try too');
   // Two-choice questions keep one try: tests/mastery-integrity.cjs drives them with real handlers.
 }
 console.log('quiz-second-try: '+checks+' checks passed');
