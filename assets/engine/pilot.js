@@ -33,10 +33,9 @@
        تشغيل اختبار المحرك القديم الذي يكتب حالته فوق تقدّم المحرك.
      - الورشة (lab) قائمتها كما هي، وفتح درس فيها يوجّه إلى تدريب
        المحرك الجديد (#/practice) بدل اختبار المحرك القديم.
-     - صوت العربية المسجّل مفاتيحه نقاط قواعد (g7ar-U10L2-gr-0
-       وg5ar-U10L2-gr-0 وg4ar-U10L1-gr-1) لا معرّفات دروس، فلا يُوصَل بزرّ استماع
-       المحرك بعد؛ صوت نطق الإنجليزية يبقى كما هو خارج المحرك
-       (أزراره تراقب DOM فتظهر على بعض نصوص المحرك كما هي).
+     - صوت العربية المسجّل (نقاط القواعد g<grade>ar-<lesson>-gr-<i>) يُوصَل
+       بعد كل فكرة عبر pointExtra وA.say نفسها؛ صوت نطق الإنجليزية يبقى
+       كما هو خارج المحرك (أزراره تراقب DOM فتظهر على نصوص المحرك).
      - إضافات دروس المواد الخاصة (مشاهد الرياضيات التفاعلية،
        تدريبات العربية، مهام الإنجليزية، محاكاة العلوم المرتبطة
        بالدرس — في رابع وخامس على السواء) ما زالت إضافات محرك
@@ -50,10 +49,11 @@
      - عناصر المختبر ذات المعرّفات الخاصة (x-*) ليست دروسًا:
        قائمتها تُعرض كما هي، وفتح عنصر يعرض بطاقة توضيح بدل
        توجيهه إلى تدريب درس غير موجود.
-     - اختبار الوحدة يُسجَّل إتقانه تحت معرّف الوحدة (U1) لا T:U1 كما
-       في المحرك القديم؛ إتقان الدروس بمفاتيحها نفسها في الحالين.
-     - صور صفحات الكتاب داخل الأسئلة (bmc img) لا يعرضها مشغّل
-       اختبار المحرك بعد.
+     - مفاتيح التقدّم كمفاتيح المحرك القديم حرفيًا (quizMeta أدناه):
+       الدرس بمعرّفه، T:<unit>، b:<id>، lab:<id>، adv:review، وسجلّ
+       log{t,k,n,pc} بحدّ ٢٠٠ (engine.js، جيل core).
+     - الاختبار: اختيار ← «تحقّق» ← تغذية راجعة (الإجابة الصحيحة والشرح)
+       ← «التالي»، ونهاية بحسب النتيجة مع «أعِد الأخطاء» (engine.js).
    الاختبارات: tests/engine-pilot.cjs (تُشغَّل بيد محمد؛ لا تُشغَّل هنا). */
 (function () {
   'use strict';
@@ -148,11 +148,24 @@
     };
   }
 
-  const PILOT = { ACH, shuffleOpts, buildBasics, fallbackManifest, lessonExtraNames };
+  /* أيّ محرك يرسم المادة: ?engine=1 المحرك القديم (core.js)، ?engine=2
+     المحرك المشترك، وبلا علامة DEFAULT_ENGINE. الافتراضي ما زال ١ لأن
+     تكافؤ الميزات لم يكتمل (assets/engine/PARITY-G457.md)؛ قلبه إلى ٢
+     سطر واحد هنا، و?engine=1 يبقى مخرج طوارئ لإصدار واحد بعده. */
+  const DEFAULT_ENGINE = 1;
+  function engineChoice(search, def) {
+    const v = new URLSearchParams(search || '').get('engine');
+    if (v === '1') return 1;
+    if (v === '2') return 2;
+    return def === 2 ? 2 : 1;
+  }
+
+  const PILOT = { ACH, DEFAULT_ENGINE, engineChoice, shuffleOpts, buildBasics,
+    fallbackManifest, lessonExtraNames };
   if (typeof module !== 'undefined' && module.exports) module.exports = PILOT;
   if (typeof window !== 'undefined') window.ENGINE_PILOT = PILOT;
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  if (new URLSearchParams(location.search).get('engine') !== '2') return;
+  if (engineChoice(location.search, DEFAULT_ENGINE) !== 2) return;
 
   const A = window.APP, C = window.CFG, U = window.UNITS;
   /* بلا APP/CFG/UNITS لا إقلاع: إما زائر نُزعت سكربتاته، أو صفحة ليست
@@ -174,7 +187,7 @@
   ROUTES.forEach(r => { R[r] = loading; });
 
   const ENGINE_BASE = '../../assets/engine/';
-  [['tokens.css', 'engine1'], ['components.css', 'engine1'], ['engine.css', 'engine3']].forEach(([f, v]) => {
+  [['tokens.css', 'engine1'], ['components.css', 'engine1'], ['engine.css', 'eu1']].forEach(([f, v]) => {
     const l = document.createElement('link');
     l.rel = 'stylesheet';
     l.href = ENGINE_BASE + f + '?v=' + v;
@@ -195,13 +208,13 @@
     .catch(() => fallbackManifest(C, hasAudio));
 
   loadScript(ENGINE_BASE + 'adapters.js?v=engine1')
-    .then(() => loadScript(ENGINE_BASE + 'engine.js?v=engine3'))
+    .then(() => loadScript(ENGINE_BASE + 'engine.js?v=eu1'))
     .then(() => manifestP)
     .then(boot)
     .catch(fail);
 
   function fail() {
-    const off = location.pathname + location.hash;
+    const off = location.pathname + '?engine=1' + location.hash;
     const card = () => '<div class="card empty"><h2>تعذّر تحميل المحرك الجديد</h2>' +
       '<p class="mut">تحقّق من الاتصال ثم أعد المحاولة، أو ارجع إلى المحرك الحالي.</p>' +
       '<p><a class="btn" href="' + off + '">المحرك الحالي</a></p></div>';
@@ -249,13 +262,52 @@
       } else if (id === 'ideas') {
         qs = shuffle(lessonIds.flatMap(lid => gen.factQs(rawLesson[lid], 1))).slice(0, 10);
       } else if (rawLesson[id]) {
-        qs = gen.lesQs(rawLesson[id]);
+        const l = rawLesson[id];
+        /* الورشة (les.js R.l): مسائل مولّدة جديدة إن كان للدرس مولّدات،
+           وإلا أسئلة الدرس. اختبار الدرس lesQs(l, 1) كما R.after_u: mark
+           يقدّم في المحاولة التالية من الجلسة أسئلة كتاب لم تظهر. */
+        if (mode === 'practice')
+          qs = shuffle(gen.numQs && gen.NUM && (gen.NUM[id] || []).length
+            ? gen.numQs(l, 10) : gen.lesQs(l));
+        else qs = gen.lesQs(l, mode === 'quiz' ? 1 : 0);
       } else if (rawUnit[id]) {
         qs = unitPool(rawUnit[id]);
       } else if (mode === 'review' || mode === 'daily' || !id) {
         qs = reviewPool(api);
       }
       return qs && qs.length ? shuffleOpts(qs, shuffle) : null;
+    }
+
+    /* مفاتيح done{} كما يكتبها المحرك القديم، فيقرأ المحركان التقدّم نفسه:
+       الدرس بمعرّفه، اختبار الوحدة T:<unit> (les.js R.test)، الأساسيات
+       b:<id> (R.after_b)، الورشة lab:<id> مع seen['lab:<id>'] (R.l)،
+       والمراجعة adv:review (R.adv). تدريب وحدة لا يغيّر إتقانًا. */
+    function quizMeta(id, mode, args, eng) {
+      const l = rawLesson[id], u = rawUnit[id];
+      if (l && mode === 'practice') {
+        eng.state.seen['lab:' + id] = 1;
+        return { key: 'lab:' + id, title: 'الورشة: ' + l.t, back: '#/lab' };
+      }
+      if (l) return { key: id, title: l.t, back: '#/lesson/' + id };
+      if (u && mode === 'practice') return { key: '', title: 'تدريب: ' + u.t, back: '#/unit/' + id };
+      if (u) return { key: 'T:' + id, title: 'اختبار الوحدة: ' + u.t, back: '#/home/' + (u.part || 1) };
+      if (id === 'glossary' || id === 'ideas')
+        return { key: 'b:' + id, title: 'الأساسيّات', back: '#/basics/' + id };
+      return { key: 'adv:review', title: 'مراجعة ذكيّة', back: '#/play' };
+    }
+    /* صفحات الدرس المصوّرة من الكتاب (les.js R.u) — مسارات bookimg خاصة بالمادة. */
+    function bookPagesHtml(raw) {
+      if (!raw || !(raw.img || []).length || !A.bookPage) return '';
+      const pg = p => A.bookPage(raw, p);
+      return '<div class="card"><div class="row" style="justify-content:space-between">' +
+        '<b>صفحات الدرس من كتاب الطالب</b><span class="tag">ص ' +
+        pg(raw.img[0] + '–' + raw.img[raw.img.length - 1]) + '</span></div>' +
+        '<p class="mut small">اضغط على الصفحة لتكبيرها.</p><div class="bookrow">' +
+        raw.img.map(p => '<figure class="book"><a href="bookimg/p' + A.esc(p) +
+          '.webp" target="_blank" rel="noopener"><img src="bookimg/p' + A.esc(p) +
+          '.webp" alt="صفحة ' + pg(p) + ' من كتاب الطالب" loading="lazy" decoding="async"></a>' +
+          '<figcaption>كتاب الطالب ص ' + pg(p) + '</figcaption></figure>').join('') +
+        '</div></div>';
     }
 
     let api = null, granting = false;
@@ -296,13 +348,21 @@
     }
 
     api = window.ENGINE.createEngine({
-      manifest: Object.assign({}, manifest, { achievements: ACH }),
+      manifest: Object.assign({}, manifest, { achievements: ACH,
+        endImages: { good: 'img/zaytoun-celebrate.webp', retry: 'img/zaytoun-encourage.webp' } }),
       content,
       /* أسئلة les.js تحمل HTML موثوقًا من بيانات المنهاج نفسها
          (كما يعرضها quiz() في core.js) — بلا هذا تُهرَّب مرتين. */
       trustContentHtml: true,
       hooks: {
         questionsFor,
+        quizMeta,
+        formatText: (l, s) => A.bookText && rawLesson[l.id] ? A.bookText(rawLesson[l.id], s) : s,
+        pageLabel: (l, p) => A.bookPage && rawLesson[l.id] ? A.bookPage(rawLesson[l.id], p) : p,
+        sayHtml: id => A.say ? A.say(id) : '',
+        /* صوت قواعد العربية المسجّل لكل فكرة، بمفاتيح les.js نفسها. */
+        pointExtra: (l, i) => C.subject === 'arabic' && A.say
+          ? A.say('g' + C.grade + 'ar-' + l.id + '-gr-' + i) : '',
         renderLab(id) {
           if (!id) return oldRoutes.lab ? oldRoutes.lab() : '';
           const l = rawLesson[id];
@@ -333,13 +393,14 @@
         renderLessonExtra(l) {
           if (!l) return '';
           if (l.id !== 'ideas') {
+            const pages = bookPagesHtml(rawLesson[l.id]);
             const extras = lessonExtraNames({
               lessonVisualsTypes: window.LESSON_VISUALS &&
                 window.LESSON_VISUALS.TYPES,
               arx: window.ARX, enTasks: window.EN_TASKS
             }, l.id, window.LAB && window.LAB.items);
-            if (!extras.length) return '';
-            return '<div class="card empty"><h2>إضافات هذا الدرس</h2>' +
+            if (!extras.length) return pages;
+            return pages + '<div class="card empty"><h2>إضافات هذا الدرس</h2>' +
               '<p class="mut">' + A.esc(extras.join('، ')) +
               ' ما زالت في المحرك الحالي، وتُوصَل عند اكتمال ترحيل ' +
               'الصف. تقدّمك محفوظ بالمفتاح نفسه في الحالين.</p></div>';
@@ -382,8 +443,10 @@
     /* ربط نقرات/بحث المحرك (نظير mount في engine.js، لكن إعادة الرسم
        عبر APP.render حتى يبقى موزّع core.js هو الطريق الوحيد). */
     document.addEventListener('click', e => {
-      const choice = e.target.closest('[data-eng-choice]');
-      if (choice) { api.answerQuiz(+choice.dataset.engChoice); A.render(); return; }
+      /* اختيار ← تحقّق ← تغذية راجعة ← التالي (engine.js handleQuizClick)؛
+         إعادة الرسم عبر A.render حتى يبقى موزّع core.js الطريق الوحيد. */
+      if (window.ENGINE.handleQuizClick(api, e, () => A.render(),
+        document.querySelector('#app') || document)) return;
       if (e.target.closest('[data-eng-csv]')) {
         const blob = new Blob(['\ufeff' + window.ENGINE.csvOf(api.reportRows())],
           { type: 'text/csv;charset=utf-8' });
@@ -407,6 +470,8 @@
       if (empty) empty.hidden = visible > 0;
     });
 
+    /* مقبض للاختبارات والتشخيص فقط (tests/engine-unify-g457.cjs). */
+    PILOT.api = api;
     syncShell();
     A.render();
   }

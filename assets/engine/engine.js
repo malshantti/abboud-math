@@ -57,7 +57,7 @@
     /* جيل core.js (سابع وأخواته): القيم حرفيًا من core.js/explore.js. */
     core: {
       xpScale: { type: 'growing', base: 100, growth: 1.25, cap: 99 },
-      hearts: { max: 5, refill: 'daily', blockAtZero: false },
+      hearts: { max: 5, refill: 'daily', blockAtZero: false, loseIn: 'all' },
       masteryThreshold: 70,
       digits: 'arabic',
       scoring: { practice: 10, practiceHint: 5, quiz: 10, quizPerfectBonus: 20, review: 10 },
@@ -165,15 +165,28 @@
       quizzes: [], sessions: [], games: {}, labs: {}, reviewed: 0
     };
   }
+  /* حقول blankState التي لا يعرفها core.js (ما عدا مرآتي points/lastDay
+     المختبرتين في engine-pilot.cjs). */
+  const CORE_DROP = ['name', 'created', 'hLost', 'time', 'skills', 'mis', 'review',
+    'daily', 'goal', 'diag', 'dch', 'quizzes', 'sessions', 'games', 'labs', 'reviewed'];
+  const BLANK_DEFAULTS = blankState();
   function normalizeProgress(raw, manifest) {
     let data = raw;
     if (typeof raw === 'string') { try { data = JSON.parse(raw || '{}'); } catch (e) { data = {}; } }
     if (!data || typeof data !== 'object') data = {};
     /* الحقول المجهولة أولًا حتى لا تضيع بيانات الإضافات عند إعادة الحفظ. */
     const s = Object.assign(blankState(), data);
-    s.points = +(data.points != null ? data.points : data.xp) || 0;
+    /* المرآتان points/xp وlastDay/last يكتبهما هذا المحرك معًا، لكن core.js
+       يحدّث xp وlast وحدهما (وui7 يحدّث points وlastDay)، فتبقى المرآة الأخرى
+       قديمة بعد جلسة على المحرك القديم. لذا يغلب حقل جيل المادة: xp في core
+       وpoints في ui7، وأحدث التاريخين. */
+    const coreShape = manifest && manifest.preset === 'core';
+    const pts = coreShape ? (data.xp != null ? data.xp : data.points)
+                          : (data.points != null ? data.points : data.xp);
+    s.points = +pts || 0;
     s.xp = s.points;
-    s.lastDay = normalizeDate(data.lastDay || data.last);
+    const d1 = normalizeDate(data.lastDay), d2 = normalizeDate(data.last);
+    s.lastDay = d1 > d2 ? d1 : d2;
     s.last = legacyDate(s.lastDay);
     s.hearts = data.hearts == null ? 5 : +data.hearts;
     s.done = data.done || {}; s.seen = data.seen || {}; s.skills = data.skills || {};
@@ -191,6 +204,10 @@
       s.ach = data.ach || {};
       s._achShape = manifest && manifest.preset === 'core' ? 'array' : 'object';
     }
+    /* جيل core: حقول ui7 الفارغة التي أضافها blankState ولم تكن في المحفوظ
+       لا تُكتب، فيبقى التقدّم بشكل core.js نفسه (وحجم المزامنة كما هو). */
+    if (manifest && manifest.preset === 'core')
+      s._coreDrop = CORE_DROP.filter(k => !Object.prototype.hasOwnProperty.call(data, k));
     return s;
   }
   function serializeProgress(state) {
@@ -200,7 +217,11 @@
     out.lastDay = normalizeDate(state.lastDay || state.last);
     out.last = legacyDate(out.lastDay);
     if (state._achShape === 'array') out.ach = Object.keys(state.ach || {});
+    (state._coreDrop || []).forEach(k => {
+      if (k === 'name' || JSON.stringify(out[k]) === JSON.stringify(BLANK_DEFAULTS[k])) delete out[k];
+    });
     delete out._achShape;
+    delete out._coreDrop;
     delete out._quiz;
     return out;
   }
@@ -300,20 +321,27 @@
     const canPlay = mode => canPlayHearts(hearts(), manifest.hearts, mode);
 
     /* الإتقان: نموذجا done% وskills.status يتعايشان خلف واجهة واحدة. */
+    /* جيل core يقيس الإتقان بأفضل نسبة done% وحدها (core.js:91 وlearner.js)،
+       فحالة skills قديمة كتبتها عيّنة سابقة لا تُخفي درسًا متقنًا. */
+    const coreModel = manifest.preset === 'core';
     function statusOf(id) {
+      const done = state.done[id];
+      if (coreModel && done != null) return done >= manifest.masteryThreshold ? 'mastered' : 'learning';
       const sk = state.skills[id];
       if (sk && sk.status) return sk.status;
-      const done = state.done[id];
       if (done != null) return done >= manifest.masteryThreshold ? 'mastered' : 'learning';
       return 'untested';
     }
     function markDone(id, pct) {
       const value = Math.max(0, Math.min(100, Math.round(pct)));
       state.done[id] = Math.max(state.done[id] || 0, value);
+      /* core: done{} وحده كما يكتبه core.js — لا skills{} جديدة في التقدّم. */
+      if (coreModel) { save(); return statusOf(id); }
       const sk = state.skills[id] || (state.skills[id] =
         { status: 'untested', att: 0, cor: 0, best: null, time: 0, run: 0 });
       sk.best = Math.max(sk.best || 0, value);
-      sk.status = value >= manifest.masteryThreshold ? 'mastered' : 'learning';
+      /* الحالة من أفضل نتيجة: محاولة أضعف لاحقة لا تُسقط درسًا متقنًا. */
+      sk.status = sk.best >= manifest.masteryThreshold ? 'mastered' : 'learning';
       sk.lastAt = now();
       save();
       return sk.status;
@@ -422,7 +450,7 @@
     }
     function payloadList(items, render) {
       if (!Array.isArray(items) || !items.length) return '';
-      return '<ul class="pts">' + items.map(x => '<li>' + render(x) + '</li>').join('') + '</ul>';
+      return '<ul class="pts">' + items.map((x, i) => '<li>' + render(x, i) + '</li>').join('') + '</ul>';
     }
     function viewLesson(args) {
       const l = lessonById[args[0]] || basicById[args[0]];
@@ -441,15 +469,44 @@
           (u && manifest.parts ? ' ج' + num(u.part || 1) : '') + '</span>' : '') + '</div>';
       if (typeof l.content === 'string' && l.content)
         h += '<div class="txt">' + (opts.trustContentHtml ? l.content : esc(l.content)) + '</div>';
-      h += payloadList(l.pts, p => esc(p));
-      h += payloadList(l.terms, t => '<b>' + esc(t[0]) + '</b>: ' + esc(t[1]));
-      h += payloadList(l.facts, f => esc(f[0]));
-      h += payloadList(l.ex, x => esc(typeof x === 'string' ? x : (x.q || x.t || '')));
+      /* formatText: إحالات الصفحات داخل النص («ص ١٠١٢» ← «ص ١٢ ج٢») كما
+         يفعل A.bookText في les.js؛ بلا hook يبقى النص كما هو. */
+      const fx = s => hooks.formatText ? hooks.formatText(l, s) : s;
+      const pg = p => hooks.pageLabel ? hooks.pageLabel(l, p) : num(p);
+      /* pointExtra: إضافة بعد كل فكرة (زر الصوت المسجّل لقواعد العربية
+         g<grade>ar-<lesson>-gr-<i> في les.js)؛ تعيد HTML من المادة. */
+      h += payloadList(l.pts, (p, i) => esc(fx(p)) +
+        (hooks.pointExtra ? ' ' + (hooks.pointExtra(l, i, api) || '') : ''));
+      h += payloadList(l.terms, t => '<b>' + esc(t[0]) + '</b>: ' + esc(fx(t[1])));
+      /* facts عبارات صواب/خطأ لأسئلة الاختبار — بعضها خاطئ عمدًا، فلا تُعرض
+         أفكارًا رئيسة (les.js لا يعرضها في صفحة الدرس). */
       if (Array.isArray(l.skillDefs) && l.skillDefs.length)
         h += '<h3>مهارات الدرس</h3>' + payloadList(l.skillDefs, s => esc(s.text || s.id));
       if (has('audio') && content.audio && content.audio.map && content.audio.map[l.id])
         h += '<button class="say" data-eng-say="' + esc(l.id) + '" aria-label="استمع">استمع</button>';
       h += '</div>';
+      /* أمثلة محلولة [سؤال، حل] وتمارين الكتاب [سؤال، إجابة، صفحة] كما
+         في les.js: الحل خلف «اعرض الحل» حتى يحاول الطفل أولًا. */
+      if (Array.isArray(l.ex) && l.ex.length) {
+        h += '<h3>أمثلة محلولة</h3>';
+        l.ex.forEach((x, i) => {
+          const qx = Array.isArray(x) ? x[0] : typeof x === 'string' ? x : (x && (x.q || x.t)) || '';
+          const sol = Array.isArray(x) ? x[1] : (x && x.a) || '';
+          h += '<div class="card"><b>مثال ' + num(i + 1) + '</b><p>' + esc(fx(qx)) + '</p>' +
+            (sol ? '<details><summary>اعرض الحل</summary><p>' + esc(fx(sol)) + '</p></details>' : '') +
+            '</div>';
+        });
+      }
+      if (Array.isArray(l.bq) && l.bq.length) {
+        h += '<h3>من تمارين كتاب الطالب</h3>';
+        l.bq.forEach((x, i) => {
+          h += '<div class="card"><div class="row" style="justify-content:space-between"><b>تمرين ' +
+            num(i + 1) + '</b>' + (x[2] != null ? '<span class="tag">ص ' + pg(x[2]) + '</span>' : '') +
+            '</div><p>' + esc(fx(x[0])) + '</p>' +
+            (x[1] ? '<details><summary>اعرض الإجابة</summary><p>' + esc(fx(x[1])) + '</p></details>' : '') +
+            '</div>';
+        });
+      }
       h += '<p><a class="btn" href="#/practice/' + esc(l.id) + '">تدرّب على الدرس</a> ' +
         '<a class="btn alt" href="#/quiz/' + esc(l.id) + '">اختبار الدرس</a></p>';
       if (hooks.renderLessonExtra) h += hooks.renderLessonExtra(l, u, api) || '';
@@ -471,7 +528,7 @@
       const items = kind === 'lab' ? (content.labs || []) : (content.adventures || []);
       const title = kind === 'lab' ? 'المختبر' : 'المغامرات';
       const hook = kind === 'lab' ? hooks.renderLab : hooks.renderAdventure;
-      if (hook && (args[0] || !items.length)) return hook(args[0], api) || '';
+      if (hook && (args[0] || !items.length)) return hook(args[0], api, args) || '';
       if (!items.length && !hook)
         return '<div class="card empty"><h2>' + title + '</h2>' +
           '<p class="mut">أنشطة ' + title + ' تُوصَل عند ترحيل المادة (إضافة مادة).</p></div>';
@@ -538,16 +595,62 @@
     }
 
     /* ---------- التدريب والاختبار ----------
-       الأسئلة تأتي من hooks.questionsFor(id, mode, api) — مولّدات المادة
+       الأسئلة تأتي من hooks.questionsFor(id, mode, api, args) — مولّدات المادة
        الحالية (mgen/genFor/lesQs...) تبقى على مستوى المادة وتُحقن هنا.
-       شكل السؤال: {q, o:[...], a:index, ex?} كما في core.js/app.js. */
+       شكل السؤال: {q, o:[...], a:index, ex?, img?, pre?, say?, html?} كما في
+       core.js/app.js.
+       التدفّق (مطابق لـ core.js:77-88 مع تحسينات وصول): اختيار ← «تحقّق» ←
+       تغذية راجعة (صحيح، أو الإجابة الصحيحة مع الشرح) ← «التالي». لا يُرسم
+       السؤال التالي فور النقر (تدقيق P0-3)، والنهاية تتبع النتيجة.
+       hooks.quizMeta(id, mode, args, api) → {key, title, back, review}:
+       مفتاح الإتقان في done{} كما يكتبه المحرك القديم (T:<unit>، b:<id>،
+       lab:<id>...)؛ بلا hook يبقى المعرّف نفسه للدروس والوحدات والأساسيات. */
     let quiz = null;
-    function startQuiz(mode, id) {
+    const PRAISE = ['أحسنت!', 'إجابة صحيحة', 'رائع، تابع'];
+    const quizRouteKey = (mode, args) => mode + '|' + (args || []).join('/');
+    const qHtml = s => opts.trustContentHtml ? String(s == null ? '' : s) : esc(s);
+    /* الخيارات تُهرَّب إلا ما وُسم html (core.js:78: q.html?o.t:esc(o.t)) —
+       خيار رياضي مثل «٣ < ٥» لا يكسر الصفحة. */
+    const oHtml = (q, o) => opts.trustContentHtml && q && q.html ? String(o) : esc(o);
+    const plain = s => String(s == null ? '' : s).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    function metaFor(id, mode, args) {
+      const l = lessonById[id] || basicById[id], u = unitById[id];
+      const meta = {
+        key: (l || u) ? id : '',
+        title: l ? (l.title || id) : u ? u.title : '',
+        back: l ? (lessonById[id] ? '#/lesson/' : '#/basics/') + id : u ? '#/unit/' + id : '#/home',
+        review: false
+      };
+      if (hooks.quizMeta) Object.assign(meta, hooks.quizMeta(id, mode, args, api) || {});
+      return meta;
+    }
+    function startQuiz(mode, id, args) {
+      args = args || (id ? [id] : []);
       if (!canPlay(mode)) return null;
-      const questions = hooks.questionsFor ? hooks.questionsFor(id, mode, api) : null;
+      const questions = hooks.questionsFor ? hooks.questionsFor(id, mode, api, args) : null;
       if (!Array.isArray(questions) || !questions.length) return null;
-      quiz = { mode, id, questions, i: 0, ok: 0, wrong: [], correctRun: 0, resultHtml: null };
+      quiz = { mode, id, args, rk: quizRouteKey(mode, args), questions, i: 0, ok: 0,
+               wrong: [], correctRun: 0, sel: -1, feedback: null, xp: 0,
+               meta: metaFor(id, mode, args), resultHtml: null };
       return quiz;
+    }
+    /* «أعِد الأخطاء» (core.js:93): الأسئلة الخاطئة نفسها، تدريب لا يغيّر الإتقان. */
+    function retryWrong() {
+      if (!quiz || !quiz.resultHtml || !quiz.lastWrong || !quiz.lastWrong.length) return null;
+      const prev = quiz;
+      quiz = { mode: 'retry', id: prev.id, args: prev.args, rk: prev.rk,
+               questions: prev.lastWrong.slice(), i: 0, ok: 0, wrong: [], correctRun: 0,
+               sel: -1, feedback: null, xp: 0,
+               meta: Object.assign({}, prev.meta, { review: true }), resultHtml: null };
+      return quiz;
+    }
+    function quitQuiz() { quiz = null; }
+    function selectChoice(i) {
+      if (!quiz || quiz.feedback || quiz.i >= quiz.questions.length) return -1;
+      const q = quiz.questions[quiz.i];
+      if (!(i >= 0 && i < q.o.length)) return -1;
+      quiz.sel = i;
+      return i;
     }
     function viewQuiz(mode, args) {
       const id = args[0] || '';
@@ -555,25 +658,63 @@
         return '<div class="card empty"><h2>استنفدت محاولات الاختبار مؤقتًا</h2>' +
           '<p class="mut">التدريب متاح دائمًا، والقلوب تُسترد مع الوقت أو بإجابات صحيحة.</p>' +
           '<a class="btn" href="#/practice/' + esc(id) + '">تدرّب الآن</a></div>';
-      if (!quiz || quiz.mode !== mode || quiz.id !== id) startQuiz(mode, id);
+      if (!quiz || quiz.rk !== quizRouteKey(mode, args)) startQuiz(mode, id, args);
       if (!quiz)
         return '<div class="card empty"><h2>' + (mode === 'practice' ? 'التدريب' : 'الاختبار') +
           '</h2><p class="mut">مولّد أسئلة هذه المادة يُوصَل عند ترحيلها (إضافة مادة).</p></div>';
       if (quiz.i >= quiz.questions.length) return finishQuiz();
-      const q = quiz.questions[quiz.i];
-      const pc = Math.round(quiz.i / quiz.questions.length * 100);
-      return '<div class="qz"><div class="qbar"><div class="track">' +
-        '<div class="fill" style="width:' + pc + '%"></div></div>' +
-        '<span class="pill">♥ <b>' + num(hearts()) + '</b></span></div>' +
-        '<div class="q">' + (opts.trustContentHtml ? q.q : esc(q.q)) + '</div>' +
-        '<div class="choices">' + q.o.map((o, i) =>
-          '<button class="choice" data-eng-choice="' + i + '">' +
-          (opts.trustContentHtml ? o : esc(o)) + '</button>').join('') + '</div>' +
-        '<p class="mut small">السؤال ' + num(quiz.i + 1) + ' من ' + num(quiz.questions.length) + '</p></div>';
+      const q = quiz.questions[quiz.i], fb = quiz.feedback, total = quiz.questions.length;
+      const pc = Math.round((quiz.i + (fb ? 1 : 0)) / total * 100);
+      let h = '<div class="qz" data-eng-quiz><div class="qbar">' +
+        '<a class="eng-quit" href="' + esc(quiz.meta.back || '#/home') + '" data-eng-quit ' +
+        'aria-label="إنهاء الاختبار والعودة">✕</a>' +
+        '<div class="track" role="progressbar" aria-label="التقدّم في الاختبار" aria-valuemin="0" ' +
+        'aria-valuemax="100" aria-valuenow="' + pc + '"><div class="fill" style="width:' + pc + '%"></div></div>' +
+        '<span class="pill" aria-label="القلوب">♥ <b>' + num(hearts()) + '</b></span></div>' +
+        '<p class="mut small">السؤال ' + num(quiz.i + 1) + ' من ' + num(total) + '</p>';
+      if (q.pre) h += '<div class="mut small">' + qHtml(q.pre) + '</div>';
+      h += '<div class="q" id="eng-q" tabindex="-1" data-eng-focus>' + qHtml(q.q) +
+        (q.say && hooks.sayHtml ? ' ' + (hooks.sayHtml(q.say, api) || '') : '') + '</div>';
+      if (q.img) h += '<figure class="book"><img src="' + esc(q.img) + '" alt="" loading="lazy"></figure>';
+      h += '<div class="choices" role="group" aria-labelledby="eng-q">' + q.o.map((o, i) => {
+        let cls = 'choice', attr = '', note = '';
+        if (fb) {
+          attr = ' disabled';
+          if (i === q.a) { cls += ' ok'; note = '<span class="sr-only"> — الإجابة الصحيحة</span>'; }
+          else if (i === fb.choice) { cls += ' bad'; note = '<span class="sr-only"> — اختيارك</span>'; }
+        } else {
+          if (i === quiz.sel) cls += ' sel';
+          attr = ' aria-pressed="' + (i === quiz.sel) + '"';
+        }
+        return '<button type="button" class="' + cls + '" data-eng-choice="' + i + '"' + attr + '>' +
+          oHtml(q, o) + note + '</button>';
+      }).join('') + '</div>';
+      if (!fb) {
+        h += '<div class="chk"><button type="button" class="btn big" data-eng-check' +
+          (quiz.sel < 0 ? ' disabled' : '') + '>تحقّق</button></div>';
+      } else {
+        const last = quiz.i + 1 >= total;
+        const title = fb.ok ? PRAISE[(quiz.ok - 1) % PRAISE.length]
+          : 'الإجابة الصحيحة: ' + oHtml(q, q.o[q.a]);
+        h += '<div class="eng-fb ' + (fb.ok ? 'ok' : 'bad') + '" role="status" aria-live="polite">' +
+          '<p class="eng-fb-title"><span aria-hidden="true">' + (fb.ok ? '✓ ' : '✗ ') + '</span>' +
+          '<b>' + title + '</b></p>' +
+          (fb.explain ? '<p class="eng-fb-ex">' + esc(fb.explain) + '</p>' : '') +
+          '<button type="button" class="btn ' + (fb.ok ? 'ok' : 'bad') + '" data-eng-next>' +
+          (last ? 'اعرض النتيجة' : 'التالي') + '</button></div>';
+      }
+      return h + '</div>';
     }
+    /* يسجّل الإجابة ويُظهر التغذية الراجعة؛ لا ينتقل إلى السؤال التالي
+       (nextQuestion يفعل). بلا وسيط: الخيار المختار (selectChoice).
+       إجابة ثانية على السؤال نفسه لا تُحسب مرتين. */
     function answerQuiz(choice) {
       if (!quiz || quiz.i >= quiz.questions.length) return null;
       const q = quiz.questions[quiz.i];
+      if (quiz.feedback) return { ok: quiz.feedback.ok, explain: quiz.feedback.explain,
+        done: quiz.i + 1 >= quiz.questions.length, repeated: true };
+      if (choice == null) choice = quiz.sel;
+      if (!(choice >= 0 && choice < q.o.length)) return null;
       const ok = choice === q.a;
       state.qs = (state.qs || 0) + 1;
       if (ok) {
@@ -583,35 +724,83 @@
         const per = quiz.mode === 'daily' ? 0
           : quiz.mode === 'practice' ? manifest.scoring.practice
           : quiz.mode === 'review' ? manifest.scoring.review : manifest.scoring.quiz;
-        if (per) addXP(per);
+        if (per) quiz.xp += addXP(per);
         /* استرداد فوري (ui7): كل instantEvery إجابات صحيحة متتالية +1 قلب. */
         const every = manifest.hearts.instantEvery;
         if (every && quiz.correctRun % every === 0 && hearts() < manifest.hearts.max) gainHeart(1);
       } else {
         quiz.correctRun = 0;
         quiz.wrong.push(q);
-        if (quiz.mode === 'quiz' || quiz.mode === 'daily') loseHeart();
+        /* core.js:84 يُنقص قلبًا عند كل خطأ في أي اختبار (loseIn:'all')؛
+           ui7 في الاختبار والتحدّي فقط. */
+        const lose = manifest.hearts.loseIn || ['quiz', 'daily'];
+        if (lose === 'all' || lose.includes(quiz.mode)) loseHeart();
       }
-      quiz.i++;
+      quiz.sel = choice;
+      quiz.feedback = { choice, ok, explain: q.ex || '' };
       save();
-      return { ok, explain: q.ex || '', done: quiz.i >= quiz.questions.length };
+      return { ok, explain: q.ex || '', done: quiz.i + 1 >= quiz.questions.length };
+    }
+    function nextQuestion() {
+      if (!quiz || !quiz.feedback) return null;
+      quiz.i++; quiz.feedback = null; quiz.sel = -1;
+      return { done: quiz.i >= quiz.questions.length };
+    }
+    function endCopy(pc) {
+      if (pc >= 90) return ['ممتاز!', 'إجاباتك دقيقة. تابع إلى الدرس التالي.'];
+      if (pc >= manifest.masteryThreshold)
+        return ['عمل جيّد', 'أحسنت. راجع ما أخطأت فيه لتقترب من العلامة الكاملة.'];
+      return ['نتعلّم من الخطأ', 'لا بأس، الخطأ جزء من التعلّم. راجع الإجابات الصحيحة ثم حاول مرّة أخرى.'];
     }
     function finishQuiz() {
       if (quiz.resultHtml) return quiz.resultHtml; /* الإنهاء مرة واحدة لا مع كل رسم */
       const total = quiz.questions.length;
       const pc = total ? Math.round(quiz.ok / total * 100) : 0;
-      if (quiz.mode === 'quiz' && pc === 100 && manifest.scoring.quizPerfectBonus)
-        addXP(manifest.scoring.quizPerfectBonus);
+      const m = quiz.meta || {};
+      /* +20 لعلامة كاملة في كل نشاط إلا التحدّي اليومي (core.js:89). */
+      if (quiz.mode !== 'daily' && pc === 100 && manifest.scoring.quizPerfectBonus)
+        quiz.xp += addXP(manifest.scoring.quizPerfectBonus);
       if (quiz.mode === 'daily' && manifest.scoring.dailyPer)
-        addXP(quiz.ok * manifest.scoring.dailyPer + (manifest.scoring.dailyBase || 0));
-      if (unitById[quiz.id] || lessonById[quiz.id]) markDone(quiz.id, pc);
-      state.quizzes.push({ id: quiz.id, mode: quiz.mode, score: pc, at: new Date(now()).toISOString() });
-      state.log.push({ id: quiz.id, score: pc, at: today() });
-      const done = { ok: quiz.ok, total, percent: pc, wrong: quiz.wrong.slice() };
+        quiz.xp += addXP(quiz.ok * manifest.scoring.dailyPer + (manifest.scoring.dailyBase || 0));
+      if (m.key && !m.review) markDone(m.key, pc);
+      if (manifest.preset === 'core') {
+        /* شكل سجلّ core.js:89 حرفيًا {t,k,n,pc[,review]} بحدّ ٢٠٠ — يقرؤه
+           المحرك القديم (آخر نشاط في التقرير) وlearner.js كما هو. */
+        const entry = { t: now(), k: m.key || '', n: m.title || '', pc };
+        if (m.review) entry.review = true;
+        state.log.push(entry);
+        if (state.log.length > 200) state.log.shift();
+      } else {
+        state.quizzes.push({ id: quiz.id, mode: quiz.mode, score: pc, at: new Date(now()).toISOString() });
+        state.log.push({ id: quiz.id, score: pc, at: today() });
+      }
+      const wrong = quiz.wrong.slice();
+      quiz.lastWrong = wrong;
       save();
-      quiz.resultHtml = '<div class="card empty"><h2>أحسنت!</h2><p>نتيجتك ' + num(done.ok) +
-        ' من ' + num(done.total) + ' (' + num(done.percent) + '%)</p>' +
-        '<a class="btn" href="#/home">العودة إلى رحلتي</a></div>';
+      const copy = endCopy(pc), good = pc >= manifest.masteryThreshold;
+      const img = manifest.endImages && (good ? manifest.endImages.good : manifest.endImages.retry);
+      const back = m.back || '#/home';
+      const lessonLink = '#/lesson/' + quiz.id;
+      const reviewLesson = !good && !m.review && !!lessonById[quiz.id];
+      quiz.resultHtml = '<div class="card eng-end" data-eng-end>' +
+        (img ? '<img src="' + esc(img) + '" alt="" width="150" height="150">' : '') +
+        '<h2 tabindex="-1" data-eng-focus>' + copy[0] + '</h2>' +
+        '<p>' + copy[1] + '</p>' +
+        '<div class="eng-stats"><div><b>' + num(pc) + '٪</b><span>الدقّة</span></div>' +
+        '<div><b>' + num(quiz.ok) + ' / ' + num(total) + '</b><span>إجابات صحيحة</span></div>' +
+        '<div><b>+' + num(quiz.xp) + '</b><span>نقاط</span></div></div>' +
+        (m.review ? '<p class="mut">هذا تدريب لتصحيح الأخطاء، ولا يغيّر نتيجة إتقان الدرس أو النشاط.</p>' : '') +
+        (wrong.length ? '<div class="card eng-wrong"><b>راجع هذه:</b><ul>' + wrong.map(q =>
+          '<li>' + esc(plain(q.q)) + ' — <b>' + oHtml(q, q.o[q.a]) + '</b>' +
+          (q.ex ? '<br><span class="mut small">' + esc(q.ex) + '</span>' : '') + '</li>').join('') +
+          '</ul></div>' : '') +
+        '<div class="row eng-end-actions">' +
+        (wrong.length ? '<button type="button" class="btn acc" data-eng-retry>أعِد الأخطاء</button>' : '') +
+        /* دون الإتقان في درس: الطريق التالي مراجعة الدرس نفسه. */
+        (reviewLesson && back !== lessonLink
+          ? '<a class="btn alt" href="' + esc(lessonLink) + '">راجع الدرس</a>' : '') +
+        '<a class="btn" href="' + esc(back) + '">' +
+        (reviewLesson && back === lessonLink ? 'راجع الدرس' : 'متابعة') + '</a></div></div>';
       return quiz.resultHtml;
     }
 
@@ -653,6 +842,9 @@
       const route = parseRoute(hash == null
         ? (typeof location !== 'undefined' ? location.hash : '#/home') : hash);
       const fn = routes[route.requested] || routes[route.name] || routes.home;
+      /* اختبار منتهٍ لا يُعاد عرض نتيجته عند العودة إلى مساره لاحقًا:
+         مغادرة المسار تُنهيه، فالزيارة التالية تبدأ اختبارًا جديدًا. */
+      if (quiz && quiz.resultHtml && quiz.rk !== quizRouteKey(route.name, route.args)) quiz = null;
       const html = fn(route.args, api);
       return { route, tab: tabs[route.requested] || tabs[route.name] || 'home',
                html: html == null ? '' : String(html) };
@@ -672,8 +864,7 @@
         if (hooks.afterRender) hooks.afterRender(out, api);
       };
       root.addEventListener('click', e => {
-        const choice = e.target.closest('[data-eng-choice]');
-        if (choice) { answerQuiz(+choice.dataset.engChoice); paint(); return; }
+        if (handleQuizClick(api, e, paint, root)) return;
         const sayBtn = e.target.closest('[data-eng-say]');
         if (sayBtn && content.audio && content.audio.map) {
           const file = content.audio.map[sayBtn.dataset.engSay];
@@ -712,19 +903,79 @@
       rankName: () => rankName(level().level, manifest),
       statusOf, markDone, grantAch, summary, reportRows,
       parseRoute, render, mount, registerRoute, plugin,
-      startQuiz, answerQuiz,
+      startQuiz, answerQuiz, selectChoice, nextQuestion, retryWrong, quitQuiz,
+      quizState: () => quiz,
       esc, num
     };
     (opts.plugins || []).forEach(plugin);
     return api;
   }
 
+  /* ---------- نقرات الاختبار (مشتركة بين mount وpilot.js) ----------
+     الاختيار يحدّث الأزرار في مكانها دون إعادة رسم (فلا يقفز التركيز)؛
+     «تحقّق» يرسم التغذية الراجعة وينقل التركيز إلى «التالي»؛ «التالي»
+     يرسم السؤال التالي (أو النتيجة) وينقل التركيز إليه ليقرأه قارئ الشاشة.
+     يعيد true إن عالج النقرة. */
+  function focusIn(root, sel) {
+    const el = root && root.querySelector && root.querySelector(sel);
+    if (el && el.focus) try { el.focus({ preventScroll: false }); } catch (e) { el.focus(); }
+    return el || null;
+  }
+  function handleQuizClick(api, e, repaint, root) {
+    const t = e && e.target;
+    if (!t || !t.closest) return false;
+    const choice = t.closest('[data-eng-choice]');
+    if (choice) {
+      if (choice.disabled) return true;
+      const i = api.selectChoice(+choice.dataset.engChoice);
+      if (i < 0) return true;
+      const box = choice.closest('[data-eng-quiz]') || root;
+      box.querySelectorAll('[data-eng-choice]').forEach(b => {
+        const on = b === choice;
+        b.classList.toggle('sel', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      const chk = box.querySelector('[data-eng-check]');
+      if (chk) chk.disabled = false;
+      return true;
+    }
+    if (t.closest('[data-eng-check]')) {
+      const box = t.closest('[data-eng-quiz]') || root;
+      const picked = box.querySelector('[data-eng-choice].sel');
+      const qEl = box.querySelector('#eng-q');
+      const qz = api.quizState(), cur = qz && qz.questions[qz.i];
+      const r = api.answerQuiz();
+      /* سجلّ تقرير الأهل (report-log.js) يراقب صنف ok/bad على الزر المضغوط؛
+         هنا يُعاد رسم الأزرار، فتُمرَّر الإجابة إليه صراحة قبل إعادة الرسم. */
+      const rep = typeof window !== 'undefined' && window.BUSTAN_REPORT;
+      if (r && !r.repeated && picked && rep && rep.record) {
+        try {
+          const tmp = document.createElement('div');
+          tmp.innerHTML = cur ? String(cur.o[cur.a]) : '';
+          rep.record(picked, r.ok, { q: qEl ? qEl.textContent : '', c: tmp.textContent });
+        } catch (err) { /* التقرير تجميلي ولا يوقف الاختبار */ }
+      }
+      if (r) { repaint(); focusIn(root, '[data-eng-next]'); }
+      return true;
+    }
+    if (t.closest('[data-eng-next]')) {
+      if (api.nextQuestion()) { repaint(); focusIn(root, '[data-eng-focus]'); }
+      return true;
+    }
+    if (t.closest('[data-eng-retry]')) {
+      if (api.retryWrong()) { repaint(); focusIn(root, '[data-eng-focus]'); }
+      return true;
+    }
+    if (t.closest('[data-eng-quit]')) { api.quitQuiz(); return false; } /* الرابط يكمل التنقّل */
+    return false;
+  }
+
   const ENGINE = {
-    VERSION: 'p3-step4-1',
+    VERSION: 'p4-feedback-1',
     PRESETS, ALIASES, KNOWN, TABS,
     parseRoute, levelFor, rankName, heartsAfter, canPlayHearts,
     normalizeProgress, serializeProgress, updateStreak, normalizeDate,
-    csvOf, esc, arDigits, createEngine
+    csvOf, esc, arDigits, createEngine, handleQuizClick
   };
   if (typeof window !== 'undefined') window.ENGINE = ENGINE;
   if (typeof module !== 'undefined' && module.exports) module.exports = ENGINE;
