@@ -1,0 +1,82 @@
+{
+ "schema": "bustan-review-auto/1",
+ "kind": "ai",
+ "title": "AI-assembled review lessons, 2026-12-23: grade 5 math part 1, «تمارين عامة» of units 1–5",
+ "disclaimer": "Automated AI record only. These lessons were assembled by an AI from the book's exercise pages; no teacher has reviewed them. Each record flags the lesson (ai_flagged) so it is listed for human review; it is not an approval. Human statuses live only in content/review/human/.",
+ "commit": "3d3819c8",
+ "hash_scheme": 2,
+ "default_status": "not_reviewed",
+ "sources": 1,
+ "records": [
+  {
+   "id": "AIW-2026-12-23.g5-math.U1L5",
+   "key": "g5-math/U1L5",
+   "status": "ai_flagged",
+   "severity": "P2",
+   "note": "درس «تمارين عامة» أضافه الذكاء الاصطناعي (Claude) في 2026-12-23: العنوان والصفحة من فهرس الكتاب، وأسئلة الاختيار منقولة من صفحة التمارين العامة في الكتاب ومفاتيحها محسوبة آليًّا، أمّا النقاط والعبارات فكتابة آلية. لم يراجعه معلّم: يلزم التحقق من النقل والمفاتيح ومن مطابقة الصفحة.",
+   "report": "claude/curr-g7 (roadmap phase 7, audit D P1-5)",
+   "reviewer": {
+    "kind": "ai",
+    "agent": "claude-curr-g7"
+   },
+   "contentHash": "sha256:66a86e72e2c6a83caee861f07fccba3ab67834082e075db6dad86ce19a123d69",
+   "at": "2026-12-23"
+  },
+  {
+   "id": "AIW-2026-12-23.g5-math.U2L5",
+   "key": "g5-math/U2L5",
+   "status": "ai_flagged",
+   "severity": "P2",
+   "note": "درس «تمارين عامة» أضافه الذكاء الاصطناعي (Claude) في 2026-12-23: العنوان والصفحة من فهرس الكتاب، وأسئلة الاختيار منقولة من صفحة التمارين العامة في الكتاب ومفاتيحها محسوبة آليًّا، أمّا النقاط والعبارات فكتابة آلية. لم يراجعه معلّم: يلزم التحقق من النقل والمفاتيح ومن مطابقة الصفحة.",
+   "report": "claude/curr-g7 (roadmap phase 7, audit D P1-5)",
+   "reviewer": {
+    "kind": "ai",
+    "agent": "claude-curr-g7"
+   },
+   "contentHash": "sha256:cb99579dabad41e9fe4bd0210f1843b030f13f1064aefb343c8180055303dddb",
+   "at": "2026-12-23"
+  },
+  {
+   "id": "AIW-2026-12-23.g5-math.U3L4",
+   "key": "g5-math/U3L4",
+   "status": "ai_flagged",
+   "severity": "P2",
+   "note": "درس «تمارين عامة» أضافه الذكاء الاصطناعي (Claude) في 2026-12-23: العنوان والصفحة من فهرس الكتاب، وأسئلة الاختيار منقولة من صفحة التمارين العامة في الكتاب ومفاتيحها محسوبة آليًّا، أمّا النقاط والعبارات فكتابة آلية. لم يراجعه معلّم: يلزم التحقق من النقل والمفاتيح ومن مطابقة الصفحة.",
+   "report": "claude/curr-g7 (roadmap phase 7, audit D P1-5)",
+   "reviewer": {
+    "kind": "ai",
+    "agent": "claude-curr-g7"
+   },
+   "contentHash": "sha256:70ac6e97cf0229a311f7d8fedeecef8fb612370b4ab89d5d8cd8969f2bcde934",
+   "at": "2026-12-23"
+  },
+  {
+   "id": "AIW-2026-12-23.g5-math.U4L6",
+   "key": "g5-math/U4L6",
+   "status": "ai_flagged",
+   "severity": "P2",
+   "note": "درس «تمارين عامة» أضافه الذكاء الاصطناعي (Claude) في 2026-12-23: العنوان والصفحة من فهرس الكتاب، وأسئلة الاختيار منقولة من صفحة التمارين العامة في الكتاب ومفاتيحها محسوبة آليًّا، أمّا النقاط والعبارات فكتابة آلية. لم يراجعه معلّم: يلزم التحقق من النقل والمفاتيح ومن مطابقة الصفحة.",
+   "report": "claude/curr-g7 (roadmap phase 7, audit D P1-5)",
+   "reviewer": {
+    "kind": "ai",
+    "agent": "claude-curr-g7"
+   },
+   "contentHash": "sha256:591bf83a0a61d48b8aa0c2dc091aa14264f224ec50be262b8c255e2c7d37ef2b",
+   "at": "2026-12-23"
+  },
+  {
+   "id": "AIW-2026-12-23.g5-math.U5L4",
+   "key": "g5-math/U5L4",
+   "status": "ai_flagged",
+   "severity": "P2",
+   "note": "درس «تمارين عامة» أضافه الذكاء الاصطناعي (Claude) في 2026-12-23: العنوان والصفحة من فهرس الكتاب، وأسئلة الاختيار منقولة من صفحة التمارين العامة في الكتاب ومفاتيحها محسوبة آليًّا، أمّا النقاط والعبارات فكتابة آلية. لم يراجعه معلّم: يلزم التحقق من النقل والمفاتيح ومن مطابقة الصفحة.",
+   "report": "claude/curr-g7 (roadmap phase 7, audit D P1-5)",
+   "reviewer": {
+    "kind": "ai",
+    "agent": "claude-curr-g7"
+   },
+   "contentHash": "sha256:f3ca15d9169a93ab0d69c5dac44d8c0d04b4dc9a59290c931f851a47295967d7",
+   "at": "2026-12-23"
+  }
+ ]
+}
