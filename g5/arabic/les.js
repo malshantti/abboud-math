@@ -3,7 +3,7 @@
 'use strict';
 const A=window.APP,U=window.UNITS,C=window.CFG,MG=window.MG||{};
 const {esc,ic,pick,shuffle,S,R,quiz}=A;
-const ORDN=['الأولى','الثّانية','الثّالثة','الرّابعة','الخامسة','السّادسة','السّابعة','الثّامنة','التّاسعة','العاشرة','الحادية عشرة','الثّانية عشرة','الثّالثة عشرة','الرّابعة عشرة','الخامسة عشرة','السّادسة عشرة','السّابعة عشرة','الثّامنة عشرة','التّاسعة عشرة','العشرون'];const UNL=u=>{const n=parseInt(String((u&&u.id)||'').slice(1),10);return n>0?'الوحدة '+(ORDN[n-1]||n):''},UNP=(u,t)=>{const a=UNL(u);return a?a+': '+t:t};
+const ORDN=['الأولى','الثّانية','الثّالثة','الرّابعة','الخامسة','السّادسة','السّابعة','الثّامنة','التّاسعة','العاشرة','الحادية عشرة','الثّانية عشرة','الثّالثة عشرة','الرّابعة عشرة','الخامسة عشرة','السّادسة عشرة','السّابعة عشرة','الثّامنة عشرة','التّاسعة عشرة','العشرون'];const UNL=u=>{const n=parseInt(String((u&&u.id)||'').slice(1),10);return n>0?'الوحدة '+(ORDN[n-1]||n):''},UNP=(u,t)=>{const a=UNL(u);return a&&!/^\s*الوحدة\s/.test(t)?a+': '+t:t};
 const LES=[];U.forEach(u=>u.les.forEach(l=>{l.u=u;LES.push(l)}));
 C.sections=()=>LES.map(l=>({key:l.id,name:UNP(l.u,l.t),href:'#/u/'+l.id}));
 const strip=s=>String(s).replace(/[\u064B-\u0652\u0640]/g,'').trim();
