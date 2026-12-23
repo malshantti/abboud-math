@@ -4,7 +4,7 @@
 const C=window.CFG;const K=C.key;
 const $=(s,r)=>(r||document).querySelector(s),$$=(s,r)=>[...(r||document).querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const DIG='٠١٢٣٤٥٦٧٨٩';const ar=n=>String(n).replace(/(\d)\.(\d)/g,'$1٫$2').replace(/[0-9]/g,d=>DIG[d]);
+const DIG='٠١٢٣٤٥٦٧٨٩';const ar=n=>String(n).replace(/(\d)\.(\d)/g,'$1,$2').replace(/[0-9]/g,d=>DIG[d]);
 const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};

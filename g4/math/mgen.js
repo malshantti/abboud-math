@@ -5,7 +5,7 @@ const L=s=>'\u2066'+s+'\u2069';
 const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a),lcm=(a,b)=>a/gcd(a,b)*b;
 const fr=(n,d)=>L(n+'/'+d);
 const fmt=x=>typeof x==='number'?String(Math.round(x*10000)/10000):String(x);
-const sep=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+const sep=n=>String(n);/* بلا فاصل آلاف: الفاصلة للكسر العشري وحده (الكتب الفلسطينية) */
 function Q(q,c,cands,ex,f){f=f||fmt;const s=new Set([f(c)]),o=[f(c)];for(const x of cands){const t=f(x);if(!s.has(t)&&x!==null&&!(typeof x==='number'&&!isFinite(x))){s.add(t);o.push(t)}if(o.length===4)break}
  let k=1;while(o.length<4&&typeof c==='number'){const t=f(c+k*(k%2?1:-1)*(Math.abs(c)>20?10:1));if(!s.has(t)){s.add(t);o.push(t)}k++}return{q,o:o.map(x=>L(x)),a:0,ex}}
 function T(q,ans,others,ex){const o=[ans];others.forEach(x=>{if(!o.includes(x))o.push(x)});return{q,o:o.slice(0,4),a:0,ex}}

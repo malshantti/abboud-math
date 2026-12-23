@@ -15,7 +15,7 @@
     let s = letters(String(v == null ? '' : v).replace(/½/g, '1/2').replace(/¼/g, '1/4').replace(/¾/g, '3/4').replace(/⅓/g, '1/3').replace(/⅔/g, '2/3').replace(/[÷⁄∕]/g, '/'));
     s = trimPunct(s.replace(/\s+/g, ' ').trim()).replace(/\s*\/\s*/g, '/').replace(/^\((.*)\)$/, '$1');
     const dec = t => {
-      if (/^\d{1,3}(,\d{3})+$/.test(t)) t = t.replace(/,/g, ''); else if (/^\d+,\d+$/.test(t)) t = t.replace(',', '.');
+      if (/^\d{1,3}(,\d{3}){2,}$/.test(t)) t = t.replace(/,/g, ''); /* فاصلة واحدة = كسر عشري كما في الكتب (٠,٥) */ else if (/^\d+,\d+$/.test(t)) t = t.replace(',', '.');
       const m = t.match(/^(\d+)(?:\.(\d+))?$|^\.(\d+)$/); if (!m) return null;
       const frac = ((m[2] || '') !== '' ? m[2] : (m[3] || '')).replace(/0+$/, ''), int = (m[1] || '').replace(/^0+/, '');
       if (int.length + frac.length > 9) return null;

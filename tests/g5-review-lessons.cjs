@@ -23,7 +23,7 @@ const TOC = { U1: ['U1L5', 24], U2: ['U2L5', 49], U3: ['U3L4', 69], U4: ['U4L6',
 const base = process.env.CACHE_BASE_REF || 'origin/main';
 try {
   const o = {}; o.window = o; vm.runInContext(cp.execFileSync('git', ['show', base + ':g5/math/content.js'], { cwd: root, encoding: 'utf8' }), vm.createContext(o));
-  for (const u of o.UNITS) { const now = U.find(x => x.id === u.id); eq(now.les.slice(0, u.les.length).map(l => l.id + ':' + JSON.stringify(l, (k, v) => k === 'u' ? undefined : v)), u.les.map(l => l.id + ':' + JSON.stringify(l)), u.id + ': existing lessons unchanged'); }
+  for (const u of o.UNITS) { const now = U.find(x => x.id === u.id); eq(now.les.slice(0, u.les.length).map(l => l.id + ':' + JSON.stringify(l, (k, v) => k === 'u' ? undefined : v)), u.les.map(l => l.id + ':' + JSON.stringify(l).replace(/٫/g, ',')), u.id + ': existing lessons unchanged'); }
   for (const u of o.UNITS) { const extra = U.find(x => x.id === u.id).les.length - u.les.length; eq(extra, TOC[u.id] ? 1 : 0, u.id + ': one lesson added only to units 1–5'); }
 } catch (e) { if (!/unknown revision|bad revision|not a git/.test(String(e))) throw e; }
 { const again = load(['g5/math/content.js', 'g5/math/content-review.js', 'g5/math/content-review.js']); eq(again.UNITS.reduce((n, u) => n + u.les.length, 0), U.reduce((n, u) => n + u.les.length, 0), 'loading the file twice adds nothing'); }

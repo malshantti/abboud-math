@@ -35,7 +35,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const DIG = '٠١٢٣٤٥٦٧٨٩';
-  const arDigits = n => String(n).replace(/(\d)\.(\d)/g, '$1٫$2').replace(/[0-9]/g, d => DIG[d]);
+  const arDigits = n => String(n).replace(/(\d)\.(\d)/g, '$1,$2').replace(/[0-9]/g, d => DIG[d]);
 
   /* تاريخ ISO مُصفَّر (صيغة app.js) مع قبول صيغة core.js القديمة
      غير المُصفَّرة (2026-12-3) عند القراءة — الجرد §4. */

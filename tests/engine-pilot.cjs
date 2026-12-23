@@ -132,8 +132,8 @@ for (const s of SUBJECTS) {
   /* --- توصيل العيّنة في index.html وsw.js --- */
   const exploreAt = html.indexOf('src="explore.js?v=');
   const pilotTag = s.grade === 5
-    ? '<script defer src="../../assets/engine/pilot.js?v=eu1">'
-    : '<script src="../../assets/engine/pilot.js?v=eu1">';
+    ? '<script defer src="../../assets/engine/pilot.js?v=eu1dc1">'
+    : '<script src="../../assets/engine/pilot.js?v=eu1dc1">';
   const pilotAt = html.indexOf(pilotTag);
   check(exploreAt >= 0 && pilotAt > exploreAt,
     tag + ': pilot.js?v=eu1 loads after explore.js' +
@@ -145,12 +145,12 @@ for (const s of SUBJECTS) {
     tag + ': seo guard/intro markers intact');
   const F = JSON.parse(sw.slice(sw.indexOf('F=[') + 2,
     sw.indexOf(']', sw.indexOf('F=[')) + 1));
-  for (const asset of ['../../assets/engine/pilot.js?v=eu1',
+  for (const asset of ['../../assets/engine/pilot.js?v=eu1dc1',
                        '../../assets/engine/tokens.css?v=engine1',
                        '../../assets/engine/components.css?v=engine1',
                        '../../assets/engine/engine.css?v=eu1',
                        '../../assets/engine/adapters.js?v=engine1',
-                       '../../assets/engine/engine.js?v=eu1',
+                       '../../assets/engine/engine.js?v=eu1dc1',
                        'manifest.json'])
     check(F.includes(asset), tag + ': sw.js precaches ' + asset);
   const vSuffix = s.grade === 4
