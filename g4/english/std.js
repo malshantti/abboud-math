@@ -108,7 +108,7 @@ const conj=(v,p)=>v+p[1];
 /* ================= المختبر ================= */
 const labTiles=()=>{
   if(SUB==='science')return items('sim').map(i=>({h:'#/l/'+i.id,ic:'flask',t:i.t,s:(LID(i.les[0])||{}).t||'',id:i.id}));
-  if(SUB==='math')return items().map(i=>({h:'#/l/'+i.id,ic:'lab',t:i.t,s:'مرتبط بـ '+i.les.length+' دروس',id:i.id})).concat([{h:'#/l/race',ic:'bolt',t:LABS.race[0],s:LABS.race[1],id:'race'}]);
+  if(SUB==='math')return items().map(i=>({h:'#/l/'+i.id,ic:'lab',t:i.t,s:'مرتبط بـ '+(n=>n===1?'درس واحد':n===2?'درسين':n<=10?n+' دروس':n+' درسًا')(i.les.length),id:i.id})).concat([{h:'#/l/race',ic:'bolt',t:LABS.race[0],s:LABS.race[1],id:'race'}]);
   const tools=Object.keys(LABS).map(k=>({h:'#/l/'+k,ic:LABS[k][2],t:LABS[k][0],s:LABS[k][1],id:k,cat:LABS[k][3]}));
   return SUB==='english'?items().map(i=>({h:'#/l/'+i.id,ic:i.ic||'book',t:i.t,s:i.s||'',id:i.id})).concat(tools):tools};
 R.lab=()=>{const ts=labTiles();const tried=ts.filter(t=>S.done['lab:'+t.id]).length;

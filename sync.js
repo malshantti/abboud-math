@@ -393,8 +393,8 @@ function warmUp(){try{
   b.style.cssText='font:700 20px Cairo,sans-serif;min-height:52px;padding:12px;border-radius:14px;border:2px solid #cfe3d3;background:#f3faf4;color:#1d2b20;cursor:pointer';
   b.onclick=()=>{const M=d.querySelector('#bWarmM');if(i!==q[2]){b.style.borderColor='#f59e0b';b.setAttribute('aria-disabled','true');M.textContent='ليست هذه الإجابة. فكّر مرة أخرى وجرّب خيارًا آخر';return}
    b.style.background='#d9f7df';b.style.borderColor='#22c55e';localStorage.setItem(k,String(Date.now()));
-   localStorage.setItem('bustan_quick_stars',String((+localStorage.getItem('bustan_quick_stars')||0)+1));
-   M.innerHTML='<svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f5b301" d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21.1l1.4-7L2 9.3l7-.8z"/></svg><br>أحسنت! ربحت أول نجمة. هيّا إلى الدرس';setTimeout(close,1600)};o.appendChild(b)});
+   
+   M.innerHTML='<svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path fill="#22c55e" d="M9 16.2l-3.5-3.5L4 14.2l5 5 11-11-1.5-1.5z"/></svg><br>أحسنت! هيّا إلى الدرس';const sb=d.querySelector('#bWarmS');if(sb)sb.hidden=true;setTimeout(close,1600)};o.appendChild(b)});
  // ترتيب عشوائي للخيارات حتى لا تكون الإجابة الأولى دائمًا
  [...o.children].sort(()=>Math.random()-.5).forEach(c=>o.appendChild(c));
  document.addEventListener('keydown',key,true);document.body.appendChild(d);setTimeout(()=>{try{o.firstChild.focus()}catch(e){}},50);
