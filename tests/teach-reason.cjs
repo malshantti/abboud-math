@@ -10,8 +10,9 @@ let checks = 0; const ok = (v, m) => { assert.ok(v, m); checks++; };
 
 for (const f of ['g4/math/std.js', 'g4/arabic/std.js', 'g4/english/std.js', 'g4/science/std.js']) {
   const s = fs.readFileSync(path.join(root, f), 'utf8');
-  ok(s.includes('لكن لماذا؟</div>اختر الشرح الذي تعلّمه لزيتون') && s.includes("const MK=t=>"), f + ': reason question hides numbers');
+  ok(s.includes('لكن لماذا؟</div>اختر الشرح الذي تعلّمه لزيتون') && s.includes("const MK=(e,x,hide)=>"), f + ': reason question hides numbers');
   ok(s.includes('l.u===q._l.u'), f + ': wrong explanations come from the same unit first');
+  ok(s.includes('for(const c of ops(x))if(qo.has(c))return null'), f + ': no wrong explanation from a question with the same operation');
 }
 
 let jsdom; try { jsdom = require('jsdom'); } catch (e) { console.log('teach-reason: ' + checks + ' checks passed (jsdom not installed; real-page part skipped)'); process.exit(0); }
@@ -43,7 +44,8 @@ async function open(dir) {
 }
 
 const plain = s => String(s).replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/[\u2066-\u2069\u200e\u200f]/g, '');
-const DIG = /[0-9\u0660-\u0669]/;
+const DIG = /[0-9\u0660-\u0669]/, NUM = /[0-9\u0660-\u0669]+(?:[.,\u066b\u066c][0-9\u0660-\u0669]+)*/g;
+const lat = s => String(s).replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 1632)).replace(/[\u066b,]/g, '.').replace(/\u066c/g, '');
 
 (async () => {
   let reasons = 0, near = 0; const per = {};
@@ -69,16 +71,21 @@ const DIG = /[0-9\u0660-\u0669]/;
         const opts = q.o.map(plain);
         ok(opts.length === 3 && q.a === 0, dir + ': three explanations, the first is right before shuffling');
         ok(new Set(opts).size === 3, dir + ': the explanations differ: ' + opts.join(' | '));
-        ok(opts.every(o => !DIG.test(o)), dir + ': no number left in the explanations: ' + opts.join(' | '));
+        const qn = new Set(((plain(prev.q.replace(/^[\s\S]*?سُئل:/, '').replace(/فأجاب:[\s\S]*$/, '')) + ' ' + prev.o.map(plain).join(' ')).match(NUM) || []).map(lat));
+        ok(!(opts[0].match(NUM) || []).some(m => qn.has(lat(m))), dir + ': no number of the question is left in the right explanation: ' + opts.join(' | '));
+        ok(opts.every(o => !/\(ص/.test(o)), dir + ': no page tag in the explanations: ' + opts.join(' | '));
+        ok(opts.every(o => (o.match(/[\u0621-\u064a]{2,}/g) || []).length >= 2), dir + ': every explanation has words, not only symbols: ' + opts.join(' | '));
         const ans = plain(prev.html ? prev.o[prev.a] : prev.o[prev.a]).trim();
-        if (ans.length > 2 && !DIG.test(ans)) ok(opts.slice(1).every(o => !o.includes(ans)), dir + ': a wrong explanation does not hold the answer «' + ans + '»');
+        if (ans.length > 2 && !DIG.test(ans)) ok(opts.every(o => !o.includes(ans)), dir + ': no explanation holds the answer «' + ans + '», so it cannot be matched');
+        if (process.env.DUMP) fs.appendFileSync(process.env.DUMP, plain(prev.q).replace(/^[\s\S]*?سُئل:/, '').replace(/فأجاب:[\s\S]*$/, '') + ' → ' + ans + '\n  ✓ ' + opts[0] + '\n  ✗ ' + opts[1] + '\n  ✗ ' + opts[2] + '\n');
         // the explanation shown in the reason question is the question's own explanation with its numbers hidden
         ok(prev.ex === '', dir + ': the question does not show its explanation before the reason question');
         // same-unit check: count how often a wrong explanation comes from a sibling lesson of the same unit
         const l = prev._l, sib = LES.filter(x => x !== l && l && x.u === l.u);
         const G = A.gen, qsOf = x => [].concat(G.NUM && (G.NUM[x.id] || []).length && G.numQs ? G.numQs(x, 30) : [], G.bookQs ? G.bookQs(x) : [], G.termQs ? G.termQs(x, 12) : []);
-        const sibText = new Set(sib.flatMap(x => qsOf(x).map(z => plain(z && z.ex || '').replace(/[0-9\u0660-\u0669]+(?:[.,\u066b\u066c][0-9\u0660-\u0669]+)*/g, '…'))));
-        if (opts.slice(1).some(o => sibText.has(o))) near++;
+        const key = t => String(t).replace(NUM, '').replace(/…/g, '').replace(/\s*\(ص[^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+        const sibText = new Set(sib.flatMap(x => qsOf(x).map(z => key(plain(z && z.ex || '')))));
+        if (opts.slice(1).some(o => sibText.has(key(o)))) near++;
       }
     }
     w.close();

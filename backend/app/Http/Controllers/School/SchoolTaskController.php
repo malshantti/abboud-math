@@ -110,7 +110,7 @@ class SchoolTaskController extends Controller
             'items' => ['required', 'array', 'min:1', 'max:12'], 'items.*' => ['string', 'max:24'], 'due' => ['required', 'date'],
         ], ['items.required' => 'اختر درسًا واحدًا على الأقل.', 'due.required' => 'حدّد موعد التسليم.']);
         $known = SchoolTasks::lessons($data['subject']);
-        $items = array_values(array_unique(array_filter($data['items'], fn ($i) => isset($known[$i]))));
+        $items = array_values(array_unique(array_filter($data['items'], fn ($i) => isset($known[$i]) && empty($known[$i]['legacy']))));
         if (! $items) {
             return back()->withErrors(['items' => 'اختر درسًا واحدًا على الأقل.']);
         }

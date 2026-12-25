@@ -19,9 +19,10 @@ global.window = {};
 require(path.join(root, 'g' + grade, 'arabic', 'content.js'));
 const U = window.UNITS;
 
-const clean = s => String(s).trim().replace(/[.،,؛:]+$/, '').trim();
-// A source line, not a word: «(البقرة: ٢٦٩)» split into word and meaning.
-const junk = (w, m) => /^[(（]/.test(w) || /[)）]$/.test(m) || /^[\d٠-٩\s)]+$/.test(m);
+// a final dot may carry a stray haraka from the PDF text («تَرْخُصُ.ُ»)
+const clean = s => String(s).trim().replace(/\.[\u064b-\u0652]+$/, '').replace(/[.،,؛:]+$/, '').trim();
+// A source line or the tail of the previous meaning (a «word» with a comma), not a word: «(البقرة: ٢٦٩)» split into word and meaning.
+const junk = (w, m) => /[،,]/.test(w) || /^[(（]/.test(w) || /[)）]$/.test(m) || /^[\d٠-٩\s)]+$/.test(m);
 
 function vocabQs(u) {
   const items = [];
@@ -39,18 +40,18 @@ function vocabQs(u) {
   for (const d of [1, -1, 2, -2]) {
     const v = U[i0 + d];
     if (!v) continue;
-    for (const k of ['read', 'poem']) for (const p of (v.sec[k] && v.sec[k].voc) || []) extra.push(clean(p[1]));
+    for (const k of ['read', 'poem']) for (const p of (v.sec[k] && v.sec[k].voc) || []) if (p[0] && p[1] && !junk(clean(p[0]), clean(p[1]))) extra.push(clean(p[1]));
   }
   return items.map((x, i) => {
     const others = pool.filter(m => m !== x.m);
     const picks = [];
-    const step = Math.max(1, Math.floor(others.length / 2));
-    for (const j of [i, i + step]) {
+    const step = Math.max(1, Math.floor(others.length / 3));
+    for (const j of [i, i + step, i + 2 * step]) { // three wrong meanings, as in the other banks (four options)
       const m = others.length ? others[j % others.length] : null;
       if (m && !picks.includes(m)) picks.push(m);
     }
-    for (const m of extra) { if (picks.length >= 2) break; if (m && m !== x.m && !picks.includes(m)) picks.push(m); }
-    return ['ما معنى كلمة «' + x.w + '» كما وردت في الدرس؟', [x.m, ...picks.slice(0, 2)], 0, x.pg];
+    for (const m of extra) { if (picks.length >= 3) break; if (m && m !== x.m && !picks.includes(m)) picks.push(m); }
+    return ['ما معنى كلمة «' + x.w + '» كما وردت في الدرس؟', [x.m, ...picks.slice(0, 3)], 0, x.pg];
   }).filter(q => q[1].length >= 2);
 }
 

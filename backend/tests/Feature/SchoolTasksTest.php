@@ -92,7 +92,7 @@ class SchoolTasksTest extends TestCase
             Schools::createStudents($sec, ['أ'.$g, 'ب'.$g, 'ج'.$g]);
             $this->assertArrayHasKey($code, SchoolTasks::courses($g));
             $lessons = SchoolTasks::lessons($code);
-            $this->assertArrayNotHasKey('T:P1U1', $lessons);          // these apps have no unit test
+            $this->assertTrue($lessons['T:P1U1']['legacy'] ?? false);   // these apps have no unit test: only older homework names one
             $this->assertArrayHasKey('P1U1L1', $lessons);
             $this->assertArrayHasKey('P1U1L2', $lessons);
             $this->actingAs($t)->getJson('/s/demo/panel/sections/'.$sec->id.'/bank/'.$code)->assertOk()->assertJsonPath('unit_test', false);
@@ -101,11 +101,20 @@ class SchoolTasksTest extends TestCase
             $this->assertSame(['P1U1L1', 'P1U1L2'], $hw->items);
             $kids = $sec->students()->orderBy('id')->get();
             $kids[0]->progress()->updateOrCreate(['key' => 'bustan_g'.$g.'_arabic_v1'], ['value' => json_encode(['done' => ['P1U1:read' => 70, 'P1U1:poem' => 90, 'P1U1:grammar' => 80]])]);
-            $kids[1]->progress()->updateOrCreate(['key' => 'bustan_g'.$g.'_arabic_v1'], ['value' => json_encode(['done' => ['P1U1:read' => 60]])]);
+            $kids[1]->progress()->updateOrCreate(['key' => 'bustan_g'.$g.'_arabic_v1'], ['value' => json_encode(['done' => ['P1U1:poem' => 60, 'P1U1:grammar' => 50]])]);
             $rows = collect(SchoolTasks::homeworkRows($hw, \App\Support\SchoolStats::section($sec)['rows']))->keyBy('id');
             $this->assertSame('done', $rows[$kids[0]->id]['state']);
-            $this->assertSame(['P1U1L1' => 90, 'P1U1L2' => 80], $rows[$kids[0]->id]['items']);
+            $this->assertSame(['P1U1L1' => 70, 'P1U1L2' => 80], $rows[$kids[0]->id]['items']); // the reading quiz counts, not the poem
             $this->assertSame('partial', $rows[$kids[1]->id]['state']);
+            // homework from before this change that names the unit test: it shows its title and is done with the unit's lessons
+            $old = SchoolHomework::create(['school_id' => $s->id, 'school_section_id' => $sec->id, 'teacher_id' => $t->id, 'subject' => $code,
+                'title' => 'قديم', 'items' => ['T:P1U1'], 'due_at' => now()->addDay(), 'is_test' => true]);
+            $orows = collect(SchoolTasks::homeworkRows($old, \App\Support\SchoolStats::section($sec)['rows']))->keyBy('id');
+            $this->assertSame(['T:P1U1' => 75], $orows[$kids[0]->id]['items']);
+            $this->assertSame('todo', $orows[$kids[1]->id]['state']);
+            $this->actingAs($t)->get('/s/demo/panel/sections/'.$sec->id.'/homework/'.$old->id)->assertOk()->assertDontSee('T:P1U1')->assertSee('اختبار الوحدة');
+            $this->assertStringContainsString(rawurlencode('g'.$g.'/arabic/#/u/P1U1'), SchoolTasks::link($code, 'T:P1U1'));
+            $old->delete();
             $this->assertSame('todo', $rows[$kids[2]->id]['state']);
             $this->assertStringContainsString(rawurlencode('g'.$g.'/arabic/#/u/P1U1/grammar'), SchoolTasks::link($code, 'P1U1L2'));
             $this->assertStringContainsString(rawurlencode('g'.$g.'/arabic/#/u/P1U1/read'), SchoolTasks::link($code, 'P1U1L1'));
