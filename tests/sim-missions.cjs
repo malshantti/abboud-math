@@ -92,9 +92,33 @@ const only = process.env.SIM ? new Set(process.env.SIM.split(',')) : null;
         for (const s of m.solve) { act(w, r, s); await wait(30); }
         await wait(120);
         ok(!!m.ok(r), g + ' ' + it.sim + ': the solve steps finish the mission: ' + m.t);
-        if (i === 0) ok(/أحسنت/.test(w.document.querySelector('#misr').textContent), g + ' ' + it.sim + ': the card says «أحسنت» once it is done');
+        if (i === 0) {
+          const card = () => w.document.querySelector('#misr').textContent;
+          if (m.pick) { ok(!/أحسنت/.test(card()), g + ' ' + it.sim + ': a choice is not credited before «تحقّق»'); w.document.querySelector('#misc').click(); await wait(20); }
+          ok(/أحسنت/.test(card()), g + ' ' + it.sim + ': the card says «أحسنت» once it is done');
+        }
         ran++;
       }
+      // the missions in the order the card shows them, in one visit: each starts from the simulation's first state
+      // (so «now» and «without changing» mean what the child sees), each is credited once, and the card ends on «أنجزت كلّ المهامّ هنا»
+      w.APP.S.misd = {}; w.APP.S.mis = {};
+      w.location.hash = '#/lab'; await wait(40); w.location.hash = '#/l/' + it.id; await wait(160);
+      const r2 = w.document.querySelector('#sim'), cur = () => w.SIMMIS._cur();
+      let credited = 0;
+      for (let k = 0; k < L.length; k++) {
+        const st = cur(); ok(st && st.m, g + ' ' + it.sim + ': a mission is shown (' + (k + 1) + ' of ' + L.length + ')');
+        if (st.m.pick && k === 0) { w.document.querySelector('#misc').click(); await wait(20); ok(/ليس بعد/.test(w.document.querySelector('#misr').textContent), g + ' ' + it.sim + ': a wrong first «تحقّق» says «ليس بعد»'); }
+        for (const step of st.m.solve) { act(w, r2, step); await wait(30); }
+        await wait(120);
+        if (st.m.pick) { w.document.querySelector('#misc').click(); await wait(20); }
+        if (!(st.m.pick && k === 0)) credited++; const want = credited;
+        ok(((w.APP.S.misd['sim:' + it.sim] || []).length) === want, g + ' ' + it.sim + ': credited once, in order (' + want + ' after mission ' + (k + 1) + '): ' + st.m.t);
+        for (const step of st.m.solve) { act(w, r2, step); await wait(10); } await wait(80);
+        ok(((w.APP.S.misd['sim:' + it.sim] || []).length) === want, g + ' ' + it.sim + ': doing it again does not count again');
+        w.document.querySelector('#misn').click(); await wait(60);
+      }
+      const firstPick = L[0] && L[0].pick;
+      if (!firstPick) ok(/أنجزت كلّ المهامّ هنا/.test(w.document.querySelector('#mist').textContent), g + ' ' + it.sim + ': the card says every mission is done');
     }
     const errs = (w.__errors || []).filter(e => !/Not implemented|offline test|getContext/.test(e));
     ok(errs.length === 0, g + ': no script errors: ' + errs.slice(0, 3).join(' | '));
@@ -102,5 +126,5 @@ const only = process.env.SIM ? new Set(process.env.SIM.split(',')) : null;
   }
   if (process.env.ALLOW_MISSING) console.log('without missions: ' + missing.join(' '));
   else ok(missing.length === 0, 'every simulation has missions; missing: ' + missing.join(' '));
-  console.log('sim-missions: ' + checks + ' checks passed, ' + ran + ' missions solved, ' + nulls + ' simulations are themselves sorting or ordering games');
+  console.log('sim-missions: ' + checks + ' checks passed, ' + ran + ' missions solved, ' + nulls + ' simulations without missions on purpose (sorting or ordering games, two-state switches)');
 })().catch(e => { console.error(e); process.exit(1); });
