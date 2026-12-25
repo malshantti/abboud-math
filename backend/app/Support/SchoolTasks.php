@@ -40,7 +40,9 @@ class SchoolTasks
     {
         $out = [];
         foreach (self::bank($code) as $u) {
-            $out['T:'.$u['id']] = ['t' => 'اختبار الوحدة: '.$u['t'], 'u' => $u['t']];
+            if (self::unitTest($code)) {
+                $out['T:'.$u['id']] = ['t' => 'اختبار الوحدة: '.$u['t'], 'u' => $u['t']];
+            }
             foreach ($u['les'] as $l) {
                 $out[$l['id']] = ['t' => $l['t'], 'u' => $u['t'], 'n' => count($l['q'])];
             }
@@ -62,6 +64,17 @@ class SchoolTasks
         return $out;
     }
 
+    /** ui7 Arabic (g6, g8) keeps progress per unit section (P1U1:read, P1U1:grammar) and has no unit test. */
+    public const AR_UI7 = ['g6-arabic', 'g8-arabic'];
+
+    /** Bank lesson → the app's own progress keys: L1 is the vocabulary of the reading text and the poem, L2 the grammar. */
+    public const AR_UI7_SECTIONS = ['L1' => ['read', 'poem'], 'L2' => ['grammar']];
+
+    public static function unitTest(string $code): bool
+    {
+        return ! in_array($code, self::AR_UI7, true);
+    }
+
     /** ui7 apps (g6/g8 math and English) have no #/test/ view: their unit quiz is #/quiz/U1 (math) and #/q/U1 (English). */
     public const UI7_QUIZ = ['g6-math' => '#/quiz/', 'g8-math' => '#/quiz/', 'g6-english' => '#/q/', 'g8-english' => '#/q/'];
 
@@ -73,6 +86,8 @@ class SchoolTasks
             $hash = (self::UI7_QUIZ[$code] ?? '#/test/').substr($item, 2);
         } elseif ($code === 'g6-math' || $code === 'g8-math') {
             $hash = '#/lesson/'.$item;              // ui7 math routes lessons as #/lesson/S1-1-1
+        } elseif (in_array($code, self::AR_UI7, true) && preg_match('/^(P\d+U\d+)(L[12])$/', $item, $m)) {
+            $hash = '#/u/'.$m[1].'/'.self::AR_UI7_SECTIONS[$m[2]][0]; // P1U1L2 → the grammar section #/u/P1U1/grammar
         } elseif ($code === 'g6-arabic' || $code === 'g6-english' || $code === 'g8-english') {
             $hash = '#/u/'.preg_replace('/L\d+$/', '', $item); // bank lesson P1U1L1 / U3L1 → unit page #/u/P1U1 / #/u/U3
         } else {
@@ -96,6 +111,11 @@ class SchoolTasks
                 // ui7 English keeps progress per unit: bank lesson U3L1 is done when unit U3 is (Ar::doneItems).
                 $unit = in_array($hw->subject, ['g6-english', 'g8-english'], true) && preg_match('/^(U\d+)L\d+$/', (string) $it, $m) ? $m[1] : null;
                 $items[$it] = isset($ids[$it]) ? (int) $ids[$it] : ($unit !== null && isset($ids[$unit]) ? (int) $ids[$unit] : null);
+                if ($items[$it] === null && in_array($hw->subject, self::AR_UI7, true) && preg_match('/^(P\d+U\d+)(L[12])$/', (string) $it, $m)) {
+                    // ui7 Arabic: bank lesson P1U1L1 is done when its section quiz (P1U1:read or P1U1:poem) is; the best of them counts.
+                    $got = array_values(array_filter(array_map(fn ($k) => $ids[$m[1].':'.$k] ?? null, self::AR_UI7_SECTIONS[$m[2]]), fn ($v) => $v !== null));
+                    $items[$it] = $got ? (int) max($got) : null;
+                }
             }
             $doneN = count(array_filter($items, fn ($v) => $v !== null));
             $scores = array_filter($items, fn ($v) => $v !== null);

@@ -97,7 +97,7 @@ class SchoolTaskController extends Controller
         $this->sectionFor($u, $school, $section);
         abort_unless(str_starts_with($code, 'g'.$section->grade.'-'), 404);
 
-        return response()->json(['units' => SchoolTasks::bank($code)])->header('Cache-Control', 'private, max-age=600');
+        return response()->json(['units' => SchoolTasks::bank($code), 'unit_test' => SchoolTasks::unitTest($code)])->header('Cache-Control', 'private, max-age=600');
     }
 
     public function storeHomework(Request $request, School $school, SchoolSection $section): RedirectResponse
