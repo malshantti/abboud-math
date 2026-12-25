@@ -18,8 +18,8 @@ R.lab=()=>{let h='<h2>المختبر</h2><p class="mut">'+KIND[L.kind]+'</p>'+GR
  if(WL.length)h+='<h3 style="margin-top:18px">الورشة: تدريب متجدّد</h3><div class="grid">'+WL.map((l,i)=>'<a class="tile c'+(i%5)+'" href="#/l/'+l.id+'"><span class="ti">'+ic('target')+'</span><b>'+esc(l.t)+'</b><small>'+esc(l.u.t)+'</small></a>').join('')+'</div>';
  return h};
 let CUR=null;
-R.l=id=>{const it=byId(id);if(!it){CUR=null;return oldL?oldL(id):R.lab()}CUR=it;S.seen['lab:'+id]=1;A.save();const f=T[it.k];return head(it)+(f?f.html(it):'')};
-R.after_l=id=>{const it=byId(id);if(!it)return;const f=T[it.k];if(f&&f.init)f.init(it,A.$('#app'))};
+R.l=id=>{const it=byId(id);if(!it){CUR=null;return oldL?oldL(id):R.lab()}CUR=it;S.seen['lab:'+id]=1;A.save();const f=T[it.k];return head(it)+(f&&MIS[it.k]?MISBOX:'')+(f?f.html(it):'')};
+R.after_l=id=>{const it=byId(id);if(!it)return;const f=T[it.k];if(f&&f.init)f.init(it,A.$('#app'));if(f)misHook(it,A.$('#app'))};
 const $=s=>A.$(s),$$=s=>A.$$(s);
 const out=(sel,h)=>{const e=$(sel);if(e){e.innerHTML=h;A.digits&&A.digits(e)}};
 const done=(id,v=100)=>{if(!id)return;S.done['lab:'+id]=Math.max(S.done['lab:'+id]||0,v);A.save()};
@@ -28,6 +28,30 @@ const num=(id,lab,val,w)=>'<label class="lrow">'+lab+' <input type="number" id="
 const v=id=>{const e=$('#'+id);if(!e)return 0;const x=window.BUSTAN_ANS?window.BUSTAN_ANS.value(e.value):NaN;return isNaN(x)?+String(e.value).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)):x};
 const bind=(ids,fn)=>{ids.forEach(i=>{const e=$('#'+i);if(e)e.oninput=fn});fn()};
 const shw=(i,t)=>{const e=$('#'+i+'v');if(e)e.textContent=AR(t)};
+/* مهمّة المختبر: هدف صغير يحقّقه الطفل بتحريك الأدوات، ثم مهمّة أخرى. */
+const RI=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),GCD=(a,b)=>b?GCD(b,a%b):Math.abs(a);
+const NB=n=>'<span dir="ltr">'+AR(n<0?'−'+(-n):n)+'</span>',FR=(p,q)=>q===1?NB(p):'<span dir="ltr">'+AR(p)+'/'+AR(q)+'</span>';
+const PLC=['الآحاد','العشرات','المئات','الألوف','عشرات الألوف'];
+const MIS={
+ dec:()=>{const t=RI(5,95);return{s:'لوّن '+NB(t/100)+' من اللوحة.',ok:()=>v('n')===t}},
+ place:()=>{const n=RI(5,7),p=RI(0,4),d=RI(1,9);return{s:'اكتب عددًا من '+AR(n)+' منازل، رقم '+PLC[p]+' فيه '+AR(d)+'.',ok:()=>{const x=String(Math.trunc(Math.abs(v('pn'))));return x.length===n&&x[x.length-1-p]===String(d)}}},
+ mult:()=>{const a=RI(11,99),b=RI(2,30),p=a*b;return{s:'اختر عددين حاصل ضربهما '+NB(p)+'.',ok:()=>v('a')*v('b')===p}},
+ angle:()=>{const k=RI(0,3);if(k<3){const t=[['حادّة',x=>x>0&&x<90],['قائمة',x=>x===90],['منفرجة',x=>x>90&&x<180]][k];return{s:'اجعل الزاوية '+t[0]+'.',ok:()=>t[1](v('t'))}}const t=RI(2,34)*5;return{s:'اجعل قياس الزاوية '+NB(t)+'°.',ok:()=>v('t')===t}},
+ tri:()=>{const k=RI(0,2);if(k===0)return{s:'اجعل المثلث قائم الزاوية.',ok:()=>{const p=v('p'),q=v('q');return p===90||q===90||p+q===90}};if(k===1)return{s:'اجعل زوايا المثلث الثلاث متساوية.',ok:()=>v('p')===60&&v('q')===60};const t=RI(4,20)*5;return{s:'اجعل الزاوية الثالثة '+NB(t)+'°.',ok:()=>180-v('p')-v('q')===t}},
+ rect:()=>{const w=RI(2,12),h=RI(1,w),A2=w*h,P=2*(w+h);return{s:'اصنع مستطيلًا: المساحة = '+NB(A2)+'، والمحيط = '+NB(P)+'.',ok:()=>v('w')*v('h')===A2&&2*(v('w')+v('h'))===P}},
+ box:()=>{const x=RI(2,8),y=RI(1,6),z=RI(1,6),V=x*y*z;return{s:'ابنِ متوازي مستطيلات حجمه '+NB(V)+' مكعبًا صغيرًا.',ok:()=>v('x')*v('y')*v('z')===V}},
+ intl:()=>{let t;do t=RI(-12,12);while(t===0);return{s:'اختر عددين مجموعهما '+NB(t)+'.',ok:()=>v('a')+v('b')===t}},
+ coord:()=>{const Q=RI(0,3),f=[(x,y)=>x>0&&y>0,(x,y)=>x<0&&y>0,(x,y)=>x<0&&y<0,(x,y)=>x>0&&y<0][Q];return{s:'ضع النقطة في الربع '+['الأول','الثاني','الثالث','الرابع'][Q]+'.',ok:()=>f(v('x'),v('y'))}},
+ frac:()=>({s:'اجعل الكسرين متساويين، بمقامين مختلفين.',ok:()=>v('a')*v('d')===v('b')*v('c')&&v('b')!==v('d')}),
+ fmul:()=>{const a=RI(1,9),b=RI(1,9),c=RI(1,9),d=RI(1,9),g=GCD(a*c,b*d),p=a*c/g,q=b*d/g;return{s:'اجعل ناتج الضرب '+FR(p,q)+'.',ok:()=>v('a')*v('c')*q===v('b')*v('d')*p}}
+};
+const MISBOX='<div class="card" id="mis" style="border:2px dashed var(--line);margin-bottom:12px"><b>'+ic('target')+' مهمّتك</b><p id="mist" style="margin:6px 0 4px;font-size:18px;font-weight:700"></p><p id="misr" class="small" role="status" aria-live="polite" style="min-height:1.6em;margin:0 0 6px"></p><button type="button" class="btn alt" id="misn">مهمّة أخرى</button></div>';
+let MK=null,MC=null;
+const misChk=()=>{if(!MC||MC.done||!$('#mis'))return;let ok=false;try{ok=!!MC.ok()}catch(e){}if(!ok)return;MC.done=1;S.mis=S.mis||{};S.mis[MK]=(S.mis[MK]||0)+1;A.save();const r=$('#misr');if(r){r.innerHTML='<b style="color:var(--ok-d)">أحسنت! أنجزتَ المهمّة.</b> عدد المهام التي أنجزتها هنا: '+AR(S.mis[MK])+'.';}const n=$('#misn');if(n)n.textContent='المهمّة التالية'};
+const misNew=()=>{const g=MIS[MK];if(!g||!$('#mis'))return;let m=g(),i=0;try{while(m.ok()&&i++<8)m=g()}catch(e){}MC=m;$('#mist').innerHTML=m.s;A.digits&&A.digits($('#mist'));const r=$('#misr');if(r)r.textContent='';const n=$('#misn');if(n)n.textContent='مهمّة أخرى'};
+let misOn=false;
+const misHook=(it,app)=>{MK=it.k;MC=null;if(!MIS[MK]||!$('#mis'))return;if(!misOn&&app){misOn=true;app.addEventListener('input',()=>setTimeout(misChk,0));app.addEventListener('change',()=>setTimeout(misChk,0));app.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#misn')){misNew();return}setTimeout(misChk,0)})}misNew()};
+
 const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a};
 const svg=(w,h,b)=>'<svg viewBox="0 0 '+w+' '+h+'" style="width:100%;max-width:'+w+'px;height:auto;display:block;margin:auto" role="img">'+b+'</svg>';
 const box='<div class="card lab-out" id="o" role="status" aria-live="polite"></div>';
