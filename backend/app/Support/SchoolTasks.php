@@ -40,7 +40,8 @@ class SchoolTasks
     {
         $out = [];
         foreach (self::bank($code) as $u) {
-            $out['T:'.$u['id']] = ['t' => 'اختبار الوحدة: '.$u['t'], 'u' => $u['t']];
+            // ui7 Arabic has no unit test: older homework that names one still shows its title, but it is no longer offered.
+            $out['T:'.$u['id']] = ['t' => 'اختبار الوحدة: '.$u['t'], 'u' => $u['t']] + (self::unitTest($code) ? [] : ['legacy' => true]);
             foreach ($u['les'] as $l) {
                 $out[$l['id']] = ['t' => $l['t'], 'u' => $u['t'], 'n' => count($l['q'])];
             }
@@ -62,6 +63,17 @@ class SchoolTasks
         return $out;
     }
 
+    /** ui7 Arabic (g6, g8) keeps progress per unit section (P1U1:read, P1U1:grammar) and has no unit test. */
+    public const AR_UI7 = ['g6-arabic', 'g8-arabic'];
+
+    /** Bank lesson → the app's own progress key: L1 is the reading lesson's vocabulary (its quiz P1U1:read), L2 the grammar quiz, L3 the poem's vocabulary (P1U1:poem). */
+    public const AR_UI7_SECTIONS = ['L1' => ['read'], 'L2' => ['grammar'], 'L3' => ['poem']];
+
+    public static function unitTest(string $code): bool
+    {
+        return ! in_array($code, self::AR_UI7, true);
+    }
+
     /** ui7 apps (g6/g8 math and English) have no #/test/ view: their unit quiz is #/quiz/U1 (math) and #/q/U1 (English). */
     public const UI7_QUIZ = ['g6-math' => '#/quiz/', 'g8-math' => '#/quiz/', 'g6-english' => '#/q/', 'g8-english' => '#/q/'];
 
@@ -69,10 +81,14 @@ class SchoolTasks
     public static function link(string $code, string $item): string
     {
         [$g, $s] = explode('-', $code, 2);
-        if (str_starts_with($item, 'T:')) {
+        if (str_starts_with($item, 'T:') && in_array($code, self::AR_UI7, true)) {
+            $hash = '#/u/'.substr($item, 2);       // ui7 Arabic: an older «unit test» item opens the unit
+        } elseif (str_starts_with($item, 'T:')) {
             $hash = (self::UI7_QUIZ[$code] ?? '#/test/').substr($item, 2);
         } elseif ($code === 'g6-math' || $code === 'g8-math') {
             $hash = '#/lesson/'.$item;              // ui7 math routes lessons as #/lesson/S1-1-1
+        } elseif (in_array($code, self::AR_UI7, true) && preg_match('/^(P\d+U\d+)(L[123])$/', $item, $m)) {
+            $hash = '#/u/'.$m[1].'/'.self::AR_UI7_SECTIONS[$m[2]][0]; // P1U1L2 → the grammar section #/u/P1U1/grammar
         } elseif ($code === 'g6-arabic' || $code === 'g6-english' || $code === 'g8-english') {
             $hash = '#/u/'.preg_replace('/L\d+$/', '', $item); // bank lesson P1U1L1 / U3L1 → unit page #/u/P1U1 / #/u/U3
         } else {
@@ -89,6 +105,20 @@ class SchoolTasks
     {
         $out = [];
         $late = $hw->due_at && $hw->due_at->isPast();
+        $arUnits = [];
+        if (in_array($hw->subject, self::AR_UI7, true)) {
+            foreach (self::bank($hw->subject) as $u) {
+                $arUnits[$u['id']] = array_column($u['les'], 'id');
+            }
+        }
+        $arLesson = function (array $ids, string $it): ?int {
+            if (! preg_match('/^(P\d+U\d+)(L[123])$/', $it, $m)) {
+                return null;
+            }
+            $got = array_values(array_filter(array_map(fn ($k) => $ids[$m[1].':'.$k] ?? null, self::AR_UI7_SECTIONS[$m[2]]), fn ($v) => $v !== null));
+
+            return $got ? (int) max($got) : null;
+        };
         foreach ($statsRows as $r) {
             $ids = $r['subjects'][$hw->subject]['ids'] ?? [];
             $items = [];
@@ -96,6 +126,16 @@ class SchoolTasks
                 // ui7 English keeps progress per unit: bank lesson U3L1 is done when unit U3 is (Ar::doneItems).
                 $unit = in_array($hw->subject, ['g6-english', 'g8-english'], true) && preg_match('/^(U\d+)L\d+$/', (string) $it, $m) ? $m[1] : null;
                 $items[$it] = isset($ids[$it]) ? (int) $ids[$it] : ($unit !== null && isset($ids[$unit]) ? (int) $ids[$unit] : null);
+                if ($items[$it] === null && $arUnits) {
+                    // ui7 Arabic: bank lesson P1U1L1 is done when the app's section quiz (P1U1:read) is; an older «unit test»
+                    // item T:P1U1 is done when every bank lesson of the unit is, with their average score.
+                    if (str_starts_with((string) $it, 'T:')) {
+                        $parts = array_map(fn ($l) => $arLesson($ids, $l), $arUnits[substr((string) $it, 2)] ?? []);
+                        $items[$it] = $parts && ! in_array(null, $parts, true) ? (int) round(array_sum($parts) / count($parts)) : null;
+                    } else {
+                        $items[$it] = $arLesson($ids, (string) $it);
+                    }
+                }
             }
             $doneN = count(array_filter($items, fn ($v) => $v !== null));
             $scores = array_filter($items, fn ($v) => $v !== null);

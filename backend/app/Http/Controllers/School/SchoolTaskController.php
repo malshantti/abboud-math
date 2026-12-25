@@ -97,7 +97,7 @@ class SchoolTaskController extends Controller
         $this->sectionFor($u, $school, $section);
         abort_unless(str_starts_with($code, 'g'.$section->grade.'-'), 404);
 
-        return response()->json(['units' => SchoolTasks::bank($code)])->header('Cache-Control', 'private, max-age=600');
+        return response()->json(['units' => SchoolTasks::bank($code), 'unit_test' => SchoolTasks::unitTest($code)])->header('Cache-Control', 'private, max-age=600');
     }
 
     public function storeHomework(Request $request, School $school, SchoolSection $section): RedirectResponse
@@ -110,7 +110,7 @@ class SchoolTaskController extends Controller
             'items' => ['required', 'array', 'min:1', 'max:12'], 'items.*' => ['string', 'max:24'], 'due' => ['required', 'date'],
         ], ['items.required' => 'اختر درسًا واحدًا على الأقل.', 'due.required' => 'حدّد موعد التسليم.']);
         $known = SchoolTasks::lessons($data['subject']);
-        $items = array_values(array_unique(array_filter($data['items'], fn ($i) => isset($known[$i]))));
+        $items = array_values(array_unique(array_filter($data['items'], fn ($i) => isset($known[$i]) && empty($known[$i]['legacy']))));
         if (! $items) {
             return back()->withErrors(['items' => 'اختر درسًا واحدًا على الأقل.']);
         }
