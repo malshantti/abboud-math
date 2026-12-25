@@ -283,6 +283,16 @@
       if (hooks.onSave) hooks.onSave(state, ok);
       return ok;
     }
+    /* إعادة قراءة التقدّم من المخزن في الكائن نفسه: pilot.js يستدعيها بعد نشاط
+       من إضافات المحرك القديم (مختبر، مغامرة) كتب المفتاح نفسه بـAPP.save،
+       فلا يكتب المحرك حالته البالية فوق ما حفظه النشاط. */
+    function reload() {
+      const nm = state.name, fresh = normalizeProgress(readRaw(), manifest);
+      Object.keys(state).forEach(k => { delete state[k]; });
+      Object.assign(state, fresh);
+      if (!state.name && nm) state.name = nm;
+      return state;
+    }
     /* تصفير/استرداد القلوب عند الإنشاء كما يفعل المحركان عند التحميل. */
     (function applyHearts() {
       const h = heartsAfter(state, manifest.hearts, now(), today());
@@ -899,7 +909,7 @@
 
     const api = {
       manifest, content, state, units, unitById, lessonById,
-      save, addXP, hearts, loseHeart, gainHeart, canPlay, level,
+      save, reload, addXP, hearts, loseHeart, gainHeart, canPlay, level,
       rankName: () => rankName(level().level, manifest),
       statusOf, markDone, grantAch, summary, reportRows,
       parseRoute, render, mount, registerRoute, plugin,

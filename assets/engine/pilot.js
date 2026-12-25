@@ -27,34 +27,15 @@
    كتابات المحرك الجديد؛ تُزامَن حالة APP.S في الذاكرة فقط لتبقى
    الترويسة وبطاقة «هدفك التالي» حديثتين.
 
-   حدود العيّنة الموثّقة (تُستكمل عند ترحيل كل صف في P4):
-     - ألعاب المغامرات (مطابقة/سباق/تحدّي/مراجعة) تبقى إضافات محرك
-       قديم: قائمتها تُعرض كما هي، وفتح لعبة يعرض بطاقة توضيح بدل
-       تشغيل اختبار المحرك القديم الذي يكتب حالته فوق تقدّم المحرك.
-     - الورشة (lab) قائمتها كما هي، وفتح درس فيها يوجّه إلى تدريب
-       المحرك الجديد (#/practice) بدل اختبار المحرك القديم.
-     - صوت العربية المسجّل (نقاط القواعد g<grade>ar-<lesson>-gr-<i>) يُوصَل
-       بعد كل فكرة عبر pointExtra وA.say نفسها؛ صوت نطق الإنجليزية يبقى
-       كما هو خارج المحرك (أزراره تراقب DOM فتظهر على نصوص المحرك).
-     - إضافات دروس المواد الخاصة (مشاهد الرياضيات التفاعلية،
-       تدريبات العربية، مهام الإنجليزية، محاكاة العلوم المرتبطة
-       بالدرس — في رابع وخامس على السواء) ما زالت إضافات محرك
-       قديم: صفحة الدرس تعرض بطاقة توضيح تسمّيها بدل إسقاطها بصمت.
-     - مختبر رابع ومغامراته من std.js (معيار المختبر والمغامرات
-       المأخوذ من سادس، وبياناته في stddata.js): قائمتاهما تُعرضان
-       كما هما عبر المسارين القديمين، وفتح عنصر أو لعبة يعرض بطاقة
-       التوضيح نفسها؛ ومساراته الفرعية (imla/vq/sq) تُستولى أيضًا
-       حتى لا يكتب اختبار قديم فوق تقدّم المحرك برابط مباشر. حالة
-       S.std/S.labn تبقى محفوظة كما هي ولا يكتبها المحرك.
-     - عناصر المختبر ذات المعرّفات الخاصة (x-*) ليست دروسًا:
-       قائمتها تُعرض كما هي، وفتح عنصر يعرض بطاقة توضيح بدل
-       توجيهه إلى تدريب درس غير موجود.
+   أنشطة المحرك القديم (المختبر، المغامرات، مسارات std.js، التقرير، الإنجازات،
+   وإضافات صفحة الدرس) تعمل كما هي فوق المحرك المشترك بحالة واحدة (LEGACY و
+   legacyExtras أدناه، assets/engine/PARITY-G457.md §3).
      - مفاتيح التقدّم كمفاتيح المحرك القديم حرفيًا (quizMeta أدناه):
        الدرس بمعرّفه، T:<unit>، b:<id>، lab:<id>، adv:review، وسجلّ
        log{t,k,n,pc} بحدّ ٢٠٠ (engine.js، جيل core).
      - الاختبار: اختيار ← «تحقّق» ← تغذية راجعة (الإجابة الصحيحة والشرح)
        ← «التالي»، ونهاية بحسب النتيجة مع «أعِد الأخطاء» (engine.js).
-   الاختبارات: tests/engine-pilot.cjs (تُشغَّل بيد محمد؛ لا تُشغَّل هنا). */
+   الاختبارات: tests/engine-pilot.cjs، tests/engine-unify-g457.cjs، tests/engine-bridge.cjs. */
 (function () {
   'use strict';
 
@@ -183,7 +164,16 @@
   const loading = () => '<p class="mut">جارٍ تحميل المحرك الجديد…</p>';
   /* الاستيلاء الفوري: لا لوحة قديمة تومض، ولا after_* قديم يعمل
      (after_report مثلًا يربط #csv غير الموجود في عرض المحرك فيرمي). */
-  Object.keys(R).forEach(k => { if (k.indexOf('after_') === 0) delete R[k]; });
+  const oldAfter = {};
+  Object.keys(R).forEach(k => { if (k.indexOf('after_') === 0) { oldAfter[k.slice(6)] = R[k]; delete R[k]; } });
+  /* مسارات أنشطة المحرك القديم التي تعمل كما هي فوق المحرك المشترك بحالة واحدة:
+     عنصر المختبر (l)، ألعاب المغامرات (adv)، مسارات std.js في رابع (imla/vq/sq)،
+     واختبار المحرك القديم نفسه (#/quiz بلا معرّف؛ اختبار المحرك المشترك #/quiz/<id>).
+     قبل النشاط يحفظ المحرك المشترك حالته ويقرأ APP.S من المخزن، وبعده يعيد
+     المحرك قراءة المخزن (engine.reload) قبل أن يرسم أو يحفظ. */
+  /* تقرير الأهل (report) والإنجازات (ach) كذلك: تقرير المحرك القديم أكمل (التوصية، نشاط
+     سبعة أيّام، ما يحتاج مراجعة، جدول كلّ درس، الطباعة والمشاركة). */
+  const LEGACY = ['l', 'adv', 'imla', 'vq', 'sq', 'game', 'report', 'ach'];
   ROUTES.forEach(r => { R[r] = loading; });
 
   const ENGINE_BASE = '../../assets/engine/';
@@ -208,7 +198,7 @@
     .catch(() => fallbackManifest(C, hasAudio));
 
   loadScript(ENGINE_BASE + 'adapters.js?v=engine1')
-    .then(() => loadScript(ENGINE_BASE + 'engine.js?v=eu1dc1'))
+    .then(() => loadScript(ENGINE_BASE + 'engine.js?v=eu1dc1br1'))
     .then(() => manifestP)
     .then(boot)
     .catch(fail);
@@ -367,14 +357,9 @@
           if (!id) return oldRoutes.lab ? oldRoutes.lab() : '';
           const l = rawLesson[id];
           if (!l) {
-            const item = ((window.LAB && window.LAB.items) || [])
-              .find(x => x.id === id);
-            return '<div class="card empty"><h2>المختبر' +
-              (item ? ': ' + A.esc(item.t) : '') + '</h2>' +
-              '<p class="mut">أنشطة المختبر التفاعلية ما زالت إضافات ' +
-              'المحرك القديم، وتُوصَل عند اكتمال ترحيل الصف حتى لا ' +
-              'تكتب حالتها فوق تقدّم المحرك الجديد.</p>' +
-              '<p><a class="btn alt" href="#/lab">المختبر</a></p></div>';
+            /* عنصر مختبر: يفتح بمسار المحرك القديم #/l/<id> بحالة مشتركة. */
+            queueMicrotask(() => location.replace('#/l/' + encodeURIComponent(id)));
+            return loading();
           }
           return '<div class="card empty"><h2>الورشة: ' +
             A.esc(l ? l.t : id) + '</h2>' +
@@ -385,25 +370,14 @@
         renderAdventure(id) {
           if (!id || id === 'all' || rawUnit[id])
             return oldRoutes.play ? oldRoutes.play(id) : '';
-          return '<div class="card empty"><h2>المغامرات</h2>' +
-            '<p class="mut">ألعاب المغامرات ما زالت إضافات المحرك القديم، ' +
-            'وتُوصَل عند ترحيل الصف (P4) حتى لا تكتب حالتها فوق تقدّم المحرك الجديد.</p>' +
-            '<p><a class="btn alt" href="#/play">المغامرات</a></p></div>';
+          /* لعبة: تفتح بمسار المحرك القديم #/adv/<id> بحالة مشتركة. */
+          queueMicrotask(() => location.replace('#/adv/' + encodeURIComponent(id)));
+          return loading();
         },
         renderLessonExtra(l) {
           if (!l) return '';
           if (l.id !== 'ideas') {
-            const pages = bookPagesHtml(rawLesson[l.id]);
-            const extras = lessonExtraNames({
-              lessonVisualsTypes: window.LESSON_VISUALS &&
-                window.LESSON_VISUALS.TYPES,
-              arx: window.ARX, enTasks: window.EN_TASKS
-            }, l.id, window.LAB && window.LAB.items);
-            if (!extras.length) return pages;
-            return pages + '<div class="card empty"><h2>إضافات هذا الدرس</h2>' +
-              '<p class="mut">' + A.esc(extras.join('، ')) +
-              ' ما زالت في المحرك الحالي، وتُوصَل عند اكتمال ترحيل ' +
-              'الصف. تقدّمك محفوظ بالمفتاح نفسه في الحالين.</p></div>';
+            return bookPagesHtml(rawLesson[l.id]) + legacyExtras(l.id);
           }
           return U.map(u => '<div class="card"><b>' + A.esc(u.t) + '</b>' +
             (u.les || []).map(x => '<p style="margin:.6em 0 .2em">' +
@@ -425,8 +399,60 @@
       ach: 'إنجازاتي', report: 'تقرير التعلّم',
       review: 'مراجعة', daily: 'تحدّي اليوم'
     };
+    let legacyOn = false, lastLegacy = '', extraLesson = null;
+    const readStore = () => window.PROFILES && window.PROFILES.readProgress
+      ? window.PROFILES.readProgress(C.key) : localStorage.getItem(C.key);
+    function toLegacy() {
+      if (legacyOn) return;
+      api.save();
+      try { Object.assign(A.S, JSON.parse(readStore() || '{}')); } catch (e) { /* تبقى APP.S كما زامنها syncShell */ }
+      legacyOn = true;
+    }
+    function toEngine() {
+      if (!legacyOn) return;
+      legacyOn = false;
+      api.reload();
+      syncShell();
+      checkAchievements();
+    }
+    /* إضافات صفحة الدرس (مشاهد «جرّب بنفسك»، تدريبات arx، مهام entask، روابط
+       المختبر من std.js) تُدرج كلّها قبل زرّ #go في صفحة الدرس القديمة: نرسم تلك
+       الصفحة بحالة مشتركة ونأخذ ما بين آخر محتوى الدرس (.split أو صفحات الكتاب)
+       وزرّ #go، ثمّ يربطها after_u القديم بعد الرسم. */
+    function legacyExtras(id) {
+      if (!oldRoutes.u || typeof document === 'undefined') return '';
+      toLegacy();
+      let h = '';
+      try { h = String(oldRoutes.u(id) || ''); } catch (e) { return ''; }
+      const t = document.createElement('template');
+      t.innerHTML = h;
+      const go = t.content.querySelector('#go');
+      if (!go) return '';
+      const out = [];
+      for (let n = go.previousElementSibling; n &&
+        !n.classList.contains('split') && !n.querySelector('.bookrow'); n = n.previousElementSibling)
+        out.unshift(n.outerHTML);
+      if (out.length) extraLesson = id;
+      return out.join('');
+    }
     ROUTES.forEach(r => {
-      R[r] = function () {
+      /* بعد رسم مسار قديم يعمل after_<r> القديم نفسه (ربط المحاكاة واللعبة
+         والاختبار)، ولا يعمل بعد رسم المحرك المشترك. */
+      R['after_' + r] = function (...a) {
+        if (extraLesson && !lastLegacy) {
+          const id = extraLesson; extraLesson = null;
+          if (oldAfter.u) oldAfter.u(id);
+        }
+        if (lastLegacy === r && oldAfter[r]) return oldAfter[r](...a);
+      };
+      R[r] = function (...a) {
+        if (oldRoutes[r] && (LEGACY.includes(r) || (r === 'quiz' && !a.length))) {
+          toLegacy();
+          lastLegacy = r;
+          return oldRoutes[r](...a);
+        }
+        lastLegacy = '';
+        toEngine();
         const out = api.render(location.hash);
         /* core.js يضبط العنوان والتبويب بعد عودة الدالة بخريطة قديمة
            لا تعرف مسارات المحرك — نصحّح بعده مباشرة. */
