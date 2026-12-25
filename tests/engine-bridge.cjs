@@ -9,7 +9,26 @@ let checks = 0;
 const ok = (v, m) => { assert.ok(v, m); checks++; };
 const plainOf = v => v === undefined ? v : JSON.parse(JSON.stringify(v));
 const eq = (a, b, m) => { assert.deepEqual(plainOf(a), plainOf(b), m); checks++; };
-const STALE = /ما زالت إضافات|ما زالت في المحرك/;
+const STALE = /ما زالت إضافات|ما زالت في المحرك|جارٍ تحميل المحرك/;
+// 0) one calendar: for core-preset subjects the shared engine counts the child's local day in core.js's format,
+//    so an old game and an engine quiz after local midnight (still yesterday in UTC) agree on the streak.
+{
+  process.env.TZ = 'Asia/Riyadh';
+  global.window = undefined;
+  const ENGINE = (() => { const w = {}; global.window = w; delete require.cache[require.resolve(path.join(root, 'assets/engine/engine.js'))]; require(path.join(root, 'assets/engine/engine.js')); delete global.window; return w.ENGINE; })();
+  const man = JSON.parse(fs.readFileSync(path.join(root, 'g7/math/manifest.json'), 'utf8'));
+  const map = new Map([[man.progressKey, JSON.stringify({ xp: 10, streak: 30, last: '2026-1-5', hday: '2026-1-5', hearts: 2, days: { '2026-1-5': 10 }, done: {}, log: [] })]]);
+  const storage = { getItem: k => map.has(k) ? map.get(k) : null, setItem: (k, v) => map.set(k, String(v)) };
+  const at = Date.parse('2026-01-05T22:30:00Z'); // 01:30 on 6 Jan in Riyadh, still 5 Jan in UTC
+  const eng = ENGINE.createEngine({ manifest: man, profiles: null, storage, now: () => at,
+    content: { subject: { grade: 7, id: 'math', title: 'x' }, units: [{ id: 'U1', title: 'u', part: 1, lessons: [{ id: 'U1L1', title: 'l', skills: [] }] }] } });
+  const s0 = JSON.parse(map.get(man.progressKey));
+  eq([s0.hearts, s0.hday], [5, '2026-1-6'], 'new local day: hearts refilled, hday in core format');
+  eng.addXP(5);
+  const s = JSON.parse(map.get(man.progressKey));
+  eq([s.streak, s.last, s.days['2026-1-6'], s.days['2026-01-06']], [31, '2026-1-6', 5, undefined], 'local day continues the streak; days keyed like core.js');
+  delete process.env.TZ;
+}
 let jsdom; try { jsdom = require('jsdom'); } catch (e) { console.log('engine-bridge: jsdom not installed, skipped'); process.exit(0); }
 const { JSDOM, VirtualConsole, ResourceLoader, requestInterceptor } = jsdom;
 const MIME = { js: 'application/javascript', css: 'text/css', json: 'application/json', html: 'text/html', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
@@ -53,7 +72,7 @@ async function oldQuiz(w, wrongFirst) {
   }
   return n;
 }
-const SUBJECTS = [['g4/math', 4, 'review'], ['g4/science', 4, 'review'], ['g5/science', 5, 'tf'], ['g5/english', 5, 'tf'], ['g7/arabic', 7, 'tf'], ['g7/math', 7, 'tf']];
+const SUBJECTS = ['math', 'arabic', 'english', 'science'].flatMap(s => [['g4/' + s, 4, 'review'], ['g5/' + s, 5, 'tf'], ['g7/' + s, 7, 'tf']]);
 (async () => {
   for (const [dir, grade, game] of SUBJECTS) {
     const manifest = JSON.parse(fs.readFileSync(path.join(root, dir, 'manifest.json'), 'utf8'));
@@ -69,14 +88,16 @@ const SUBJECTS = [['g4/math', 4, 'review'], ['g4/science', 4, 'review'], ['g5/sc
       w.location.hash = href; await wait(120);
       const html = w.document.querySelector('#app').innerHTML;
       ok(!STALE.test(html), dir + ' ' + href + ': no explanation card');
-      ok(html.replace(/<[^>]+>/g, '').trim().length > 20, dir + ' ' + href + ': the activity renders');
+      ok(html.replace(/<[^>]+>/g, '').trim().length > 40, dir + ' ' + href + ': the activity renders');
       opened++;
     }
     ok(opened > 0, dir + ': opened lab items');
     // an engine route after the lab re-reads storage: what the old lab saved (seen lab:<id>) is in the engine state
     w.location.hash = '#/home'; await wait(120);
     const firstLab = decodeURIComponent(links[0].slice(4));
-    ok(api.state.seen['lab:' + firstLab] || api.state.done['lab:' + firstLab] != null, dir + ': engine sees the lab visit');
+    { const st = dump(w, storeKey); // some labs save only once something is done; whatever the old lab saved, the engine has
+      eq([api.state.seen['lab:' + firstLab], api.state.done['lab:' + firstLab]], [st.seen['lab:' + firstLab], st.done['lab:' + firstLab]], dir + ': engine state matches what the lab saved');
+      if (grade !== 4 || dir.endsWith('math')) ok(st.seen['lab:' + firstLab] || st.done['lab:' + firstLab] != null, dir + ': the lab visit is saved'); }
     // 2) an adventure game starts the old quiz; its result reaches the shared engine and storage
     const before = dump(w, storeKey), xp0 = before.xp;
     w.location.hash = '#/adv/' + game; await wait(150);
@@ -86,10 +107,19 @@ const SUBJECTS = [['g4/math', 4, 'review'], ['g4/science', 4, 'review'], ['g5/sc
     const n = await oldQuiz(w, true);
     ok(n >= 3 && w.document.querySelector('.end'), dir + ': the old quiz ends on its end screen (' + n + ' questions)');
     const afterGame = dump(w, storeKey);
-    ok(afterGame.xp > xp0 && afterGame.done['adv:' + game] != null, dir + ': the game saved its result and points');
+    // the answers are picked blindly (the old quiz keeps its key out of the DOM), so points may stay the same
+    ok(afterGame.xp >= xp0 && afterGame.done['adv:' + game] != null && afterGame.log.length > before.log.length, dir + ': the game saved its result');
     w.location.hash = '#/home'; await wait(150);
     eq(api.state.done['adv:' + game], afterGame.done['adv:' + game], dir + ': engine re-read the game result');
     ok(api.state.points >= afterGame.xp, dir + ': engine points include the game points');
+    // std.js (grade 4) keeps a reference to S.std: what it saves inside an old route reaches storage
+    if (grade === 4) {
+      const l1 = w.UNITS[0].les[0].id;
+      w.location.hash = '#/sq/' + l1; await wait(150);
+      const st = dump(w, storeKey).std || {};
+      ok(st.keep === 1 && st.t && st.t[l1], dir + ': std.js progress (sky of skills) reaches storage');
+      w.location.hash = '#/home'; await wait(120);
+    }
     // 3) an engine save keeps what only the old engine knows (labn, std) and the game's log entry
     api.save(); const s = dump(w, storeKey);
     eq([s.labn && s.labn.keep, s.std && s.std.keep], [7, 1], dir + ': old-engine-only fields survive engine saves');
@@ -109,19 +139,30 @@ const SUBJECTS = [['g4/math', 4, 'review'], ['g4/science', 4, 'review'], ['g5/sc
       if (want.startsWith('a[') || ctl.some(c => typeof c.onclick === 'function') || (want === '.visual-lesson' && app.querySelector('.visual-lesson svg, .visual-lesson canvas'))) bound++;
       if (shown >= 4) break;
     }
-    if (!(dir === 'g4/science' || dir === 'g5/science')) ok(shown > 0, dir + ': lesson extras shown on the engine lesson page');
+    ok(shown > 0, dir + ': lesson extras shown on the engine lesson page');
     console.log('  ' + dir + ': lesson extras on ' + shown + ' lessons');
     eq(bound, shown, dir + ': every shown extra is bound (' + shown + ')');
     api.save(); const s2 = dump(w, storeKey);
     eq([s2.labn && s2.labn.keep, s2.done['adv:' + game]], [7, afterGame.done['adv:' + game]], dir + ': lesson pages keep progress intact');
     // 5) the parents' report and achievements are the old engine's full pages, with the shared progress
+    // the old page sees what the engine saved just before (APP.S is refreshed from storage)
+    api.addXP(7); const pts = api.state.points;
     w.location.hash = '#/report'; await wait(120);
-    { const app = w.document.querySelector('#app'); ok(app.querySelector('#csv') || /تقرير/.test(app.textContent), dir + ': old report page');
-      ok(app.textContent.includes(String(afterGame.done['adv:' + game]).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d])) || app.innerHTML.length > 500, dir + ': report renders the progress'); }
+    { const app = w.document.querySelector('#app'); ok(app.querySelector('#csv') && !app.querySelector('[data-eng-csv]'), dir + ': the old report page');
+      eq(w.APP.S.xp, pts, dir + ': the old page reads the engine points saved before it'); }
     w.location.hash = '#/ach'; await wait(120);
-    ok(/rank-|إنجاز/.test(w.document.querySelector('#app').innerHTML), dir + ': old achievements page');
+    ok(/rank-\d/.test(w.document.querySelector('#app').innerHTML), dir + ': the old achievements page (rank ladder)');
+    // the glossary and unknown ids do not loop or hang
+    { let writes = 0; const set = w.localStorage.setItem.bind(w.localStorage); w.localStorage.setItem = (k, v) => { if (k === storeKey) writes++; return set(k, v); };
+      w.location.hash = '#/basics/glossary'; await wait(300);
+      ok(writes < 5, dir + ': the glossary writes progress at most a few times (' + writes + ')');
+      ok(!/جارٍ تحميل المحرك/.test(w.document.querySelector('#app').innerHTML), dir + ': glossary renders');
+      w.localStorage.setItem = set; }
+    for (const h of ['#/l/nope', '#/lab/nope']) { w.location.hash = h; await wait(150);
+      ok(!/جارٍ تحميل المحرك/.test(w.document.querySelector('#app').innerHTML), dir + ' ' + h + ': unknown item does not hang'); }
     w.location.hash = '#/home'; await wait(120);
-    ok(!w.__errors.length, dir + ': no page errors ' + w.__errors.slice(0, 3).join(' | '));
+    { const errs = w.__errors.filter(e => !/getContext|clearRect|fillRect|beginPath|canvas/i.test(e)); // jsdom has no canvas (handwriting labs)
+      ok(!errs.length, dir + ': no page errors ' + errs.slice(0, 3).join(' | ')); }
     await shut(w);
   }
   console.log('engine-bridge: ' + checks + ' checks passed');

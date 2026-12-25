@@ -22,10 +22,10 @@
    سلامة التقدّم: مفتاح التقدّم نفسه (manifest.progressKey = CFG.key،
    يُتحقَّق منه قبل الإقلاع وإلا يُبنى بيان احتياطي من CFG). المحرك يقرأ
    الشكلين ويكتب الشكل الأصلي مع مرآة xp=points (engine.js الخطوة 4)،
-   فإطفاء العلامة يعيد المحرك القديم إلى تقدّم سليم كما كان. لا يُستدعى
-   APP.save أبدًا هنا حتى لا يكتب المحرك القديم حالته البالية فوق
-   كتابات المحرك الجديد؛ تُزامَن حالة APP.S في الذاكرة فقط لتبقى
-   الترويسة وبطاقة «هدفك التالي» حديثتين.
+   فإطفاء العلامة يعيد المحرك القديم إلى تقدّم سليم كما كان. لا يستدعي
+   هذا الملف APP.save؛ أنشطة المحرك القديم تستدعيه بعد أن تُقرأ APP.S من
+   المخزن (toLegacy)، ثمّ يعيد المحرك المشترك قراءة المخزن قبل مساره
+   التالي (toEngine)، فلا يكتب أحدهما حالة بالية فوق الآخر.
 
    أنشطة المحرك القديم (المختبر، المغامرات، مسارات std.js، التقرير، الإنجازات،
    وإضافات صفحة الدرس) تعمل كما هي فوق المحرك المشترك بحالة واحدة (LEGACY و
@@ -162,8 +162,8 @@
        عليها يكتب اختبارها القديم فوق تقدّم المحرك برابط مباشر. */ 
     'imla', 'vq', 'sq'];
   const loading = () => '<p class="mut">جارٍ تحميل المحرك الجديد…</p>';
-  /* الاستيلاء الفوري: لا لوحة قديمة تومض، ولا after_* قديم يعمل
-     (after_report مثلًا يربط #csv غير الموجود في عرض المحرك فيرمي). */
+  /* الاستيلاء الفوري: لا لوحة قديمة تومض. تُحفظ دوالّ after_* القديمة في oldAfter
+     ولا تعمل إلّا بعد رسم مسارها القديم (after_report مثلًا يربط #csv). */
   const oldAfter = {};
   Object.keys(R).forEach(k => { if (k.indexOf('after_') === 0) { oldAfter[k.slice(6)] = R[k]; delete R[k]; } });
   /* مسارات أنشطة المحرك القديم التي تعمل كما هي فوق المحرك المشترك بحالة واحدة:
@@ -173,7 +173,7 @@
      المحرك قراءة المخزن (engine.reload) قبل أن يرسم أو يحفظ. */
   /* تقرير الأهل (report) والإنجازات (ach) كذلك: تقرير المحرك القديم أكمل (التوصية، نشاط
      سبعة أيّام، ما يحتاج مراجعة، جدول كلّ درس، الطباعة والمشاركة). */
-  const LEGACY = ['l', 'adv', 'imla', 'vq', 'sq', 'game', 'report', 'ach'];
+  const LEGACY = ['l', 'adv', 'imla', 'vq', 'sq', 'report', 'ach'];
   ROUTES.forEach(r => { R[r] = loading; });
 
   const ENGINE_BASE = '../../assets/engine/';
@@ -399,13 +399,25 @@
       ach: 'إنجازاتي', report: 'تقرير التعلّم',
       review: 'مراجعة', daily: 'تحدّي اليوم'
     };
-    let legacyOn = false, lastLegacy = '', extraLesson = null;
+    let legacyOn = false, lastLegacy = '', extraLesson = null, inOld = 0;
     const readStore = () => window.PROFILES && window.PROFILES.readProgress
       ? window.PROFILES.readProgress(C.key) : localStorage.getItem(C.key);
     function toLegacy() {
       if (legacyOn) return;
       api.save();
-      try { Object.assign(A.S, JSON.parse(readStore() || '{}')); } catch (e) { /* تبقى APP.S كما زامنها syncShell */ }
+      let fresh = null;
+      try { fresh = JSON.parse(readStore() || 'null'); } catch (e) { fresh = null; }
+      if (!fresh || typeof fresh !== 'object') return;
+      /* الكائنات الفرعيّة تُملأ في مكانها: إضافات مثل std.js تحفظ مرجعًا ثابتًا
+         (const ST=S.std)، فاستبدالها يقطع كتاباتها عن المخزن. ما يشاركه syncShell
+         مع حالة المحرك (done) يُستبدل ولا يُعدَّل، حتى لا تتغيّر حالة المحرك من هنا. */
+      const plain = v => v && typeof v === 'object' && !Array.isArray(v);
+      Object.keys(fresh).forEach(k => {
+        if (plain(A.S[k]) && plain(fresh[k]) && A.S[k] !== api.state[k]) {
+          Object.keys(A.S[k]).forEach(x => { delete A.S[k][x]; });
+          Object.assign(A.S[k], fresh[k]);
+        } else A.S[k] = fresh[k];
+      });
       legacyOn = true;
     }
     function toEngine() {
@@ -420,10 +432,11 @@
        الصفحة بحالة مشتركة ونأخذ ما بين آخر محتوى الدرس (.split أو صفحات الكتاب)
        وزرّ #go، ثمّ يربطها after_u القديم بعد الرسم. */
     function legacyExtras(id) {
-      if (!oldRoutes.u || typeof document === 'undefined') return '';
+      if (!oldRoutes.u || typeof document === 'undefined' || !rawLesson[id]) return '';
       toLegacy();
       let h = '';
-      try { h = String(oldRoutes.u(id) || ''); } catch (e) { return ''; }
+      inOld++;
+      try { h = String(oldRoutes.u(id) || ''); } catch (e) { return ''; } finally { inOld--; }
       const t = document.createElement('template');
       t.innerHTML = h;
       const go = t.content.querySelector('#go');
@@ -446,10 +459,14 @@
         if (lastLegacy === r && oldAfter[r]) return oldAfter[r](...a);
       };
       R[r] = function (...a) {
+        /* مسار قديم يستدعي مسارًا آخر (R.l يعود إلى R.lab، وR.u إلى R.home): يبقى
+           في المحرك القديم، فلا يعود المحرك المشترك إلى الرسم من داخله. */
+        if (inOld && oldRoutes[r]) return oldRoutes[r](...a);
         if (oldRoutes[r] && (LEGACY.includes(r) || (r === 'quiz' && !a.length))) {
           toLegacy();
           lastLegacy = r;
-          return oldRoutes[r](...a);
+          inOld++;
+          try { return oldRoutes[r](...a); } finally { inOld--; }
         }
         lastLegacy = '';
         toEngine();
