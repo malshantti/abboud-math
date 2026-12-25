@@ -375,7 +375,7 @@ var WARM_Q={
  7:{math:['كم يساوي −٣ + ٥ ؟',['٢','−٨','٨'],0],arabic:['ما المبتدأ في جملة «السماءُ صافيةٌ»؟',['السماءُ','صافيةٌ','لا يوجد'],0],english:['Choose the greeting:',['Hello!','Goodbye pen','Table'],0],science:['أيّ ممّا يلي من خصائص الكائنات الحيّة؟',['النمو','الصدأ','الذوبان'],0]},
  8:{math:['أيّ عدد من هذه عدد نسبي؟',['٣ / ٤','√٢','π'],0],arabic:['ما إعراب «الطالبُ» في «نجحَ الطالبُ»؟',['فاعل مرفوع','مفعول به منصوب','مبتدأ مجرور'],0],english:['Choose the correct sentence:',['There are four people in my family.','There is four people in my family.','There am four people in my family.'],0],science:['ما الوحدة الأساسية لبناء الكائن الحي؟',['الخلية','النسيج','العضو'],0]}};
 function warmUp(){try{
- const m=location.pathname.match(/\/g(\d)\/([a-z]+)\//);if(!m||document.getElementById('bWarm'))return;
+ const m=location.pathname.match(/\/g(\d)\/([a-z]+)\//);if(!m||document.getElementById('bWarm'))return;if(document.getElementById('bustan-guest-note')||document.getElementById('bustan-guest-wall')){if((warmUp.n=(warmUp.n||0)+1)<60)setTimeout(warmUp,1500);return}
  const h=location.hash||'';if(h&&!/^#\/?(home(\/\d+)?)?$/.test(h))return; // لا يحجب الروابط المباشرة للدروس
  const k='bustan_warm_g'+m[1]+'_'+m[2];if(localStorage.getItem(k))return;
  const G=WARM_Q[m[1]]||WARM_Q[1],q=G[m[2]]||G.math||WARM_Q[1].math;const en=m[2]==='english';

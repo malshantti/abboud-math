@@ -37,7 +37,7 @@ if(SUB==='arabic'){
   Object.assign(LABS,{hamza:['مختبر الهمزة','همزة الوصل وهمزة القطع خطوة خطوة.','pen'],irab:['بنّاء القواعد','لوّن الكلمة واختر نوعها ووظيفتها.','puzzle'],imla:['ورشة الإملاء','عشرة أسئلة إملاء من تدريبات الكتاب.','check'],sarf:['الفعل مع الضمائر','صرّف أفعال الكتاب مع الضمائر.','swap'],khatt:['لوح الخطّ','حروف وجمل خطّ النسخ من الكتاب.','feather']});
 }
 if(SUB==='math'){
-  Object.assign(ADV,{teach:['أنت المعلم','زيتون محتار — علّمه الإجابة الصحيحة واشرح السبب.','users'],detective:['محقق الأخطاء','ثلاثة حلول، أحدها خطأ: اكشفه وارفع رتبتك.','eye'],village:['قصة القرية','ابنِ القرية: كلّ وحدة تبني جزءًا جديدًا.','home'],pad:['لوحة الكتابة','اكتب خطوات حلّ تمرين من الكتاب سطرًا سطرًا.','pen'],sky:['سماء مهاراتي','كلّ درس نجمة؛ النجوم تخفت إن لم تراجعها.','star'],coach:['المدرب: لماذا؟','أجب، ثم اختر السبب الصحيح.','target']});
+  Object.assign(ADV,{teach:['أنت المعلم','زيتون محتار: علّمه الإجابة الصحيحة، ثم اختر الشرح الذي يفهمه.','users'],detective:['محقق الأخطاء','ثلاثة حلول، أحدها خطأ: اكشفه وارفع رتبتك.','eye'],village:['قصة القرية','ابنِ القرية: كلّ وحدة تبني جزءًا جديدًا.','home'],pad:['لوحة الكتابة','اكتب خطوات حلّ تمرين من الكتاب سطرًا سطرًا.','pen'],sky:['سماء مهاراتي','كلّ درس نجمة؛ النجوم تخفت إن لم تراجعها.','star'],coach:['المدرب: لماذا؟','أجب، ثم اختر السبب الصحيح.','target']});
 }
 if(SUB==='english'){
   ADV.detective=['محقق القواعد','جملة واحدة فيها خطأ — اكتشفها.','eye'];
@@ -61,7 +61,7 @@ R.adv=(id,sc)=>{const a=ADV[id];
   if(id==='irab'||id==='mixed'&&false){}
   if(id==='irab')return QZ(gramQs(10),'irab',a[0],sc);
   if(id==='mixed')return QZ(poolAll(LES,12),'mixed',a[0],sc);
-  if(id==='teach')return QZ(poolAll(ls,8).map(q=>{const w=q.o.findIndex((x,i)=>i!==q.a);return Object.assign({},q,{html:1,q:'<div class="card"><b>زيتون محتار!</b> سُئل:<br>'+q.q+'<br>فأجاب: «'+(q.html?q.o[w]:esc(strip(q.o[w])))+'».</div>علّم زيتون: ما الإجابة الصحيحة؟',ex:(q.ex||'')})}),'teach',a[0],sc);
+  if(id==='teach'){const why=e=>e&&!/^الإجابة\s*:/.test(e)&&e.length>8;const pool=poolAll(LES,40).map(x=>x.ex).filter(why);const qs=[];poolAll(ls,6).forEach(q=>{const w=q.o.findIndex((x,i)=>i!==q.a);const X=strip(q.html?String(q.o[q.a]).replace(/<[^>]*>/g,''):q.o[q.a]).replace(/[\u2066-\u2069\u200e\u200f]/g,'');const others=[...new Set(pool.filter(e=>e!==q.ex&&!(X&&e.includes(X))))];const R2=why(q.ex)&&others.length>=2;qs.push(Object.assign({},q,{html:1,q:'<div class="card"><b>زيتون محتار!</b> سُئل:<br>'+q.q+'<br>فأجاب: «'+(q.html?q.o[w]:esc(strip(q.o[w])))+'».</div>علّم زيتون: ما الإجابة الصحيحة؟',ex:R2?'':(q.ex||'')}));if(R2)qs.push({q:'<div class="card"><b>زيتون:</b> في سؤال «'+q.q+'» فهمت أن الإجابة «'+(q.html?q.o[q.a]:esc(X))+'». لكن لماذا؟</div>اختر الشرح الذي تعلّمه لزيتون.',html:1,o:[esc(q.ex),...shuffle(others).slice(0,2).map(esc)],a:0,ex:'زيتون: شكرًا، الآن فهمت السبب!'})});return QZ(qs,'teach',a[0],sc)}
   if(id==='detective'){if(SUB==='english')return QZ(enDet(10),'detective',a[0],sc);const qs=[];for(let i=0;i<8;i++){const t=poolAll(ls,3);if(t.length<3)break;const bad=Math.floor(Math.random()*3);const o=t.map((q,j)=>{const k=j===bad?q.o.findIndex((x,m)=>m!==q.a):q.a;return strip(q.q)+' ← '+strip(q.o[k])});qs.push({q:'أيّ الحلول الآتية فيه خطأ؟',o:o,a:bad,keep:1,ex:'الحلّ الصحيح: '+strip(t[bad].q)+' ← '+strip(t[bad].o[t[bad].a])})}ST.det=(ST.det||0)+1;sv();return QZ(qs,'detective',a[0]+' · رتبتك: '+rank(),sc)}
   if(id==='coach'){const qs=[];poolAll(ls,6).forEach(q=>{qs.push(q);const others=poolAll(LES,6).map(x=>x.ex).filter(e=>e&&e!==q.ex);if(q.ex&&others.length>=2)qs.push({q:'المدرب يسأل: لماذا كانت الإجابة «'+strip(q.o[q.a])+'»؟',o:[q.ex,...shuffle([...new Set(others)]).slice(0,2)],a:0,ex:q.ex})});return QZ(qs,'coach',a[0],sc)}
   if(id==='village')return village();
@@ -119,12 +119,12 @@ R.l=id=>{S.done['lab:'+id]=S.done['lab:'+id]||0;
   const it=(L.items||[]).find(x=>x.id===id);
   if(SUB==='science'&&it){const l=LID(it.les[0]);const M=window.SIMS&&window.SIMS[it.sim];return '<div class="mut small"><a href="#/lab">المختبر</a>'+(l?' · مرتبط بدرس '+lnk(l):'')+'</div><h2>'+esc(it.t)+'</h2><p class="source-note">رسم تعليمي مبسّط؛ الأبعاد والسرعات في العرض ليست بمقياس رسم.</p><div class="lab card" id="sim">'+(M?M.html():'')+'</div>'}
   if(SUB==='math'){const t=it?[it.t,'جرّب أفكار الدّروس بنفسك وراقب ما يتغيّر.']:LABS.race;const body=it?(T[it.k]?T[it.k].html(it):''):'<div id="rc"></div>';
-    return '<a class="mut small" href="#/lab">← المختبر</a><h1>'+esc(t[0])+'</h1><p class="mut">'+t[1]+'</p><div class="row"><img src="img/zaytoun-think.webp" alt="" style="width:56px" onerror="this.remove()"><b>جرّب بنفسك!</b></div><div class="card lab">'+body+'</div>'+(it?'<div class="card"><b>مرتبط بـ</b><div class="chips">'+lesOf(it.les).map(l=>'<a class="tag" href="#/u/'+l.id+'">'+esc(l.t)+' · ص '+PG(l.pg)+'</a>').join(' ')+'</div></div>':'')}
+    return '<a class="mut small" href="#/lab">← المختبر</a><h1>'+esc(t[0])+'</h1><p class="mut">'+t[1]+'</p><div class="row"><img src="img/zaytoun-think.webp" alt="" style="width:56px" onerror="this.remove()"><b>جرّب بنفسك!</b></div>'+(window.LABMIS?window.LABMIS.box(it):'')+'<div class="card lab">'+body+'</div>'+(it?'<div class="card"><b>مرتبط بـ</b><div class="chips">'+lesOf(it.les).map(l=>'<a class="tag" href="#/u/'+l.id+'">'+esc(l.t)+' · ص '+PG(l.pg)+'</a>').join(' ')+'</div></div>':'')}
   const a=LABS[id];if(!a)return oldL?oldL(id):R.lab();
   return back('#/lab','المختبر')+'<h2>'+a[0]+'</h2><p class="mut">'+a[1]+'</p><div class="lab card" id="lb"></div>'+NOTE};
 R.after_l=id=>{const it=(L.items||[]).find(x=>x.id===id);const root=A.$('#app');
   if(SUB==='science'&&it){const M=window.SIMS&&window.SIMS[it.sim];if(M&&M.init)M.init(A.$('#sim'));return}
-  if(SUB==='math'&&it){T[it.k]&&T[it.k].init&&T[it.k].init(it,root);return}
+  if(SUB==='math'&&it){T[it.k]&&T[it.k].init&&T[it.k].init(it,root);if(window.LABMIS)window.LABMIS.hook(it,root);return}
   const box=A.$('#lb')||A.$('#rc');if(!box){oldAL&&oldAL(id);return}
   (LI[id]||(()=>{}))(box)};
 const LI={};
