@@ -110,7 +110,7 @@ class SchoolTasksTest extends TestCase
             $old = SchoolHomework::create(['school_id' => $s->id, 'school_section_id' => $sec->id, 'teacher_id' => $t->id, 'subject' => $code,
                 'title' => 'قديم', 'items' => ['T:P1U1'], 'due_at' => now()->addDay(), 'is_test' => true]);
             $orows = collect(SchoolTasks::homeworkRows($old, \App\Support\SchoolStats::section($sec)['rows']))->keyBy('id');
-            $this->assertSame(['T:P1U1' => 75], $orows[$kids[0]->id]['items']);
+            $this->assertSame(['T:P1U1' => $g === 6 ? 80 : 75], $orows[$kids[0]->id]['items']); // g6 P1U1 has a poem (70, 80, 90), g8 P1U1 none (70, 80)
             $this->assertSame('todo', $orows[$kids[1]->id]['state']);
             $this->actingAs($t)->get('/s/demo/panel/sections/'.$sec->id.'/homework/'.$old->id)->assertOk()->assertDontSee('T:P1U1')->assertSee('اختبار الوحدة');
             $this->assertStringContainsString(rawurlencode('g'.$g.'/arabic/#/u/P1U1'), SchoolTasks::link($code, 'T:P1U1'));
@@ -118,6 +118,17 @@ class SchoolTasksTest extends TestCase
             $this->assertSame('todo', $rows[$kids[2]->id]['state']);
             $this->assertStringContainsString(rawurlencode('g'.$g.'/arabic/#/u/P1U1/grammar'), SchoolTasks::link($code, 'P1U1L2'));
             $this->assertStringContainsString(rawurlencode('g'.$g.'/arabic/#/u/P1U1/read'), SchoolTasks::link($code, 'P1U1L1'));
+            // the poem's vocabulary is its own lesson, done by the poem quiz
+            $poemUnit = collect(SchoolTasks::bank($code))->first(fn ($u) => in_array($u['id'].'L3', array_column($u['les'], 'id'), true));
+            $this->assertNotNull($poemUnit);
+            $this->assertStringContainsString(rawurlencode('g'.$g.'/arabic/#/u/'.$poemUnit['id'].'/poem'), SchoolTasks::link($code, $poemUnit['id'].'L3'));
+            $hw3 = SchoolHomework::create(['school_id' => $s->id, 'school_section_id' => $sec->id, 'teacher_id' => $t->id, 'subject' => $code,
+                'title' => 'قصيدة', 'items' => [$poemUnit['id'].'L3'], 'due_at' => now()->addDay(), 'is_test' => true]);
+            $kids[2]->progress()->updateOrCreate(['key' => 'bustan_g'.$g.'_arabic_v1'], ['value' => json_encode(['done' => [$poemUnit['id'].':read' => 90, $poemUnit['id'].':poem' => 65]])]);
+            $r3 = collect(SchoolTasks::homeworkRows($hw3, \App\Support\SchoolStats::section($sec)['rows']))->keyBy('id');
+            $this->assertSame([$poemUnit['id'].'L3' => 65], $r3[$kids[2]->id]['items']);
+            $kids[2]->progress()->where('key', 'bustan_g'.$g.'_arabic_v1')->delete();
+            $hw3->delete();
         }
     }
 

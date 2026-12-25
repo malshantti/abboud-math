@@ -66,8 +66,8 @@ class SchoolTasks
     /** ui7 Arabic (g6, g8) keeps progress per unit section (P1U1:read, P1U1:grammar) and has no unit test. */
     public const AR_UI7 = ['g6-arabic', 'g8-arabic'];
 
-    /** Bank lesson → the app's own progress key: L1 (vocabulary) is the reading lesson's quiz, L2 the grammar quiz. The poem quiz is mostly verses, so it does not count for L1. */
-    public const AR_UI7_SECTIONS = ['L1' => ['read'], 'L2' => ['grammar']];
+    /** Bank lesson → the app's own progress key: L1 is the reading lesson's vocabulary (its quiz P1U1:read), L2 the grammar quiz, L3 the poem's vocabulary (P1U1:poem). */
+    public const AR_UI7_SECTIONS = ['L1' => ['read'], 'L2' => ['grammar'], 'L3' => ['poem']];
 
     public static function unitTest(string $code): bool
     {
@@ -87,7 +87,7 @@ class SchoolTasks
             $hash = (self::UI7_QUIZ[$code] ?? '#/test/').substr($item, 2);
         } elseif ($code === 'g6-math' || $code === 'g8-math') {
             $hash = '#/lesson/'.$item;              // ui7 math routes lessons as #/lesson/S1-1-1
-        } elseif (in_array($code, self::AR_UI7, true) && preg_match('/^(P\d+U\d+)(L[12])$/', $item, $m)) {
+        } elseif (in_array($code, self::AR_UI7, true) && preg_match('/^(P\d+U\d+)(L[123])$/', $item, $m)) {
             $hash = '#/u/'.$m[1].'/'.self::AR_UI7_SECTIONS[$m[2]][0]; // P1U1L2 → the grammar section #/u/P1U1/grammar
         } elseif ($code === 'g6-arabic' || $code === 'g6-english' || $code === 'g8-english') {
             $hash = '#/u/'.preg_replace('/L\d+$/', '', $item); // bank lesson P1U1L1 / U3L1 → unit page #/u/P1U1 / #/u/U3
@@ -112,7 +112,7 @@ class SchoolTasks
             }
         }
         $arLesson = function (array $ids, string $it): ?int {
-            if (! preg_match('/^(P\d+U\d+)(L[12])$/', $it, $m)) {
+            if (! preg_match('/^(P\d+U\d+)(L[123])$/', $it, $m)) {
                 return null;
             }
             $got = array_values(array_filter(array_map(fn ($k) => $ids[$m[1].':'.$k] ?? null, self::AR_UI7_SECTIONS[$m[2]]), fn ($v) => $v !== null));

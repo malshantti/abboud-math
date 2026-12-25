@@ -2,8 +2,9 @@
 // Builds the school question bank (backend/resources/school/bank/gN-arabic.json) for the
 // ui7 Arabic apps (g6, g8) from their own content.js, in the same shape as the g6 bank:
 //   unit  {id:'P1U1', t:'الوحدة 1: <read title>', les:[...]}
-//   L1    vocabulary of the reading text and the poem  → done in the app as P1U1:read / P1U1:poem
-//   L2    the grammar questions of the unit            → done in the app as P1U1:grammar
+//   L1    vocabulary of the reading text  → done in the app as P1U1:read
+//   L2    the grammar questions of the unit → done in the app as P1U1:grammar
+//   L3    vocabulary of the poem            → done in the app as P1U1:poem
 // Usage: node tools/arabic-bank.cjs 8            (writes the file)
 //        node tools/arabic-bank.cjs 6 --check    (prints how far it matches the committed bank)
 'use strict';
@@ -20,13 +21,13 @@ require(path.join(root, 'g' + grade, 'arabic', 'content.js'));
 const U = window.UNITS;
 
 // a final dot may carry a stray haraka from the PDF text («تَرْخُصُ.ُ»)
-const clean = s => String(s).trim().replace(/\.[\u064b-\u0652]+$/, '').replace(/[.،,؛:]+$/, '').trim();
+const clean = s => String(s).trim().replace(/^[\u064b-\u0652]+/, '').replace(/\.[\u064b-\u0652]+$/, '').replace(/[.،,؛:]+$/, '').trim();
 // A source line or the tail of the previous meaning (a «word» with a comma), not a word: «(البقرة: ٢٦٩)» split into word and meaning.
 const junk = (w, m) => /[،,]/.test(w) || /^[(（]/.test(w) || /[)）]$/.test(m) || /^[\d٠-٩\s)]+$/.test(m);
 
-function vocabQs(u) {
+function vocabQs(u, only) {
   const items = [];
-  for (const k of ['read', 'poem']) {
+  for (const k of only) {
     const s = u.sec[k];
     if (!s || !Array.isArray(s.voc)) continue;
     for (const [w, m] of s.voc) {
@@ -64,13 +65,12 @@ function grammarQs(u) {
 
 const bank = U.map((u, ui) => {
   const les = [];
-  const v = vocabQs(u);
-  if (v.length) {
-    const t = [u.sec.read && u.sec.read.t, u.sec.poem && u.sec.poem.t].filter(Boolean).join(' / ');
-    les.push({ id: u.id + 'L1', t: 'مفردات: ' + t, q: v });
-  }
+  const v = vocabQs(u, ['read']);
+  if (v.length) les.push({ id: u.id + 'L1', t: 'مفردات: ' + u.sec.read.t, q: v });
   const g = grammarQs(u);
   if (g.length) les.push({ id: u.id + 'L2', t: u.sec.grammar.t, q: g });
+  const p = vocabQs(u, ['poem']);
+  if (p.length) les.push({ id: u.id + 'L3', t: 'مفردات القصيدة: ' + u.sec.poem.t, q: p });
   return { id: u.id, t: 'الوحدة ' + (ui + 1) + ': ' + (u.sec.read ? u.sec.read.t : u.id), les };
 }).filter(u => u.les.length);
 
