@@ -173,10 +173,8 @@ const F=t=>P.fold(t).replace(/\s+/g,'');
     click(wrong[1],200);ok(!wrong[1].classList.contains('bad'),at+' a double tap is ignored');
     click(wrong[1]);ok(/الجواب الصحيح/.test(r.textContent)&&right.classList.contains('reveal')&&!PRAISE.test(r.textContent),at+' second miss: the answer and how');
     click(right);ok(/هذا هو الجواب/.test(r.textContent)&&!PRAISE.test(r.textContent),at+' tapping the shown answer: no praise')}
-   // درس «مراجعة» يجمع اختباره من دروس وحدته (tests/g3-review-lessons.cjs)، فلا يُقاس هنا بنداء pickQuiz واحد
-   if(l.mix)continue;
    await go('#/u/'+l.id);click($('#go'));await B.tick();await B.tick();const items=B.lastQuiz(),answers=new Map(),backs=[];let guard=0,oi=0;
-   ok(items.length===(l.mix||(l.gen&&w.G3X&&w.G3X.gen&&w.G3X.gen[l.gen])||(l.qs||[]).length>=10?10:(l.qs||[]).length),l.id+' quiz length');
+   ok(items.length===(l.mix?10:(l.gen&&w.G3X&&w.G3X.gen&&w.G3X.gen[l.gen])||(l.qs||[]).length>=10?10:(l.qs||[]).length),l.id+' quiz length');
    // الأسئلة تُعرض بترتيب الاختبار، والعائد منها في آخره بترتيب الخطأ؛ فنعرف كلّ سؤال بموضعه لا بنصّه
    // (في بعض الدروس أسئلة صور بنصّ واحد وأجوبة مختلفة، مثل «What's the weather?»؛ R9 P1-2).
    while($('#qq')&&guard++<40){const qt=F($('#qq').textContent),opts=$$('.opt'),back=!!$('.qback');tally.questions++;

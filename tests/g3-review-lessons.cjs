@@ -15,8 +15,8 @@ function load(){
  const w={APP:app,CFG:{subject:'math'}};w.window=w;
  const c={window:w,localStorage:{getItem:()=>null},setTimeout:f=>f(),console};vm.createContext(c);
  for(const f of ['g3/math/content.js','g3/math/content-p2.js','g3/shared/loop.js','g3/math/math.js','g3/math/content-ex.js','g3/shared/g3.js'])vm.runInContext(read(f),c);
- return {G:w.G3,R:app.R,C:w.CFG,calls,el}}
-const {G,R,C,calls,el}=load();
+ return {G:w.G3,R:app.R,C:w.CFG,calls,el,S}}
+const {G,R,C,calls,el,S}=load();
 const PG={u1:21,u2:44,u3:60,u4:90,u5:106,u6:21,u7:56,u8:76,u9:93,u10:117};
 const LES=new Map(G.units.flatMap(u=>u.les).map(l=>[l.id,l]));
 let reviews=0,asked=0,steps=0;
@@ -46,7 +46,14 @@ for(const u of G.units){
  calls.length=0;R.test(u.id);const T=calls[0];
  assert.equal(T.o.key,'T:'+u.id);assert.ok(T.qs.every(q=>q.from!==last.id),u.id+': اختبار الوحدة بلا أسئلة المراجعة')}
 assert.equal(reviews,10,'عشرة دروس مراجعة');
-assert.ok(steps>asked*0.5,'أغلب الأسئلة لها خطوة شرح في درسها: '+steps+'/'+asked);
+assert.equal(steps,asked,'كلّ سؤال له خطوة شرح في درسه');
+// «نراجع»: السؤال الذي أخطأ فيه الطفل في درس المراجعة يعود أوّلًا (المخزون فيه كلّ أسئلة دروس الوحدة)
+for(const u of G.units){const r=u.les[u.les.length-1];
+ for(const sid of r.mix){const src=LES.get(sid);for(const q0 of (src.qs||[]).slice(0,3)){
+  S.rv={[r.id]:{box:0,due:0,n:1,q:[q0.q]}};calls.length=0;R.home();R.after_home();el('#rvgo').onclick();
+  const {qs,o}=calls[0];assert.equal(o.loop,'spaced');const hit=qs.find(q=>q.q===q0.q);
+  assert.ok(hit,r.id+': الخطأ يعود في «نراجع» «'+q0.q+'»');assert.equal(hit.from,r.id);assert.equal(hit.sl,sid,'وزرّ الشرح يفتح درسه')}}}
+S.rv={};
 // رحلتي: المراجعة تظهر في خريطة الوحدة بعد دروسها
 const home=R.home();for(const u of G.units)assert.ok(home.includes('href="#/u/'+u.les[u.les.length-1].id+'"'),u.id+' في الخريطة');
 // فهرس الدروس وعدد الدروس للتقارير
