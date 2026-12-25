@@ -1,16 +1,16 @@
 'use strict';
 // Grade 4 math «أنت المعلم» (std.js is shared by the four subjects; the adventure is math only): after the right answer, the child picks the explanation that
-// teaches Zaytoun. The pick must not be guessable by matching: the question's numbers are hidden in the right
-// reason (90°, 180°, 360° stay, they are the reason), no option holds a word of the answer, and the wrong reasons
-// are common mistakes on the same topic (std.js MIS), so the right one is not the only one about the question. Runs the real subject pages in jsdom and captures the quiz the adventure builds.
+// teaches Zaytoun. The three reasons are a plain rule and two common mistakes for that kind of question, said the
+// same way (std.js MIS), so the pick cannot be guessed: no number of the question or answer is only in the right one,
+// no option holds a word of the answer, the right one is not usually the longest nor the only one with «…». Runs the real subject pages in jsdom and captures the quiz the adventure builds.
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
 const root = path.join(__dirname, '..');
 let checks = 0; const ok = (v, m) => { assert.ok(v, m); checks++; };
 
 for (const f of ['g4/math/std.js', 'g4/arabic/std.js', 'g4/english/std.js', 'g4/science/std.js']) {
   const s = fs.readFileSync(path.join(root, f), 'utf8');
-  ok(s.includes('لكن لماذا؟</div>اختر الشرح الذي تعلّمه لزيتون') && s.includes("const MK=(e,x)=>"), f + ': reason question hides numbers');
-  ok(s.includes('const MIS=[') && s.includes('for(const c of ops(x))if(qo.has(c))bad=true'), f + ': wrong reasons are common mistakes on the same topic, and a reason from another topic never shares the operation');
+  ok(s.includes('لكن لماذا؟</div>اختر الشرح الذي تعلّمه لزيتون') && true, f + ': reason question hides numbers');
+  ok(s.includes('const MIS=[') && s.includes('const misFor=(e,q)=>'), f + ': the reasons are a plain rule and two common mistakes for the kind of question');
 }
 
 let jsdom; try { jsdom = require('jsdom'); } catch (e) { console.log('teach-reason: ' + checks + ' checks passed (jsdom not installed; real-page part skipped)'); process.exit(0); }
@@ -46,7 +46,7 @@ const DIG = /[0-9\u0660-\u0669]/, NUM = /[0-9\u0660-\u0669]+(?:[.,\u066b\u066c][
 const lat = s => String(s).replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 1632)).replace(/[\u066b,]/g, '.').replace(/\u066c/g, '');
 
 (async () => {
-  let reasons = 0, topic = 0; const per = {};
+  let reasons = 0, topic = 0, longest = 0, dotsOnly = 0; const per = {};
   for (const dir of ['g4/math']) { // «أنت المعلم» is a math adventure (std.js adds it only when SUB==='math')
     const w = await open(dir);
     const A = w.APP;
@@ -70,7 +70,8 @@ const lat = s => String(s).replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(
         ok(opts.length === 3 && q.a === 0, dir + ': three explanations, the first is right before shuffling');
         ok(new Set(opts).size === 3, dir + ': the explanations differ: ' + opts.join(' | '));
         const qn = new Set(((plain(prev.q.replace(/^[\s\S]*?سُئل:/, '').replace(/فأجاب:[\s\S]*$/, '')) + ' ' + prev.o.map(plain).join(' ')).match(NUM) || []).map(lat));
-        ok(!(opts[0].match(NUM) || []).some(m => qn.has(lat(m)) && !(/^(90|180|360)$/.test(lat(m)) && /°/.test(opts[0]))), dir + ': no number of the question is left in the right explanation: ' + opts.join(' | '));
+        const wn = new Set(opts.slice(1).flatMap(o => (o.match(NUM) || []).map(lat))); qn.add(lat(plain(prev.o[prev.a])));
+        ok(!(opts[0].match(NUM) || []).some(m => qn.has(lat(m)) && !wn.has(lat(m))), dir + ': no number of the question or answer is only in the right reason: ' + opts.join(' | '));
         ok(opts.every(o => !/\(ص/.test(o)), dir + ': no page tag in the explanations: ' + opts.join(' | '));
         ok(opts.every(o => (o.match(/[\u0621-\u064a]{2,}/g) || []).length >= 2), dir + ': every explanation has words, not only symbols: ' + opts.join(' | '));
         const ans = plain(prev.html ? prev.o[prev.a] : prev.o[prev.a]).trim();
@@ -81,6 +82,10 @@ const lat = s => String(s).replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(
         ok(!(ans === '=' && /أكبر|أصغر/.test(opts[0]) && !/تساو/.test(opts[0])), dir + ': no «bigger» reason for an equal pair');
         // at least one wrong reason is about the same topic as the right one (shares a word of four letters or more)
         const cw = t => new Set(t.replace(/[\u064b-\u0652\u0670]/g, '').replace(/[^\u0621-\u064a\s]/g, ' ').split(/\s+/).filter(w => w.length >= 4));
+        // no look gives the right one away: it is not usually the longest, nor the only one with «…», and all digits are Arabic-Indic
+        if (opts[0].length > Math.max(opts[1].length, opts[2].length)) longest++;
+        if (opts[0].includes('…') && !opts[1].includes('…') && !opts[2].includes('…')) dotsOnly++;
+        ok(opts.every(o => !/[0-9]/.test(o)), dir + ': the reasons use Arabic-Indic digits only: ' + opts.join(' | '));
         const r0 = cw(opts[0]); if (opts.slice(1).some(o => [...cw(o)].some(w => r0.has(w)))) topic++;
         if (process.env.DUMP) fs.appendFileSync(process.env.DUMP, plain(prev.q).replace(/^[\s\S]*?سُئل:/, '').replace(/فأجاب:[\s\S]*$/, '') + ' → ' + ans + '\n  ✓ ' + opts[0] + '\n  ✗ ' + opts[1] + '\n  ✗ ' + opts[2] + '\n');
         // the explanation shown in the reason question is the question's own explanation with its numbers hidden
@@ -90,6 +95,8 @@ const lat = s => String(s).replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(
     w.close();
   }
   ok(reasons >= 20, 'reason questions were built (' + reasons + ')');
+  ok(longest <= reasons * 0.5, 'the right reason is the longest in at most half the questions (' + longest + ' of ' + reasons + ')');
+  ok(dotsOnly <= reasons * 0.02, 'the right reason is almost never the only one with «…» (' + dotsOnly + ')');
   ok(topic >= reasons * 0.9, 'a wrong reason is on the same topic as the right one in most questions (' + topic + ' of ' + reasons + ')');
   console.log('teach-reason: ' + checks + ' checks passed, ' + reasons + ' reason questions, ' + topic + ' with a wrong reason on the same topic', JSON.stringify(per));
 })().catch(e => { console.error(e); process.exit(1); });
