@@ -124,7 +124,7 @@
   const numbers = [1,2,3,4,5,6,7,8,9];
   C.units[1].lessons.sort((a,b)=>a.page-b.page);
   C.units[2].lessons.sort((a,b)=>a.page-b.page);
-  refs(get('m-2-2'),[45,48]);refs(get('m-2-3'),[41,43]);refs(get('m-3-3'),[61,64]);
+  refs(get('m-1-1'),[4,6,9]);refs(get('m-1-2'),[13,16,19]);refs(get('m-1-3'),[22,24,26]);refs(get('m-2-2'),[45,48]);refs(get('m-2-3'),[41,43]);refs(get('m-3-3'),[61,64]);
   get('m-4-2').tasks[0].explain='نأخذ الجزء المضاف، وهو ٢، من المجموع ٦؛ فيبقى ٤.';
   numbers.forEach((value,index)=>{
     const l=get(['m-1-1','m-1-2','m-1-3'][Math.floor(index/3)]);

@@ -8,7 +8,7 @@ for(const sub of ['math','arabic','science','english']){
  vm.runInContext(fs.readFileSync(p2,'utf8'),w);const G=w.G3;
  assert.ok(G.units.length>before,sub+' adds units');assert.ok(G.units[before].part,sub+' first p2 unit has part');
  const ids=new Set();for(const u of G.units)for(const l of u.les){assert.ok(!ids.has(l.id),'dup '+l.id);ids.add(l.id);
-  assert.ok(l.steps.length>0,l.id);if(G.units.indexOf(u)>=before){assert.ok((l.qs||[]).length>=4,l.id+' qs');assert.ok(l.pg>0,l.id+' pg')}
+  assert.ok(l.steps.length>0,l.id);if(G.units.indexOf(u)>=before&&!l.mix){assert.ok((l.qs||[]).length>=4,l.id+' qs');assert.ok(l.pg>0,l.id+' pg')}
   for(const q of (l.qs||[]).concat(l.steps.filter(s=>s.ck).map(s=>s.ck))){assert.ok(q.o.length>=2&&q.a>=0&&q.a<q.o.length,l.id);assert.strictEqual(new Set(q.o).size,q.o.length,l.id+' '+q.q)}}
  assert.ok(G.units.length<=30,'ORD covers');
  const html=fs.readFileSync(path.join(d,'index.html'),'utf8'),sw=fs.readFileSync(path.join(d,'sw.js'),'utf8');

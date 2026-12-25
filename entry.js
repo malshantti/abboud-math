@@ -90,7 +90,7 @@ if(q.has('change'))setTimeout(()=>$('#s1h').scrollIntoView({block:'start'}),50);
 ICON.fire='<path d="M12 21c-4 0-7-2.7-7-6.6 0-3.1 2-5.2 3.7-7 .3 1.8 1.1 3 2.3 3.6C11 7.5 12.6 5 15.5 3c-.3 2.8.6 4.6 2 6.3 1.1 1.4 1.5 2.9 1.5 4.6 0 4.1-3 7.1-7 7.1z"/>';
 ICON.star='<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>';
 ICON.play='<path d="M8 5.5v13l10-6.5z"/>';ICON.check='<path d="M5 12.5l4.5 4.5L19 7.5"/>';
-const LN='ln1';
+const LN='ln2';
 const plural=(n,one,two,few,many)=>n===1?one:n===2?two:n>=3&&n<=10?AR(n)+' '+few:AR(n)+' '+many;
 const daysW=n=>n>0?plural(n,'يوم واحد','يومان','أيام','يومًا'):'تبدأ اليوم';
 const starsW=n=>n>0?plural(n,'نجمة واحدة','نجمتان','نجوم','نجمة'):'لا نجوم بعد';
