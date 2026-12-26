@@ -208,7 +208,7 @@ body.focus #app{padding-bottom:150px}
 .flame .ic{color:var(--o)!important}.flame.off .ic{color:var(--hint)!important}.flame.off{opacity:1;filter:none}
 .pill.streak b{color:var(--o)}.pill.gems b{color:var(--b)}.pill.hearts b{color:var(--r)}
 .pill.streak:has(.flame.off) b{color:var(--hint)}
-bdi.m{unicode-bidi:isolate;direction:ltr}
+bdi.m{unicode-bidi:isolate}
 .labgrid{gap:12px}.labgrid .card,.tiles4 .card,.adv .advc{margin:0!important}
 .labcard{display:flex!important;flex-direction:column!important;align-items:center;text-align:center;gap:6px;padding:16px 12px;text-decoration:none;color:var(--tx)}
 .labcard>b,.labcard>span.muted,.tile>.tile-t,.tile>.muted{display:block}

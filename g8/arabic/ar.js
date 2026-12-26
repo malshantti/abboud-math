@@ -16,7 +16,7 @@ const ap=C.ap;
 const okVoc=v=>!!(v&&v[0]&&v[1]&&!/[()﴾﴿\[\]0-9٠-٩ﷺ]/.test(v[0]+' '+v[1])&&/[\u0621-\u064A]{2}/.test(v[1].replace(/[\u064B-\u0652\u0640\u0670]/g,'')));
 const POOL={voc:[],verses:[],terms:[]};
 U.forEach(u=>{['read','poem'].forEach(k=>{const s=u.sec[k];if(s&&s.voc)s.voc.forEach(v=>{if(okVoc(v)&&v[1].length<90)POOL.voc.push(v)})});
- ['grammar','balagha','imla'].forEach(k=>{const s=u.sec[k];if(s&&s.pts)s.pts.forEach(p=>{const m=/^([^:：]{2,40})[:：]\s*(.{8,})$/.exec(p);if(m)POOL.terms.push([m[1].trim(),m[2].trim(),u.id+':'+k])})})});
+ ['grammar','balagha','imla'].forEach(k=>{const s=u.sec[k];if(s&&s.pts)s.pts.forEach(p=>{const m=/^([^:：]{2,40})[:：]\s*(.{8,})$/.exec(p);if(m)POOL.terms.push([m[1].trim(),m[2].trim(),u.id+':'+k,s.t])})})});
 function distinct(correct,pool,n,key){key=key||strip;const seen=new Set([key(correct)]);const out=[];for(const x of shuffle(pool)){const k=key(x);if(!k||seen.has(k))continue;seen.add(k);out.push(x);if(out.length>=n)break}return out}
 function vocabQs(u,n){const own=[],sw=new Set();['read','poem'].forEach(k=>{const s=u.sec[k];if(s&&s.voc)s.voc.forEach(v=>{if(okVoc(v)&&v[1].length<90&&!sw.has(v[0])){sw.add(v[0]);own.push(v)}})});
  return shuffle(own).slice(0,n).map(v=>{const d=distinct(v[1],POOL.voc.map(x=>x[1]),3);return d.length<3?null:{q:'ما معنى <span class="ar">«'+esc(v[0])+'»</span>؟',o:[v[1],...d],a:0,ex:v[0]+': '+v[1]}}).filter(Boolean)}
@@ -28,7 +28,14 @@ function clozeQs(u,n){const r=u.sec.read;if(!r)return[];const text=r.paras.join(
   const w=pick(cand);const inS=new Set(ws.map(strip));const d=distinct(w,allW.filter(x=>!inS.has(strip(x))&&Math.abs(strip(x).length-strip(w).length)<=3),3);if(d.length<3)continue;
   const i=s.indexOf(w);if(i<0)continue;out.push({q:'اختر الكلمة المناسبة للفراغ كما وردت في النّصّ:<br><span class="ar">'+esc(s.slice(0,i))+' ـــــــ '+esc(s.slice(i+w.length))+'</span>',o:[w,...d],a:0,arOpt:1,ex:'من نصّ «'+r.t+'»'})}return out}
 function verseQs(u,n){const p=u.sec.poem;if(p&&p.lines&&!p.verses.length){const L=p.lines.filter(l=>l!=='*');const pr=[];for(let i=0;i+1<L.length;i++)if(L[i+1].length>12&&L[i].length>8)pr.push([L[i],L[i+1]]);if(pr.length<4)return[];return shuffle(pr).slice(0,n).map(v=>{const d=distinct(v[1],pr.map(x=>x[1]),3);return{q:'ما السّطر الّذي يلي:<br><span class="ar">'+esc(v[0])+' ...</span>',o:[v[1],...d],a:0,arOpt:1,ex:'من قصيدة «'+p.t+'»'}})}if(!p||p.verses.length<4)return[];return shuffle(p.verses.map((v,i)=>i)).slice(0,n).map(i=>{const v=p.verses[i];const d=distinct(v[1],p.verses.map(x=>x[1]),3);return{q:'أكمل البيت:<br><span class="ar">'+esc(v[0])+' ...</span>',o:[v[1],...d],a:0,arOpt:1,ex:'من قصيدة «'+p.t+'»'}})}
-function termQs(key,n){const own=POOL.terms.filter(t=>t[2]===key);return shuffle(own).slice(0,n).map(t=>{const d=distinct(t[0],POOL.terms.map(x=>x[0]),3);return d.length<2?null:{q:'أيّ مصطلح يطابق هذا التّعريف؟<br>'+esc(t[1]),o:[t[0],...d],a:0,ex:t[0]+': '+t[1]}}).filter(Boolean)}
+// المصطلحات وحدها تصلح جوابًا لسؤال «أيّ مصطلح…»؛ النقاط الأخرى («علامات رفعه: …»، «أخواتها: …») تُسأل بإكمال النقطة نفسها.
+const TERM=new Set(['الإعرابُ','البناءُ','البلاغةُ','الفعلُ اللّازم','الفعلُ المتعدّي','الجناسُ','الجناسُ التّامّ','الفاعل','المبنيّ للمعلوم','المبنيّ للمجهول','السّجع','الألف الفارقة','الطّباق','طباق الإيجاب','طباق السّلب','المقابلة'].map(x=>strip(x)));const isTerm=t=>TERM.has(strip(t[0]));
+// «الطّباق» و«طباق الإيجاب» لا يجتمعان في خيارات سؤال واحد: الأعمّ يصحّ أيضًا.
+const bare=s=>strip(s).split(' ').map(w=>w.replace(/^ال/,'')),nested=(a,b)=>{const x=bare(a),y=bare(b);return x.every(w=>y.includes(w))||y.every(w=>x.includes(w))};
+function termQs(key,n){const own=POOL.terms.filter(t=>t[2]===key);return shuffle(own).slice(0,n).map(t=>{
+ if(isTerm(t)){const d=distinct(t[0],POOL.terms.filter(x=>isTerm(x)&&!nested(x[0],t[0])).map(x=>x[0]),3);return d.length<2?null:{q:'أيّ مصطلح يطابق هذا التّعريف؟<br>'+esc(t[1]),o:[t[0],...d],a:0,ex:t[0]+': '+t[1]}}
+ const first=strip(t[0]).split(' ')[0],d=distinct(t[1],POOL.terms.filter(x=>x[2]!==key&&strip(x[0]).split(' ')[0]!==first).map(x=>x[1]),3);
+ return d.length<2?null:{q:'أكمل بما يناسب:<br>'+(strip(t[3])===strip(t[0])?'':esc(t[3])+' — ')+esc(t[0])+': …',o:[t[1],...d],a:0,ex:t[0]+': '+t[1]}}).filter(Boolean)}
 const BQ={
  wasl:()=>B.wasl.map(x=>({q:'همزة الكلمة <span class="ar">«'+x[0].replace('_','')+'»</span> همزة:',o:[x[1],x[1]==='قطع'?'وصل':'قطع'],a:0,ex:x[2]})),
  hamza:()=>B.hamza.map(x=>({q:'اختر صورة الهمزة الصّحيحة:<br><span class="ar" style="font-size:30px">'+x[0].replace('_','؟')+'</span>',o:[x[1],...['أ','ؤ','ئ','ء'].filter(s=>s!==x[1])],a:0,arOpt:1,ex:why(x)})),

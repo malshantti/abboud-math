@@ -7,7 +7,7 @@
 'use strict';
 const MG=window.MG=window.MG||{};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
-const L=s=>'\u2066'+s+'\u2069';
+const L=s=>'\u2067'+s+'\u2069';
 const KEY=s=>String(s).replace(/[\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim(),BAD=/NaN|undefined|Infinity|null/;
 const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
 /* T: الجواب أوّلًا (a=0) ثم حتى ثلاثة مشتّتات مختلفة؛ wrap=1 يضع كل خيار في عزل من اليسار إلى اليمين. */
@@ -129,9 +129,10 @@ G.g4recper=()=>{const l=rnd(3,99),w=rnd(2,l-1),u=pick(UN),P=2*(l+w);
 const CNT=(n,f)=>n<=10?n+' '+f[1]:n+' '+f[0];
 const MINS=['دقيقة','دقائق'];
 const MET=[['كم','م'],['كغم','غم'],['لتر','مللتر']];
+const UNT=(v,u)=>u!=='لتر'||v[1]||v[0]<3||v[0]>99?u:v[0]<=10?'لترات':'لترًا';/* ٣–١٠ لترات، و١١–٩٩ لترًا */
 G.g4units=()=>{const t=rnd(0,4);
  if(t===0){const u=pick(MET),dec=Math.random()<.4,v=dec?nd(rnd(1,9)*10+pick([5,2,4,6,8]),1):nd(rnd(1,20),0),val=v[1]?v[0]*100:v[0]*1000;
-  return N('أحوّل: '+S(v)+' '+u[0]+' = … '+u[1],val,[val/10,val*10,v[1]?v[0]*10:v[0]*100,val+100],'1 '+u[0]+' = 1000 '+u[1]+'، فنضرب في 1000: '+S(v)+' × 1000 = '+val+'.')}
+  return N('أحوّل: '+S(v)+' '+UNT(v,u[0])+' = … '+u[1],val,[val/10,val*10,v[1]?v[0]*10:v[0]*100,val+100],'1 '+u[0]+' = 1000 '+u[1]+'، فنضرب في 1000: '+S(v)+' × 1000 = '+val+'.')}
  if(t===1){const k=pick([0,1,2]);if(k===0){const d=rnd(3,7);return N('أحوّل: '+d+' أيام = … ساعة',24*d,[12*d,60*d,24+d,10*d],'اليوم = 24 ساعة، فنضرب: '+d+' × 24 = '+24*d+' ساعة.')}
   if(k===1){const h=rnd(3,10);return N('أحوّل: '+h+' ساعات = … دقيقة',60*h,[100*h,h+60,24*h,10*h],'الساعة = 60 دقيقة، فنضرب: '+h+' × 60 = '+60*h+' دقيقة.')}
   const m=rnd(3,10);return N('أحوّل: '+m+' دقائق = … ثانية',60*m,[100*m,m+60,10*m,24*m],'الدقيقة = 60 ثانية، فنضرب: '+m+' × 60 = '+60*m+' ثانية.')}

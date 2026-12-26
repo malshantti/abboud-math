@@ -7,7 +7,7 @@
 'use strict';
 const MG=window.MG=window.MG||{};
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
-const L=s=>'\u2066'+s+'\u2069';
+const L=s=>'\u2067'+s+'\u2069';
 const KEY=s=>String(s).replace(/[\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim(),BAD=/NaN|undefined|Infinity|null/;
 const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
 const mix=a=>a.slice().sort(()=>Math.random()-.5);
