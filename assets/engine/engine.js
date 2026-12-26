@@ -231,7 +231,7 @@
   }
   /* السلسلة: منطق واحد (addXP/addPts) بتاريخ ISO وقبول القديم عند القراءة. */
   function updateStreak(state, todayIso) {
-    if (state.lastDay === todayIso) return state.streak;
+    if (state.lastDay >= todayIso) return state.streak; /* يوم مكتوب من جلسة بتوقيت UTC أو ساعة متقدّمة لا يقطع السلسلة */
     state.streak = state.lastDay === dayBefore(todayIso) ? (state.streak || 0) + 1 : 1;
     state.lastDay = todayIso;
     state.last = legacyDate(todayIso);
@@ -294,7 +294,9 @@
        من إضافات المحرك القديم (مختبر، مغامرة) كتب المفتاح نفسه بـAPP.save،
        فلا يكتب المحرك حالته البالية فوق ما حفظه النشاط. */
     function reload() {
-      const nm = state.name, fresh = normalizeProgress(readRaw(), manifest);
+      const raw = readRaw();
+      if (raw == null) return state;
+      const nm = state.name, fresh = normalizeProgress(raw, manifest);
       Object.keys(state).forEach(k => { delete state[k]; });
       Object.assign(state, fresh);
       if (!state.name && nm) state.name = nm;

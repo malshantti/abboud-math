@@ -403,11 +403,11 @@
     const readStore = () => window.PROFILES && window.PROFILES.readProgress
       ? window.PROFILES.readProgress(C.key) : localStorage.getItem(C.key);
     function toLegacy() {
-      if (legacyOn) return;
+      if (legacyOn) return true;
       api.save();
       let fresh = null;
       try { fresh = JSON.parse(readStore() || 'null'); } catch (e) { fresh = null; }
-      if (!fresh || typeof fresh !== 'object') return;
+      if (!fresh || typeof fresh !== 'object') return false;
       /* الكائنات الفرعيّة تُملأ في مكانها: إضافات مثل std.js تحفظ مرجعًا ثابتًا
          (const ST=S.std)، فاستبدالها يقطع كتاباتها عن المخزن. ما يشاركه syncShell
          مع حالة المحرك (done) يُستبدل ولا يُعدَّل، حتى لا تتغيّر حالة المحرك من هنا. */
@@ -419,6 +419,7 @@
         } else A.S[k] = fresh[k];
       });
       legacyOn = true;
+      return true;
     }
     function toEngine() {
       if (!legacyOn) return;
@@ -432,8 +433,7 @@
        الصفحة بحالة مشتركة ونأخذ ما بين آخر محتوى الدرس (.split أو صفحات الكتاب)
        وزرّ #go، ثمّ يربطها after_u القديم بعد الرسم. */
     function legacyExtras(id) {
-      if (!oldRoutes.u || typeof document === 'undefined' || !rawLesson[id]) return '';
-      toLegacy();
+      if (!oldRoutes.u || typeof document === 'undefined' || !rawLesson[id] || !toLegacy()) return '';
       let h = '';
       inOld++;
       try { h = String(oldRoutes.u(id) || ''); } catch (e) { return ''; } finally { inOld--; }
@@ -462,8 +462,8 @@
         /* مسار قديم يستدعي مسارًا آخر (R.l يعود إلى R.lab، وR.u إلى R.home): يبقى
            في المحرك القديم، فلا يعود المحرك المشترك إلى الرسم من داخله. */
         if (inOld && oldRoutes[r]) return oldRoutes[r](...a);
-        if (oldRoutes[r] && (LEGACY.includes(r) || (r === 'quiz' && !a.length))) {
-          toLegacy();
+        /* إن تعذّرت قراءة المخزن لا يعمل المسار القديم على نسخة بالية: يرسم المحرك المشترك. */
+        if (oldRoutes[r] && (LEGACY.includes(r) || (r === 'quiz' && !a.length)) && toLegacy()) {
           lastLegacy = r;
           inOld++;
           try { return oldRoutes[r](...a); } finally { inOld--; }

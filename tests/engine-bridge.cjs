@@ -13,7 +13,7 @@ const STALE = /ما زالت إضافات|ما زالت في المحرك|جار
 // 0) one calendar: for core-preset subjects the shared engine counts the child's local day in core.js's format,
 //    so an old game and an engine quiz after local midnight (still yesterday in UTC) agree on the streak.
 {
-  process.env.TZ = 'Asia/Riyadh';
+  const TZ0 = process.env.TZ; process.env.TZ = 'Asia/Riyadh';
   global.window = undefined;
   const ENGINE = (() => { const w = {}; global.window = w; delete require.cache[require.resolve(path.join(root, 'assets/engine/engine.js'))]; require(path.join(root, 'assets/engine/engine.js')); delete global.window; return w.ENGINE; })();
   const man = JSON.parse(fs.readFileSync(path.join(root, 'g7/math/manifest.json'), 'utf8'));
@@ -27,7 +27,7 @@ const STALE = /ما زالت إضافات|ما زالت في المحرك|جار
   eng.addXP(5);
   const s = JSON.parse(map.get(man.progressKey));
   eq([s.streak, s.last, s.days['2026-1-6'], s.days['2026-01-06']], [31, '2026-1-6', 5, undefined], 'local day continues the streak; days keyed like core.js');
-  delete process.env.TZ;
+  if (TZ0 === undefined) delete process.env.TZ; else process.env.TZ = TZ0;
 }
 let jsdom; try { jsdom = require('jsdom'); } catch (e) { console.log('engine-bridge: jsdom not installed, skipped'); process.exit(0); }
 const { JSDOM, VirtualConsole, ResourceLoader, requestInterceptor } = jsdom;
@@ -98,6 +98,8 @@ const SUBJECTS = ['math', 'arabic', 'english', 'science'].flatMap(s => [['g4/' +
     { const st = dump(w, storeKey); // some labs save only once something is done; whatever the old lab saved, the engine has
       eq([api.state.seen['lab:' + firstLab], api.state.done['lab:' + firstLab]], [st.seen['lab:' + firstLab], st.done['lab:' + firstLab]], dir + ': engine state matches what the lab saved');
       if (grade !== 4 || dir.endsWith('math')) ok(st.seen['lab:' + firstLab] || st.done['lab:' + firstLab] != null, dir + ': the lab visit is saved'); }
+    // the engine writes something only it knows (a seen mark, a log entry); the old game must save over a fresh APP.S
+    api.state.seen.PROBE = 1; api.state.log.push({ t: Date.now(), k: 'PROBE', n: 'probe', pc: 50 }); api.save();
     // 2) an adventure game starts the old quiz; its result reaches the shared engine and storage
     const before = dump(w, storeKey), xp0 = before.xp;
     w.location.hash = '#/adv/' + game; await wait(150);
@@ -107,6 +109,7 @@ const SUBJECTS = ['math', 'arabic', 'english', 'science'].flatMap(s => [['g4/' +
     const n = await oldQuiz(w, true);
     ok(n >= 3 && w.document.querySelector('.end'), dir + ': the old quiz ends on its end screen (' + n + ' questions)');
     const afterGame = dump(w, storeKey);
+    ok(afterGame.seen.PROBE === 1 && afterGame.log.some(l => l.k === 'PROBE'), dir + ': the old game saved over the engine progress, not a stale copy');
     // the answers are picked blindly (the old quiz keeps its key out of the DOM), so points may stay the same
     ok(afterGame.xp >= xp0 && afterGame.done['adv:' + game] != null && afterGame.log.length > before.log.length, dir + ': the game saved its result');
     w.location.hash = '#/home'; await wait(150);
@@ -135,6 +138,8 @@ const SUBJECTS = ['math', 'arabic', 'english', 'science'].flatMap(s => [['g4/' +
       ok(!STALE.test(html), dir + ' lesson ' + id + ': no explanation card');
       ok(!app.querySelector('#go'), dir + ' lesson ' + id + ': the old quiz button is not carried over');
       const x = app.querySelector(want); if (!x) continue; shown++;
+      const pr = app.querySelector('a[href^="#/practice/"]');
+      ok(pr && (x.compareDocumentPosition(pr) & w.Node.DOCUMENT_POSITION_FOLLOWING), dir + ' lesson ' + id + ': extras come before the practice button');
       const ctl = [...app.querySelectorAll('section.arx button, section.arx .ch, section.ent [data-say], section.ent button, .visual-lesson button')];
       if (want.startsWith('a[') || ctl.some(c => typeof c.onclick === 'function') || (want === '.visual-lesson' && app.querySelector('.visual-lesson svg, .visual-lesson canvas'))) bound++;
       if (shown >= 4) break;
@@ -153,11 +158,13 @@ const SUBJECTS = ['math', 'arabic', 'english', 'science'].flatMap(s => [['g4/' +
     w.location.hash = '#/ach'; await wait(120);
     ok(/rank-\d/.test(w.document.querySelector('#app').innerHTML), dir + ': the old achievements page (rank ladder)');
     // the glossary and unknown ids do not loop or hang
-    { let writes = 0; const set = w.localStorage.setItem.bind(w.localStorage); w.localStorage.setItem = (k, v) => { if (k === storeKey) writes++; return set(k, v); };
-      w.location.hash = '#/basics/glossary'; await wait(300);
-      ok(writes < 5, dir + ': the glossary writes progress at most a few times (' + writes + ')');
-      ok(!/جارٍ تحميل المحرك/.test(w.document.querySelector('#app').innerHTML), dir + ': glossary renders');
-      w.localStorage.setItem = set; }
+    { let writes = 0; const P = w.Storage.prototype, set = P.setItem;
+      P.setItem = function (k, v) { if (k === storeKey) writes++; return set.call(this, k, v); };
+      try {
+        for (const h of ['#/basics/glossary', '#/b/glossary']) { writes = 0; w.location.hash = h; await wait(300);
+          ok(writes < 5, dir + ' ' + h + ': the glossary writes progress at most a few times (' + writes + ')');
+          ok(!/جارٍ تحميل المحرك/.test(w.document.querySelector('#app').innerHTML), dir + ' ' + h + ': glossary renders'); }
+      } finally { P.setItem = set; } }
     for (const h of ['#/l/nope', '#/lab/nope']) { w.location.hash = h; await wait(150);
       ok(!/جارٍ تحميل المحرك/.test(w.document.querySelector('#app').innerHTML), dir + ' ' + h + ': unknown item does not hang'); }
     w.location.hash = '#/home'; await wait(120);
