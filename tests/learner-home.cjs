@@ -9,7 +9,7 @@ const html = read('index.html'), entry = read('entry.js'), welcome = read('welco
 ok(/<section id="learn" class="learn hidden" aria-labelledby="learn-h">/.test(html), '#learn section in #student-home');
 ok(/id="all-h"[^>]*>كل المواد</.test(html), '«كل المواد» heading before the picker');
 ok(html.indexOf('id="learn"') < html.indexOf('id="s1h"'), 'learner home comes before the picker');
-ok(/script\('entry\.js\?v=ln1'\)/.test(welcome) && sw.includes('"entry.js?v=ln1"'), 'entry.js cache token matches welcome.js and sw.js');
+ok(/script\('entry\.js\?v=ln2'\)/.test(welcome) && sw.includes('"entry.js?v=ln2"'), 'entry.js cache token matches welcome.js and sw.js');
 ok(/entry\.css\?v=ln1/.test(html) && sw.includes('"entry.css?v=ln1"'), 'entry.css cache token matches');
 ok(/'learner-index\.js','learner\.js','journal\.js'/.test(entry), 'entry.js loads the learner files itself (welcome.js script list unchanged)');
 ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(entry), 'no emoji in entry.js');

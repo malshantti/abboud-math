@@ -105,7 +105,7 @@ function loadSubject(sub){const html=read('g3/'+sub+'/index.html');const srcs=[.
 const stats={};
 for(const sub of SUBJECTS){const {G,X}=loadSubject(sub),L=G.units.flatMap(u=>u.les);let ck=0,back=0;
  for(const l of L){const gen=l.gen&&X.gen&&X.gen[l.gen];const n=(l.qs||[]).length;
-  const quizLen=P.pickQuiz(l.qs||[],gen||null).length;checks++;assert.equal(quizLen,gen||n>=10?10:n,l.id+' quiz length');
+  if(!l.mix){const quizLen=P.pickQuiz(l.qs||[],gen||null).length;checks++;assert.equal(quizLen,gen||n>=10?10:n,l.id+' quiz length')}
   for(const q of (l.qs||[]).concat(gen?Array.from({length:8},gen):[])){const i=P.stepFor(l,q);checks++;assert.ok(i>=-1&&i<l.steps.length&&(i<0||!P.thin(l.steps[i])),l.id+' step for '+q.q+' (never an instruction-only step)');checks++;assert.ok(P.stepAt(l,q)>=0,l.id+' own step for '+q.q)}
   l.steps.forEach((s,i)=>{if(!s.ck)return;ck++;checks++;assert.equal(P.stepAt(l,s.ck),i,l.id+' a step check maps to its own step');
    const r=P.recall(l,i);checks++;assert.ok(r&&r.hint&&(P.plain(r.html)||r.back!=null),l.id+'/'+i+' hint and re-shown content');
@@ -174,7 +174,7 @@ const F=t=>P.fold(t).replace(/\s+/g,'');
     click(wrong[1]);ok(/الجواب الصحيح/.test(r.textContent)&&right.classList.contains('reveal')&&!PRAISE.test(r.textContent),at+' second miss: the answer and how');
     click(right);ok(/هذا هو الجواب/.test(r.textContent)&&!PRAISE.test(r.textContent),at+' tapping the shown answer: no praise')}
    await go('#/u/'+l.id);click($('#go'));await B.tick();await B.tick();const items=B.lastQuiz(),answers=new Map(),backs=[];let guard=0,oi=0;
-   ok(items.length===((l.gen&&w.G3X&&w.G3X.gen&&w.G3X.gen[l.gen])||(l.qs||[]).length>=10?10:(l.qs||[]).length),l.id+' quiz length');
+   ok(items.length===(l.mix?10:(l.gen&&w.G3X&&w.G3X.gen&&w.G3X.gen[l.gen])||(l.qs||[]).length>=10?10:(l.qs||[]).length),l.id+' quiz length');
    // الأسئلة تُعرض بترتيب الاختبار، والعائد منها في آخره بترتيب الخطأ؛ فنعرف كلّ سؤال بموضعه لا بنصّه
    // (في بعض الدروس أسئلة صور بنصّ واحد وأجوبة مختلفة، مثل «What's the weather?»؛ R9 P1-2).
    while($('#qq')&&guard++<40){const qt=F($('#qq').textContent),opts=$$('.opt'),back=!!$('.qback');tally.questions++;

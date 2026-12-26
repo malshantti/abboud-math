@@ -132,5 +132,5 @@ for(const sub of SUBJECTS){const B=boot(sub,{xp:10,hearts:3,hday:TD,done:{},seen
     click($('#qnext'));await B.tick();await B.tick()}
    ok($('#endh'),sub+'/'+b.id+' basics quiz finishes')}}
  const wantBasics=SUBJECTS.reduce((a,sub)=>a+content(sub).basics.reduce((x,b)=>x+Math.min(8,b.cards.length),0),0);
- ok(tally.quizShown>2000&&tally.stepChecks===198&&tally.basicsShown===wantBasics,'drove all lessons and basics ('+JSON.stringify(tally)+')');
+ ok(tally.quizShown>2000&&tally.stepChecks===218&&tally.basicsShown===wantBasics,'drove all lessons and basics ('+JSON.stringify(tally)+')');
  console.log('ok: jsdom drive',JSON.stringify(tally),'total checks',checks)})().catch(e=>{console.error(e);process.exit(1)});
