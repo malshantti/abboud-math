@@ -149,9 +149,11 @@ function learnerHome(){
    const lbl=`${sname(splitCode(x.subject).s)}: ${AR(pc)}٪، `+(x.done?`أتممت ${lessonsW(x.done)} من ${AR(x.total)}`:`لم يكتمل أي درس بعد من ${AR(x.total)}`);
    return `<li><a data-code="${esc(x.subject)}" href="${esc(e.path)}" aria-label="${esc(lbl)}"><span class="ring c-${s.color||'g'}"><svg viewBox="0 0 44 44" width="64" height="64" aria-hidden="true" focusable="false"><circle cx="22" cy="22" r="${R}" class="tr"/>${pc>0?`<circle cx="22" cy="22" r="${R}" class="pr" stroke-dasharray="${(CIR*pc/100).toFixed(2)} ${CIR.toFixed(2)}" transform="rotate(-90 22 22)"/>`:''}</svg><span class="pc" aria-hidden="true">${AR(pc)}٪</span></span><span class="rn" aria-hidden="true">${esc(sname(splitCode(x.subject).s))}<small>${AR(x.done)} / ${AR(x.total)}</small></span></a></li>`}).join('')+`</ul></section>`;
  }
- if(!cont&&!today.length&&!ring.length){box.classList.add('hidden');box.innerHTML='';$('#all-h').classList.add('hidden');return}
+ if(!cont&&!today.length&&!ring.length){box.classList.add('hidden');box.innerHTML='';$('#all-h').classList.add('hidden');const al=$('#all-list');if(al)al.classList.remove('folded');return}
  // قائمة «كل المواد» تكرّر موادّ الصف نفسها تحت الحلقات، فتُطوى خلف زر يفتحها (إلا عند ?change لتغيير الصف)
- const fold=!q.has('change');
+ // لا تُطوى إن لم يحدّد الأهل الصف (رسالة «إدارة الأبناء» فيها)، ولا إن كانت في الصف مواد مقفلة («اشترك» فيها)
+ const locked=G&&C.subjects.some(s=>active(G,s.id)&&ent(G,s.id)!=='ok');
+ const fold=!q.has('change')&&!(acct&&!fixedG)&&!locked;
  html+=`<p class="ln-all">${fold?`<button type="button" class="ln-all-btn" id="ln-all-btn" aria-expanded="false" aria-controls="all-list">${svg('swap',18)} كل المواد والصفوف</button>`:`<a href="#all-h">${svg('swap',18)} كل المواد</a>`}</p>`;
  box.innerHTML=html;box.classList.remove('hidden');
  $('#all-h').classList.remove('hidden');$('#resume').classList.add('hidden');

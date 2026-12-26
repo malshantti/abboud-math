@@ -878,7 +878,7 @@
       if (!root) throw new Error('ENGINE.mount: root element not found');
       const paint = () => {
         const out = render();
-        root.innerHTML = '<div class="page">' + out.html + '</div>';
+        root.innerHTML = '<div class="eng page">' + out.html + '</div>';
         document.querySelectorAll('.tabs a[data-t]').forEach(a =>
           a.classList.toggle('on', a.dataset.t === out.tab));
         if (hooks.afterRender) hooks.afterRender(out, api);
