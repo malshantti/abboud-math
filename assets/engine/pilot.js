@@ -479,7 +479,8 @@
           document.querySelectorAll('.tabs a[data-t]').forEach(a =>
             a.classList.toggle('on', a.dataset.t === out.tab));
         });
-        return out.html;
+        /* أنماط المحرك المشترك محصورة في .eng، فلا تمسّ رأس الصفحة وقائمتها ولا صفحات المحرك القديم. */
+        return '<div class="eng">' + out.html + '</div>';
       };
     });
 

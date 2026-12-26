@@ -9,7 +9,7 @@ const ic=A.ic||(()=>''),AR=n=>A.ar?A.ar(n):String(n);
 const D=()=>window.SIMMIS_DEF||{};
 const $=s=>document.querySelector(s);
 let cur=null;
-const BOX='<section class="card" id="mis" role="region" aria-labelledby="misH" style="border:2px dashed var(--line);margin-bottom:12px"><h3 id="misH" style="margin:0;font-size:inherit">'+ic('target')+' مهمّتك</h3><p id="mist" aria-live="polite" style="margin:6px 0 4px;font-size:18px;font-weight:700"></p><p id="misr" class="small" role="status" aria-live="polite" style="min-height:1.6em;margin:0 0 6px"></p><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="misc" hidden>تحقّق</button><button type="button" class="btn alt" id="misn">مهمّة أخرى</button></div></section>';
+const BOX='<section class="card" id="mis" role="region" aria-labelledby="misH" style="border:2px dashed var(--line);margin-bottom:12px"><h3 id="misH" style="margin:0;font-size:inherit">'+ic('target').replace('<svg ','<svg width="20" height="20" style="vertical-align:-4px;flex:none" ')+' مهمّتك</h3><p id="mist" aria-live="polite" style="margin:6px 0 4px;font-size:18px;font-weight:700"></p><p id="misr" class="small" role="status" aria-live="polite" style="min-height:1.6em;margin:0 0 6px"></p><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="misc" hidden>تحقّق</button><button type="button" class="btn alt" id="misn">مهمّة أخرى</button></div></section>';
 const has=it=>!!(it&&it.sim&&Array.isArray(D()[it.sim])&&D()[it.sim].length);
 const safe=(m,root)=>{try{return !!m.ok(root)}catch(e){return false}};
 const key=st=>'sim:'+st.it.sim;
