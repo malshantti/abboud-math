@@ -18,11 +18,13 @@ let S;try{S=Object.assign(blank(),JSON.parse(storedProgress()||'null')||{})}catc
 const writeProgress=window.PROFILES&&PROFILES.writer?PROFILES.writer(KEY):v=>{try{localStorage.setItem(KEY,v);return true}catch(e){return false}};
 const save=()=>{if(window.__noSave)return;return writeProgress(JSON.stringify(S))};
 const U=id=>S.units[id]||(S.units[id]={lesson:0,prac:{n:0,ok:0},quiz:{best:null,last:null,n:0},speak:{n:0,best:0}});
-function day(){const d=today();if(S.lastDay===d)return;const y=new Date(Date.now()-864e5).toISOString().slice(0,10);S.streak=S.lastDay===y?S.streak+1:1;S.lastDay=d;save()}
-const addSkill=(k,ok)=>{const s=S.skills[k]||(S.skills[k]={n:0,ok:0});s.n++;if(ok)s.ok++};
+function day(){const d=today();if(S.lastDay===d)return;const y=new Date(Date.now()-864e5).toISOString().slice(0,10);S.streak=S.lastDay===y?S.streak+1:1;S.lastDay=d;save();hdr()}
+// السلسلة المعروضة: صفر إن فات يوم كامل بلا إجابة. المحفوظ لا يتغيّر حتى يجيب الطالب.
+const streakNow=()=>{const y=new Date(Date.now()-864e5).toISOString().slice(0,10);return S.lastDay===today()||S.lastDay===y?S.streak||0:0};
+const addSkill=(k,ok)=>{day();const s=S.skills[k]||(S.skills[k]={n:0,ok:0});s.n++;if(ok)s.ok++};
 const pct=(a,b)=>b?Math.round(100*a/b):null;
 let t0=Date.now();setInterval(()=>{if(document.visibilityState==='visible'){S.min=(S.min||0)+1;save()}},60000);
-function hdr(){$('#hstreak').textContent=S.streak||0;$('#hpts').textContent=S.xp||0;const lv=1+Math.floor((S.xp||0)/200);$('#hlvl').textContent=lv;$('#hxp').style.width=((S.xp||0)%200)/2+'%';$('#hxpt').textContent=((S.xp||0)%200)+' / 200'}
+function hdr(){$('#hstreak').textContent=streakNow();$('#hpts').textContent=S.xp||0;const lv=1+Math.floor((S.xp||0)/200);$('#hlvl').textContent=lv;$('#hxp').style.width=((S.xp||0)%200)/2+'%';$('#hxpt').textContent=((S.xp||0)%200)+' / 200'}
 /* ---------- مساعدات الواجهة ---------- */
 const allUnits=()=>E.units;
 const unitStatus=id=>{const u=S.units[id];if(!u)return'new';if(u.quiz.best!=null&&u.quiz.best>=80)return'mastered';return u.lesson||u.prac.n?'learning':'new'};
@@ -34,7 +36,7 @@ document.addEventListener('click',e=>{const zb=e.target.closest('.zbtn');if(zb){
 const FEM=/^(nadia|tina|huda|grandma|mum|mother|sara|sarah|rania|lina|maha|reem|amal|layla|leila|mrs|miss|ms|woman|girl|aunt|noor|nour|hana|dana|salma|maryam|fatima|aisha|zeina|samira|sana|muna|rasha|suha|wafa|basma|lubna|ruba|hiba|jenny|alba|teacher \(f\))/i;
 const gOf=l=>l.g?(/^f/i.test(l.g)?'f':'m'):(FEM.test(l.sp||'')?'f':'m');
 /* ---------- الصفحة الرئيسية ---------- */
-let zWel=0;function homeLegacy(){day();if(!zWel++)setTimeout(()=>AU.zay(0),600);const us=allUnits();const ms=us.filter(u=>unitStatus(u.id)==='mastered').length;
+let zWel=0;function homeLegacy(){if(!zWel++)setTimeout(()=>AU.zay(0),600);const us=allUnits();const ms=us.filter(u=>unitStatus(u.id)==='mastered').length;
  const pl=S.place;const sem=n=>us.filter(u=>u.sem===n);
  const card=u=>{const st=unitStatus(u.id),q=S.units[u.id]&&S.units[u.id].quiz.best;return `<a class="card tap ucard-en st-${st}" href="#/u/${u.id}"><span class="un">${u.n}</span><span class="ut">${EN(u.title,'b')}<small>${u.revision?'مراجعة':stLabel[st]}${q!=null?' · أفضل نتيجة '+q+'%':''}</small></span>${st==='mastered'?I('check','ic'):''}</a>`};
  page('رحلتي',`
@@ -256,7 +258,7 @@ function runSet(qs,o){if(!qs||!qs.length){page(o.label||'تدريب',`<a class="
  SES={id:o.id||'set',mode:o.mode||'mix',quiz:!!o.quiz,qs,i:0,ok:0,res:[],z:{},_done:o.onDone,_back:o.back||'#/home',_label:o.label||'تدريب'};show()}
 
 /* ---------- أقسام الواجهة المطابقة للرياضيات ---------- */
-const SEC=window.EN_SEC({E,esc,I,ICS,AUB,EN,page,save,hdr,U,unitStatus,go,S:()=>S,day,GEN,addSkill,runSet,
+const SEC=window.EN_SEC({E,esc,I,ICS,AUB,EN,page,save,hdr,U,unitStatus,go,S:()=>S,day,streakNow,GEN,addSkill,runSet,
  zayWelcome:()=>{if(!window.__zw){window.__zw=1;setTimeout(()=>AU.zay(0),500)}}});
 const TK=window.EN_TASKUI({E,esc,I,ICS,AUB,page,save,U,addSkill,toggleSeq});
 const home=()=>{const h=SEC.home();try{const a=document.getElementById('app');if(window.EN_NG&&a&&!a.querySelector('.ng-card'))a.insertAdjacentHTML('beforeend',window.EN_NG())}catch(e){}return h},found=SEC.found;window.EN_SEC_TABS=SEC.tabs;

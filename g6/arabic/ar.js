@@ -5,7 +5,7 @@ const A=window.APP,B=window.ARB,U=window.UNITS,C=window.CFG,G=C.grade;
 const {esc,ic,pick,shuffle,rnd,S,R,quiz,say,fig}=A;
 const strip=s=>String(s).replace(/[\u064B-\u0652\u0640\u0670]/g,'').replace(/[أإآ]/g,'ا').trim();
 const SEC={read:['القِراءَة','book'],poem:['النَّصُّ الشِّعْرِيّ','feather'],grammar:['القَواعِد','puzzle'],balagha:['البَلاغَة','star'],imla:['الإِمْلاء','pen'],khatt:['الخَطّ','quill'],taabir:['التَّعْبير','pen']};
-const ORD=['read','poem','grammar','balagha','imla','khatt','taabir'];
+const DONE_UNSCORED=70;const ORD=['read','poem','grammar','balagha','imla','khatt','taabir'];
 const ORDN=['الأولى','الثّانية','الثّالثة','الرّابعة','الخامسة','السّادسة','السّابعة','الثّامنة','التّاسعة','العاشرة'];
 const uById=id=>U.find(u=>u.id===id);
 const uname=u=>(u.sec.read&&u.sec.read.t)||'';
@@ -86,7 +86,8 @@ R.u=function(id,k){const u=uById(id);if(!u)return R.home();const ks=ORD.filter(x
  return h};
 R.after_u=function(id,k){const u=uById(id);if(!u)return;const ks=ORD.filter(x=>u.sec[x]);k=k||ks[0];const go=A.$('#go');
  if(go)go.onclick=()=>quiz(secQs(u,k),{key:id+':'+k,title:SEC[k][0]+' — '+uname(u),back:'#/u/'+id+'/'+k});
- const mk=A.$('#mark');if(mk)mk.onclick=()=>{S.done[id+':'+k]=100;A.addXP(15);A.checkAch();const nx=ks[ks.indexOf(k)+1];location.hash=nx?'#/u/'+id+'/'+nx:'#/home'};
+ const mk=A.$('#mark');if(mk)mk.onclick=()=>{const key=id+':'+k,first=S.done[key]==null;// قسم بلا أسئلة: «أُنجز» (٧٠) لا علامة كاملة، ونقاطه مرّة واحدة. ما حُفظ سابقًا لا ينقص.
+  if(!(S.done[key]>=DONE_UNSCORED))S.done[key]=DONE_UNSCORED;if(first)A.addXP(15);else A.save();A.checkAch();const nx=ks[ks.indexOf(k)+1];location.hash=nx?'#/u/'+id+'/'+nx:'#/home'};
  initPad()};
 function vocab(s,id){const V=(s.voc||[]).filter(okVoc);return V.length?'<h3>معاني المفردات</h3><div class="voc">'+V.map((v,i)=>'<div><b>'+esc(v[0])+'</b>'+esc(v[1])+'</div>').join('')+'</div>':''}
 // لوح الكتابة

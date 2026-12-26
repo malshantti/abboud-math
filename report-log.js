@@ -11,7 +11,9 @@ const subj=m[1]+'-'+m[2];
 const clip=(s,n)=>String(s||'').replace(/\s+/g,' ').trim().slice(0,n||120);
 const day=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function load(){let d=null;try{d=JSON.parse(LS.getItem(KEY))}catch(e){}if(!d||typeof d!=='object'||d.v!==1)d={v:1,subj:{}};if(!d.subj||typeof d.subj!=='object')d.subj={};return d}
-function edit(fn){try{const d=load(),s=d.subj[subj]||(d.subj[subj]={ms:0,n:0,ok:0,days:{},lessons:{},wrong:[]});fn(s);trim(s);d.t=Date.now();LS.setItem(KEY,JSON.stringify(d))}catch(e){}}
+// العدّادات (الوقت والإجابات) تُسجَّل معها حصّة هذا الجهاز (profiles.js counted)، فتُجمع إجابات الجهازين عند المزامنة ولا يغلب أحدهما الآخر.
+const tally=(before,after)=>{const P=window.PROFILES;return P&&P.counted?P.counted(KEY,before,before,after):after};
+function edit(fn){try{const before=LS.getItem(KEY),d=load(),s=d.subj[subj]||(d.subj[subj]={ms:0,n:0,ok:0,days:{},lessons:{},wrong:[]});fn(s);trim(s);d.t=Date.now();LS.setItem(KEY,tally(before,JSON.stringify(d)))}catch(e){}}
 function trim(s){
  const ks=Object.keys(s.days);if(ks.length>60)ks.sort().slice(0,ks.length-60).forEach(k=>delete s.days[k]);
  const ls=Object.entries(s.lessons);if(ls.length>60)ls.sort((a,b)=>(a[1].last||0)-(b[1].last||0)).slice(0,ls.length-60).forEach(([k])=>delete s.lessons[k]);

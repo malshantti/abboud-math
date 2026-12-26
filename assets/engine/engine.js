@@ -296,6 +296,8 @@
     function reload() {
       const raw = readRaw();
       if (raw == null) return state;
+      /* الحارس يحسب ما زاده المحرك من هذه القيمة (profiles.js writer.base). */
+      if (writeRaw.base) writeRaw.base(raw);
       const nm = state.name, fresh = normalizeProgress(raw, manifest);
       Object.keys(state).forEach(k => { delete state[k]; });
       Object.assign(state, fresh);
@@ -919,7 +921,7 @@
 
     const api = {
       manifest, content, state, units, unitById, lessonById,
-      save, reload, addXP, hearts, loseHeart, gainHeart, canPlay, level,
+      save, reload, writer: writeRaw, addXP, hearts, loseHeart, gainHeart, canPlay, level,
       rankName: () => rankName(level().level, manifest),
       statusOf, markDone, grantAch, summary, reportRows,
       parseRoute, render, mount, registerRoute, plugin,

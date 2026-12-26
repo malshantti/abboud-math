@@ -245,7 +245,7 @@ V.quiz=id=>{cur=id;const unit=UNITS[id];const gens0=unit?unit.lessons.filter(l=>
    // الإتقان يُمنح فقط للدرس الذي سُئل عنه سؤالين على الأقل وأجاب عنهما بنسبة 80% فأكثر
    if(unit)gens.forEach(t=>{const q=per[t];if(!q)return;const x=sk(t),r=q.c/q.n;x.att=(x.att||0);if(q.n>=2&&r>=.8&&pct>=80)x.status='mastered';else if(r>=.5){if(x.status!=='mastered')x.status='learning'}else if(x.status!=='mastered')x.status='weak'});
    else{const x=sk(id);if(pct>=80)x.status='mastered';else if(pct>=50){if(x.status!=='mastered')x.status='learning'}else if(x.status!=='mastered')x.status='weak'}
-   if(pct>=80&&was!=='mastered')addPts(50);save();$('#qpr').innerHTML='';
+   if(pct>=80&&was!=='mastered'){const b0=S.points;addPts(50);xp+=S.points-b0}save();$('#qpr').innerHTML='';
    if(pct>=80)FX.mega();
    showDone($('#qbox'),{title:pct>=80?'أحسنت، اجتزت الاختبار':pct>=50?'أنت على الطريق الصحيح':'تحتاج إلى مزيد من التدريب',sub:`${score} من ${N} إجابات صحيحة · النجاح 80%`,pose:pct>=80?'celebrate':pct>=50?'encourage':'read',party:pct>=80,xp,acc:pct+'%',accL:'النتيجة',time:tm,next:`#/${unit?'unit':'lesson'}/${id}`,extra:[['#/practice/'+(unit?(gens.find(t=>per[t]&&per[t].c<per[t].n)||gens[0]):id),'تدرّب'],['#/home','مسار الدروس']]});checkAch()},'test',true)});
  return ltop(`#/${unit?'unit':'lesson'}/${id}`,true)+note+`<div id="qpr"></div><div class="card qcard" id="qbox"></div>`};
@@ -388,7 +388,7 @@ ${(()=>{const nx=ALLSK.find(i=>!S.skills[i]||!(S.skills[i].att||S.skills[i].best
    $('#cmode').value=cf.mode;$('#cep').value=cf.endpoint||'';$('#csave').onclick=()=>{localStorage.setItem('abboud_coach_cfg',JSON.stringify({mode:$('#cmode').value,endpoint:$('#cep').value.trim()}));FX.toast(I('check')+' حُفظ الإعداد')};
    $('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(async t=>{let d;try{d=JSON.parse(t)}catch(x){alert('الملف غير صالح.');return}
      if(d&&d.app==='bustan-backup-v1'&&P){if(!confirm('ستُستعاد نسخة فيها '+d.profiles.length+' من ملفات الطلاب. متابعة؟'))return;await save();carryEpoch(d,P);try{await P.restore(d)}catch(x){alert('الملف غير صالح.');return}window.__noSave=true;location.reload();return}
-     if(!confirm('هذا ملف طالب واحد (إصدار سابق). هل تريد استبدال تقدّم «'+S.name+'» به؟'))return;{const e=Math.max(+S.epoch||0,+(d.progress||d).epoch||0);S=d.progress||d;if(e>0)S.epoch=e;else delete S.epoch}norm();LOADH.forEach(f=>f());save();route();FX.toast(I('check')+' تمت الاستعادة')})};
+     if(!confirm('هذا ملف طالب واحد (إصدار سابق). هل تريد استبدال تقدّم «'+S.name+'» به؟'))return;{const e=Math.max(+S.epoch||0,+(d.progress||d).epoch||0);S=d.progress||d;if(e>0)S.epoch=e;else delete S.epoch}norm();LOADH.forEach(f=>f());writeProgress(JSON.stringify(S),{whole:true});hdr();route();FX.toast(I('check')+' تمت الاستعادة')})};
    $('#rst').onclick=()=>{if(!confirm('هل تريد مسح كل تقدّم «'+S.name+'»؟'))return;const t=prompt('للتأكيد اكتب اسم الطالب كما هو: '+S.name);if(t===null)return;if(t.trim()!==S.name.trim()){alert('الاسم غير مطابق، لم يُمسح شيء.');return}const nm=S.name;S=fresh();S.name=nm;S.epoch=Date.now();norm();LOADH.forEach(f=>f());save();route();FX.toast('مُسح التقدّم')}};
   locked()})};
 // ---------- التوجيه ----------

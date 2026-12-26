@@ -50,7 +50,7 @@ class SchoolProgressFamiliesTest extends TestCase
         $this->assertSame(['S1-1-1' => 100, 'S1-1-2' => 100, 'T:U1' => 70], $rows[$kids[0]->id]['items']);
         $this->assertSame('todo', $rows[$kids[1]->id]['state'], 'learning is not finished');
         $me = collect($stats['rows'])->firstWhere('id', $kids[0]->id);
-        $this->assertSame([2, 59, 3], [$me['subjects']['g6-math']['done'], $me['subjects']['g6-math']['total'], $me['subjects']['g6-math']['pct']]);
+        $this->assertSame([2, 37, 5], [$me['subjects']['g6-math']['done'], $me['subjects']['g6-math']['total'], $me['subjects']['g6-math']['pct']]);
         // the student's link opens the ui7 unit quiz, which exists, instead of the missing #/test/ view
         $this->assertStringContainsString(rawurlencode('g6/math/#/quiz/U1'), SchoolTasks::link('g6-math', 'T:U1'));
     }

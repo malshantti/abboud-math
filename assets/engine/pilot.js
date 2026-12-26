@@ -198,7 +198,7 @@
     .catch(() => fallbackManifest(C, hasAudio));
 
   loadScript(ENGINE_BASE + 'adapters.js?v=engine1')
-    .then(() => loadScript(ENGINE_BASE + 'engine.js?v=eu1dc1br1hb1'))
+    .then(() => loadScript(ENGINE_BASE + 'engine.js?v=eu1dc1br1hb1pg2'))
     .then(() => manifestP)
     .then(boot)
     .catch(fail);
@@ -301,6 +301,10 @@
     }
 
     let api = null, granting = false;
+    /* حارس core.js يحسب الزيادة ممّا في A.S: حين تأتي حالته من المحرك المشترك أو من المخزن نخبره، فلا تُحسب النقاط مرّتين. */
+    const rebaseShell = raw => {
+      if (window.PROFILES && window.PROFILES.rebase) window.PROFILES.rebase(C.key, raw, api && api.writer);
+    };
     function syncShell() {
       if (!api) return;
       A.S.xp = api.state.points;
@@ -310,6 +314,7 @@
       A.S.qs = api.state.qs;
       A.S.ok = api.state.ok;
       A.S.ach = Object.keys(api.state.ach || {});
+      rebaseShell(JSON.stringify(A.S));
       if (A.hdr) A.hdr();
     }
     function checkAchievements() {
@@ -418,6 +423,7 @@
           Object.assign(A.S[k], fresh[k]);
         } else A.S[k] = fresh[k];
       });
+      rebaseShell(JSON.stringify(A.S));
       legacyOn = true;
       return true;
     }

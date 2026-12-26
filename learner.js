@@ -13,7 +13,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (root) {
   'use strict';
   const SU = { math: 'الرياضيات', arabic: 'اللغة العربية', english: 'اللغة الإنجليزية', science: 'العلوم والحياة', life: 'التربية الوطنية والحياتية' };
-  const MASTERY = { early: 1, g3: 70, core: 70, sec: 70, ui7m: 80, ui7e: 80 };
+  const MASTERY = { early: 1, g3: 80, core: 70, sec: 70, ui7m: 80, ui7e: 80 };
   const index = idx => (idx || (root && root.BUSTAN_LESSONS && root.BUSTAN_LESSONS.subjects) || {});
   const parse = raw => {
     if (raw == null || raw === '') return {};
@@ -80,7 +80,9 @@
       for (const [id] of d.l) {
         const pc = num(done[id]), sk = obj(skills[id]), best = num(sk.best);
         const score = pc != null ? pc : best;
-        const isDone = (pc != null && pc >= MASTERY[d.f]) || sk.status === 'mastered';
+        /* الثالث: ٨٠٪، ولا يُسحب إتقان قديم (٧٠٪): علامة seen['ms:'+id]، أو بيانات لم تفتحها حلقته بعد (بلا ll) — قاعدة g3/shared/loop.js mastered نفسها. */
+        const old = d.f === 'g3' && (!!obj(s.seen)['ms:' + id] || (!(typeof s.ll === 'number' && isFinite(s.ll)) && pc != null && pc >= 70));
+        const isDone = (pc != null && pc >= MASTERY[d.f]) || old || sk.status === 'mastered';
         put(id, isDone, score, later(times[id] || null, time(sk.lastAt)));
       }
     } else if (d.f === 'ui7m') {
