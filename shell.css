@@ -177,3 +177,26 @@
 [data-theme=dark] .bk-next-s{color:#fdba74}
 [data-theme=dark] .bk-next-later{color:#9cc3d5}
 @media(prefers-reduced-motion:reduce){.bk-next-in{animation:none}}
+/* الوضع الليلي في الصفين الأول والثاني: كل صندوق كان أبيض ثابتًا يتبع الآن ألوان الوضع */
+.g1-page .g1-primary>svg.g1-icon,.g1-page .g1-primary svg.g1-icon{stroke:currentColor}
+[data-theme=dark] .g1-page :is(.g1-modal-head,.g1-modal .g1-actionbar,.g1-trace-label select,.g1-counter,.g1-say-toggle,.g1-build-item,.g1-symbol-picker button,.g2-place-controls>div,.g2-target,.g2-sentence,[data-place-scene],[data-counter-scene],.j-count-lab,.j-count-prompt b,.j-count-controls button,.g1-lab:has([data-place-scene]),.g1-art-zero,.g1-recall,.g1-review-card,.g1-tick i,.g1-notice,.g1-skip){background:#1c2620;border-color:#46573f;color:var(--ink)}
+[data-theme=dark] .g1-page :is(.g1-table th,.g1-lesson .g1-node,.g1-choice.g1-selected,.g1-symbol-picker .g1-selected,.g1-symbol-picker button[aria-pressed="true"]){background:#2a3a25!important;color:#e6f0d8}
+[data-theme=dark] .g1-page .g1-say{background:#26332a;color:#cfe3ad;border-color:#5f7d3d;box-shadow:0 4px 0 #0d140f}
+[data-theme=dark] .g1-page .g1-say.g1-playing{background:#8fae63;color:#142010}
+[data-theme=dark] .g1-page svg.g1-icon{stroke:#d3e0ca}
+[data-theme=dark] .g1-page .g1-primary svg.g1-icon{stroke:currentColor}
+[data-theme=dark] .g1-page .bk-me{color:#29392b}
+[data-theme=dark] .g1-page .g1-trace-guide{color:#5d6f58}
+/* رسوم الشرح ترسم بحبر غامق: تبقى على ورقة فاتحة، ونصّها غامق معها */
+[data-theme=dark] .g1-page :is(.m-learning-scene,.m-write-number,.g1-scene:has(svg text)){--ink:#294c3b;--muted:#536a5a;--paper:#fffdf7;--edge:#d5dfc9;--light:#eaf2df;--accent:#487d46;background:#fffdf7!important;color:#294c3b}
+[data-theme=dark] .g1-page :is(.m-learning-scene,.m-write-number,.g1-scene:has(svg text)) svg.g1-icon{stroke:#385346}
+.bk-learn b:empty{display:none}
+[data-theme=dark] .g1-page svg:has(text){background:#fffdf7;border-radius:14px}
+[data-theme=dark] .g1-page svg.g1-icon:has(text){stroke:#385346}
+[data-theme=dark] .g1-page .g1-hero-copy>p{color:#c3d0b8}
+[data-theme=dark] .g1-page .g1-switch{background:#1c2620;border-color:#46573f;color:var(--ink)}
+[data-theme=dark] .g1-page .g1-hero-copy p{color:#c3d0b8}
+[data-theme=dark] .g1-page .j-lab-picker .g1-selected{background:#24331f!important;color:#cfe3ad!important}
+[data-theme=dark] .g1-page .bk-name,[data-theme=dark] .g1-page .bk-name small{color:var(--ink)}
+[data-theme=dark] .g1-page figcaption{color:var(--ink)}
+[data-theme=dark] .g1-page .j-adventure-image,[data-theme=dark] .g1-page .j-adventure-image figcaption{color:#2d3320}

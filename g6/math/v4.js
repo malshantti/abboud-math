@@ -162,7 +162,9 @@ V.board=k=>{const ti=Math.min(BT.length-1,Math.max(0,parseInt(k)||0)),t=BT[ti];A
  <div class="kp" id="kp">${keys.map(k=>`<button data-k="${k==='del'?'del':k}">${k==='del'?I('back','sm'):k==='x'?'س':k}</button>`).join('')}</div><div id="bfb" aria-live="polite"></div></div>
  <div class="card muted small-note">${I('warn','sm')} التعرّف على الخط يعمل على جهازك دون إنترنت، وقد يخطئ في قراءة بعض الرموز المتشابهة (1 و / و ( مثلاً). اكتب الرموز كبيرة ومنفصلة، وصحّح أي قراءة خاطئة بلوحة الأرقام.</div>`};
 // ================= 5) سماء النجوم =================
-const GROUPS=()=>{const g=A.STATIONS.filter(s=>!s.g8).map(s=>({name:s.short,ids:s.skills}));A.C.semesters.forEach(s=>s.units.forEach(u=>g.push({name:u.title.split(/[:،]/)[0].replace(/^الوحدة\s*\S+\s*/,'').slice(0,18)||u.id,ids:u.lessons.filter(l=>!l.review).map(l=>l.id)})));return g};
+// اسم الوحدة تحت مجموعتها: عنوانها دون «الوحدة الأولى:»، ولا يُقطع في وسط كلمة
+const unitShort=u=>{const t=u.title.replace(/^الوحدة\s*\S+\s*[:،-]?\s*/,'').trim()||u.title;let o='';for(const w of t.split(' ')){if(o&&(o+' '+w).length>20)break;o=o?o+' '+w:w}return o};
+const GROUPS=()=>{const g=A.STATIONS.filter(s=>!s.g8).map(s=>({name:s.short,ids:s.skills}));A.C.semesters.forEach(s=>s.units.forEach(u=>g.push({name:unitShort(u),ids:u.lessons.filter(l=>!l.review).map(l=>l.id)})));return g};
 const strength=id=>{const s=S().skills[id];if(!s||s.status==='untested'&&!s.att)return{v:0,d:null,st:'untested'};const st=s.status;const base={mastered:1,learning:.7,weak:.35,untested:.2}[st]||.2;
  const last=s.lastAt||(S().diag&&Date.parse(S().diag.date))||Date.parse(S().created)||Date.now();const days=(Date.now()-last)/864e5;const stab={mastered:12,learning:5,weak:3}[st]||3;return{v:base*Math.exp(-days/stab),d:days,st}};
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return(h>>>0)/4294967296};

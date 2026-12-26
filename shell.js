@@ -18,7 +18,7 @@ if(+m[1]<6){const f=document.createElement('style'),u=n=>"url('"+root+'assets/fo
 const css=document.createElement('link');css.rel='stylesheet';const cu=new URL('shell.css',me);cu.search=me.search;css.href=cu.href;document.head.append(css);
 // طبقة المتعلّم: فهرس الدروس ثم نموذج الملخّص ثم السجلّ وكاشف الإكمال، بترتيبها. رقم إصدارها هنا (LN) لا من رابط profiles.js،
 // فغيّره مع أي تعديل في هذه الملفات، ومع قائمة F في sw.js لكل مادة.
-const LN='ln2pg2';['learner-index.js','learner.js','journal.js'].forEach(f=>{if(document.querySelector('script[data-bk-ln="'+f+'"]'))return;const s=document.createElement('script');s.src=new URL(f+'?v='+LN,me).href;s.async=false;s.dataset.bkLn=f;document.head.append(s)});
+const LN='ln2pg2sc3';['learner-index.js','learner.js','journal.js'].forEach(f=>{if(document.querySelector('script[data-bk-ln="'+f+'"]'))return;const s=document.createElement('script');s.src=new URL(f+'?v='+LN,me).href;s.async=false;s.dataset.bkLn=f;document.head.append(s)});
 const brandHTML='<img class="bk-logo" src="'+root+'assets/brand/logo-mascot-sm.webp" width="44" height="58" alt=""><span class="bk-name"><b>بستان التعلّم</b><small>نزرع الفهم، ونحصد المعرفة</small></span>';
 const ico={chev:'<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
  user:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M3 20c.5-3.5 3-5.5 6-5.5s5.5 2 6 5.5M16 7h5M19 4l2 3-2 3" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -69,7 +69,7 @@ const starsW=n=>n<=0?'لا نجوم بعد':n===1?'نجمة واحدة':n===2?'�
 // view(): السجلّ، ولا يقلّ عن سلسلة الطفل ونجومه في مواده قبل السجلّ (فلا تظهر ٠ لطفل له سلسلة يوم يصل السجلّ).
 const learnStats=()=>{try{const J=window.JOURNAL;return J?(J.view?J.view():J.summary()):null}catch(e){return null}};
 function paintLearn(a){const st=learnStats()||{streak:0,stars:0,activeToday:false};
- a.innerHTML='<span class="bk-learn-f" aria-hidden="true">🔥</span><b>'+AD(st.streak)+'</b><span class="bk-learn-s" aria-hidden="true">⭐</span><b class="bk-learn-n">'+AD(st.stars)+'</b>';
+ a.innerHTML='<span class="bk-learn-f" aria-hidden="true">🔥</span><b>'+(st.streak>0?AD(st.streak):'')+'</b><span class="bk-learn-s" aria-hidden="true">⭐</span><b class="bk-learn-n">'+(st.stars>0?AD(st.stars):'')+'</b>';
  a.classList.toggle('bk-learn-today',!!st.activeToday);
  const l='سلسلة التعلّم: '+daysW(st.streak)+'. نجومك: '+starsW(st.stars)+'. افتح صفحتي';a.setAttribute('aria-label',l);a.title=l}
 function learnBadge(){

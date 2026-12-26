@@ -49,8 +49,8 @@ function addPts(n,el){n=window.BK_XP?window.BK_XP(n):n;const before=level();S.po
 function countCorrect(){dailyN();S.daily.n++;if(S.daily.n===S.goal)setTimeout(()=>{FX.mega();FX.toast(I('target')+' حققت هدف اليوم! +30 XP');addPts(30)},900)}
 function progress(){const m=ALLSK.filter(i=>sk(i).status==='mastered').length;return Math.round(100*m/ALLSK.length)}
 function hearts(){const k=Math.floor((Date.now()-(S.hLost||0))/(20*60e3));if(k>0&&S.hearts<5){S.hearts=Math.min(5,S.hearts+k);S.hLost=Date.now()}return S.hearts}
-function hdr(){const hh=$('#hhearts');if(hh)hh.textContent=hearts();$('#hpts').textContent=S.points;$('#hstreak').textContent=S.streak;$('#hlvl').textContent=level();$('#hname').textContent=S.name;
- $('#hlvlname').textContent=FX.lvInfo(level()).name;$('#hrank').innerHTML=FX.rankImg(level(),30);const x=S.points%XPL;$('#hxp').style.width=(100*x/XPL)+'%';$('#hxpt').textContent=x+'/'+XPL;
+function hdr(){const hh=$('#hhearts');if(hh)hh.textContent=hearts()||'صفر';$('#hpts').textContent=S.points||'صفر';$('#hstreak').textContent=S.streak||'صفر';$('#hlvl').textContent=level();$('#hname').textContent=S.name;
+ $('#hlvlname').textContent=FX.lvInfo(level()).name;$('#hrank').innerHTML=FX.rankImg(level(),30);const x=S.points%XPL;$('#hxp').style.width=(100*x/XPL)+'%';$('#hxpt').textContent=(x||'صفر')+' / '+XPL;
  $('#hflame').classList.toggle('off',S.lastDay!==today());const rc=dueReviews().length,b=$('#revbadge');if(b){b.textContent=rc;b.hidden=!rc}}
 function noteMis(m,id){if(!m)return;const o=S.mis[m]||(S.mis[m]={n:0,skills:{}});o.n++;o.skills[id]=(o.skills[id]||0)+1}
 // ---------- قائمة مراجعة الأخطاء (تكرار متباعد: صناديق لايتنر) ----------
@@ -325,7 +325,7 @@ function placementResult(fresh){const d=S.diag,r=d.res||{},ORD=DORD().filter(i=>
  ${w.length?`<a class="btn wide gold" href="#/lesson/${w[0]}">${I('play')} ابدأ بأول مهارة: ${esc(short(title(w[0])))}</a>`:`<a class="btn wide" href="#/home">${I('map')} تابع مسار الدروس</a>`}`}
 // ---------- الإنجازات ----------
 // سلّم المستويات (مشترك بين المواد؛ الأنماط في shell.css)
-const BKD='٠١٢٣٤٥٦٧٨٩',bkAr=n=>String(n).replace(/[0-9]/g,d=>BKD[d]),BKO=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'];
+const BKD='٠١٢٣٤٥٦٧٨٩',bkAr=n=>String(n)==='0'?'صفر':String(n).replace(/[0-9]/g,d=>BKD[d]),BKO=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'];
 const bkOrd=i=>'المستوى '+(BKO[i-1]||bkAr(i));
 const bkLock='<svg class="bk-lock" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>';
 function bkLadder(o){/* o:{names,cur(1-based),img(i)->src,pct,left,sub} */const n=o.names.length,c=Math.min(o.cur,n);
@@ -334,9 +334,9 @@ function bkLadder(o){/* o:{names,cur(1-based),img(i)->src,pct,left,sub} */const 
 function bkLadderScroll(){const l=document.querySelector('.bk-lad-list .cur');if(l&&l.parentNode.scrollWidth>l.parentNode.clientWidth)l.parentNode.scrollLeft=0,l.scrollIntoView({block:'nearest',inline:'center'})}
 V.ach=()=>{checkAch();const on=ACH.filter(a=>S.ach[a[0]]).length,lv=level(),N=Array.from({length:9},(_,i)=>FX.lvInfo(i+1).name);
  return bkLadder({names:N,cur:lv,img:k=>FX.lvInfo(k).img,pct:lv>=9?100:100*(S.points%XPL)/XPL,left:bkAr(XPL-S.points%XPL)+' نقطة للوصول إلى '+bkOrd(Math.min(9,lv+1)),sub:esc(S.name)+' · '+bkOrd(Math.min(9,lv))})+
- `<div class="pstats"><div class="pstat" style="color:var(--o)">${I('flame')}<div><b style="color:var(--tx)">${S.streak}</b><small>يوم متتالٍ</small></div></div><div class="pstat" style="color:var(--yd)">${I('star')}<div><b style="color:var(--tx)">${S.points}</b><small>مجموع النقاط</small></div></div>
- <div class="pstat" style="color:var(--g)">${I('check')}<div><b style="color:var(--tx)">${nMast()}</b><small>مهارة متقنة</small></div></div><div class="pstat" style="color:var(--b)">${I('trophy')}<div><b style="color:var(--tx)">${on}</b><small>إنجاز</small></div></div></div>
- <div class="bk-sec-h"><h2>${I('trophy')} الإنجازات</h2><span>${on} من ${ACH.length}</span></div>
+ `<div class="pstats"><div class="pstat" style="color:var(--o)">${I('flame')}<div><b style="color:var(--tx)">${S.streak||'صفر'}</b><small>يوم متتالٍ</small></div></div><div class="pstat" style="color:var(--yd)">${I('star')}<div><b style="color:var(--tx)">${S.points||'صفر'}</b><small>مجموع النقاط</small></div></div>
+ <div class="pstat" style="color:var(--g)">${I('check')}<div><b style="color:var(--tx)">${nMast()||'صفر'}</b><small>مهارة متقنة</small></div></div><div class="pstat" style="color:var(--b)">${I('trophy')}<div><b style="color:var(--tx)">${on||'صفر'}</b><small>إنجاز</small></div></div></div>
+ <div class="bk-sec-h"><h2>${I('trophy')} الإنجازات</h2><span>${on||'صفر'} من ${ACH.length}</span></div>
  <div class="badges">${ACH.map(a=>`<div class="badge ${S.ach[a[0]]?'on':''}"><span class="medal-w">${medal(a[1],!!S.ach[a[0]])}${S.ach[a[0]]?'':bkLock}</span><b>${a[2]}</b><small>${a[3]}</small></div>`).join('')}</div>
  <div class="menu">${[['#/report','chart','تقرير التقدم والإعدادات'],['#/diag','journey','رحلة تحديد المستوى (اختيارية)'],['#/map','map','خريطة المهارات'],['#/sky','sky','سماء المهارات'],['#/coach','chat','المدرب'],['#/review','review','مراجعة الأخطاء']].map(([h,ic,t])=>`<a href="${h}">${I(ic)}${t}<span class="chev">${I('back','sm')}</span></a>`).join('')}</div>
  <section class="card bk-goal" aria-labelledby="bk-goal-t"><h3 id="bk-goal-t">${I('target')} هدف اليوم</h3><p class="bk-goal-q" id="bk-goal-q">كم إجابة صحيحة يحلّ طفلك كل يوم؟</p><div class="bk-chips" role="radiogroup" aria-labelledby="bk-goal-q">${[...new Set([5,10,15,20,S.goal])].sort((a,b)=>a-b).map(g=>`<button type="button" role="radio" class="bk-chip" aria-checked="${S.goal===g}" data-g="${g}">${bkAr(g)}</button>`).join('')}</div><p class="bk-goal-help">حين يبلغ طفلك هذا العدد من الإجابات الصحيحة في يوم واحد يكتمل هدف اليوم ويحصل على ٣٠ نقطة إضافية. يبدأ العدّ من جديد كل يوم.</p><div class="bk-goal-prog"><b>اليوم: ${bkAr(Math.min((S.daily&&S.daily.date===today()?S.daily.n:0),S.goal))} من ${bkAr(S.goal)}</b>${(S.daily&&S.daily.date===today()?S.daily.n:0)>=S.goal?'<span>اكتمل هدف اليوم</span>':''}<div class="bk-lad-bar"><i style="width:${Math.max(2,Math.min(100,100*(S.daily&&S.daily.date===today()?S.daily.n:0)/S.goal))}%"></i></div></div></section>`+

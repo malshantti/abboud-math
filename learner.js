@@ -27,7 +27,7 @@
   const time = v => { if (typeof v === 'number' && isFinite(v) && v > 0) return v; if (typeof v === 'string') { const d = DAY.exec(v); if (d) return new Date(+d[1], d[2] - 1, +d[3]).getTime(); const t = Date.parse(v); return isFinite(t) ? t : null; } return null; };
   const later = (a, b) => (a == null ? b : b == null ? a : Math.max(a, b));
   /* نجوم الدرس ٠–٣ من نتيجته: ٣ للمتقن بـ ٩٠٪ فأكثر (أو المكتمل في early)، ٢ للمتقن، ١ لمحاولة لم تبلغ الإتقان. */
-  const starsOf = (done, score) => done ? (score == null || score >= 90 ? 3 : 2) : (score > 0 ? 1 : 0);
+  const starsOf = (done, score) => done ? (score == null || score >= 90 ? 3 : score >= 70 ? 2 : 1) : (score > 0 ? 1 : 0);
 
   const HASH = {
     early: id => '#/home?l=' + encodeURIComponent(id),
@@ -68,8 +68,9 @@
       const at = id => { const r = rec[id]; return r && typeof r === 'object' && typeof r.at === 'string' && Number.isInteger(r.attempts) && r.attempts > 0 && r.attempts <= 10000 ? time(r.at) : null; };
       for (const [id] of d.l) {
         let t = at(id), done = Object.prototype.hasOwnProperty.call(rec, id) && t != null;
+        const best = done && Number.isInteger(rec[id].best) && rec[id].best >= 0 && rec[id].best <= 100 ? rec[id].best : null;
         for (const old of (d.m && d.m[id]) || []) { const o = at(old); if (o != null) { done = true; t = later(t, o); } }
-        put(id, done, null, t);
+        put(id, done, best, t);
       }
       if (ok && typeof s.last === 'string' && out[s.last]) last = s.last;
     } else if (d.f === 'g3' || d.f === 'core' || d.f === 'sec') {

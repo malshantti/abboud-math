@@ -22,16 +22,18 @@ R.home=function(part){
  const next=list.find(i=>(S.done[i.key]||0)<70)||list[0],nextUnit=units.find(u=>items(u).some(i=>i.key===next.key));
  let h=banner('خطوة جديدة في رحلتك',C.title,science?'اقرأ الفكرة، وشاهد أشكال الكتاب، ثم جرّب وتدرّب.':'اقرأ النص، وافهم القاعدة، ثم تدرّب عليها. صفحات الكتاب مرجعك في كل درس.',science?'zaytoun-discovery-v2':'zaytoun-read');
  h+='<nav class="part-switch" aria-label="أجزاء الكتاب">'+[1,2].map(n=>'<a href="#/home/'+n+'"'+(n===p?' aria-current="page"':'')+'>'+ic('book')+partName(n)+'</a>').join('')+'</nav>';
- h+='<div class="journey-summary"><div><span class="eyebrow">'+partName(p)+'</span><h2>منهجك، خطوة بخطوة</h2></div><span>'+ar(done)+' من '+ar(list.length)+' أقسام متقنة</span></div><div class="journey-progress" role="progressbar" aria-label="إتقان '+partName(p)+'" aria-valuemin="0" aria-valuemax="'+list.length+'" aria-valuenow="'+done+'"><i style="width:'+done/list.length*100+'%"></i></div>';
+ h+='<div class="journey-summary"><div><span class="eyebrow">'+partName(p)+'</span><h2>منهجك، خطوة بخطوة</h2></div><span>'+(done?ar(done)+' من '+ar(list.length)+' أقسام متقنة':'لا أقسام متقنة بعد')+'</span></div><div class="journey-progress" role="progressbar" aria-label="إتقان '+partName(p)+'" aria-valuemin="0" aria-valuemax="'+list.length+'" aria-valuenow="'+done+'"><i style="width:'+done/list.length*100+'%"></i></div>';
  h+='<a class="continue-card" href="'+next.href+'"><span class="continue-icon">'+ic(done===list.length?'check':'play')+'</span><div><small>'+(done===list.length?'راجع ما أتقنت':'خطوتك التالية')+' · '+esc(title(nextUnit))+'</small><b>'+esc(next.t)+'</b></div>'+ic('arrow')+'</a>';
  h+='<div class="curriculum">'+units.map(u=>{const ii=items(u),d=ii.filter(i=>(S.done[i.key]||0)>=70).length;
-  return '<details class="unit-card"'+(u===nextUnit?' open':'')+'><summary><span class="unit-number">'+ar(science?+u.id.slice(1):u.n)+'</span><span><small>'+unitName(u)+'</small><b>'+esc(title(u))+'</b><small>'+ar(d)+' / '+ar(ii.length)+' أقسام متقنة</small></span><span class="unit-toggle">'+ic('arrow')+'</span></summary><ol class="lesson-list">'+ii.map(i=>'<li><a href="'+i.href+'"><span class="lesson-mark '+((S.done[i.key]||0)>=70?'done':'')+'">'+ic((S.done[i.key]||0)>=70?'check':i.icon)+'</span><span><b>'+esc(i.t)+'</b><small>'+(i.pg?'كتاب الطالب · ص '+ar(i.pg):'من كتاب الطالب')+((S.done[i.key]||0)>=70?' · متقن':'')+'</small></span>'+ic('arrow')+'</a></li>').join('')+'</ol>'+(science?'<a class="unit-review" href="#/test/'+u.id+'">'+ic('target')+' تدريب مراجعة الوحدة '+ic('arrow')+'</a>':'')+'</details>';
+  return '<details class="unit-card"'+(u===nextUnit?' open':'')+'><summary><span class="unit-number">'+ar(science?+u.id.slice(1):u.n)+'</span><span><small>'+unitName(u)+'</small><b>'+esc(title(u))+'</b><small>'+(d?ar(d)+' / '+ar(ii.length)+' أقسام متقنة':'لا أقسام متقنة بعد')+'</small></span><span class="unit-toggle">'+ic('arrow')+'</span></summary><ol class="lesson-list">'+ii.map(i=>'<li><a href="'+i.href+'"><span class="lesson-mark '+((S.done[i.key]||0)>=70?'done':'')+'">'+ic((S.done[i.key]||0)>=70?'check':i.icon)+'</span><span><b>'+esc(i.t)+'</b><small>'+(i.pg?'كتاب الطالب · ص '+ar(i.pg):'من كتاب الطالب')+((S.done[i.key]||0)>=70?' · متقن':'')+'</small></span>'+ic('arrow')+'</a></li>').join('')+'</ol>'+(science?'<a class="unit-review" href="#/test/'+u.id+'">'+ic('target')+' تدريب مراجعة الوحدة '+ic('arrow')+'</a>':'')+'</details>';
  }).join('')+'</div>';return h;
 };
 const oldPlay=R.play,oldLab=R.lab,oldBasics=R.basics;
 function cards(html,kind,scope){
  const t=document.createElement('template');t.innerHTML=html;
- const grid=t.content.querySelector('.grid');if(!grid)return html;
+ // المختبر قد يعرض أكثر من مجموعة (محاكاة، تدريبات، أنشطة الكتاب، ورشة): نُبقيها كلها مع عناوينها.
+ const grids=[...t.content.querySelectorAll('.grid')];if(!grids.length)return html;
+ grids.forEach(grid=>{
  grid.classList.add('activity-grid');
  grid.querySelectorAll('.tile').forEach((tile,i)=>{
   const href=tile.getAttribute('href'),id=href.split('/').pop(),heading=tile.querySelector('b');
@@ -51,7 +53,9 @@ function cards(html,kind,scope){
   const end=document.createElement('span');end.className='activity-start';end.innerHTML=(kind==='lab'?'افتح النشاط':'ابدأ التدريب')+ic('arrow');tile.append(end);
   tile.style.setProperty('--delay',Math.min(i,5)*35+'ms');
  });
- return grid.outerHTML;
+ });
+ const full=grids.filter(g=>g.querySelector('.tile'));
+ return full.map(g=>{const h=g.previousElementSibling;return (full.length>1&&h&&h.tagName==='H3'?'<h3 class="activity-group">'+h.innerHTML+'</h3>':'')+g.outerHTML}).join('');
 }
 R.play=function(scope){scope=scope==='all'||U.some(u=>u.id===scope)?scope:U[0].id;
  return banner('تعلّم باللعب','مغامرة صغيرة، وفكرة تثبت',science?'طابق المفاهيم، واختبر فهمك، وحل مسائل من الوحدة التي تختارها.':'طابق المفردات، وأكمل الأبيات، وراجع ما تعلّمته في الوحدة التي تختارها.','zaytoun-celebrate')+scopeSelect(scope,'play')+cards(oldPlay(),'play',scope)+'<p class="source-note">'+ic('book')+' هذه تدريبات إضافية من الموقع، وليست نقلًا لأسئلة الكتاب.</p>';

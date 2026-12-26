@@ -219,3 +219,5 @@ bdi.m{unicode-bidi:isolate;direction:ltr}
 /* P5 a11y: أهداف لمس ٤٤px للعناصر الصغيرة التفاعلية (رقائق الروابط، تبويبات المختبر، زر الخروج في أسئلة الإنجليزية) */
 a.chip,button.chip{min-height:44px}#app .lab-categories button{min-height:44px}
 .qtop-en .back{flex:none;min-width:44px;min-height:44px;display:inline-grid;place-items:center}
+/* نص أبيض على لافتة فاتحة: طبقة خفيفة تجعله مقروءًا */
+.ubanner{background-image:linear-gradient(#00000059,#00000059)!important}

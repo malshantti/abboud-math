@@ -5,3 +5,4 @@
 @keyframes aupulse{50%{transform:scale(1.08)}}
 @media (prefers-reduced-motion:reduce){.au.playing{animation:none}}
 #audio-status{font-size:14px;color:var(--mut,#666)}
+[data-theme=dark] .g1-page .au{background:#26332a;color:#cfe3ad;border-color:#5f7d3d}[data-theme=dark] .g1-page .au.playing{background:#8fae63;color:#142010}
