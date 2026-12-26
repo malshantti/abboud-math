@@ -118,13 +118,13 @@ const oldL=R.l,oldAL=R.after_l;
 const lesOf=ids=>(ids||[]).map(LID).filter(Boolean);
 R.l=id=>{S.done['lab:'+id]=S.done['lab:'+id]||0;
   const it=(L.items||[]).find(x=>x.id===id);
-  if(SUB==='science'&&it){const l=LID(it.les[0]);const M=window.SIMS&&window.SIMS[it.sim];return '<div class="mut small"><a href="#/lab">المختبر</a>'+(l?' · مرتبط بدرس '+lnk(l):'')+'</div><h2>'+esc(it.t)+'</h2><p class="source-note">رسم تعليمي مبسّط؛ الأبعاد والسرعات في العرض ليست بمقياس رسم.</p><div class="lab card" id="sim">'+(M?M.html():'')+'</div>'}
+  if(SUB==='science'&&it){const l=LID(it.les[0]);const M=window.SIMS&&window.SIMS[it.sim];return '<div class="mut small"><a href="#/lab">المختبر</a>'+(l?' · مرتبط بدرس '+lnk(l):'')+'</div><h2>'+esc(it.t)+'</h2><p class="source-note">رسم تعليمي مبسّط؛ الأبعاد والسرعات في العرض ليست بمقياس رسم.</p>'+(window.SIMMIS?window.SIMMIS.box(it):'')+'<div class="lab card" id="sim">'+(M?M.html():'')+'</div>'}
   if(SUB==='math'){const t=it?[it.t,'جرّب أفكار الدّروس بنفسك وراقب ما يتغيّر.']:LABS.race;const body=it?(T[it.k]?T[it.k].html(it):''):'<div id="rc"></div>';
     return '<a class="mut small" href="#/lab">← المختبر</a><h1>'+esc(t[0])+'</h1><p class="mut">'+t[1]+'</p><div class="row"><img src="img/zaytoun-think.webp" alt="" style="width:56px" onerror="this.remove()"><b>جرّب بنفسك!</b></div><div class="card lab">'+body+'</div>'+(it?'<div class="card"><b>مرتبط بـ</b><div class="chips">'+lesOf(it.les).map(l=>'<a class="tag" href="#/u/'+l.id+'">'+esc(l.t)+' · ص '+PG(l.pg)+'</a>').join(' ')+'</div></div>':'')}
   const a=LABS[id];if(!a)return oldL?oldL(id):R.lab();
   return back('#/lab','المختبر')+'<h2>'+a[0]+'</h2><p class="mut">'+a[1]+'</p><div class="lab card" id="lb"></div>'+NOTE};
 R.after_l=id=>{const it=(L.items||[]).find(x=>x.id===id);const root=A.$('#app');
-  if(SUB==='science'&&it){const M=window.SIMS&&window.SIMS[it.sim];if(M&&M.init)M.init(A.$('#sim'));return}
+  if(SUB==='science'&&it){const M=window.SIMS&&window.SIMS[it.sim];if(M&&M.init)M.init(A.$('#sim'));if(window.SIMMIS)window.SIMMIS.hook(it,A.$('#sim'));return}
   if(SUB==='math'&&it){T[it.k]&&T[it.k].init&&T[it.k].init(it,root);return}
   const box=A.$('#lb')||A.$('#rc');if(!box){oldAL&&oldAL(id);return}
   (LI[id]||(()=>{}))(box)};
