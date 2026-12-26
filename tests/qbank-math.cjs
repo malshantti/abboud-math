@@ -57,7 +57,7 @@ const onePoly = (q, P, where) => oneBy(q, o => pkey(poly(o)) === pkey(P), where)
 function evalPoly(P, vals) { let s = 0; for (const [k, c] of P) { let t = c; for (const m of k.matchAll(/([\u0621-\u064A])(\d+)/g)) t *= vals[m[1]] ** +m[2]; s += t; } return s; }
 
 // units: value in a base unit per family
-const UNIT = { 'كم': ['L', 1e6], 'م': ['L', 1e3], 'سم': ['L', 10], 'ملم': ['L', 1], 'طن': ['M', 1e6], 'كغم': ['M', 1e3], 'غم': ['M', 1], 'لتر': ['V', 1e3], 'مللتر': ['V', 1],
+const UNIT = { 'كم': ['L', 1e6], 'م': ['L', 1e3], 'سم': ['L', 10], 'ملم': ['L', 1], 'طن': ['M', 1e6], 'كغم': ['M', 1e3], 'غم': ['M', 1], 'لتر': ['V', 1e3], 'لترات': ['V', 1e3], 'لترًا': ['V', 1e3], 'مللتر': ['V', 1],
   'أيام': ['T', 86400], 'يوم': ['T', 86400], 'ساعات': ['T', 3600], 'ساعة': ['T', 3600], 'دقائق': ['T', 60], 'دقيقة': ['T', 60], 'ثانية': ['T', 1] };
 function convQ(q, where, lim) { const m = st(q.q).match(/^أحوّل: (.+) = … (\S+)$/); if (!m) return false;
   let tot = [0, 1], fam = null; for (const part of m[1].split(' و')) { const p = part.match(/^([\d.]+) (\S+)$/); assert.ok(p, where + ': unit part ' + part); const u = UNIT[p[2]]; assert.ok(u, where + ': known unit ' + p[2]); fam = fam || u[0]; assert.equal(u[0], fam, where + ': same family');

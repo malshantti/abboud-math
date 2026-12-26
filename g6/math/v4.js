@@ -2,7 +2,7 @@
 window.V4=function(A){'use strict';
 const {V,esc,pick}=A,I=window.ICON,FX=window.FX,CS=window.CASES,HW=window.HW,$=s=>document.querySelector(s)||document.createElement('div');
 const S=()=>A.S();const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const mx=t=>`<span class="mx" dir="ltr">${esc(t)}</span>`;// سطر رياضي من اليسار لليمين
+const mx=t=>`<span class="mx" dir="rtl">${window.MT?window.MT(t):esc(t)}</span>`;// سطر رياضي من اليمين إلى اليسار كما في الكتاب؛ الكسر والجذر والعدد السالب وحدات معزولة (MT في app.js)
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const norm4=()=>{const s=S();s.teach=s.teach||{n:0,topics:{}};s.det=s.det||{solved:0,stars:0,log:[]};s.village=s.village||{done:{}};s.board=s.board||{done:0};s.coach=s.coach||{n:0};s.week=s.week||{id:'',xp:0}};norm4();
 A.onLoad(norm4);
@@ -157,7 +157,7 @@ V.board=k=>{const ti=Math.min(BT.length-1,Math.max(0,parseInt(k)||0)),t=BT[ti];A
  return`${back('#/play','المغامرات')}<h1>${I('pen')} لوحة الكتابة</h1><p class="muted">اكتب كل خطوة في سطر بإصبعك أو بالقلم. س تُكتب x. يفحص الموقع الخطوات سطراً سطراً ويتوقف عند أول خطأ.</p>
  <div class="chips-row">${BT.map((b,i)=>`<a class="chip ${i===ti?'st-mastered':''}" href="#/board/${i}">${i+1}</a>`).join('')}</div>
  <div class="card board"><h2 class="bprob">${mx(t.show.split(': ')[1])}<small>${esc(t.show.split(': ')[0])}</small></h2>
- ${Array.from({length:NL},(_,i)=>`<div class="bline ${i?'':'foc'}"><span class="bl-st">${i+1}</span><canvas class="bl-cv" aria-label="سطر ${i+1} للكتابة"></canvas><div class="bl-row"><input class="bl-in" dir="ltr" placeholder="النص المقروء يظهر هنا" aria-label="نص السطر ${i+1}"><button class="ib bl-undo" aria-label="تراجع">${I('undo','sm')}</button><button class="ib bl-clr" aria-label="مسح">${I('eraser','sm')}</button></div></div>`).join('')}
+ ${Array.from({length:NL},(_,i)=>`<div class="bline ${i?'':'foc'}"><span class="bl-st">${i+1}</span><canvas class="bl-cv" aria-label="سطر ${i+1} للكتابة"></canvas><div class="bl-row"><input class="bl-in" dir="rtl" placeholder="النص المقروء يظهر هنا" aria-label="نص السطر ${i+1}"><button class="ib bl-undo" aria-label="تراجع">${I('undo','sm')}</button><button class="ib bl-clr" aria-label="مسح">${I('eraser','sm')}</button></div></div>`).join('')}
  <div class="brow"><button class="btn" id="bchk">${I('check')} افحص خطواتي</button><button class="btn ghost" id="kpt">${I('keypad')} لوحة الأرقام</button></div>
  <div class="kp" id="kp">${keys.map(k=>`<button data-k="${k==='del'?'del':k}">${k==='del'?I('back','sm'):k==='x'?'س':k}</button>`).join('')}</div><div id="bfb" aria-live="polite"></div></div>
  <div class="card muted small-note">${I('warn','sm')} التعرّف على الخط يعمل على جهازك دون إنترنت، وقد يخطئ في قراءة بعض الرموز المتشابهة (1 و / و ( مثلاً). اكتب الرموز كبيرة ومنفصلة، وصحّح أي قراءة خاطئة بلوحة الأرقام.</div>`};
