@@ -50,6 +50,10 @@
     return m ? m[1] + '-' + (+m[2]) + '-' + (+m[3]) : (iso || '');
   };
   const isoToday = now => new Date(now == null ? Date.now() : now).toISOString().slice(0, 10);
+  /* يوم الطفل المحلّيّ بصيغة ISO: جيل core.js يعدّ الأيّام بالتاريخ المحلّيّ، فلو عدّ هذا
+     المحرك بتوقيت UTC لكتب المحركان يومين مختلفين في الجلسة نفسها بعد منتصف الليل. */
+  const localToday = now => { const d = new Date(now == null ? Date.now() : now);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const dayBefore = iso => new Date(Date.parse(iso + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
 
   /* ---------- المعاملات الافتراضية لكل جيل محرك ---------- */
@@ -227,7 +231,7 @@
   }
   /* السلسلة: منطق واحد (addXP/addPts) بتاريخ ISO وقبول القديم عند القراءة. */
   function updateStreak(state, todayIso) {
-    if (state.lastDay === todayIso) return state.streak;
+    if (state.lastDay >= todayIso) return state.streak; /* يوم مكتوب من جلسة بتوقيت UTC أو ساعة متقدّمة لا يقطع السلسلة */
     state.streak = state.lastDay === dayBefore(todayIso) ? (state.streak || 0) + 1 : 1;
     state.lastDay = todayIso;
     state.last = legacyDate(todayIso);
@@ -247,7 +251,10 @@
       throw new TypeError('ENGINE: content in ContentSchema shape {subject, units[]} is required (adapter output)');
     const hooks = opts.hooks || {};
     const now = opts.now || (() => Date.now());
-    const today = () => isoToday(now());
+    const coreDays = manifest.preset === 'core';
+    const today = () => coreDays ? localToday(now()) : isoToday(now());
+    /* مفاتيح days{} وhday بصيغة جيل المادة: core.js يكتبها غير مُصفَّرة (2026-1-5). */
+    const dayKey = iso => coreDays ? legacyDate(iso) : iso;
     const num = n => manifest.digits === 'arabic' ? arDigits(n) : String(n);
     const has = f => manifest.features.includes(f);
 
@@ -283,16 +290,28 @@
       if (hooks.onSave) hooks.onSave(state, ok);
       return ok;
     }
+    /* إعادة قراءة التقدّم من المخزن في الكائن نفسه: pilot.js يستدعيها بعد نشاط
+       من إضافات المحرك القديم (مختبر، مغامرة) كتب المفتاح نفسه بـAPP.save،
+       فلا يكتب المحرك حالته البالية فوق ما حفظه النشاط. */
+    function reload() {
+      const raw = readRaw();
+      if (raw == null) return state;
+      const nm = state.name, fresh = normalizeProgress(raw, manifest);
+      Object.keys(state).forEach(k => { delete state[k]; });
+      Object.assign(state, fresh);
+      if (!state.name && nm) state.name = nm;
+      return state;
+    }
     /* تصفير/استرداد القلوب عند الإنشاء كما يفعل المحركان عند التحميل. */
     (function applyHearts() {
-      const h = heartsAfter(state, manifest.hearts, now(), today());
+      const h = heartsAfter(state, manifest.hearts, now(), dayKey(today()));
       state.hearts = h.hearts; state.hday = h.hday; state.hLost = h.hLost;
       if (h.changed) save();
     })();
 
     const level = () => levelFor(state.points, manifest.xpScale);
     function hearts() {
-      const h = heartsAfter(state, manifest.hearts, now(), today());
+      const h = heartsAfter(state, manifest.hearts, now(), dayKey(today()));
       if (h.changed) { state.hearts = h.hearts; state.hday = h.hday; state.hLost = h.hLost; save(); }
       return state.hearts;
     }
@@ -301,8 +320,8 @@
       const amount = hook ? hook(n) : n;
       state.points += amount;
       state.xp = state.points;
-      const t = today();
-      state.days[t] = (state.days[t] || 0) + amount;
+      const t = today(), k = dayKey(t);
+      state.days[k] = (state.days[k] || 0) + amount;
       updateStreak(state, t);
       save();
       return amount;
@@ -507,9 +526,10 @@
             '</div>';
         });
       }
+      /* صفحات الكتاب وإضافات المادة قبل زرَّي التدريب والاختبار، كترتيب صفحة الدرس القديمة. */
+      if (hooks.renderLessonExtra) h += hooks.renderLessonExtra(l, u, api) || '';
       h += '<p><a class="btn" href="#/practice/' + esc(l.id) + '">تدرّب على الدرس</a> ' +
         '<a class="btn alt" href="#/quiz/' + esc(l.id) + '">اختبار الدرس</a></p>';
-      if (hooks.renderLessonExtra) h += hooks.renderLessonExtra(l, u, api) || '';
       return h;
     }
     function viewBasics(args) {
@@ -899,7 +919,7 @@
 
     const api = {
       manifest, content, state, units, unitById, lessonById,
-      save, addXP, hearts, loseHeart, gainHeart, canPlay, level,
+      save, reload, addXP, hearts, loseHeart, gainHeart, canPlay, level,
       rankName: () => rankName(level().level, manifest),
       statusOf, markDone, grantAch, summary, reportRows,
       parseRoute, render, mount, registerRoute, plugin,
