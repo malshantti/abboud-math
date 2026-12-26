@@ -70,9 +70,9 @@ class ProgressMergeTest extends TestCase
         $this->assertSame(7, $m['skills']['S1-1-2']['att']);
         $this->assertSame(90, $m['skills']['S1-1-2']['best'], 'best score of either device');
         $this->assertTrue($m['skills']['S1-1-2']['unlocked']);
-        // KNOWN LIMITATION (R5 P1-1), not a goal: counters take the larger value, so 80 + 50 points earned offline on two
-        // devices give 180, not 230. Making them additive needs per-device counters in every app (see the Round 2 report).
-        $this->assertSame(180, $m['points'], 'known limitation: offline points of two devices are not added');
+        // These two copies come from app versions without per-device shares (`cnt`): the larger value, as before. With shares the points
+        // are added: Unit/ProgressCountersTest.
+        $this->assertSame(180, $m['points'], 'copies without shares: the larger value');
         $this->assertSame(['S1-1-1', 'S1-1-2'], array_column($m['quizzes'], 'id'), 'quizzes of both devices, by date');
         $this->assertSame('2026-12-10T09:00:00.000Z', $m['ach']['first'], 'earliest achievement date');
         $this->assertArrayHasKey('lab', $m['ach']);

@@ -248,6 +248,9 @@ async function lessonGate(){
 }
 
 // ---- المزامنة ----
+// كتابة ما رجع من الخادم. الطفل قد يحلّ سؤالًا أثناء انتظار الردّ: مفتاح لم يعد كما قُرئ قبل الطلب (seen) لا يُكتب فوقه،
+// ويبقى معلّقًا فيُرفع في الجولة التالية ويدمجه الخادم. تعيد أسماء المفاتيح التي تُركت.
+async function pullInto(P,p,items,seen){const opt={sync:true,expect:{[p.id]:seen}};await P.restore({app:'bustan-backup-v1',profiles:[p],data:{[p.id]:items}},opt);return new Set((opt.skipped||[]).map(x=>x.slice(p.id.length+1)))}
 async function sync(){
  if(!enabled()||!web||!window.PROFILES||!navigator.onLine)return;
  const P=window.PROFILES;await P.ready;
@@ -269,7 +272,7 @@ async function sync(){
   const got={},refusedI=(res&&res.rejected)||[];
   Object.keys(items).forEach(k=>{const v=res&&res.items&&res.items[k];if(!v||typeof v.value!=='string'||refusedI.includes(k)||k==='bustan_grade')return;
    if(v.value===items[k].value)st.base[p.id][k]=fnv(v.value);else got[k]=v.value});
-  if(Object.keys(got).length){try{await P.restore({app:'bustan-backup-v1',profiles:[P.find(p.id)||p],data:{[p.id]:got}},{sync:true});Object.entries(got).forEach(([k,v])=>st.base[p.id][k]=fnv(v))}catch(e){}}
+  if(Object.keys(got).length){try{const kept=await pullInto(P,p,got,data);Object.entries(got).forEach(([k,v])=>{if(!kept.has(k))st.base[p.id][k]=fnv(v)})}catch(e){}}
   save();
  }
  // ٢) قائمة الطلاب على هذا الجهاز تُستبدل بقائمة الخادم (لا دمج): كل طالب سجّله الأهل يصير له ملف هنا،
@@ -330,8 +333,7 @@ async function sync(){
    if(sent&&items[k].value===v.value){base[k]=fnv(v.value);delete chg[k];delete rej[k];return}
    // الخادم دمج تقدّم الجهازين: نأخذ النسخة المدمجة. أو قيمة أحدث من جهاز آخر، بشرط ألّا يكون هنا تقدّم لم يُرسَل بعد.
    if(data[k]!==v.value&&(sent||(!pending(k)&&(v.updated||0)>=(chg[k]?chg[k][1]:0)))){pull[k]=v.value;delete rej[k]}});
-  Object.keys(pull).forEach(k=>delete chg[k]);
-  if(Object.keys(pull).length){await P.restore({app:'bustan-backup-v1',profiles:[p],data:{[lid]:pull}},{sync:true});Object.entries(pull).forEach(([k,v])=>base[k]=fnv(v))}
+  if(Object.keys(pull).length){const kept=await pullInto(P,p,pull,data);Object.entries(pull).forEach(([k,v])=>{if(kept.has(k))return;delete chg[k];base[k]=fnv(v)})}
   save();
  }
 }

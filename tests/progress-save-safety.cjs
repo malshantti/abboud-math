@@ -10,6 +10,8 @@ function storage(initial=seed()){let writes=0,fail=()=>false,readHook=null;const
   fail(fn){writes=0;fail=fn},hook(fn){readHook=fn},count:()=>writes,locks:{request(name,fn){const p=tail.then(fn,fn);tail=p.catch(()=>{});return p}}};}
 function load(ls){const events=[];const c={localStorage:ls,navigator:{locks:ls.locks},crypto:crypto.webcrypto,console,Date,TextEncoder,Uint8Array,URL,Blob,setTimeout,clearTimeout,addEventListener:(n,f)=>events.push({n,f})};c.window=c;
  vm.runInNewContext(source,c);return {P:c.PROFILES,events};}
+// The writer adds `cnt` (what this device added) next to the counters; the child's own values are what these checks compare.
+const plain=v=>{const o=JSON.parse(v);delete o.cnt;return JSON.stringify(o)};
 const copy=(p,id)=>JSON.parse(JSON.stringify(p.backup().data[id]));
 async function main(){
  // Failure at every write in switching: no success claim on partial progress and no loss of A.
@@ -24,8 +26,8 @@ async function main(){
  // Old cached subject code (before this release) saves only to the working key. For the logged-in owner that write is newer, so it must win and reach B's own copy; A is untouched.
  ls.setItem('abboud_math_v1','{"points":999}');eq(b.dataOf('pB','abboud_math_v1').points,999);eq(JSON.parse(b.readProgress('abboud_math_v1')).points,999);
  ok(await a.login('pA'));eq(JSON.parse(a.readProgress('abboud_math_v1')).points,124);
- const fresh=a.writer('abboud_math_v1');ls.fail(k=>k==='bustan_p_pA__abboud_math_v1');eq(await fresh('{"points":125}'),false);ok(a.error());eq(ls.getItem('bustan_p_pA__abboud_math_v1'),'{"points":124}');eq(JSON.parse(a.backup().data.pA.abboud_math_v1).points,125,'failed save remains exportable');
- ls.fail(()=>false);ok(await fresh('{"points":125}'));eq(ls.getItem('bustan_p_pA__abboud_math_v1'),'{"points":125}');
+ const fresh=a.writer('abboud_math_v1');ls.fail(k=>k==='bustan_p_pA__abboud_math_v1');eq(await fresh('{"points":125}'),false);ok(a.error());eq(plain(ls.getItem('bustan_p_pA__abboud_math_v1')),'{"points":124}');eq(JSON.parse(a.backup().data.pA.abboud_math_v1).points,125,'failed save remains exportable');
+ ls.fail(()=>false);ok(await fresh('{"points":125}'));eq(plain(ls.getItem('bustan_p_pA__abboud_math_v1')),'{"points":125}');
  // Concurrent creation must keep both profiles; state belonging to the old students survives.
  const concurrent=storage(),ca=load(concurrent).P,cb=load(concurrent).P;const created=await Promise.all([ca.create('جديد أ','read','1234'),cb.create('جديد ب','idle','1234')]);
  eq(ca.list().length,4);created.forEach(p=>ok(ca.find(p.id)));eq(ca.dataOf('pA','abboud_math_v1').points,123);eq(ca.dataOf('pB','abboud_math_v1').points,456);

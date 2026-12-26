@@ -190,7 +190,10 @@ class Ar
      * Lessons per course, for every active subject, counted from the subject data by tools/lesson-totals.cjs
      * (tests/lesson-totals.cjs fails when they drift). "A lesson" is what lessonsDone() counts for that engine family.
      */
-    public const LESSON_TOTALS = ['abboud_math_v1' => 59, 'bustan_g1_arabic_v1' => 174, 'bustan_g1_english_v1' => 157, 'bustan_g1_life_v1' => 42, 'bustan_g1_math_v1' => 79, 'bustan_g2_arabic_v1' => 90, 'bustan_g2_english_v1' => 156, 'bustan_g2_life_v1' => 50, 'bustan_g2_math_v1' => 91, 'bustan_g3_arabic_v1' => 90, 'bustan_g3_english_v1' => 32, 'bustan_g3_math_v1' => 52, 'bustan_g3_science_v1' => 18, 'bustan_g4_arabic_v1' => 30, 'bustan_g4_english_v1' => 25, 'bustan_g4_math_v1' => 52, 'bustan_g4_science_v1' => 29, 'bustan_g5_arabic_v1' => 50, 'bustan_g5_english_v1' => 25, 'bustan_g5_math_v1' => 48, 'bustan_g5_science_v1' => 17, 'bustan_g6_arabic_v1' => 112, 'bustan_g6_english_v1' => 18, 'bustan_g6_math_v1' => 59, 'bustan_g6_science_v1' => 23, 'bustan_g7_arabic_v1' => 55, 'bustan_g7_english_v1' => 25, 'bustan_g7_math_v1' => 41, 'bustan_g7_science_v1' => 30, 'bustan_g8_arabic_v1' => 99, 'bustan_g8_english_v1' => 14, 'bustan_g8_science_v1' => 25];
+    public const LESSON_TOTALS = ['abboud_math_v1' => 37, 'bustan_g1_arabic_v1' => 174, 'bustan_g1_english_v1' => 157, 'bustan_g1_life_v1' => 42, 'bustan_g1_math_v1' => 79, 'bustan_g2_arabic_v1' => 90, 'bustan_g2_english_v1' => 156, 'bustan_g2_life_v1' => 50, 'bustan_g2_math_v1' => 91, 'bustan_g3_arabic_v1' => 90, 'bustan_g3_english_v1' => 32, 'bustan_g3_math_v1' => 52, 'bustan_g3_science_v1' => 18, 'bustan_g4_arabic_v1' => 30, 'bustan_g4_english_v1' => 25, 'bustan_g4_math_v1' => 52, 'bustan_g4_science_v1' => 29, 'bustan_g5_arabic_v1' => 50, 'bustan_g5_english_v1' => 25, 'bustan_g5_math_v1' => 48, 'bustan_g5_science_v1' => 17, 'bustan_g6_arabic_v1' => 112, 'bustan_g6_english_v1' => 18, 'bustan_g6_math_v1' => 37, 'bustan_g6_science_v1' => 23, 'bustan_g7_arabic_v1' => 55, 'bustan_g7_english_v1' => 25, 'bustan_g7_math_v1' => 41, 'bustan_g7_science_v1' => 30, 'bustan_g8_arabic_v1' => 99, 'bustan_g8_english_v1' => 14, 'bustan_g8_science_v1' => 25];
+
+    /** Lessons of an older app version that became part of another lesson (learner-index.js `m`): both count as that one lesson. */
+    public const MERGED_LESSONS = ['bustan_g1_life_v1' => ['l-1-touch-taste' => 'l-1-1', 'l-book-taste-texture' => 'l-1-1', 'l-book-soil' => 'l-3-3', 'l-book-weather' => 'l-6-2', 'l-book-autumn-harvest' => 'l-6-3']];
 
     /**
      * Useful progress for the owner from one subject's JSON blob, without assuming a single schema.
@@ -253,8 +256,10 @@ class Ar
 
     /**
      * Lessons finished in one subject blob, in the unit LESSON_TOTALS counts (tools/lesson-totals.cjs), or null when the blob has no
-     * lesson record. ui7 math: mastered skills. ui7 English: book units whose quiz best is 80% or more (the app's «متقنة»).
-     * Engine/g3/Arabic: done[lesson] with a score. Early g1/g2: completed[lesson] (foundations excluded).
+     * lesson record. The same rule as the child's own page (learner.js lessonStates), so the family sees one number:
+     * ui7 math: mastered book lessons (S…; prerequisites P… and unit quizzes are not lessons). ui7 English: book units whose quiz best
+     * is 80% or more. Engine and Arabic: done[lesson] of 70% or more. Grade 3: 80%, and 70% where it was earned under the old rule
+     * (g3/shared/loop.js mastered()). Early g1/g2: completed[lesson] (foundations excluded, merged lessons counted once).
      */
     public static function lessonsDone(string $key, array $data): ?int
     {
@@ -271,20 +276,31 @@ class Ar
             return $n;
         }
         if (isset($data['skills']) && is_array($data['skills'])) {
-            return count(array_filter($data['skills'], fn ($s) => is_array($s) && ($s['status'] ?? null) === 'mastered'));
+            $math = in_array($key, ProgressMerge::CURR_KEYS, true);
+            $mastered = array_filter($data['skills'], fn ($s, $id) => is_array($s) && ($s['status'] ?? null) === 'mastered' && (! $math || preg_match('/^S\d/', (string) $id)), ARRAY_FILTER_USE_BOTH);
+            if ($math || ! is_array($data['done'] ?? null)) {
+                return count($mastered);
+            }
         }
+        $g3 = preg_match('/^bustan_g3_/', $key) === 1;
+        $seen = is_array($data['seen'] ?? null) ? $data['seen'] : [];
+        $oldRule = $g3 && ! is_int($data['ll'] ?? null) && ! is_float($data['ll'] ?? null);
+        $finished = fn (string $id, $v) => (is_numeric($v) && ($v >= ($g3 && ! $oldRule ? 80 : 70) || ($g3 && ! empty($seen['ms:'.$id]))))
+            || ($data['skills'][$id]['status'] ?? null) === 'mastered';
         foreach (['done', 'completed', 'lessons'] as $k) {
             if (isset($data[$k]) && is_array($data[$k])) {
                 if (array_is_list($data[$k])) {
                     return count(array_filter($data[$k]));
                 }
-                $n = 0;
+                $ids = [];
                 foreach ($data[$k] as $id => $v) {
                     $id = (string) $id;
-                    $n += $v && ! preg_match(self::NOT_LESSON, $id) && ! ($k === 'completed' && str_contains($id, 'found')) ? 1 : 0;
+                    if (($k === 'done' ? $finished($id, $v) : $v) && ! preg_match(self::NOT_LESSON, $id) && ! ($k === 'completed' && str_contains($id, 'found'))) {
+                        $ids[self::MERGED_LESSONS[$key][$id] ?? $id] = true;
+                    }
                 }
 
-                return $n;
+                return count($ids);
             }
         }
 

@@ -16,8 +16,9 @@ namespace App\Support;
  * Every other key (settings such as `en_rate`, `bustan_last`) keeps last-write-wins.
  *
  * Merges are idempotent (merging the same two blobs again changes nothing), because each device keeps
- * re-sending its own copy until it has pulled the merged one. So counters take the larger value (never a sum),
- * and lists are unioned as multisets (the larger count of each identical entry).
+ * re-sending its own copy until it has pulled the merged one. So counters are never summed blindly: they take the larger value, or,
+ * where the app records each device's share in `cnt`, the shares are added (see counters()). Lists are unioned as multisets (the
+ * larger count of each identical entry).
  *
  * Only data that can only grow is unioned (mastery, best scores, quizzes, achievements, logs). Data the apps shrink on purpose
  * (the ui7 math review queue, the ui7 English mistake list) is merged per entry with the entry's change time `t` and the
@@ -27,9 +28,9 @@ namespace App\Support;
  * The practice run (reset to 0 on a wrong answer) comes from the side with more attempts. A parent's «مسح» of a ui7 math blob writes a
  * larger `epoch`; a fresh reset replaces the other side whole, an old one is merged like any upload (see resetWins()).
  *
- * Known limitation: counters (points, time, xp, minutes, attempts) take the larger value, so points earned on two devices
- * offline are not added (80 + 50 offline gives the larger total, not the sum). Making them additive needs per-device counters
- * in every app; nothing mastered or recorded is lost.
+ * Points earned on two devices offline are added (380 + 130 on each gives 640): COUNTERS lists the counters profiles.js tracks per
+ * device. Known limitation: counters without a share (attempts per skill, words, labs) and everything written by an app version
+ * from before `cnt` still take the larger value; nothing mastered or recorded is lost.
  * JSON objects stay objects: PHP decodes `{}` and `[]` alike, so object paths of both inputs are re-applied on output.
  */
 class ProgressMerge
@@ -60,6 +61,15 @@ class ProgressMerge
     public const EARLY_BOX_DAYS = [1, 3, 7];
 
     private const DAY_MS = 86_400_000;
+
+    /** Counters with per-device shares, as profiles.js countersOf() records them ('*' = every key, true = a counter). */
+    private const COUNTERS = [
+        'report' => ['subj' => ['*' => ['ms' => true, 'n' => true, 'ok' => true, 'days' => ['*' => true], 'dn' => ['*' => [0 => true, 1 => true]],
+            'lessons' => ['*' => ['ms' => true, 'n' => true, 'ok' => true]]]]],
+        'math' => ['points' => true, 'time' => true, 'reviewed' => true],
+        'english' => ['xp' => true, 'min' => true],
+        'core' => ['xp' => true, 'qs' => true, 'ok' => true, 'rounds' => true, 'days' => ['*' => true]],
+    ];
 
     /**
      * Merge $new into $old. $newIsNewer decides scalar fields that cannot be combined. Returns null when not mergeable.
@@ -103,6 +113,7 @@ class ProgressMerge
         } else {
             return null;
         }
+        $m = self::counters($key, $a, $b, $m);
         if ($staleReset) {
             if (array_key_exists('epoch', $a)) {
                 $m['epoch'] = $a['epoch'];
@@ -157,6 +168,123 @@ class ProgressMerge
     private static function epochCmp(array $a, array $b): int
     {
         return self::epochOf($a) <=> self::epochOf($b);
+    }
+
+    /** Which COUNTERS a key uses, or null (grades 1–2 have no points; the journal counts per device itself). */
+    private static function countersOf(string $key): ?string
+    {
+        return match (true) {
+            $key === 'bustan_report_v1' => 'report',
+            in_array($key, self::CURR_KEYS, true) => 'math',
+            in_array($key, self::EN_KEYS, true) => 'english',
+            preg_match('/^bustan_g[3-8]_[a-z]+_v1$/', $key) === 1 => 'core',
+            default => null,
+        };
+    }
+
+    /**
+     * Counters that only grow, added across devices. Next to the plain total each app save keeps `cnt: {device: {same shape: what this
+     * device added}}`. total − all shares = the common base (progress from before `cnt`, or from an app version that does not write
+     * shares), so for every counter: larger base + the larger count of each device. Each device only raises its own share, which makes
+     * this idempotent, commutative and associative, and never less than either side. A counter without shares keeps the value the
+     * strategy above chose (the larger one).
+     */
+    private static function counters(string $key, array $a, array $b, array $m): array
+    {
+        $kind = self::countersOf($key);
+        $ca = self::isMap($a['cnt'] ?? null) ? array_filter($a['cnt'], 'is_array') : [];
+        $cb = self::isMap($b['cnt'] ?? null) ? array_filter($b['cnt'], 'is_array') : [];
+        if ($kind === null || (! $ca && ! $cb)) {
+            return $m;
+        }
+        $spec = self::COUNTERS[$kind];
+        $cnt = [];
+        foreach (self::leaves($spec, $m) as $path) {
+            $sa = $sb = $sum = 0;
+            $shares = [];
+            foreach (array_keys($ca + $cb) as $dev) {
+                $x = max(0, self::num(self::at($ca[$dev] ?? null, $path)));
+                $y = max(0, self::num(self::at($cb[$dev] ?? null, $path)));
+                $sa += $x;
+                $sb += $y;
+                if (max($x, $y) > 0) {
+                    $shares[$dev] = max($x, $y);
+                    $sum += max($x, $y);
+                }
+            }
+            if (! $shares) {
+                continue;
+            }
+            $total = max(0, self::num(self::at($a, $path)) - $sa, self::num(self::at($b, $path)) - $sb) + $sum;
+            self::put($m, $path, is_float($total) ? round($total, 4) : $total);
+            foreach ($shares as $dev => $n) {
+                self::put($cnt, [$dev, ...$path], $n, $spec);
+            }
+        }
+        // the shared engine writes points and xp as mirrors of each other; the app's own field leads
+        if ($kind === 'core' && isset($m['points'], $m['xp'])) {
+            $m['points'] = $m['xp'];
+        } elseif ($kind === 'math' && isset($m['points'], $m['xp'])) {
+            $m['xp'] = $m['points'];
+        }
+        unset($m['cnt']);
+        if ($cnt) {
+            ksort($cnt, SORT_STRING);
+            $m['cnt'] = $cnt; // last, where the app writes it
+        }
+
+        return $m;
+    }
+
+    /** Paths of the numeric counters of $spec present in $v. */
+    private static function leaves(array $spec, mixed $v, array $path = []): array
+    {
+        $out = [];
+        if (! is_array($v)) {
+            return $out;
+        }
+        foreach (isset($spec['*']) ? array_keys($v) : array_keys($spec) as $k) {
+            $c = $spec['*'] ?? $spec[$k];
+            if ($c === true) {
+                if (is_int($v[$k] ?? null) || is_float($v[$k] ?? null)) {
+                    $out[] = [...$path, $k];
+                }
+            } else {
+                array_push($out, ...self::leaves($c, $v[$k] ?? null, [...$path, $k]));
+            }
+        }
+
+        return $out;
+    }
+
+    private static function at(mixed $v, array $path): mixed
+    {
+        foreach ($path as $k) {
+            if (! is_array($v) || ! array_key_exists($k, $v)) {
+                return null;
+            }
+            $v = $v[$k];
+        }
+
+        return $v;
+    }
+
+    /** Sets $path in $m. A day's answers `dn` are a pair [answered, correct]: both places are filled, so it stays a JSON list. */
+    private static function put(array &$m, array $path, int|float $value, ?array $spec = null): void
+    {
+        $at = &$m;
+        $last = array_pop($path);
+        foreach ($path as $k) {
+            if (! isset($at[$k]) || ! is_array($at[$k])) {
+                $at[$k] = [];
+            }
+            $at = &$at[$k];
+        }
+        if ($spec !== null && is_int($last) && ($path[count($path) - 2] ?? null) === 'dn') {
+            $at += [0 => 0, 1 => 0];
+            ksort($at);
+        }
+        $at[$last] = $value;
     }
 
     /** core.js blob: per-lesson best score, union of seen/days/achievements/log, counters keep the larger value. */

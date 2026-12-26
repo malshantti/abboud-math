@@ -86,8 +86,51 @@ function profileValue(id,k){const r=J(K.restore,null),sk=slot(id,k);if(r&&Object
 // ما كتبته الاستعادة (سحب المزامنة أو نسخة احتياطية) ليس عملًا في هذه الصفحة: نعلن ذلك لطبقة المتعلّم (journal.js) فورًا بعد الكتابة،
 // ونترك الوقت في bustan_restored_at (للجهاز كله، لا لطالب ولا يُزامَن) لتبويبات وصفحات تُفتح لاحقًا.
 function restored(keys,opt){set('bustan_restored_at',String(Date.now()));try{window.dispatchEvent(new CustomEvent('bustan:progress-restored',{detail:{keys:[...new Set(keys.map(k=>k.replace(/^bustan_p_.+?__/,'')))],sync:!!(opt&&opt.sync)}}))}catch(e){}}
+// ———— العدّادات لكل جهاز ————
+// النقاط والأسئلة والوقت أعداد تزيد فقط. لو أخذ الدمج «الأكبر» لضاعت نقاط أحد الجهازين حين يعملان دون إنترنت. لذلك نحفظ داخل المفتاح نفسه
+// حقلًا اختياريًا cnt: {<معرّف الجهاز>: {نفس شكل العدّادات: ما أضافه هذا الجهاز}}، والخادم (ProgressMerge::counters) يجمع حصص الأجهزة فوق الأساس المشترك.
+// لا يتغيّر أي مفتاح حفظ، والنسخة القديمة من الموقع تُبقي cnt كما هو. الصفّان ١ و٢ لا عدّاد نقاط فيهما (إجاباتهما في سجلّ التقرير).
+const ANY='*',LEAF=1,CNT_REPORT={subj:{[ANY]:{ms:LEAF,n:LEAF,ok:LEAF,days:{[ANY]:LEAF},dn:{[ANY]:{0:LEAF,1:LEAF}},lessons:{[ANY]:{ms:LEAF,n:LEAF,ok:LEAF}}}}},
+ CNT_MATH={points:LEAF,time:LEAF,reviewed:LEAF},CNT_EN={xp:LEAF,min:LEAF},CNT_CORE={xp:LEAF,qs:LEAF,ok:LEAF,rounds:LEAF,days:{[ANY]:LEAF}};
+const countersOf=k=>k==='bustan_report_v1'?CNT_REPORT:k==='abboud_math_v1'||k==='bustan_g6_math_v1'?CNT_MATH:/^bustan_g[68]_english_v1$/.test(k)?CNT_EN:/^bustan_g[3-8]_[a-z]+_v1$/.test(k)?CNT_CORE:null;
+const isObj=x=>!!x&&typeof x==='object',isMap=x=>isObj(x)&&!Array.isArray(x),isNum=x=>typeof x==='number'&&Number.isFinite(x),has=(o,k)=>isObj(o)&&Object.prototype.hasOwnProperty.call(o,k);
+// معرّف هذا المتصفح: المعرّف نفسه الذي يستعمله سجلّ المتعلّم (journal.js deviceId).
+function deviceId(){let id=get('bustan_device_v1');if(!/^[a-z0-9]{8}$/.test(id||'')){const a=new Uint8Array(8);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);else a.forEach((_,i)=>a[i]=Math.random()*256|0);id=[...a].map(x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join('');if(!set('bustan_device_v1',id))return 'nostore0'}return id}
+// v قيمة المحرّك الجديدة، r ما بدأ منه، s المحفوظ الآن. كل عدّاد = المحفوظ + ما زاده المحرّك منذ r، فلا يمحو تبويبٌ أو صفحةٌ مفتوحة ما وصل من جهاز آخر.
+function countWalk(spec,v,r,s,own,all){let any=false;
+ const keys=ANY in spec?[...new Set([...Object.keys(v),...Object.keys(isObj(s)?s:{})])]:Object.keys(spec);
+ for(const k of keys){if(k==='__proto__')continue;const c=spec[ANY]||spec[k],mine=all.map(o=>isObj(o)?o[k]:undefined);
+  if(c===LEAF){
+   if(!isNum(has(v,k)?v[k]:null)){if(!has(v,k)&&!has(r,k)&&has(s,k)&&isNum(s[k]))v[k]=s[k];else all.forEach(o=>{if(isMap(o))delete o[k]});continue}
+   const add=Math.max(0,v[k]-(has(r,k)&&isNum(r[k])?r[k]:0));if(has(s,k)&&isNum(s[k]))v[k]=s[k]+add;
+   if(add){own[k]=(isNum(own[k])?own[k]:0)+add;any=true}
+  }else if(isObj(has(v,k)?v[k]:null)){
+   const fresh=!isObj(own[k]),o=fresh?(Array.isArray(v[k])?v[k].map(()=>0):{}):own[k];
+   const did=countWalk(c,v[k],has(r,k)?r[k]:null,has(s,k)?s[k]:null,o,fresh?[...mine,o]:mine);if(did){own[k]=o;any=true}
+  }else all.forEach(o=>{if(isMap(o))delete o[k]})}
+ return any}
+// يعيد النص الذي يُحفظ. بلا عدّاد لهذا المفتاح، أو عند المسح (epoch مختلف أو نقاط أقل ممّا بدأ منه المحرّك) تُحفظ القيمة كما هي.
+function counted(key,stored,raw,value){
+ const spec=countersOf(key);if(!spec||typeof value!=='string')return value;
+ try{const v=JSON.parse(value),s=stored==null?null:JSON.parse(stored);let r=raw==null?null:JSON.parse(raw);
+  if(!isMap(v)||(s!=null&&!isMap(s)))return value;if(!isMap(r))r={};
+  if((s&&(+v.epoch||0)!==(+s.epoch||0))||(+v.epoch||0)!==(+r.epoch||0)||(!s&&raw!=null))return value;
+  if(Object.keys(spec).some(k=>spec[k]===LEAF&&isNum(r[k])&&!(isNum(v[k])&&v[k]>=r[k])))return value;
+  const cnt=s&&isMap(s.cnt)?s.cnt:{},dev=deviceId(),own=isMap(cnt[dev])?cnt[dev]:{};
+  // المحرّك أعاد قراءة المحفوظ دون أن يخبرنا (نسخة cnt عنده تغيّرت): نبدأ من المحفوظ، فلا تُحسب نقاط الجهاز الآخر مرّتين.
+  if(s&&JSON.stringify(v.cnt||null)!==JSON.stringify(r.cnt||null))r=JSON.parse(stored);
+  delete v.cnt;countWalk(spec,v,r,s||{},own,[...new Set([...Object.values(cnt),own])]);
+  if(Object.keys(own).length)cnt[dev]=own;
+  // مرآة النقاط التي يكتبها المحرّك المشترك (points = xp) تبقى مساوية للأصل.
+  if(spec===CNT_CORE&&isNum(v.points)&&isNum(v.xp))v.points=v.xp;if(spec===CNT_MATH&&isNum(v.xp)&&isNum(v.points))v.xp=v.points;
+  if(Object.keys(cnt).length)v.cnt=cnt;return JSON.stringify(v)
+ }catch(e){return value}
+}
+// ما زاد في محاولة حفظ لم تنجح يبقى مستحقًا للمحاولة التالية: {id|key: القيمة التي بدأ منها}. والحراس المفتوحون في هذه الصفحة لكل مفتاح.
+const owed=new Map(),writers=[];
+const storedNow=(id,k)=>{const w=get(k);return w!=null?w:get(slot(id,k))};
 function writer(key){
- const student=P.current(),owner=student&&student.id,session=get(K.session);let latest=get(key),notice=null,frozen=false;
+ const student=P.current(),owner=student&&student.id,session=get(K.session),mark=owner+'|'+key;let latest=get(key),notice=null,frozen=false,head=student?profileValue(owner,key):latest;
  const owns=()=>!!owner&&get(K.owner)===owner&&get(K.session)===session;
  const download=()=>{const backup=P.backup();if(student&&!backup.profiles.some(p=>p.id===owner))backup.profiles.push(student);backup.data[owner]=backup.data[owner]||{};if(latest!=null)backup.data[owner][key]=latest;
   const url=URL.createObjectURL(new Blob([JSON.stringify(backup)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='نسخة-التقدم-غير-المحفوظ.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
@@ -100,13 +143,19 @@ function writer(key){
   else{const retry=document.createElement('button');retry.type='button';retry.className='btn';retry.style.marginInlineStart='12px';retry.textContent='أعِد الحفظ';retry.onclick=()=>write(latest);notice.append(retry)}
  }
  function freeze(){frozen=true;if(typeof document!=='undefined'){const app=document.querySelector('#app');if(app)app.inert=true}show(true)}
- function write(value){latest=value;if(frozen||!owns()){freeze();return Promise.resolve(false)}
-  drafts.set(owner+'|'+key,{session,value});
+ // opt.whole: القيمة تُحفظ كما هي بلا حساب زيادة (استعادة ملف قديم مكان التقدّم).
+ function write(value,opt){latest=value;if(frozen||!owns()){freeze();return Promise.resolve(false)}
+  const whole=!!(opt&&opt.whole),from=head,waiting=drafts.get(mark),view=waiting&&waiting.session===session?waiting.value:storedNow(owner,key);head=value;
+  const draft={session,value:whole?value:counted(key,view,from,value)};drafts.set(mark,draft);
   return locked(()=>{
    if(frozen||!owns()){freeze();return false}
-   if(get(K.transition)||get(K.restore)||!stash()||!set(slot(owner,key),value)){storageError();show(false);return false}
+   const start=owed.has(mark)?owed.get(mark):from,late=()=>{if(!whole)owed.set(mark,start)};
+   if(get(K.transition)||get(K.restore)||!stash()){late();storageError();show(false);return false}
+   const next=whole?value:counted(key,storedNow(owner,key),start,value);
+   if(!set(slot(owner,key),next)){late();storageError();show(false);return false}
    // تبقى نسخة العمل للتوافق، لكن المصدر المعتمد للحفظ والقراءة هو ملف الطالب.
-   if(owns()&&!get(K.transition)&&!set(key,value))set(key,null);
+   if(owns()&&!get(K.transition)&&!set(key,next))set(key,null);
+   owed.delete(mark);if(drafts.get(mark)===draft)drafts.delete(mark);
    if(notice){notice.remove();notice=null}lastError='';
    // يخبر طبقة المتعلّم (journal.js) أن المادة حفظت تقدّمها، فتقارن الملخّص دون أن تعرف شكل حفظ المحرّك.
    try{window.dispatchEvent(new CustomEvent('bustan:progress-saved',{detail:{key}}))}catch(e){}
@@ -114,10 +163,14 @@ function writer(key){
   });
  }
  if(typeof window.addEventListener==='function')window.addEventListener('storage',e=>{if([K.owner,K.session].includes(e.key)&&!owns())freeze()});
+ // المحرّك أعاد قراءة المحفوظ إلى حالته: القيمة التي قرأها هي البداية الجديدة لحساب الزيادة.
+ write.base=v=>{if(owed.has(mark))owed.set(mark,storedNow(owner,key));head=v==null?null:v};write.key=key;writers.push(write);
  return write;
 }
 const P={
-  PER,AVATARS,list,writer,
+  PER,AVATARS,list,writer,counted,deviceId,
+  // صفحة فيها حارسان على المفتاح نفسه (المحرّك القديم والمشترك): أحدهما قرأ حالة الآخر.
+  rebase(key,value,except){writers.forEach(w=>{if(w.key===key&&w!==except)w.base(value)})},
   readProgress:key=>{const m=J(K.transition,null);if(m&&m.phase==='loading')return m.from?get(slot(m.from,key)):(m.before||{})[key]||null;const p=P.current();return p?profileValue(p.id,key):get(key)},
   error:()=>lastError,
   find:id=>list().find(p=>p.id===id)||null,
@@ -144,19 +197,20 @@ const P={
   dataOf(id,k){k=k||'abboud_math_v1';try{return JSON.parse(profileValue(id,k))}catch(e){return null}},
   // نسخة احتياطية لكل الطلاب (الأرقام السرية تبقى مُجزّأة)
   backup(){const ps=list(),legacy=!ps.length&&J('abboud_math_v1',null);if(legacy)ps.push({id:'p1',name:legacy.name||'عبّود',avatar:'idle',migrated:true});const data={};ps.forEach(p=>{data[p.id]={};PER.forEach(k=>{const v=legacy?get(k):profileValue(p.id,k);if(v!=null)data[p.id][k]=v})});return{app:'bustan-backup-v1',exported:new Date().toISOString(),profiles:ps,data}},
-  restore(b,opt){return locked(()=>{if(!b||b.app!=='bustan-backup-v1'||!Array.isArray(b.profiles))throw Error('bad');if(!recoverRestore()||!recover()||!stash())throw Error('storage');const a=list(),changes=new Map();
+  // opt.expect {id:{مفتاح:القيمة التي قُرئت قبل الطلب}}: مفتاح تغيّر هنا أثناء انتظار الخادم لا يُكتب فوقه، ويُعاد اسمه في opt.skipped ('id|مفتاح').
+  restore(b,opt){return locked(()=>{const expect=opt&&opt.expect,skipped=[],taken=[];if(opt&&expect)opt.skipped=skipped;if(!b||b.app!=='bustan-backup-v1'||!Array.isArray(b.profiles))throw Error('bad');if(!recoverRestore()||!recover()||!stash())throw Error('storage');const a=list(),changes=new Map();
     b.profiles.forEach(p=>{if(!p||!p.id||!/^p[\w]+$/.test(p.id))return;const i=a.findIndex(x=>x.id===p.id);const q={id:p.id,name:String(p.name||'').slice(0,24),avatar:AVATARS.includes(p.avatar)?p.avatar:'idle',pin:p.pin||null,salt:p.salt||null,created:p.created||Date.now()};if(!q.pin)q.migrated=true;if(i>=0)a[i]=q;else a.push(q);
-      const d=(b.data||{})[p.id]||{};PER.forEach(k=>{if(typeof d[k]==='string'){changes.set(slot(p.id,k),d[k]);if(get(K.owner)===p.id)changes.set(k,d[k])}});changes.set(storeKey(p.id),'1')});
+      const d=(b.data||{})[p.id]||{};PER.forEach(k=>{if(typeof d[k]==='string'){if(expect){const was=(expect[p.id]||{})[k],now=profileValue(p.id,k);if((was==null?null:was)!==(now==null?null:now)){skipped.push(p.id+'|'+k);return}}taken.push(p.id+'|'+k);changes.set(slot(p.id,k),d[k]);if(get(K.owner)===p.id)changes.set(k,d[k])}});changes.set(storeKey(p.id),'1')});
     changes.set(K.list,JSON.stringify(a));const s=J(K.session,null);// سحب المزامنة للطالب نفسه لا يغيّر الجلسة (وإلا ظنّ التبويب أن ملفًا آخر فُتح)
     if(s&&!(opt&&opt.sync))changes.set(K.session,JSON.stringify({...s,t:Date.now(),token:newSalt()}));
     const before={};changes.forEach((v,k)=>before[k]=LS.getItem(k));
-    try{required(K.restore,JSON.stringify(before));changes.forEach((v,k)=>required(k,null));changes.forEach((v,k)=>required(k,v));required(K.restore,null);drafts.clear();lastError='';restored([...changes.keys()],opt);return a.length}
+    try{required(K.restore,JSON.stringify(before));changes.forEach((v,k)=>required(k,null));changes.forEach((v,k)=>required(k,v));required(K.restore,null);if(opt&&opt.sync)taken.forEach(k=>{drafts.delete(k);owed.delete(k)});else{drafts.clear();owed.clear()}lastError='';restored([...changes.keys()],opt);return a.length}
     catch(e){recoverRestore();storageError();throw Error(lastError)}
   })},
   // حذف ملف محلي لا يخصّ الحساب (لا تُرسل منه بيانات). إن كان هو المفتوح تُنهى جلسته.
   remove(id){return locked(()=>{const a=list(),i=a.findIndex(x=>x.id===id);if(i<0)return true;if(!recoverRestore()||!recover())return false;
     try{if(get(K.owner)===id){PER.forEach(k=>required(k,null));required(K.owner,null);required(K.session,null)}
-     PER.forEach(k=>required(slot(id,k),null));required(storeKey(id),null);a.splice(i,1);required(K.list,JSON.stringify(a));drafts.forEach((v,k)=>{if(k.startsWith(id+'|'))drafts.delete(k)});return true}catch(e){return storageError()}})},
+     PER.forEach(k=>required(slot(id,k),null));required(storeKey(id),null);a.splice(i,1);required(K.list,JSON.stringify(a));[drafts,owed].forEach(m=>m.forEach((v,k)=>{if(k.startsWith(id+'|'))m.delete(k)}));return true}catch(e){return storageError()}})},
   // قائمة أبناء الحساب كما أرسلها الخادم (يكتبها sync.js): {email, access, students:[{sid,local,name,grade}]}
   roster:()=>J('bustan_roster',null),
   accountStudent(id){const r=J('bustan_roster',null);return r&&Array.isArray(r.students)?r.students.find(s=>s.local===id)||null:null},

@@ -169,13 +169,13 @@ class ManageDashboardLayoutTest extends TestCase
     {
         $admin = $this->admin();
         $s = User::factory()->create(['name' => 'أبو سندس'])->students()->create(['name' => 'سندس', 'grade' => 6]);
-        $json = json_encode(['points' => 90, 'streak' => 1, 'lastDay' => '2026-10-21', 'skills' => ['a' => ['status' => 'mastered'], 'b' => ['status' => 'learning'], 'c' => ['status' => 'mastered']], 'quizzes' => [['score' => 60, 'date' => '2026-10-20T10:00:00Z'], ['score' => 90, 'date' => '2026-10-21T10:00:00Z']]]);
+        $json = json_encode(['points' => 90, 'streak' => 1, 'lastDay' => '2026-10-21', 'skills' => ['S1-1-1' => ['status' => 'mastered'], 'S1-1-2' => ['status' => 'learning'], 'S1-1-3' => ['status' => 'mastered']], 'quizzes' => [['score' => 60, 'date' => '2026-10-20T10:00:00Z'], ['score' => 90, 'date' => '2026-10-21T10:00:00Z']]]);
         $s->progress()->create(['key' => 'bustan_g6_math_v1', 'value' => $json, 'client_updated_at' => 1761000000000]);
         $page = $this->actingAs($admin)->get("/admin/manage/students/{$s->id}")->assertOk();
         $page->assertDontSee('حجم البيانات')->assertSee('الدروس المنجزة')->assertSee('role="progressbar"', false)
             ->assertSeeInOrder(['النقاط', '9', 'أيام متتالية', '1'], false)->assertSee('متوسط الاختبارات')->assertSee('75')->assertSee('<details>', false)->assertSee('class="facts"', false);
         $p = Ar::progress('bustan_g6_math_v1', $json);
-        $this->assertSame([2, 59, 3, 75, [90, 60]], [$p['done'], $p['total'], $p['pct'], $p['quiz_avg'], $p['quiz_last']]);
+        $this->assertSame([2, 37, 5, 75, [90, 60]], [$p['done'], $p['total'], $p['pct'], $p['quiz_avg'], $p['quiz_last']]);
     }
 
     public function test_settings_are_read_once_per_request_so_big_pages_stay_cheap(): void

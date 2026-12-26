@@ -9,7 +9,7 @@
  *   g3           G3.units[].les (content.js + content-p2.js)             → done[id]
  *   engine       UNITS[].les (g4, g5, g7, g6/g8 science; content*.js)    → done[U1L1]
  *   g6/g8 arabic UNITS × ORD sections present (ar.js)                    → done['P1U1:read']
- *   ui7 math     prerequisites + non-review lessons (app.js ALLSK)       → skills[id].status = mastered
+ *   ui7 math     book lessons, no reviews, no prerequisites (as learner-index.js) → skills[S…].status = mastered
  *   ui7 english  ENC.units (book units, data.js)                         → units[U1].quiz.best ≥ 80
  *
  * Usage:  node tools/lesson-totals.cjs          prints the PHP constant to paste into Ar.php
@@ -78,7 +78,8 @@ function ui7Math(dir) {
   if (!/l\.review=\/تمارين عامة\/\.test\(l\.title\)/.test(app)) throw Error(dir + ': the review-lesson rule (l.review) changed; update tools/lesson-totals.cjs');
   const C = run(dir, ['data.js']).CURR;
   const lessons = C.semesters.flatMap(s => s.units.flatMap(u => u.lessons)).filter(l => !/تمارين عامة/.test(l.title));
-  const ids = [...C.prerequisites.map(p => p.id), ...lessons.map(l => l.id)];
+  const ids = lessons.map(l => l.id);
+  if (!ids.every(id => /^S\d/.test(id)) || C.prerequisites.some(p => /^S\d/.test(p.id))) throw Error(dir + ': book lesson ids are no longer S…; update Ar::lessonsDone and this tool');
   return { total: ids.length, ids };
 }
 
