@@ -76,7 +76,7 @@ R.home=function(){const m=A.mastery(S.done),nm=who();
   '<p class="goal-message">'+(got>=GOAL?'أحسنت! حقّقت هدف اليوم.':'بقي لك '+ar(GOAL-got)+' نقطة.')+'</p><a class="aside-button" href="'+(all?'#/adv/review':'#/u/'+nl.id)+'">تابع التعلّم <span aria-hidden="true">←</span></a></section>'+
   '<section class="level-card"><div class="aside-heading"><h2>شجرتك تكبر</h2><span class="aside-icon">'+ic('star')+'</span></div><div class="level-detail"><div><b>'+A.LV[ri]+' · المستوى '+ar(L.l)+'</b><small>'+ar(L.x)+' / '+ar(L.need)+' نقطة للمستوى التالي</small></div><img src="../shared/img/rank-'+(ri+1)+'.webp" alt="" width="56" height="56"></div>'+
   '<div class="level-track" role="img" aria-label="التقدّم نحو المستوى التالي"><i style="width:'+Math.round(L.x/L.need*100)+'%"></i></div>'+
-  '<div class="growth-stats"><span><b>'+ar(S.streak||0)+'</b><small>يوم متتالٍ</small></span><span><b>'+ar(m.lessons)+'</b><small>درسًا أتقنته</small></span></div></section></aside></div></div>';
+  '<div class="growth-stats"><span><b>'+(S.streak?ar(S.streak):'صفر')+'</b><small>يوم متتالٍ</small></span><span><b>'+(m.lessons?ar(m.lessons):'صفر')+'</b><small>درسًا أتقنته</small></span></div></section></aside></div></div>';
  return h+'<p class="source-note mut small">'+esc(G.source)+'</p>'};
 R.after_home=()=>{const b=A.$('#tomap');if(b)b.onclick=()=>{const t=A.$('#g3-map');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})};const rv=A.$('#rvgo');if(rv)rv.onclick=startReview};
 // ———— صفحة الدرس ————

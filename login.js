@@ -62,7 +62,7 @@ const GRADES=['','الصف الأول','الصف الثاني','الصف الث�
 const account=()=>{try{return JSON.parse(localStorage.getItem('bustan_account'))}catch(e){return null}};
 const signedIn=()=>!!account();
 const LOGIN=()=>new URL('/account/login',location.href).href+'?return='+encodeURIComponent(new URL('login.html?sync=1',location.href).href);
-let picking=false,pickNote='',checked=false,checkT=0;
+let picking=false,pickNote='',checked=false,checkT=0,late=false;
 // قائمة الخادم لهذا الحساب فقط: ملف محلي لا يظهر إلا إن كان مرتبطًا بطالب سجّله الأهل.
 function accountProfiles(){const r=P.roster(),acc=account();if(!r||!Array.isArray(r.students)||!acc||r.email!==acc.email)return null;
  return r.students.map(s=>{const p=P.find(s.local);return p?{p,s}:null}).filter(Boolean)}
@@ -93,7 +93,7 @@ async function openPreview(path,grade){if(!/^g\d+\/[a-z]+\/$/.test(path)||!isSta
  await freshSync();location.href=path}
 // عامل خدمة كل مادة يخدم sync.js من ذاكرته أولًا: مادة زارها المشرف قبل التحديث تشغّل النسخة القديمة (تُقفل المعاينة) حتى إعادة التحميل.
 // نجلب النسخة الحالية (عامل خدمة الجذر يطلب الشبكة أولًا) ونضعها مكان كل نسخة محفوظة من sync.js قبل فتح المادة.
-async function freshSync(){try{if(!('caches' in window))return;const r=await fetch('sync.js?v=em1',{cache:'no-store'});if(!r.ok)return;const txt=await r.text();if(txt.indexOf('previewBar')<0)return;
+async function freshSync(){try{if(!('caches' in window))return;const r=await fetch('sync.js?v=em1sc3',{cache:'no-store'});if(!r.ok)return;const txt=await r.text();if(txt.indexOf('previewBar')<0)return;
  for(const k of await caches.keys()){const c=await caches.open(k);for(const q of await c.keys())if(/\/sync\.js$/.test(new URL(q.url).pathname))await c.put(q,new Response(txt,{headers:{'Content-Type':'application/javascript; charset=utf-8'}}))}}catch(e){}}
 
 function pick(note){
@@ -101,7 +101,7 @@ function pick(note){
  const a=accountProfiles();
  // على الاتصال: ننتظر قائمة الخادم قبل العرض حتى لا تظهر ملفات قديمة لحظة واحدة.
  if(!checked&&navigator.onLine){
-  if(!checkT)checkT=setTimeout(()=>{checked=true;if(picking)pick(pickNote)},8000);
+  if(!checkT)checkT=setTimeout(()=>{checked=late=true;if(picking)pick(pickNote)},8000);
   say('لحظة، أجهّز أسماء الطلاب');
   show(`<h1>من يتعلّم اليوم؟</h1><p class="sub">نتحقق من حساب العائلة المرتبط بهذا الجهاز...</p>`);return}
  if(!signedIn()){
@@ -112,6 +112,8 @@ function pick(note){
   if(navigator.onLine&&!note&&!kicked)location.replace(LOGIN());// جهاز أُغلقت جلسته: تبقى رسالة sync.js ظاهرة
   return}
  say(note||'من سيتعلّم اليوم؟');if(pose!=='welcome')setPose('idle');
+ // انتهت مهلة الانتظار ولم يصل جواب الخادم: بطء اتصال، لا حساب بلا طلاب. تظهر القائمة وحدها حين تصل.
+ if((!a||!a.length)&&late){say('الاتصال بطيء');show(`<h1>من يتعلّم اليوم؟</h1><p class="sub">الاتصال بطيء ولم تصل أسماء الطلاب بعد. ننتظرها، وتظهر هنا وحدها حين تصل.</p><div class="actions"><button type="button" class="btn" id="retry">إعادة المحاولة</button></div>`);$('#retry').onclick=()=>location.reload();return}
  if(!a||!a.length){show(`<h1>من يتعلّم اليوم؟</h1><p class="sub">لم يُضف الأهل طلابًا إلى الحساب بعد. أضف كل طالب مع صفه من صفحة الحساب.</p><div class="actions"><a class="btn${isStaff()?' ghost':''}" href="${esc(ACCOUNT)}">إضافة الطلاب</a></div>${previewBlock()}${note?`<p class="msg ok">${esc(note)}</p>`:''}`);bindPreview();return}
  show(`<h1>من يتعلّم اليوم؟</h1><p class="sub">${pinOn()?'اختر اسمك، ثم اكتب رقمك السري.':'اضغط على اسمك لتبدأ.'}</p>
   <div class="profiles">${a.map(({p,s})=>{const subj=Array.isArray(s.subjects)?(s.subjects.length?s.subjects.join('، '):'لا مواد مفعّلة'):'';
@@ -119,7 +121,7 @@ function pick(note){
   ${manageLink()}${previewBlock()}
   ${note?`<p class="msg ok">${esc(note)}</p>`:''}`);bindPreview();
  view.querySelectorAll('.pcard[data-id]').forEach(b=>b.onclick=()=>{const p=P.find(b.dataset.id);if(!pinOn()){picking=false;done(p);return}p.pin?enter(p):setpin(p)})}
-addEventListener('bustan-roster',()=>{checked=true;clearTimeout(checkT);if(picking)pick(pickNote)});
+addEventListener('bustan-roster',()=>{checked=true;late=false;clearTimeout(checkT);if(picking)pick(pickNote)});
 function enter(p){
  picking=false;
  say(`أهلًا ${p.name}! اكتب رقمك السري`);setPose('idle');

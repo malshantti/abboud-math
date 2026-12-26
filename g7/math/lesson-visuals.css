@@ -30,3 +30,4 @@ body[data-route=lesson] .page{max-width:1140px}.visual-lesson-heading{padding:11
 /* رأس الدرس المضغوط */body[data-route=lesson] .page>.back,body[data-route=lesson] #app>.back{margin:0 0 2px;padding:4px 0;font-size:15px}.visual-lesson-heading{padding:0 0 10px!important}.visual-lesson-heading h1{margin:0 0 4px!important}
 @media(max-width:420px){.lv-nav{gap:6px}.lv-nav button{white-space:normal;line-height:1.3;padding:8px 10px;font-size:14px}}
 #lv-equation{direction:ltr;unicode-bidi:isolate}
+[data-theme=dark] .visual-lesson{--mut:#aeb59c;--tx:#eef0e6;--tx2:#d5dcc9;--gd:#b9d58f;--gl:#2c3520;--nav:#22271a;--lip:#46523a;--bg:#171a12}

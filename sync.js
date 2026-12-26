@@ -432,7 +432,7 @@ function early(){try{const g=+((location.pathname.match(/\/g(\d)\//)||[])[1]||0)
   if(go.getBoundingClientRect().top+scrollY<innerHeight*1.2)return;
   let bq=null;for(const c of document.querySelectorAll('#app .card, main .card')){const b=c.querySelector('b');if(b&&/^تمرين/.test(b.textContent.trim())&&c.querySelector('details')&&c.querySelector('.tag')){bq=c;break}}
   const box=document.createElement('section');box.id='bustan-early';box.className='card';box.setAttribute('aria-label','ابدأ بسؤال');
-  box.style.cssText='border:2px solid #1d5fa8;border-radius:14px;padding:12px;margin:10px 0;background:#f2f7fd';
+  box.style.cssText='border:2px solid var(--blue,var(--b,#1d5fa8));border-radius:14px;padding:12px;margin:10px 0;background:var(--blue-bg,var(--bl,#f2f7fd));color:var(--tx,#29392b)';
   box.innerHTML='<b style="display:block;margin-bottom:6px">'+(bq?'ابدأ بسؤال من كتابك':'جاهز؟ ابدأ بأسئلة الدرس')+'</b>';
   if(bq){const cl=bq.cloneNode(true);cl.removeAttribute('id');cl.style.cssText='margin:6px 0;box-shadow:none';box.appendChild(cl)}
   const act=[...document.querySelectorAll('h3')].find(x=>x.textContent.trim()==='نشاط');if(!bq&&act){const j=document.createElement('button');j.type='button';j.className='btn ghost';j.textContent='جرّب نشاط الكتاب';j.style.cssText='min-height:44px;margin:6px 0 0 8px';j.onclick=()=>act.scrollIntoView({behavior:'smooth',block:'start'});box.appendChild(j)}

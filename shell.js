@@ -69,7 +69,7 @@ const starsW=n=>n<=0?'لا نجوم بعد':n===1?'نجمة واحدة':n===2?'�
 // view(): السجلّ، ولا يقلّ عن سلسلة الطفل ونجومه في مواده قبل السجلّ (فلا تظهر ٠ لطفل له سلسلة يوم يصل السجلّ).
 const learnStats=()=>{try{const J=window.JOURNAL;return J?(J.view?J.view():J.summary()):null}catch(e){return null}};
 function paintLearn(a){const st=learnStats()||{streak:0,stars:0,activeToday:false};
- a.innerHTML='<span class="bk-learn-f" aria-hidden="true">🔥</span><b>'+AD(st.streak)+'</b><span class="bk-learn-s" aria-hidden="true">⭐</span><b class="bk-learn-n">'+AD(st.stars)+'</b>';
+ a.innerHTML='<span class="bk-learn-f" aria-hidden="true">🔥</span><b>'+(st.streak>0?AD(st.streak):'')+'</b><span class="bk-learn-s" aria-hidden="true">⭐</span><b class="bk-learn-n">'+(st.stars>0?AD(st.stars):'')+'</b>';
  a.classList.toggle('bk-learn-today',!!st.activeToday);
  const l='سلسلة التعلّم: '+daysW(st.streak)+'. نجومك: '+starsW(st.stars)+'. افتح صفحتي';a.setAttribute('aria-label',l);a.title=l}
 function learnBadge(){

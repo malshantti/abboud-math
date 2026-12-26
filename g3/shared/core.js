@@ -35,7 +35,9 @@ function addXP(n){n=window.BK_XP?window.BK_XP(n):n;S.xp+=n;const t=today();S.day
 const LV=['بذرة','برعم','شتلة','غصن','شجيرة','شجرة','زيتونة','بستان'];
 const lvl=()=>{let l=1,need=100,x=S.xp;while(x>=need&&l<99){x-=need;l++;need=Math.round(need*1.25)}return{l,x,need}};
 // القلوب لم تعد تتغيّر (ll3)، فعدّادها مخفيّ في الرأس (والقيمة المحفوظة S.hearts تبقى كما هي).
-function hdr(){const L=lvl();$('#hstreak').textContent=ar(S.streak);$('#hpts').textContent=ar(S.xp);const hh=$('#hhearts');if(hh){const pill=hh.closest('.pill');if(pill)pill.hidden=true}
+// الصفر العربي يشبه النقطة: نكتبه كلمة في العدّادات.
+const zr=n=>n?ar(n):'صفر';
+function hdr(){const L=lvl();$('#hstreak').textContent=zr(S.streak);$('#hpts').textContent=zr(S.xp);const hh=$('#hhearts');if(hh){const pill=hh.closest('.pill');if(pill)pill.hidden=true}
  $('#hlvl').textContent=ar(L.l);$('#hlvlname').textContent=LV[Math.min(LV.length-1,Math.floor((L.l-1)/2))];$('#hxp').style.width=Math.round(L.x/L.need*100)+'%';$('#hxp').setAttribute('role','progressbar');$('#hxp').setAttribute('aria-valuemin','0');$('#hxp').setAttribute('aria-valuemax','100');$('#hxp').setAttribute('aria-valuenow',String(Math.round(L.x/L.need*100)));$('#hxpt').textContent=ar(L.x)+' / '+ar(L.need)}
 // الصوت: ملفات مسجّلة فقط، ولا قراءة آلية (T20). إن تعذّر الملفّ يبقى النصّ وحده ويُقال ذلك بوضوح.
 const AUD=window.AR_AUDIO||{};let cur=null;
@@ -150,7 +152,7 @@ function bkLadderScroll(){const l=document.querySelector('.bk-lad-list .cur');if
 R.ach=()=>{const L=lvl(),r=Math.min(LV.length,1+Math.floor((L.l-1)/2)),got=ACH.filter(a=>S.ach.includes(a[0])).length;
  setTimeout(bkLadderScroll,0);
  return '<h2 class="bk-page-h">إنجازاتي</h2>'+bkLadder({names:LV,cur:r,img:k=>'../shared/img/rank-'+k+'.webp',pct:Math.round(L.x/L.need*100),left:ar(L.need-L.x)+' نقطة للوصول إلى المستوى '+ar(L.l+1),sub:'المستوى '+ar(L.l)+' · '+ar(S.xp)+' نقطة',rung:k=>k===LV.length?'من المستوى '+ar(2*k-1):'المستويان '+ar(2*k-1)+' و'+ar(2*k)})+
- '<div class="bk-stats"><div><b>'+ar(S.xp)+'</b><small>مجموع النقاط</small></div><div><b>'+ar(S.streak)+'</b><small>يوم متتالٍ</small></div><div><b>'+ar(S.qs)+'</b><small>سؤالًا أُجيب عنه</small></div><div><b>'+ar(got)+'</b><small>إنجاز</small></div></div>'+
+ '<div class="bk-stats"><div><b>'+zr(S.xp)+'</b><small>مجموع النقاط</small></div><div><b>'+zr(S.streak)+'</b><small>يوم متتالٍ</small></div><div><b>'+zr(S.qs)+'</b><small>سؤالًا أُجيب عنه</small></div><div><b>'+zr(got)+'</b><small>إنجاز</small></div></div>'+
  '<div class="bk-sec-h"><h2>الإنجازات</h2><span>'+ar(got)+' من '+ar(ACH.length)+'</span></div><div class="ach">'+ACH.map(a=>{const ok=S.ach.includes(a[0]);return '<div class="'+(ok?'on':'lock')+'">'+ic(a[4])+(ok?'':bkLock)+'<b style="display:block">'+a[1]+'</b><small class="mut">'+a[2]+'</small></div>'}).join('')+'</div>'};
 // تقرير الأهل
 // يُفتح التقرير بالرقم السري للأهل نفسه المستخدم في الصفّين السادس والثامن (bustan_parent، من ٤ إلى ٦ أرقام)،

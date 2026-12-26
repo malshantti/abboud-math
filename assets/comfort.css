@@ -37,3 +37,8 @@ header a.brand{min-height:44px;display:inline-flex;align-items:center}
  nav.tabs>a:not(.on)>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
  nav.tabs>a svg{width:26px;height:26px}
 }
+/* شريط الاختيار بلون الموقع في كل الصفوف، وزر الخروج من التدريب بحجم مناسب للإصبع */
+input[type=range]{accent-color:var(--pri,var(--g,#647b43));min-height:32px}
+.qbar .x{min-width:44px;min-height:44px}
+.activity-group{margin:22px 0 10px;font-size:20px}
+.btn:disabled{background:#cfd2c4!important;color:#565b4b!important;box-shadow:0 4px 0 #b3b6a6!important}[data-theme=dark] .btn:disabled{background:#343c2c!important;color:#b9c0a9!important;box-shadow:none!important}

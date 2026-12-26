@@ -31,7 +31,9 @@ R.home=function(part){
 const oldPlay=R.play,oldLab=R.lab,oldBasics=R.basics;
 function cards(html,kind,scope){
  const t=document.createElement('template');t.innerHTML=html;
- const grid=t.content.querySelector('.grid');if(!grid)return html;
+ // المختبر قد يعرض أكثر من مجموعة (محاكاة، تدريبات، أنشطة الكتاب، ورشة): نُبقيها كلها مع عناوينها.
+ const grids=[...t.content.querySelectorAll('.grid')];if(!grids.length)return html;
+ grids.forEach(grid=>{
  grid.classList.add('activity-grid');
  grid.querySelectorAll('.tile').forEach((tile,i)=>{
   const href=tile.getAttribute('href'),id=href.split('/').pop(),heading=tile.querySelector('b');
@@ -51,7 +53,9 @@ function cards(html,kind,scope){
   const end=document.createElement('span');end.className='activity-start';end.innerHTML=(kind==='lab'?'افتح النشاط':'ابدأ التدريب')+ic('arrow');tile.append(end);
   tile.style.setProperty('--delay',Math.min(i,5)*35+'ms');
  });
- return grid.outerHTML;
+ });
+ const full=grids.filter(g=>g.querySelector('.tile'));
+ return full.map(g=>{const h=g.previousElementSibling;return (full.length>1&&h&&h.tagName==='H3'?'<h3 class="activity-group">'+h.innerHTML+'</h3>':'')+g.outerHTML}).join('');
 }
 R.play=function(scope){scope=scope==='all'||U.some(u=>u.id===scope)?scope:U[0].id;
  return banner('تعلّم باللعب','مغامرة صغيرة، وفكرة تثبت',science?'طابق المفاهيم، واختبر فهمك، وحل مسائل من الوحدة التي تختارها.':'طابق المفردات، وأكمل الأبيات، وراجع ما تعلّمته في الوحدة التي تختارها.','zaytoun-celebrate')+scopeSelect(scope,'play')+cards(oldPlay(),'play',scope)+'<p class="source-note">'+ic('book')+' هذه تدريبات إضافية من الموقع، وليست نقلًا لأسئلة الكتاب.</p>';

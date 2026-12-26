@@ -290,3 +290,7 @@ h2{font-size:25px}h3{font-size:21px}
 .endnote{font-weight:800;margin:10px 0 0}.rvres{text-align:start;margin:10px auto 0;max-width:460px}
 @media(prefers-reduced-motion:reduce){.chip.reveal{animation:none}}
 [data-theme=dark] .fbstep{color:#8fae6d}
+.g3-lab svg text:not([fill]){fill:var(--tx)}
+@media(max-width:420px){.g3-step td,.g3-step th{padding:4px 6px}.g3-step table{font-size:18px;max-width:100%}}
+@media(max-width:600px){.garden-hero::before{background:linear-gradient(to left,#f1f2e5 0%,#f1f2e5f5 60%,#f1f2e5d9 82%,#f1f2e566 100%)}}
+[data-theme=dark] .garden-copy .hero-footnote,[data-theme=dark] .garden-copy a:not(.btn):not(.garden-cta){color:#55623a}[data-theme=dark] .g3-grp-box>b{color:#b9d58f}
