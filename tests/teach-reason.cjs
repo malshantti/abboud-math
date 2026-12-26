@@ -13,6 +13,21 @@ for (const f of ['g4/math/std.js', 'g4/arabic/std.js', 'g4/english/std.js', 'g4/
   ok(s.includes('const MIS=[') && s.includes('const misFor=(e,q)=>'), f + ': the reasons are a plain rule and two common mistakes for the kind of question');
 }
 
+// the rules are tried in order and the first one that matches the explanation wins, so a broad rule must not come before a
+// narrower one that its words also match (the comparison of whole numbers once got the rule on hundredths, since «الرقمان» matched «رقمان»)
+{
+  const s = fs.readFileSync(path.join(root, 'g4/math/std.js'), 'utf8'); const i = s.indexOf("if(id==='teach'){") + 17, j = s.indexOf('const qs=[]', i);
+  const { misFor } = new Function(s.slice(i, j) + ';return {misFor};')();
+  // sample the real generators (mgen.js, mgen2.js) so a reworded explanation is still checked
+  const vm = require('node:vm'); const ctx = { Math, String, Array, Object, Set, JSON, Number, RegExp }; ctx.window = ctx; vm.createContext(ctx);
+  for (const f of ['g4/math/mgen.js', 'g4/math/mgen2.js']) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx);
+  const own = [['g4cmp', /أول منزلة يختلف/, /^نقارن الأرقام من المنزلة الكبرى/], ['g4decnum', /^ننظر إلى رقم الأجزاء من مئة/, /^ننظر إلى رقم الأجزاء من مئة: إذا كان ٥ أو أكثر نزيد/]];
+  for (const [g, exRe, re] of own) { let seen = 0; ok(typeof ctx.MG[g] === 'function', 'generator ' + g);
+    for (let k = 0; k < 400; k++) { const q = ctx.MG[g](); if (!q || !exRe.test(String(q.ex).replace(/[\u2066-\u2069]/g, ''))) continue; seen++; const M = misFor(q.ex, q);
+      ok(M && re.test(M.r), g + ': the reason for «' + q.ex + '» is its own: ' + (M && M.r)); }
+    ok(seen > 0, g + ': its explanation was sampled'); }
+}
+
 let jsdom; try { jsdom = require('jsdom'); } catch (e) { console.log('teach-reason: ' + checks + ' checks passed (jsdom not installed; real-page part skipped)'); process.exit(0); }
 const { JSDOM, VirtualConsole, ResourceLoader, requestInterceptor } = jsdom;
 const MIME = { js: 'application/javascript', css: 'text/css', json: 'application/json', html: 'text/html', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
@@ -46,7 +61,7 @@ const DIG = /[0-9\u0660-\u0669]/, NUM = /[0-9\u0660-\u0669]+(?:[.,\u066b\u066c][
 const lat = s => String(s).replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 1632)).replace(/[\u066b,]/g, '.').replace(/\u066c/g, '');
 
 (async () => {
-  let reasons = 0, topic = 0, longest = 0, dotsOnly = 0; const per = {};
+  let reasons = 0, topic = 0, longest = 0, dotsOnly = 0; const per = {}, offTopic = [];
   for (const dir of ['g4/math']) { // «أنت المعلم» is a math adventure (std.js adds it only when SUB==='math')
     const w = await open(dir);
     const A = w.APP;
@@ -87,6 +102,11 @@ const lat = s => String(s).replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(
         if (opts[0].includes('…') && !opts[1].includes('…') && !opts[2].includes('…')) dotsOnly++;
         ok(opts.every(o => !/[0-9]/.test(o)), dir + ': the reasons use Arabic-Indic digits only: ' + opts.join(' | '));
         const r0 = cw(opts[0]); if (opts.slice(1).some(o => [...cw(o)].some(w => r0.has(w)))) topic++;
+        // the right reason is about the question and its own explanation: it shares a word with them (harakat, «ال» and a final ة ignored)
+        const STOP = new Set(['على', 'بعد', 'ثم', 'إذا', 'اذا', 'كان', 'عدد', 'كل', 'أو', 'من', 'في', 'هو', 'هي']);
+        const sw = w => { const v = nw(w); return v.length > 4 ? v.replace(/^[فوبل]/, '') : v; };
+        const ew = new Set((plain(q.ex).replace(/^زيتون: شكرًا، الآن فهمت السبب!/, '') + ' ' + plain(prev.q).replace(/^[\s\S]*?سُئل:/, '').replace(/فأجاب:[\s\S]*$/, '')).split(/\s+/).map(sw).filter(w => w.length >= 3 && !STOP.has(w)));
+        if (![...new Set(opts[0].split(/\s+/).map(sw))].some(w => ew.has(w))) offTopic.push(plain(prev.q).replace(/^[\s\S]*?سُئل:/, '').replace(/فأجاب:[\s\S]*$/, '').trim() + ' → ' + opts[0] + ' ⟸ ' + plain(q.ex));
         if (process.env.DUMP) fs.appendFileSync(process.env.DUMP, plain(prev.q).replace(/^[\s\S]*?سُئل:/, '').replace(/فأجاب:[\s\S]*$/, '') + ' → ' + ans + '\n  ✓ ' + opts[0] + '\n  ✗ ' + opts[1] + '\n  ✗ ' + opts[2] + '\n');
         // the explanation shown in the reason question is the question's own explanation with its numbers hidden
         ok(prev.ex === '', dir + ': the question does not show its explanation before the reason question');
@@ -94,6 +114,7 @@ const lat = s => String(s).replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(
     }
     w.close();
   }
+  ok(offTopic.length === 0, 'every right reason is about its question\'s own explanation:\n' + [...new Set(offTopic)].join('\n'));
   ok(reasons >= 20, 'reason questions were built (' + reasons + ')');
   ok(longest <= reasons * 0.5, 'the right reason is the longest in at most half the questions (' + longest + ' of ' + reasons + ')');
   ok(dotsOnly <= reasons * 0.02, 'the right reason is almost never the only one with «…» (' + dotsOnly + ')');
