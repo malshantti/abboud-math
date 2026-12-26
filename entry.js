@@ -112,6 +112,7 @@ function pickLesson(sum,lastId){
  if(lid&&st&&st.lessons[lid]&&!st.lessons[lid].done){const t=L.lessonTitle(sum.subject,lid);if(t)return{id:lid,title:t,href:L.lessonHref(sum.subject,lid),resume:true}}
  return sum.nextLesson?Object.assign({resume:false},sum.nextLesson):null;
 }
+let allOpen=false;
 function learnerHome(){
  const L=window.LEARNER,J=window.JOURNAL,box=$('#learn');if(!box||!L||!J)return;
  // view(): السجلّ، ولا يقلّ عمّا حقّقه الطفل في مواده قبله (LEARNER.legacy)، فلا تظهر سلسلة طفل قديم صفرًا.
@@ -149,9 +150,13 @@ function learnerHome(){
    return `<li><a data-code="${esc(x.subject)}" href="${esc(e.path)}" aria-label="${esc(lbl)}"><span class="ring c-${s.color||'g'}"><svg viewBox="0 0 44 44" width="64" height="64" aria-hidden="true" focusable="false"><circle cx="22" cy="22" r="${R}" class="tr"/>${pc>0?`<circle cx="22" cy="22" r="${R}" class="pr" stroke-dasharray="${(CIR*pc/100).toFixed(2)} ${CIR.toFixed(2)}" transform="rotate(-90 22 22)"/>`:''}</svg><span class="pc" aria-hidden="true">${AR(pc)}٪</span></span><span class="rn" aria-hidden="true">${esc(sname(splitCode(x.subject).s))}<small>${AR(x.done)} / ${AR(x.total)}</small></span></a></li>`}).join('')+`</ul></section>`;
  }
  if(!cont&&!today.length&&!ring.length){box.classList.add('hidden');box.innerHTML='';$('#all-h').classList.add('hidden');return}
- html+=`<p class="ln-all"><a href="#all-h">${svg('swap',18)} كل المواد</a></p>`;
+ // قائمة «كل المواد» تكرّر موادّ الصف نفسها تحت الحلقات، فتُطوى خلف زر يفتحها (إلا عند ?change لتغيير الصف)
+ const fold=!q.has('change');
+ html+=`<p class="ln-all">${fold?`<button type="button" class="ln-all-btn" id="ln-all-btn" aria-expanded="false" aria-controls="all-list">${svg('swap',18)} كل المواد والصفوف</button>`:`<a href="#all-h">${svg('swap',18)} كل المواد</a>`}</p>`;
  box.innerHTML=html;box.classList.remove('hidden');
  $('#all-h').classList.remove('hidden');$('#resume').classList.add('hidden');
+ const all=$('#all-list'),btn=$('#ln-all-btn');
+ if(all&&btn){all.classList.toggle('folded',!allOpen);btn.setAttribute('aria-expanded',String(allOpen));btn.onclick=()=>{const open=allOpen=all.classList.toggle('folded')===false;btn.setAttribute('aria-expanded',String(open));if(open){$('#all-h').scrollIntoView({behavior:'smooth',block:'start'});$('#all-h').focus({preventScroll:true})}}}
  const hp=document.querySelector('#student-home .hero p');if(hp)hp.textContent=cont&&!fresh?'تابع درسك، أو اختر مادة أخرى.':'اختر درسك، وزيتون يرافقك في كل خطوة.';
  box.querySelectorAll('a[data-code]').forEach(a=>a.addEventListener('click',()=>{const x=splitCode(a.dataset.code),e=openable(a.dataset.code);if(e)set('bustan_last',JSON.stringify({grade:x.g,subject:x.s,path:e.path,t:Date.now()}))}));
 }

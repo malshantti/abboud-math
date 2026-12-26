@@ -88,3 +88,17 @@ button,input{font:inherit;color:inherit}a{color:var(--gd)}
 .ln-today a:focus-visible,.ln-rings a:focus-visible,.ln-cont .btn:focus-visible,.ln-all a:focus-visible{outline:3px solid var(--b);outline-offset:2px}
 .all-h{margin:26px 0 0;font-size:22px}.all-h:focus{outline:none}
 @media(max-width:560px){.ln-cont{flex-wrap:wrap}.ln-cont .rt{flex:1 1 calc(100% - 72px)}.ln-cont .btn{flex:1 1 100%}.ln-rings ul{grid-template-columns:1fr 1fr}.ln-rings a{flex-direction:column;text-align:center;gap:4px}}
+/* صفحتي (2026-12-26): بطاقات الحلقات والمواد بتصميم واحد؛ لا تنكسر أسماء المواد، ولا تغطّي «ابدأ» العنوان، والوصف ثلاثة أسطر */
+.ln-rings ul{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.ln-rings a{flex-direction:column;justify-content:center;text-align:center;gap:6px;padding:14px 10px 12px;min-height:0}
+.ln-rings .rn{overflow-wrap:normal;word-break:normal;hyphens:none}
+.ln-all-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:14px;border:1.5px solid var(--line);border-bottom-width:4px;background:var(--card);color:var(--gd);font:700 15px Cairo,sans-serif;cursor:pointer}
+.ln-all-btn:hover{background:var(--bg2)}
+.ln-all-btn:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+#all-list.folded{display:none}
+.subject{flex-direction:column;align-items:flex-start;gap:10px;padding:16px;min-height:0}
+.subject>span:nth-child(2){flex:1;min-width:0}
+.subject .sn{overflow-wrap:normal;word-break:normal}
+.subject .sd{margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.subject .tag{position:static;align-self:flex-start;margin-top:auto;font-size:13px;padding:3px 14px}
+.subject .btn.sm{align-self:flex-start;margin-top:auto}
