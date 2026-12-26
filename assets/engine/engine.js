@@ -536,8 +536,8 @@
       if (args[0]) return viewLesson(args);
       if (!basics.length)
         return '<div class="card empty"><h2>الأساسيات</h2><p class="mut">لا أساسيات في هذه المادة.</p></div>';
-      return '<h2>الأساسيات</h2><div class="grid">' + basics.map(b =>
-        '<a class="tile" href="#/basics/' + esc(b.id) + '"><b>' + esc(b.title || b.id) + '</b>' +
+      return '<h2>الأساسيات</h2><div class="eng-grid">' + basics.map(b =>
+        '<a class="eng-tile" href="#/basics/' + esc(b.id) + '"><b>' + esc(b.title || b.id) + '</b>' +
         '<span class="mut small">' + num(lessonPct(b)) + '%</span></a>').join('') + '</div>';
     }
     /* المختبر والمغامرات: القوائم من المحتوى، والمحاكاة نفسها إضافة مادة
@@ -552,9 +552,9 @@
       if (!items.length && !hook)
         return '<div class="card empty"><h2>' + title + '</h2>' +
           '<p class="mut">أنشطة ' + title + ' تُوصَل عند ترحيل المادة (إضافة مادة).</p></div>';
-      return '<h2>' + title + '</h2><div class="grid">' + items.map((x, i) => {
+      return '<h2>' + title + '</h2><div class="eng-grid">' + items.map((x, i) => {
         const id = x.id || String(i), t = x.title || x.t || id;
-        return '<a class="tile" href="#/' + (kind === 'lab' ? 'lab' : 'adv') + '/' + esc(id) +
+        return '<a class="eng-tile" href="#/' + (kind === 'lab' ? 'lab' : 'adv') + '/' + esc(id) +
           '"><b>' + esc(t) + '</b></a>';
       }).join('') + '</div>';
     }
@@ -605,12 +605,12 @@
       const s = summary();
       return '<h2>تقرير التعلّم</h2><div class="card report-card">' +
         '<p><b>' + esc(s.name || 'الطالب') + '</b> · ' + esc(manifest.title || '') + '</p>' +
-        '<div class="grid">' +
-        '<div class="tile"><b>' + num(s.points) + '</b><span class="mut small">نقطة</span></div>' +
-        '<div class="tile"><b>' + num(s.level) + '</b><span class="mut small">المستوى</span></div>' +
-        '<div class="tile"><b>' + num(s.mastered) + ' / ' + num(s.lessons) +
+        '<div class="eng-grid">' +
+        '<div class="eng-tile"><b>' + num(s.points) + '</b><span class="mut small">نقطة</span></div>' +
+        '<div class="eng-tile"><b>' + num(s.level) + '</b><span class="mut small">المستوى</span></div>' +
+        '<div class="eng-tile"><b>' + num(s.mastered) + ' / ' + num(s.lessons) +
         '</b><span class="mut small">دروس متقنة (' + num(s.percent) + '%)</span></div>' +
-        '<div class="tile"><b>' + num(s.streak) + '</b><span class="mut small">أيام متتالية</span></div>' +
+        '<div class="eng-tile"><b>' + num(s.streak) + '</b><span class="mut small">أيام متتالية</span></div>' +
         '</div><p><button class="btn alt" data-eng-csv>تنزيل CSV</button></p></div>';
     }
 

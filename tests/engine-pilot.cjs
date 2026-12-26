@@ -132,8 +132,8 @@ for (const s of SUBJECTS) {
   /* --- توصيل العيّنة في index.html وsw.js --- */
   const exploreAt = html.indexOf('src="explore.js?v=');
   const pilotTag = s.grade === 5
-    ? '<script defer src="../../assets/engine/pilot.js?v=eu1dc1br1">'
-    : '<script src="../../assets/engine/pilot.js?v=eu1dc1br1">';
+    ? '<script defer src="../../assets/engine/pilot.js?v=eu1dc1br1hb1">'
+    : '<script src="../../assets/engine/pilot.js?v=eu1dc1br1hb1">';
   const pilotAt = html.indexOf(pilotTag);
   check(exploreAt >= 0 && pilotAt > exploreAt,
     tag + ': pilot.js?v=eu1 loads after explore.js' +
@@ -145,12 +145,12 @@ for (const s of SUBJECTS) {
     tag + ': seo guard/intro markers intact');
   const F = JSON.parse(sw.slice(sw.indexOf('F=[') + 2,
     sw.indexOf(']', sw.indexOf('F=[')) + 1));
-  for (const asset of ['../../assets/engine/pilot.js?v=eu1dc1br1',
+  for (const asset of ['../../assets/engine/pilot.js?v=eu1dc1br1hb1',
                        '../../assets/engine/tokens.css?v=engine1',
                        '../../assets/engine/components.css?v=engine1',
-                       '../../assets/engine/engine.css?v=eu1',
+                       '../../assets/engine/engine.css?v=eu1hb1',
                        '../../assets/engine/adapters.js?v=engine1',
-                       '../../assets/engine/engine.js?v=eu1dc1br1',
+                       '../../assets/engine/engine.js?v=eu1dc1br1hb1',
                        'manifest.json'])
     check(F.includes(asset), tag + ': sw.js precaches ' + asset);
   const vSuffix = s.grade === 4
@@ -223,12 +223,12 @@ for (const s of SUBJECTS) {
   const labList = api.render('#/lab');
   check(labList.html.includes('data-list="lab"'),
     tag + ': #/lab list delegates to renderLab hook');
-  check(!labList.html.includes('<div class="grid"></div>'),
+  check(!labList.html.includes('<div class="eng-grid"></div>'),
     tag + ': #/lab list is not an empty grid');
   const playList = api.render('#/play');
   check(playList.html.includes('data-list="adv"'),
     tag + ': #/play list delegates to renderAdventure hook');
-  check(!playList.html.includes('<div class="grid"></div>'),
+  check(!playList.html.includes('<div class="eng-grid"></div>'),
     tag + ': #/play list is not an empty grid');
   const labDetail = api.render('#/lab/x-item');
   check(labDetail.html.includes('data-detail="lab:x-item"'),
@@ -319,7 +319,7 @@ for (const grade of [7, 5, 4]) {
     const out = apiBare.render(route);
     check(out.html.includes(title) &&
           out.html.includes('تُوصَل عند ترحيل المادة') &&
-          !out.html.includes('<div class="grid"></div>'),
+          !out.html.includes('<div class="eng-grid"></div>'),
       'collection: ' + route + ' without hook/items shows explanatory card');
   }
   /* pilot.js يحمّل نسخة المحرك المثبّتة في قوائم F نفسها */
