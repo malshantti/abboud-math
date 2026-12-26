@@ -145,3 +145,6 @@ main:focus,main:focus-visible{outline:none}
 .brand{white-space:nowrap;overflow:hidden}
 @media(max-width:560px){.brand small{display:none}.brand{font-size:16px}.pill{padding:2px 8px;font-size:14px}.stats{gap:4px}.mini{width:30px;height:30px}}
 @media(max-width:380px){.stats .mini:nth-of-type(1){display:none}}
+/* الكسر العموديّ كما في الكتاب (core.js: stack) */
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.05;font-size:.92em;margin:0 2px}
+.frac>span+span{border-top:2px solid currentColor;padding:0 2px}

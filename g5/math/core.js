@@ -41,7 +41,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(
  if(cur){cur.pause();$$('.say.playing').forEach(x=>x.classList.remove('playing'))}
  const a=new Audio('audio/'+AUD[id]);cur=a;b.classList.add('playing');a.onended=a.onerror=()=>b.classList.remove('playing');a.play().catch(()=>b.classList.remove('playing'))});
 // أرقام عربية مشرقية في كلّ النصوص إلا ما وُسم ltr
-function digits(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('.ltr,[dir=ltr],script,style,input,textarea')?2:/[0-9]/.test(n.nodeValue)?1:2});const ns=[];while(w.nextNode())ns.push(w.currentNode);ns.forEach(n=>n.nodeValue=ar(n.nodeValue))}
+function digits(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('.ltr,[dir=ltr],script,style,input,textarea')?2:/[0-9]|[٠-٩]\/[٠-٩]/.test(n.nodeValue)?1:2});const ns=[];while(w.nextNode())ns.push(w.currentNode);ns.forEach(n=>{const v=ar(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v;stack(n)})}
+// الكسر كما في الكتاب: البسط فوق المقام، والعدد الكسري وحدة واحدة: الصحيح يسار الكسر («١ ١/٢٤» في سطر واحد كانت تُقرأ «١١/٢٤»).
+const FRAC=/(?<![٠-٩,\/])(?:([٠-٩]+) )?([٠-٩]+(?:,[٠-٩]+)?)\/([٠-٩]+(?:,[٠-٩]+)?)(?![٠-٩\/]|,[٠-٩])/g;
+function stack(node){const v=node.nodeValue;if(v.indexOf('/')<0||!node.parentElement||node.parentElement.closest('svg,option,title,.frac,.big-n,.visual-lesson'))return;
+ const out=document.createDocumentFragment();let last=0;for(const m of v.matchAll(FRAC)){out.append(v.slice(last,m.index));last=m.index+m[0].length;if(m[1])out.append('\u2066'+m[1]+' ');
+  const f=document.createElement('span'),n=document.createElement('span'),d=document.createElement('span');f.className='frac';f.setAttribute('role','math');f.setAttribute('aria-label',m[2]+' على '+m[3]);n.textContent=m[2];d.textContent=m[3];f.append(n,d);out.append(f);if(m[1])out.append('\u2069')}
+ if(last){out.append(v.slice(last));node.replaceWith(out)}}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2200)}
 const R={};let curRoute='';
 function render(){if(window.APP&&window.APP.stopSim)window.APP.stopSim();const h=location.hash.replace(/^#\/?/,'')||'home';const [r,...a]=h.split('/');curRoute=r;

@@ -75,7 +75,7 @@ for (const l of NEW) for (const [q, a] of l.ex) {
 }
 
 // ---------- 3. generators: recompute every answer from the question text ----------
-const plain = s => String(s).replace(/<span class="frac"[^>]*><span>(\d+)<\/span><span[^>]*>(\d+)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '').replace(/[\u2066\u2069]/g, '').trim();
+const plain = s => String(s).replace(/<span class="frac"[^>]*><span>(\d+)<\/span><span[^>]*>(\d+)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '').replace(/[\u2066-\u2069]/g, '').trim();
 const num = s => { s = plain(s).replace(/°/g, '').trim(); const m = s.match(/^(-?\d+)(?:\/(\d+))?$/); return m ? (m[2] ? +m[1] / +m[2] : +m[1]) : NaN; };
 const N = s => +AR(s);
 const DIE = { 'ظهور عدد زوجي': [2, 4, 6], 'ظهور عدد فردي': [1, 3, 5], 'ظهور عدد أوّلي': [2, 3, 5], 'ظهور عدد أكبر من 3': [4, 5, 6], 'ظهور عدد أصغر من 3': [1, 2], 'ظهور عدد من مضاعفات 3': [3, 6], 'ظهور عدد من عوامل 6': [1, 2, 3, 6], 'ظهور عدد أكبر من 4': [5, 6] };

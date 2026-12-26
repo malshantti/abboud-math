@@ -9,7 +9,7 @@ assert.ok(lesson('U1L1').gen.includes('g4place6'));
 assert.ok(!lesson('U1L1').gen.includes('g4place'));
 assert.ok(lesson('U1L2').gen.includes('g4place')&&lesson('U1L3').gen.includes('g4place'),'Millions lessons retain their seven-digit generator');
 assert.deepEqual(Array.from(lesson('U3L3').gen),['g4div']);assert.deepEqual(Array.from(lesson('U3L4').gen),['g4divr']);
-const nums=s=>String(s).replace(/[,\u2066\u2069]/g,'').match(/\d+/g).map(Number);
+const nums=s=>String(s).replace(/[,\u2066-\u2069]/g,'').match(/\d+/g).map(Number);
 for(const edge of [0,1-Number.EPSILON]){
  random=()=>edge;
  const six=nums(g.g4place6().q).at(-1),seven=nums(g.g4place().q).at(-1);

@@ -295,7 +295,7 @@ async function runPage(humanOverride, historyExtra) {
     document: { readyState: 'complete', getElementById: el, addEventListener() {} },
     fetch: url => {
       fetched.push(url);
-      const rel = path.relative(root, path.resolve(root, 'admin', url.split('?')[0]));
+      const rel = path.relative(root, path.resolve(root, 'admin', url.split('?')[0])).split(path.sep).join('/');
       if (!rel.startsWith('content/review/')) return Promise.reject(new Error('unexpected fetch ' + url));
       let body = rel === 'content/review/human/records.json' && humanOverride ? humanOverride : JSON.parse(read(rel));
       if (rel === REG.HISTORY && historyExtra) body = { lessons: body.lessons.concat(historyExtra.lessons || []), code: body.code.concat(historyExtra.code || []) };
@@ -319,12 +319,14 @@ const arabicDigits = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d
   check((page1.el('review-matrix').innerHTML.match(/data-subject=/g) || []).length === registry.subjects.length, 'matrix has one row per grade and subject');
   if (!human.length) check(!/rv-approved"/.test(page1.el('review-list').innerHTML), 'no lesson is shown as approved while there are no human records');
   const flt = page1.el('review-filters');
-  page1.el('f-subject').value = 'g4-math'; page1.el('f-status').value = 'ai_flagged';
+  // A subject that has a current AI flag today: a flag turns into ai_outdated as soon as its lesson changes.
+  const flagSubject = (registry.lessons.find(l => l.ai.status === 'ai_flagged') || { key: 'g4-math/' }).key.split('/')[0];
+  page1.el('f-subject').value = flagSubject; page1.el('f-status').value = 'ai_flagged';
   flt.listeners.input({ target: { id: 'f-status' } });
-  const flaggedG4 = registry.lessons.filter(l => l.key.startsWith('g4-math/') && l.ai.status === 'ai_flagged').length;
-  check(page1.el('list-summary').textContent.startsWith(arabicDigits(flaggedG4) + ' '), 'filter by subject and AI status');
+  const flaggedCount = registry.lessons.filter(l => l.key.startsWith(flagSubject + '/') && l.ai.status === 'ai_flagged').length;
+  check(page1.el('list-summary').textContent.startsWith(arabicDigits(flaggedCount) + ' '), 'filter by subject and AI status');
   check(/rv-ai flagged/.test(page1.el('review-list').innerHTML) && (human.length || !/rv-approved"/.test(page1.el('review-list').innerHTML)), 'AI-flagged lessons use AI styling, never approval styling');
-  check(page1.el('checklist-link').href.endsWith('checklists/g4-math.csv'), 'checklist download follows the subject filter');
+  check(page1.el('checklist-link').href.endsWith('checklists/' + flagSubject + '.csv'), 'checklist download follows the subject filter');
   check(/وكيل ذكاء اصطناعي/.test(page1.el('review-list').innerHTML) && !/[A-Z]-[a-z]+-teacher/.test(page1.el('review-list').innerHTML) && !/>ok</.test(page1.el('review-list').innerHTML), 'AI notes name an AI agent, never an internal agent id or a bare "ok"');
 
   // With one valid current approval, one stale approval and invalid records of every kind.
