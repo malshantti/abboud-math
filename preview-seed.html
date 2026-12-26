@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>seed</title><script>
+const day=(o=0)=>{const d=new Date(Date.now()-o*864e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const set=(k,v)=>{localStorage.setItem(k,v);localStorage.setItem('bustan_p_pA__'+k,v)};
+localStorage.setItem('bustan_profiles',JSON.stringify([{id:'pA',name:'سارة',avatar:'idle',pin:null,salt:null,created:1},{id:'pB',name:'رفعت',avatar:'idle',pin:null,salt:null,created:2}]));
+localStorage.setItem('bustan_session',JSON.stringify({id:'pA',t:1}));localStorage.setItem('bustan_owner','pA');localStorage.setItem('bustan_p_pA__store_v1','1');localStorage.setItem('bustan_grade','4');
+set('bustan_g4_math_v1',JSON.stringify({xp:30,done:{U1L1:90},log:[{t:Date.now()-3e5,k:'U1L1',pc:90}]}));
+location.href='./?hub=1';
+</script>
