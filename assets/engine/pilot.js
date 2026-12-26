@@ -177,7 +177,7 @@
   ROUTES.forEach(r => { R[r] = loading; });
 
   const ENGINE_BASE = '../../assets/engine/';
-  [['tokens.css', 'engine1'], ['components.css', 'engine1'], ['engine.css', 'eu1']].forEach(([f, v]) => {
+  [['tokens.css', 'engine1'], ['components.css', 'engine1'], ['engine.css', 'eu1hb1']].forEach(([f, v]) => {
     const l = document.createElement('link');
     l.rel = 'stylesheet';
     l.href = ENGINE_BASE + f + '?v=' + v;
@@ -198,7 +198,7 @@
     .catch(() => fallbackManifest(C, hasAudio));
 
   loadScript(ENGINE_BASE + 'adapters.js?v=engine1')
-    .then(() => loadScript(ENGINE_BASE + 'engine.js?v=eu1dc1br1'))
+    .then(() => loadScript(ENGINE_BASE + 'engine.js?v=eu1dc1br1hb1'))
     .then(() => manifestP)
     .then(boot)
     .catch(fail);
@@ -479,7 +479,8 @@
           document.querySelectorAll('.tabs a[data-t]').forEach(a =>
             a.classList.toggle('on', a.dataset.t === out.tab));
         });
-        return out.html;
+        /* أنماط المحرك المشترك محصورة في .eng، فلا تمسّ رأس الصفحة وقائمتها ولا صفحات المحرك القديم. */
+        return '<div class="eng">' + out.html + '</div>';
       };
     });
 

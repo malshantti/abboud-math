@@ -3,3 +3,10 @@ html{min-width:0}.stat-card>h2{font:700 14px/1.8 Cairo,Tahoma,sans-serif;padding
 @media(max-width:1040px){.document-grid{grid-template-columns:1fr}.dashboard-hero{padding:24px}.dashboard-hero img{width:95px}}
 @media(max-width:620px){.quick-grid{grid-template-columns:1fr}.dashboard-hero{padding:22px}.dashboard-hero img{display:none}.top-actions .account-link{display:none}.top-actions .button{font-size:12px;padding:8px}.workspace-bar{padding:14px;position:static}.workspace-actions{width:100%}.workspace-actions button{flex:1}.document-card{padding:18px}.main{padding-inline:16px}.dashboard-hero h1{font-size:29px}.quick-card{padding:18px}.library-filters{align-items:stretch}.library-filters label{width:100%}.library-filters label:first-child{min-width:0}.row-actions .button{flex:1}.topbar .breadcrumb{font-size:12px}.workspace-bar label{min-width:0;width:100%}.workspace-bar input{width:100%}}
 @media(max-width:560px){.stat-card>h2{padding-inline-end:36px;min-height:60px}}
+/* مواد الموقع: كل صف لوحة مثل باقي أقسام اللوحة، وبطاقات المواد داخلها أخفّ منها */
+.course-grade{margin-bottom:20px}
+.course-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.course-grid .course-card{border:2px solid var(--line);border-radius:18px;box-shadow:none;background:var(--bg);padding:18px;gap:10px}
+.course-grid .course-card h3{font-size:19px}
+.course-grid .course-card .course-heading svg{width:26px;height:26px;color:var(--olive);flex:none}
+@media(max-width:620px){.course-grid{grid-template-columns:1fr}}
