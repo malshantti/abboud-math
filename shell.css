@@ -197,3 +197,5 @@
 [data-theme=dark] .g1-page .g1-switch{background:#1c2620;border-color:#46573f;color:var(--ink)}
 [data-theme=dark] .g1-page .g1-hero-copy p{color:#c3d0b8}
 [data-theme=dark] .g1-page .j-lab-picker .g1-selected{background:#24331f!important;color:#cfe3ad!important}
+[data-theme=dark] .g1-page .bk-name,[data-theme=dark] .g1-page .bk-name small{color:var(--ink)}
+[data-theme=dark] .g1-page figcaption{color:var(--ink)}

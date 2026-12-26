@@ -42,3 +42,4 @@ input[type=range]{accent-color:var(--pri,var(--g,#647b43));min-height:32px}
 .qbar .x{min-width:44px;min-height:44px}
 .activity-group{margin:22px 0 10px;font-size:20px}
 .btn:disabled{background:#cfd2c4!important;color:#565b4b!important;box-shadow:0 4px 0 #b3b6a6!important}[data-theme=dark] .btn:disabled{background:#343c2c!important;color:#b9c0a9!important;box-shadow:none!important}
+#rt.pill{color:var(--tx)}
