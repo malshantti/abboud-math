@@ -328,8 +328,8 @@ for (const grade of [7, 5, 4]) {
   // tokens bumped to eu1 with the feedback flow (engine unification step 1)
   check(pilotSrc.includes('engine.js?v=eu1') &&
         !pilotSrc.includes('engine.js?v=engine3') &&
-        pilotSrc.includes("['engine.css', 'eu1']"),
-    'pilot.js loads engine.js/engine.css ?v=eu1 (matches sw.js precache)');
+        pilotSrc.includes("['engine.css', 'eu1hb1']"),
+    'pilot.js loads engine.js/engine.css ?v=eu1… (matches sw.js precache)');
 }
 
 /* --- سلامة التقدّم: الشكل القديم يُقرأ ويُكتب كما هو --- */
