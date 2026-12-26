@@ -132,11 +132,11 @@ for (const s of SUBJECTS) {
   /* --- توصيل العيّنة في index.html وsw.js --- */
   const exploreAt = html.indexOf('src="explore.js?v=');
   const pilotTag = s.grade === 5
-    ? '<script defer src="../../assets/engine/pilot.js?v=pilot6">'
-    : '<script src="../../assets/engine/pilot.js?v=pilot6">';
+    ? '<script defer src="../../assets/engine/pilot.js?v=eu1dc1br1">'
+    : '<script src="../../assets/engine/pilot.js?v=eu1dc1br1">';
   const pilotAt = html.indexOf(pilotTag);
   check(exploreAt >= 0 && pilotAt > exploreAt,
-    tag + ': pilot.js?v=pilot6 loads after explore.js' +
+    tag + ': pilot.js?v=eu1 loads after explore.js' +
     (s.grade === 5 ? ' with defer (G5 scripts are deferred)' : ''));
   check(html.includes('<!-- seo-guard:start -->') &&
         html.includes('<!-- seo-guard:end -->') &&
@@ -145,19 +145,20 @@ for (const s of SUBJECTS) {
     tag + ': seo guard/intro markers intact');
   const F = JSON.parse(sw.slice(sw.indexOf('F=[') + 2,
     sw.indexOf(']', sw.indexOf('F=[')) + 1));
-  for (const asset of ['../../assets/engine/pilot.js?v=pilot6',
+  for (const asset of ['../../assets/engine/pilot.js?v=eu1dc1br1',
                        '../../assets/engine/tokens.css?v=engine1',
                        '../../assets/engine/components.css?v=engine1',
-                       '../../assets/engine/engine.css?v=engine3',
+                       '../../assets/engine/engine.css?v=eu1',
                        '../../assets/engine/adapters.js?v=engine1',
-                       '../../assets/engine/engine.js?v=engine3',
+                       '../../assets/engine/engine.js?v=eu1dc1br1',
                        'manifest.json'])
     check(F.includes(asset), tag + ': sw.js precaches ' + asset);
   const vSuffix = s.grade === 4
-    ? /const V='[^']*-20261216own1-20261216pilot1-20261216pilot6'/
+    ? /const V='[^']*-20261216own1-20261216pilot1(?:-[A-Za-z0-9]+)*-20261216pilot6(?:-[A-Za-z0-9]+)*'/
     : s.grade === 5
-      ? /const V='[^']*-20261216pilot1-20261216pilot5-20261216pilot6'/
-      : /const V='[^']*-20261216pilot4-20261216pilot5-20261216pilot6'/;
+      ? /const V='[^']*-20261216pilot1-20261216pilot5(?:-[A-Za-z0-9]+)*-20261216pilot6(?:-[A-Za-z0-9]+)*'/
+      : /const V='[^']*-20261216pilot4-20261216pilot5(?:-[A-Za-z0-9]+)*-20261216pilot6(?:-[A-Za-z0-9]+)*'/;
+  // later cache tokens may follow the pilot's (the cache convention appends them)
   check(vSuffix.test(sw), tag + ': sw.js version bumped for the pilot');
 
   /* --- مسار الإقلاع بالمحتوى الحقيقي --- */
@@ -324,9 +325,11 @@ for (const grade of [7, 5, 4]) {
   /* pilot.js يحمّل نسخة المحرك المثبّتة في قوائم F نفسها */
   const pilotSrc = fs.readFileSync(
     path.join(root, 'assets/engine/pilot.js'), 'utf8');
-  check(pilotSrc.includes('engine.js?v=engine3') &&
-        !pilotSrc.includes('engine.js?v=engine2'),
-    'pilot.js loads engine.js?v=engine3 (matches sw.js precache)');
+  // tokens bumped to eu1 with the feedback flow (engine unification step 1)
+  check(pilotSrc.includes('engine.js?v=eu1') &&
+        !pilotSrc.includes('engine.js?v=engine3') &&
+        pilotSrc.includes("['engine.css', 'eu1']"),
+    'pilot.js loads engine.js/engine.css ?v=eu1 (matches sw.js precache)');
 }
 
 /* --- سلامة التقدّم: الشكل القديم يُقرأ ويُكتب كما هو --- */

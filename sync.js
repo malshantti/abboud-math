@@ -14,6 +14,13 @@ const J=(k,d)=>{try{const v=JSON.parse(get(k));return v==null?d:v}catch(e){retur
 const web=/^https?:$/.test(location.protocol);
 const subjectMatch=location.pathname.match(/\/(g\d+)\/([a-z]+)\//),subject=subjectMatch?subjectMatch[1]+'-'+subjectMatch[2]:null;
 const entryPage=!subject;// السحب من الخادم يجري في صفحات الدخول فقط، قبل أن يقرأ موقع المادة حالته.
+// حدود الخادم (SyncController::MAX_ITEMS و MAX_VALUE): ٤٠ مفتاحًا على الأكثر في الطلب الواحد، فنرسل على دفعات؛
+// وقيمة أكبر من مليون بايت لا يحفظها الخادم، فتبقى محلية ومعلّقة ولا تُسحب فوقها نسخة الخادم الأقدم.
+const SYNC_BATCH=40,MAX_VALUE=1000000;
+const bytes=v=>{try{return typeof TextEncoder==='function'?new TextEncoder().encode(v).length:unescape(encodeURIComponent(v)).length}catch(e){return v.length*3}};
+const batches=items=>{const ks=Object.keys(items),out=[];for(let i=0;i<ks.length;i+=SYNC_BATCH){const b={};ks.slice(i,i+SYNC_BATCH).forEach(k=>b[k]=items[k]);out.push(b)}return out};
+// يرسل المفاتيح على دفعات؛ الرفض من كل الدفعات، والقيم من آخر ردّ (يحمل كل مفاتيح الطالب المحفوظة).
+async function putAll(path,method,items){let res=null;const rejected=[];for(const b of batches(items)){res=await api(path,{method,body:{items:b}});(res.rejected||[]).forEach(k=>rejected.push(k))}return res&&{...res,rejected}}
 const fnv=s=>{if(s==null)return'∅';let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)>>>0;return s.length+':'+h.toString(36)};
 // الحساب إلزامي: صفحة اختيار الطالب تتحقق دائمًا من الحساب المرتبط بهذا الجهاز وتعرض أبناءه فقط.
 if(web&&(new URLSearchParams(location.search).get('sync')==='1'||/\/login\.html$/.test(location.pathname)))set(K.on,'1');
@@ -256,15 +263,19 @@ async function sync(){
   // لا يُنشأ طالب من الجهاز: يضيف الأهل أبناءه من صفحة الحساب. يُربط الملف المحلي فقط إن كان الخادم يعرفه.
   const s=session.students.find(x=>x.local_id===p.id);if(!s)continue;
   st.map[p.id]=s.id;st.base[p.id]={};
-  const items={},now=Date.now();Object.entries(data).forEach(([k,v])=>{if(typeof v==='string')items[k]={value:v,updated:now}});
-  let res;try{res=await api('students/'+s.id+'/import',{method:'POST',body:{items}})}catch(e){if(e.message==='auth')throw e;continue}// يُعاد في الجولة التالية
-  Object.keys(items).forEach(k=>{if(res.items[k]&&res.items[k].value===items[k].value)st.base[p.id][k]=fnv(items[k].value)});
+  const items={},now=Date.now();Object.entries(data).forEach(([k,v])=>{if(typeof v==='string'&&bytes(v)<=MAX_VALUE)items[k]={value:v,updated:now}});
+  let res;try{res=await putAll('students/'+s.id+'/import','POST',items)}catch(e){if(e.message==='auth')throw e;continue}// يُعاد في الجولة التالية
+  // الخادم دمج نسخة الجهاز مع نسخة الحساب: نأخذ المدمجة فورًا، فلا تُرفع النسخة المحلية القديمة (ومعها epoch قديم) مرة أخرى.
+  const got={},refusedI=(res&&res.rejected)||[];
+  Object.keys(items).forEach(k=>{const v=res&&res.items&&res.items[k];if(!v||typeof v.value!=='string'||refusedI.includes(k)||k==='bustan_grade')return;
+   if(v.value===items[k].value)st.base[p.id][k]=fnv(v.value);else got[k]=v.value});
+  if(Object.keys(got).length){try{await P.restore({app:'bustan-backup-v1',profiles:[P.find(p.id)||p],data:{[p.id]:got}},{sync:true});Object.entries(got).forEach(([k,v])=>st.base[p.id][k]=fnv(v))}catch(e){}}
   save();
  }
  // ٢) قائمة الطلاب على هذا الجهاز تُستبدل بقائمة الخادم (لا دمج): كل طالب سجّله الأهل يصير له ملف هنا،
  //    والملفات المحلية غير المرتبطة بأي طالب لا تُحذف أبدًا: يبقى تقدّمها محفوظًا على الجهاز، وتُسجَّل في حالة المزامنة (st.unlinked)
  //    ليربطها الأهل لاحقًا بطالب من صفحة الحساب، ولا تُرفع إلى الخادم قبل ربطها.
- for(const [lid,sid] of Object.entries(st.map))if(!servers.has(sid)){delete st.map[lid];delete st.base[lid]}
+ for(const [lid,sid] of Object.entries(st.map))if(!servers.has(sid)){delete st.map[lid];delete st.base[lid];if(st.rej)delete st.rej[lid]}
  const gData=entryPage&&get(GUEST)==='1'?guestProgress(P):null;let gUsed=false;
  if(entryPage){
   const bySid=new Map(Object.entries(st.map).map(([l,s])=>[s,l]));
@@ -292,27 +303,40 @@ async function sync(){
  // ٣) رفع ما تغيّر محليًا، وسحب ما تغيّر على الخادم (السحب في صفحات الدخول فقط).
  backup=P.backup();
  for(const [lid,sid] of Object.entries(st.map)){
-  const p=P.find(lid);if(!p){delete st.map[lid];delete st.base[lid];save();continue}
+  const p=P.find(lid);if(!p){delete st.map[lid];delete st.base[lid];if(st.rej)delete st.rej[lid];save();continue}
   const data=backup.data[lid]||{},base=st.base[lid]||(st.base[lid]={}),items={},now=Date.now();
   // وقت التغيير الحقيقي لكل مفتاح (أول مرة لاحظنا القيمة الجديدة)، لا وقت الرفع: جهاز كان بلا إنترنت لا يغلب تقدّمًا أحدث منه.
   const chg=(st.chg||(st.chg={}))[lid]||(st.chg[lid]={});
-  Object.entries(data).forEach(([k,v])=>{if(k!=='bustan_grade'&&typeof v==='string'&&base[k]!==fnv(v)){const h=fnv(v);if(!chg[k]||chg[k][0]!==h)chg[k]=[h,now];items[k]={value:v,updated:chg[k][1]}}});
+  // مفتاح رفضه الخادم (اشتراك لا يشمل المادة) لا يُعدّ مُزامَنًا: يبقى معلّقًا هنا، ولا يُعاد إرساله في كل جولة،
+  // بل حين يتغيّر الاشتراك أو بعد ساعة، أو إن تغيّرت قيمته.
+  const rej=(st.rej||(st.rej={}))[lid]||(st.rej[lid]={}),sig=JSON.stringify(session.access||null);
+  const pending=k=>typeof data[k]==='string'&&base[k]!==fnv(data[k]);
+  Object.entries(data).forEach(([k,v])=>{if(k!=='bustan_grade'&&typeof v==='string'&&base[k]!==fnv(v)){const h=fnv(v);if(!chg[k]||chg[k][0]!==h)chg[k]=[h,now];
+   const r=rej[k];if(r&&r[0]===h&&r[1]===sig&&now-r[2]<3600000)return;
+   if(bytes(v)>MAX_VALUE){rej[k]=[h,sig,now];return}// أكبر من حدّ الخادم: يبقى معلّقًا هنا (لا يُرفع ولا يُسحب فوقه)
+   items[k]={value:v,updated:chg[k][1]}}});
   // السحب في كل الصفحات (صفحات المواد أيضًا، كل دقيقة على الأكثر) حتى يظهر تقدّم الجهاز الآخر
   const pullDue=entryPage||!st.pt||!st.pt[lid]||now-st.pt[lid]>60000;
-  const res=Object.keys(items).length?await api('students/'+sid+'/progress',{method:'PUT',body:{items}}):(pullDue?await api('students/'+sid+'/progress'):null);
+  const res=Object.keys(items).length?await putAll('students/'+sid+'/progress','PUT',items):(pullDue?await api('students/'+sid+'/progress'):null);
   if(res)(st.pt||(st.pt={}))[lid]=now;
   if(!res)continue;
-  const pull={};(res.rejected||[]).forEach(k=>{if(items[k])base[k]=fnv(items[k].value)});// رفضه الخادم (صف آخر أو مادة غير مشمولة): لا يُعاد إرساله، ويبقى محليًا
+  const pull={},refused=res.rejected||[];
+  // مفتاح أُرسل ولم يُرفض ولم يرجع في الردّ: لم يحفظه الخادم (خادم أقدم لا يعرف المفتاح). نعامله كالمرفوض، فلا يُرسل كل ٢٠ ثانية.
+  Object.keys(items).forEach(k=>{if(!refused.includes(k)&&!(res.items&&res.items[k]))refused.push(k)});
+  // رفضه الخادم (صف آخر أو مادة غير مشمولة): يبقى محليًا ومعلّقًا (لا يُعلَّم مُزامَنًا) ويُعاد حين يعود الاشتراك.
+  refused.forEach(k=>{if(items[k])rej[k]=[fnv(items[k].value),sig,now]});
   Object.entries(res.items||{}).forEach(([k,v])=>{if(typeof v.value!=='string'||k==='bustan_grade')return;
-   if(items[k]&&items[k].value===v.value){base[k]=fnv(v.value);delete chg[k];return}
-   // الخادم دمج تقدّم الجهازين: نأخذ النسخة المدمجة. أو قيمة أحدث من جهاز آخر لم تتغيّر هنا.
-   if(data[k]!==v.value&&!(res.rejected||[]).includes(k)&&(items[k]||(v.updated||0)>=(chg[k]?chg[k][1]:0)))pull[k]=v.value;});
+   const sent=items[k]&&!refused.includes(k);
+   if(sent&&items[k].value===v.value){base[k]=fnv(v.value);delete chg[k];delete rej[k];return}
+   // الخادم دمج تقدّم الجهازين: نأخذ النسخة المدمجة. أو قيمة أحدث من جهاز آخر، بشرط ألّا يكون هنا تقدّم لم يُرسَل بعد.
+   if(data[k]!==v.value&&(sent||(!pending(k)&&(v.updated||0)>=(chg[k]?chg[k][1]:0)))){pull[k]=v.value;delete rej[k]}});
   Object.keys(pull).forEach(k=>delete chg[k]);
   if(Object.keys(pull).length){await P.restore({app:'bustan-backup-v1',profiles:[p],data:{[lid]:pull}},{sync:true});Object.entries(pull).forEach(([k,v])=>base[k]=fnv(v))}
   save();
  }
 }
-function guestProgress(P){const out={},re=/^(?:bustan_g\d+_[a-z]+_v\d+|abboud_math_v1|bustan_report_v1)$/;const d=(P.backup().data||{}).pguest;
+// تقدّم الضيف ينتقل إلى الطالب الجديد عند التسجيل، ومعه سجلّ المتعلّم (سلسلته ونجومه؛ خانات أجهزته تبقى صالحة).
+function guestProgress(P){const out={},re=/^(?:bustan_g\d+_[a-z]+_v\d+|abboud_math_v1|bustan_report_v1|bustan_journal_v1)$/;const d=(P.backup().data||{}).pguest;
  if(d){Object.entries(d).forEach(([k,v])=>{if(re.test(k)&&typeof v==='string'&&v!=='null')out[k]=v})}
  else for(let i=0;i<LS.length;i++){const k=LS.key(i);if(k&&re.test(k)){const v=LS.getItem(k);if(v&&v!=='null')out[k]=v}}return Object.keys(out).length?out:null}
 function run(){if(busy)return busy;busy=sync().catch(e=>{if(window.console)console.warn('bustan sync:',e&&e.message)}).finally(()=>{busy=null});return busy}
@@ -351,7 +375,7 @@ var WARM_Q={
  7:{math:['كم يساوي −٣ + ٥ ؟',['٢','−٨','٨'],0],arabic:['ما المبتدأ في جملة «السماءُ صافيةٌ»؟',['السماءُ','صافيةٌ','لا يوجد'],0],english:['Choose the greeting:',['Hello!','Goodbye pen','Table'],0],science:['أيّ ممّا يلي من خصائص الكائنات الحيّة؟',['النمو','الصدأ','الذوبان'],0]},
  8:{math:['أيّ عدد من هذه عدد نسبي؟',['٣ / ٤','√٢','π'],0],arabic:['ما إعراب «الطالبُ» في «نجحَ الطالبُ»؟',['فاعل مرفوع','مفعول به منصوب','مبتدأ مجرور'],0],english:['Choose the correct sentence:',['There are four people in my family.','There is four people in my family.','There am four people in my family.'],0],science:['ما الوحدة الأساسية لبناء الكائن الحي؟',['الخلية','النسيج','العضو'],0]}};
 function warmUp(){try{
- const m=location.pathname.match(/\/g(\d)\/([a-z]+)\//);if(!m||document.getElementById('bWarm'))return;
+ const m=location.pathname.match(/\/g(\d)\/([a-z]+)\//);if(!m||document.getElementById('bWarm'))return;if(document.getElementById('bustan-guest-note')||document.getElementById('bustan-guest-wall')){if((warmUp.n=(warmUp.n||0)+1)<60)setTimeout(warmUp,1500);return}
  const h=location.hash||'';if(h&&!/^#\/?(home(\/\d+)?)?$/.test(h))return; // لا يحجب الروابط المباشرة للدروس
  const k='bustan_warm_g'+m[1]+'_'+m[2];if(localStorage.getItem(k))return;
  const G=WARM_Q[m[1]]||WARM_Q[1],q=G[m[2]]||G.math||WARM_Q[1].math;const en=m[2]==='english';
@@ -369,8 +393,8 @@ function warmUp(){try{
   b.style.cssText='font:700 20px Cairo,sans-serif;min-height:52px;padding:12px;border-radius:14px;border:2px solid #cfe3d3;background:#f3faf4;color:#1d2b20;cursor:pointer';
   b.onclick=()=>{const M=d.querySelector('#bWarmM');if(i!==q[2]){b.style.borderColor='#f59e0b';b.setAttribute('aria-disabled','true');M.textContent='ليست هذه الإجابة. فكّر مرة أخرى وجرّب خيارًا آخر';return}
    b.style.background='#d9f7df';b.style.borderColor='#22c55e';localStorage.setItem(k,String(Date.now()));
-   localStorage.setItem('bustan_quick_stars',String((+localStorage.getItem('bustan_quick_stars')||0)+1));
-   M.innerHTML='<svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f5b301" d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21.1l1.4-7L2 9.3l7-.8z"/></svg><br>أحسنت! ربحت أول نجمة. هيّا إلى الدرس';setTimeout(close,1600)};o.appendChild(b)});
+   
+   M.innerHTML='<svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path fill="#22c55e" d="M9 16.2l-3.5-3.5L4 14.2l5 5 11-11-1.5-1.5z"/></svg><br>أحسنت! هيّا إلى الدرس';const sb=d.querySelector('#bWarmS');if(sb)sb.hidden=true;setTimeout(close,1600)};o.appendChild(b)});
  // ترتيب عشوائي للخيارات حتى لا تكون الإجابة الأولى دائمًا
  [...o.children].sort(()=>Math.random()-.5).forEach(c=>o.appendChild(c));
  document.addEventListener('keydown',key,true);document.body.appendChild(d);setTimeout(()=>{try{o.firstChild.focus()}catch(e){}},50);

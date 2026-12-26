@@ -15,7 +15,7 @@ function check(id,s,seen){const q=s.q,a=s.a,wrong=s.choices.filter(c=>!c.ok).map
  else if(m=q.match(/^ما القيمة العددية للحد (\d*)س ص عندما س = (\d+)، ص = (\d+)؟$/)){seen.add('val2');assert.equal(+a,cf(m[1])*m[2]*m[3])}
  else if(q==='أي الصيغ الآتية حد جبري؟'){seen.add('isTerm');assert.match(a,/^\d+[سصع]$/);wrong.forEach(w=>assert.match(w,/[+−]/))}
  else if(m=q.match(/^ما المتغير في الحد الجبري (\d+)([سصع])؟$/)){seen.add('vari');assert.equal(a,m[2])}
- else if(m=q.match(/^يربح لاعب (\d+) (?:نقاط|نقطتان).*فاز ([سصع]) مرة/)){seen.add('word');assert.equal(a,m[1]+m[2])}
+ else if(m=q.replace('لاعب نقطتين','لاعب 2 نقطتين').match(/^يربح لاعب (\d+) (?:نقاط|نقطتين).*فاز ([سصع]) مرة/)){seen.add('word');assert.equal(a,m[1]+m[2])}
  else if(m=q.match(/^ما القيمة العددية للمقدار (\d+)س ([+−]) (\d+)ص عندما س = (\d+)، ص = (\d+)؟$/)){seen.add('eval2');assert.equal(+a,m[1]*m[4]+(m[2]==='+'?1:-1)*m[3]*m[5])}
  else if(m=q.match(/^ما القيمة العددية للمقدار (\d+)س \+ (\d+) عندما س = (\d+)؟$/)){seen.add('evalC');assert.equal(+a,m[1]*m[3]+ +m[2])}
  else if(m=q.match(/^ما عدد الحدود في المقدار الجبري (.+)؟$/)){seen.add('count');assert.equal(+a,m[1].split(/ [+−] /).length)}
@@ -30,7 +30,7 @@ function check(id,s,seen){const q=s.q,a=s.a,wrong=s.choices.filter(c=>!c.ok).map
  else if(m=q.match(/^أبسّط: (\d+)س \+ (\d+)ص \+ (\d+)س$/)){seen.add('mixed');assert.equal(a,`${+m[1]+ +m[3]}س + ${m[2]}ص`)}
  else if(m=q.match(/^أبسّط: (\d+)س \+ (\d*)ص \+ (\d+)ص − (\d*)س$/)){seen.add('four');assert.equal(a,`${TM(m[1]-cf(m[4]),'س')} + ${TM(cf(m[2])+ +m[3],'ص')}`)}
  else if(m=q.match(/^مستطيل طوله (\d+)س سم وعرضه (\d*)س سم/)){seen.add('perim3');assert.equal(a,`${2*(+m[1]+cf(m[2]))}س سم`)}
- else if(m=q.match(/عمل (\d+) (?:أيام|يومين) في الأسبوع الأول و (\d+) (?:أيام|يومين)/)){seen.add('wage');assert.equal(a,`${+m[1]+ +m[2]}س`)}
+ else if(m=q.replace(/(عمل|و) يومين/g,'$1 2 يومين').match(/عمل (\d+) (?:أيام|يومين) في الأسبوع الأول و (\d+) (?:أيام|يومين)/)){seen.add('wage');assert.equal(a,`${+m[1]+ +m[2]}س`)}
  else if(m=q.match(/^(\d+)([سصع]) × (\d+)([سصع]) = ؟$/)){seen.add('mul');assert.equal(a,`${m[1]*m[3]}${m[2]} ${m[4]}`)}
  else if(m=q.match(/^(\d+)\(س ([+−]) (\d+)\) = ؟$/)){seen.add('dist');assert.equal(a,`${m[1]}س ${m[2]} ${m[1]*m[3]}`)}
  else if(m=q.match(/^(\d+)س\((\d+) \+ (\d+)ص\) = ؟$/)){seen.add('distT');assert.equal(a,`${m[1]*m[2]}س + ${m[1]*m[3]}س ص`)}

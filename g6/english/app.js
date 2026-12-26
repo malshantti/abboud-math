@@ -120,9 +120,11 @@ function start(id,mode,quiz){const u=E.byId[id];if(!u)return go('#/home');const 
  if(!qs.length){page('تدريب',`<a class="back" href="${back(id)}">${I('back','ic')} رجوع</a><div class="note">لا توجد أسئلة من هذا النوع لهذه الوحدة بعد.</div>`,'home');return}
  SES={id,mode,quiz,qs,i:0,ok:0,res:[],z:{}};SES.zp=AU.zay(quiz?15:mode==='order'?14:mode==='spell'?13:mode==='listen'?11:10);show()}
 const back=id=>/^F/.test(id)?'#/f/'+id:'#/u/'+id;
+// الخروج بعد الإجابة عن سؤال واحد على الأقل يسأل أولًا، لأن نتيجة الجولة لا تُحفظ إلا في نهايتها
+document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('.qtop-en .back');const s=SES;if(!x||!s||!s.res.length||s.i>=s.qs.length||!window.BUSTAN_QUIT)return;e.preventDefault();BUSTAN_QUIT.ask({opener:x,onLeave:()=>{location.hash=x.getAttribute('href')}})});
 const modeName={mix:'تدريب',listen:'استماع',spell:'إملاء',order:'ترتيب الحوار',grammar:'قواعد',review:'مراجعة الأخطاء',place:'تحديد المستوى'};
 function show(){const s=SES,q=s.qs[s.i];const u=E.byId[s.id];const lab=s.quiz?'اختبار':modeName[s.mode];
- const top=`<div class="qtop-en"><a class="back" href="${s.mode==='place'?'#/home':back(s.id)}">${I('x','ic')}</a><div class="bar"><i style="width:${100*s.i/s.qs.length}%"></i></div><b class="qcount">السؤال ${s.i+1} من ${s.qs.length}</b></div>`;
+ const top=`<div class="qtop-en"><a class="back" href="${s.mode==='place'?'#/home':back(s.id)}" aria-label="إنهاء">${I('x','ic')}</a><div class="bar"><i style="width:${100*s.i/s.qs.length}%"></i></div><b class="qcount">السؤال ${s.i+1} من ${s.qs.length}</b></div>`;
  let body='';const aud=q.audio?`<div class="qa">${AUB(q.audio,{big:1,label:'استمع'})}${speedBar()}</div>`:'';
  if(q.type==='mc'||q.type==='listen'){const arOpt=/[\u0600-\u06FF]/.test(q.ans);body=`${aud}${q.en?`<p class="qen" dir="ltr" lang="en">${esc(q.en).replace('___','<span class="gap">_____</span>')}</p>`:''}<div class="opts-en${arOpt?' ar':''}">${q.opts.map((o,i)=>`<button class="opt" type="button" data-i="${i}" ${arOpt?'':'dir="ltr" lang="en"'}>${esc(o)}</button>`).join('')}</div>`}
  else if(q.type==='pic')body=`${aud}<div class="opts-pic">${q.opts.map((o,i)=>`<button class="opt pic" type="button" data-i="${i}" aria-label="الصورة ${i+1}"><img src="bookimg/${o}" alt="" decoding="async"><small>ص ${q.pages[o]}</small></button>`).join('')}</div>`;
@@ -142,7 +144,7 @@ function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor
 function answer(ok,given,btn){const s=SES,q=s.qs[s.i];if(q.done)return;q.done=1;AU.sfx(ok?'ok':'bad');
  document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(q.opts[+b.dataset.i]===q.ans)b.classList.add('ok')});if(btn&&!ok)btn.classList.add('bad');document.querySelectorAll('#chk,.tile-en,.oline').forEach(b=>b.disabled=true);
  if(ok)s.ok++;s.res.push({ok,sk:q.skill});addSkill(q.skill,ok);if(q.type==='listen'||q.type==='order'||q.type==='build')addSkill('listening_all',ok);
- if(s.mode!=='place'){if(ok){S.xp+=(window.BK_XP?window.BK_XP(s.quiz?10:5):(s.quiz?10:5));const w=S.wrong.findIndex(x=>x.u===q.u&&x.s===q.skill);if(s.mode==='review'&&w>=0)S.wrong.splice(w,1)}else if(!S.wrong.some(x=>x.u===q.u&&x.s===q.skill)){S.wrong.push({u:q.u,s:q.skill,k:q.k,t:Date.now()});if(S.wrong.length>40)S.wrong.shift()}
+ if(s.mode!=='place'){if(ok){S.xp+=(window.BK_XP?window.BK_XP(s.quiz?10:5):(s.quiz?10:5));const w=S.wrong.findIndex(x=>x.u===q.u&&x.s===q.skill);if(s.mode==='review'&&w>=0){S.wrong.splice(w,1);(S.wfix||(S.wfix={}))[q.u+'|'+q.skill]=Date.now()}}else if(!S.wrong.some(x=>x.u===q.u&&x.s===q.skill)){S.wrong.push({u:q.u,s:q.skill,k:q.k,t:Date.now()});if(S.wrong.length>40)S.wrong.shift()}
   const uu=U(s.id);if(!s.quiz&&s.mode!=='review'){uu.prac.n++;if(ok)uu.prac.ok++}}
  save();hdr();
  if(!ok){s.wr=(s.wr||0)+1;if(s.wr===1||s.wr%3===0)setTimeout(()=>AU.zay(q.audio&&s.wr===1?18:4),300)}

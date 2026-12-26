@@ -37,7 +37,7 @@ class SyncApiTest extends TestCase
         $this->postJson('/api/students', ['name' => 'ليلى', 'local_id' => 'p2'])->assertForbidden();
 
         $local = ['abboud_math_v1' => ['value' => '{"points":120,"done":["a","b"]}', 'updated' => 1000], 'bustan_grade' => ['value' => '2', 'updated' => 1000], 'evil_key' => ['value' => 'x', 'updated' => 5]];
-        $this->postJson("/api/students/$id/import", ['items' => $local])->assertOk()->assertJsonPath('items.abboud_math_v1.value', '{"points":120,"done":["a","b"]}')->assertJsonMissingPath('items.evil_key')->assertJsonMissingPath('items.bustan_grade')->assertJsonPath('rejected', ['bustan_grade']);
+        $this->postJson("/api/students/$id/import", ['items' => $local])->assertOk()->assertJsonPath('items.abboud_math_v1.value', '{"points":120,"done":["a","b"]}')->assertJsonMissingPath('items.evil_key')->assertJsonMissingPath('items.bustan_grade')->assertJsonPath('rejected', ['bustan_grade', 'evil_key']); // P2-11: unknown keys are reported, not skipped
         $this->assertSame(8, $u->students()->first()->grade, 'grade stays as the parent set it');
         $this->assertDatabaseHas('activity_logs', ['action' => 'progress.import']);
     }

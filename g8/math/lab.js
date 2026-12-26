@@ -7,16 +7,17 @@ const fb=(root,ok,html)=>{const f=root.querySelector('.lab-fb');f.className='lab
 const T={};
 // ===== 1) خط الأعداد القابل للسحب =====
 T.nl={title:'خط الأعداد',icon:'numline',skills:['P01','P02','S1-1-4'],desc:'اسحب النقطة البرتقالية إلى الجواب. القفز يميناً = جمع موجب، يساراً = سالب.',
- html:()=>`<div class="lab-task" id="nlq"></div><svg class="nl" viewBox="0 0 640 150" id="nlsvg"><g id="nlarc"></g><line x1="20" y1="100" x2="620" y2="100" class="nl-axis"/>${Array.from({length:21},(_,i)=>{const v=i-10,x=20+i*30;return`<line x1="${x}" y1="${v%5?92:86}" x2="${x}" y2="${v%5?108:114}" class="nl-tick"/><text x="${x}" y="134" class="nl-num" text-anchor="middle">${M(v)}</text>`}).join('')}<circle id="nlstart" r="7" cy="100" class="nl-start"/><g id="nlm" class="nl-marker" tabindex="0" role="slider" aria-label="المؤشر"><circle r="17" cy="100" class="nl-knob"/><text y="106" text-anchor="middle" class="nl-kt" id="nlmt">0</text></g></svg>
+ html:()=>`<div class="lab-task" id="nlq"></div><svg class="nl" viewBox="0 0 640 150" id="nlsvg"><g id="nlarc"></g><line x1="20" y1="100" x2="620" y2="100" class="nl-axis"/>${Array.from({length:21},(_,i)=>{const v=i-10,x=20+i*30;return`<line x1="${x}" y1="${v%5?92:86}" x2="${x}" y2="${v%5?108:114}" class="nl-tick"/><text x="${x}" y="134" class="nl-num" text-anchor="middle">${M(v)}</text>`}).join('')}<circle id="nlstart" r="7" cy="100" class="nl-start"/><g id="nlm" class="nl-marker" tabindex="0" role="slider" aria-label="النقطة على خط الأعداد" aria-describedby="nlq" aria-orientation="horizontal" aria-valuemin="-10" aria-valuemax="10" aria-valuenow="0" aria-valuetext="صفر"><circle r="17" cy="100" class="nl-knob"/><text y="106" text-anchor="middle" class="nl-kt" id="nlmt">0</text></g></svg>
  <div class="lab-row"><button class="btn" id="nlc">${I('check')} تحقق</button><button class="btn sec" id="nln">${I('refresh')} مسألة جديدة</button></div><div class="lab-fb"></div>`,
  init(root,ctx){const svg=root.querySelector('#nlsvg'),m=root.querySelector('#nlm');let v=0,a,b,drag=false;
-  const X=v=>20+(v+10)*30;const set=n=>{v=Math.max(-10,Math.min(10,n));m.setAttribute('transform',`translate(${X(v)},0)`);root.querySelector('#nlmt').textContent=M(v)};
+  const X=v=>20+(v+10)*30;const AN=window.AR_NUM?window.AR_NUM.arabic:String,VT=n=>n===0?'صفر':(n<0?'سالب ':'')+AN(Math.abs(n));
+  const set=n=>{v=Math.max(-10,Math.min(10,n));m.setAttribute('transform',`translate(${X(v)},0)`);m.setAttribute('aria-valuenow',v);m.setAttribute('aria-valuetext',VT(v));root.querySelector('#nlmt').textContent=M(v)};
   const story=[(a,b)=>`كانت درجة الحرارة في الصباح ${M(a)}° ثم ${b>0?'ارتفعت':'انخفضت'} ${Math.abs(b)}°. كم أصبحت؟`,(a,b)=>`مصعد في الطابق ${M(a)}، ${b>0?'صعد':'نزل'} ${Math.abs(b)} طوابق. في أي طابق صار؟`,(a,b)=>`احسب: ${M(a)} + ${P(b)}`];
   const nw=()=>{do{a=NZ(-8,8);b=NZ(-9,9)}while(Math.abs(a+b)>10);set(a);root.querySelector('#nlstart').setAttribute('cx',X(a));root.querySelector('#nlarc').innerHTML='';
    root.querySelector('#nlq').textContent=story[R(0,2)](a,b);root.querySelector('.lab-fb').className='lab-fb'};
   m.addEventListener('pointerdown',e=>{drag=true;m.setPointerCapture(e.pointerId)});m.addEventListener('pointermove',e=>{if(drag)set(Math.round((svgPt(svg,e).x-20)/30)-10)});m.addEventListener('pointerup',()=>drag=false);
   svg.addEventListener('click',e=>{if(e.target.closest('#nlm'))return;set(Math.round((svgPt(svg,e).x-20)/30)-10)});
-  m.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')set(v-1);if(e.key==='ArrowRight')set(v+1)});
+  m.addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1,PageDown:-5,PageUp:5}[e.key];if(d)set(v+d);else if(e.key==='Home')set(-10);else if(e.key==='End')set(10);else return;e.preventDefault()});
   root.querySelector('#nln').onclick=nw;
   root.querySelector('#nlc').onclick=()=>{const c=a+b;if(v===c){const x1=X(a),x2=X(c);root.querySelector('#nlarc').innerHTML=`<path d="M${x1} 92 Q${(x1+x2)/2} ${30} ${x2} 92" class="nl-jump"/><text x="${(x1+x2)/2}" y="46" text-anchor="middle" class="nl-jt">${b>0?'+':''}${M(b)}</text>`;
     fb(root,true,`صحيح! ${M(a)} + ${P(b)} = ${M(c)}`);ctx.reward(8,m)}

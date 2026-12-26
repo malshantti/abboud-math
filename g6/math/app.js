@@ -55,9 +55,13 @@ function hdr(){const hh=$('#hhearts');if(hh)hh.textContent=hearts();$('#hpts').t
 function noteMis(m,id){if(!m)return;const o=S.mis[m]||(S.mis[m]={n:0,skills:{}});o.n++;o.skills[id]=(o.skills[id]||0)+1}
 // ---------- قائمة مراجعة الأخطاء (تكرار متباعد: صناديق لايتنر) ----------
 const BOXD=[0,1,3,7,14];
-function addReview(id,mis){if(!window.hasGen(id)&&!/^S\d-\d-/.test(id))return;const r=S.review[id]||{box:0,due:Date.now(),n:0,mis:null};r.box=0;r.due=Date.now();r.n++;if(mis)r.mis=mis;S.review[id]=r}
+function addReview(id,mis){if(!window.hasGen(id)&&!/^S\d-\d-/.test(id))return;const r=S.review[id]||{box:0,due:Date.now(),n:0,mis:null};r.box=0;r.due=r.t=Date.now();r.n++;if(mis)r.mis=mis;S.review[id]=r}
 const dueReviews=()=>Object.entries(S.review).filter(([,r])=>r.due<=Date.now()).map(([id])=>id);
-function reviewResult(id,ok){const r=S.review[id];if(!r)return;if(ok){r.box++;S.reviewed++;if(r.box>=BOXD.length){delete S.review[id];FX.toast(I('check')+' أتقنت مراجعة: '+esc(short(title(id))))}else r.due=Date.now()+BOXD[r.box]*864e5}else{r.box=0;r.due=Date.now()}}
+// t: وقت آخر تغيير لعنصر المراجعة، وrgone: وقت إنهائه؛ بهما يعرف الخادم أن المراجعة انتهت فلا يعيدها جهاز آخر.
+function reviewResult(id,ok){const r=S.review[id];if(!r)return;r.t=Date.now();if(ok){r.box++;S.reviewed++;if(r.box>=BOXD.length){delete S.review[id];(S.rgone||(S.rgone={}))[id]=r.t;FX.toast(I('check')+' أتقنت مراجعة: '+esc(short(title(id))))}else r.due=Date.now()+BOXD[r.box]*864e5}else{r.box=0;r.due=Date.now()}}
+// «مسح» وحده يكتب epoch جديدًا (Date.now()) فيأخذ الخادم النسخة الممسوحة كما هي. استعادة نسخة احتياطية لا تكتب epoch جديدًا:
+// تحتفظ بأكبر epoch يعرفه هذا الجهاز أو الملف، فيدمجها الخادم مع تقدّم الأجهزة الأخرى ولا يمحو تقدّمًا أحدث من الملف.
+function carryEpoch(d,P){Object.entries(d.data||{}).forEach(([id,x])=>{if(!x||typeof x!=='object')return;['abboud_math_v1','bustan_g6_math_v1'].forEach(k=>{if(typeof x[k]!=='string')return;try{const o=JSON.parse(x[k]);if(!o||typeof o!=='object'||Array.isArray(o))return;let cur=null;try{cur=P&&P.dataOf(id,k)}catch(e){}const e=Math.max(+o.epoch||0,cur&&+cur.epoch||0);if(e>0)o.epoch=e;else delete o.epoch;x[k]=JSON.stringify(o)}catch(e){}})})}
 // ---------- الإنجازات ----------
 const totCor=()=>Object.values(S.skills).reduce((a,s)=>a+(s.cor||0),0);
 const nMast=()=>ALLSK.filter(i=>sk(i).status==='mastered').length;
@@ -149,8 +153,10 @@ function renderItem(el,id,item,mode,done){if(mode==='diag')return renderOld(el,i
    if(state==='ok'&&!last){si++;return draw()}
    done(state==='ok'&&firstTry,usedHint,b)};
  };draw()}
-const ltop=(close,h)=>`<div class="ltop"><a class="x" href="${close}" aria-label="إغلاق">${I('x')}</a><div class="lbar"><i id="lbar" style="width:0"></i></div><span class="hearts ${h?'':'inf'}" id="lh">${h?I('heart','sm')+' '+hearts():I('target','sm')}</span></div>`;
-const setBar=(n,N)=>{const b=$('#lbar');if(b)b.style.width=(100*n/N)+'%'};
+const ltop=(close,h)=>`<div class="ltop"><a class="x" href="${close}" aria-label="إغلاق"${h?' data-confirm=""':''}>${I('x')}</a><div class="lbar"><i id="lbar" style="width:0"></i></div><span class="hearts ${h?'':'inf'}" id="lh">${h?I('heart','sm')+' '+hearts():I('target','sm')}</span></div>`;
+// QA من QN: عدد الأسئلة المجابة في الجولة الحالية. الخروج من اختبار أو تحدٍّ بدأ يسأل أولًا لأن نتيجته لا تُحفظ إلا في النهاية
+let QA=0,QN=0;const setBar=(n,N)=>{QA=n;QN=N;const b=$('#lbar');if(b)b.style.width=(100*n/N)+'%'};
+document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('.ltop .x[data-confirm]');if(!x||!(QA>0&&QA<QN)||!window.BUSTAN_QUIT)return;e.preventDefault();BUSTAN_QUIT.ask({opener:x,onLeave:()=>{QA=QN=0;location.hash=x.getAttribute('href')}})});
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function showDone(box,o){box.innerHTML=`<div class="done-screen">${FX.MASCOT(o.pose||'celebrate','')}<h1>${esc(o.title)}</h1>${o.sub?`<p class="muted">${o.sub}</p>`:''}
  <div class="dstats"><div class="dstat" style="--c:var(--y)"><small>مجموع النقاط</small><b>${I('star','sm')} ${o.xp}</b></div><div class="dstat" style="--c:var(--g)"><small>${o.accL||'الدقة'}</small><b>${I('target','sm')} ${o.acc}</b></div><div class="dstat" style="--c:var(--b)"><small>الوقت</small><b>${I('clock','sm')} ${o.time}</b></div></div>
@@ -222,17 +228,18 @@ V.practice=id=>{cur=id;const N=10;setTimeout(()=>{let n=0,ok=0,xp=0;const t0=Dat
   const end=out=>showDone(box,{title:ok>=N*.6?'أكملت التدريب':'أكملت التدريب، وكل محاولة تقرّبك من الإتقان',sub:ok<N*.6?'راجع الشرح والأمثلة المحلولة، ثم تدرّب مرة أخرى.':'',pose:ok>=N*.6?'celebrate':'encourage',party:ok>=N*.6,xp,acc:Math.round(100*ok/Math.max(n,1))+'%',time:mmss(Math.round((Date.now()-t0)/1000)),next:'#/lesson/'+id,extra:[['#/practice/'+id,'تدرّب مرة أخرى'],['#/quiz/'+id,'اختبار الدرس']]});
   const nextQ=()=>{setBar(n,N);if(n>=N)return end(false);
    renderItem(box,id,window.genFor(id),'practice',(first,hint,b)=>{n++;const s=sk(id);s.att++;
-    if(first){ok++;s.cor++;s.run=(s.run||0)+1;const p=hint?5:10;xp+=p;addPts(p,b);countCorrect();if(ok%3===0&&hearts()<5){S.hearts++;FX.toast(I('heart','sm')+' استعدت محاولة للاختبارات')}}else{s.run=0}
+    if(first){ok++;s.cor++;s.run=(s.run||0)+1;const p=hint?5:10;xp+=p;addPts(p,b);countCorrect();if(ok%3===0&&hearts()<5){S.hearts++;FX.toast(I('heart','sm')+' استعدت قلبًا')}}else{s.run=0}
     if(s.run>=5&&['untested','weak','locked'].includes(s.status)){s.status='learning';FX.toast(I('book')+' انتقلت إلى «قيد التعلّم»!')}
     save();checkAch();nextQ()})};nextQ()});
  return ltop('#/lesson/'+id,false)+`<div class="card qcard" id="pbox"></div>`};
 function quizRun(box,pr,gens,N,onEnd,mode,useH){let i=0,score=0;const p0=S.points,t0=Date.now(),per={};
  const nextQ=()=>{setBar(i,N);if(i>=N)return onEnd(score,S.points-p0,mmss(Math.round((Date.now()-t0)/1000)));if(pr)pr.innerHTML='';
-  const gid=gens[i%gens.length];renderItem(box,gid,window.genFor(gid),mode||'test',(ok,_,b)=>{const q=per[gid]||(per[gid]={n:0,c:0});q.n++;if(ok){q.c++;score++;addPts(15,b);countCorrect()}else if(useH){S.hearts=Math.max(0,hearts()-1);S.hLost=Date.now();const e=$('#lh');if(e)e.innerHTML=I('heart','sm')+' '+S.hearts}i++;save();nextQ()})};nextQ();return per}
-// عند نفاد المحاولات لا يُمنع التعلّم: التدريب مفتوح دائمًا ويعيد المحاولات
-const noHearts=(back,prac)=>`<a class="back" href="${back}">${I('back','sm')} العودة</a><div class="card empty">${FX.MASCOT('encourage','empty-m')}<h2>استنفدت محاولات الاختبار مؤقتًا</h2><p class="muted">التدريب متاح دائمًا. كل ثلاث إجابات صحيحة في التدريب، أو كل إجابة صحيحة في مراجعة الأخطاء، تعيد محاولة واحدة. وتعود محاولة تلقائيًا كل عشرين دقيقة.</p><a class="btn wide" href="#/practice/${prac}">${I('dumbbell')} تدرّب الآن</a><a class="btn wide sec" href="#/review">${I('review')} مراجعة الأخطاء</a></div>`;
+  const gid=gens[i%gens.length];renderItem(box,gid,window.genFor(gid),mode||'test',(ok,_,b)=>{const q=per[gid]||(per[gid]={n:0,c:0});q.n++;if(ok){q.c++;score++;addPts(15,b);countCorrect()}else if(useH){const h=hearts();if(h>0){S.hearts=h-1;S.hLost=Date.now()}const e=$('#lh');if(e)e.innerHTML=I('heart','sm')+' '+S.hearts}i++;save();nextQ()})};nextQ();return per}
+// عند نفاد القلوب لا يُغلق شيء: الاختبار وتحدي اليوم يبقيان مفتوحين. القلوب تشجيع فقط، وتعود مع التدريب ومراجعة الأخطاء ومع الوقت
+// الخطأ عند صفر قلوب لا يعيد ساعة الاسترداد (20 دقيقة) إلى البداية. والإتقان مسموح عند صفر قلوب: يُحسب السؤال صحيحًا فقط إن أُجيب صحيحًا من أول محاولة (renderItem)
+const heartsNote=()=>`<p class="card hearts-note muted" role="note">${I('heart','sm')} نفدت قلوبك الآن، ويمكنك أن تكمل. القلوب للتشجيع فقط، وتعود مع التدريب ومراجعة الأخطاء ومع الوقت.</p>`;
 V.quiz=id=>{cur=id;const unit=UNITS[id];const gens0=unit?unit.lessons.filter(l=>!l.review).map(l=>l.id):[id];const N=unit?Math.min(16,Math.max(10,2*gens0.length)):8;const gens=unit?[...gens0].sort(()=>Math.random()-.5):gens0;
- const g0=unit?gens0[0]:id;if(hearts()<=0)return noHearts(`#/${unit?'unit':'lesson'}/${id}`,g0);let per={};
+ const note=hearts()<=0?heartsNote():'';let per={};
  setTimeout(()=>{per=quizRun($('#qbox'),$('#qpr'),gens,N,(score,xp,tm)=>{const pct=Math.round(100*score/N),s=sk(id),was=s.status;s.best=Math.max(s.best||0,pct);
    S.quizzes.push({id,date:new Date().toISOString(),score:pct,n:N});
    // الإتقان يُمنح فقط للدرس الذي سُئل عنه سؤالين على الأقل وأجاب عنهما بنسبة 80% فأكثر
@@ -241,7 +248,7 @@ V.quiz=id=>{cur=id;const unit=UNITS[id];const gens0=unit?unit.lessons.filter(l=>
    if(pct>=80&&was!=='mastered')addPts(50);save();$('#qpr').innerHTML='';
    if(pct>=80)FX.mega();
    showDone($('#qbox'),{title:pct>=80?'أحسنت، اجتزت الاختبار':pct>=50?'أنت على الطريق الصحيح':'تحتاج إلى مزيد من التدريب',sub:`${score} من ${N} إجابات صحيحة · النجاح 80%`,pose:pct>=80?'celebrate':pct>=50?'encourage':'read',party:pct>=80,xp,acc:pct+'%',accL:'النتيجة',time:tm,next:`#/${unit?'unit':'lesson'}/${id}`,extra:[['#/practice/'+(unit?(gens.find(t=>per[t]&&per[t].c<per[t].n)||gens[0]):id),'تدرّب'],['#/home','مسار الدروس']]});checkAch()},'test',true)});
- return ltop(`#/${unit?'unit':'lesson'}/${id}`,true)+`<div id="qpr"></div><div class="card qcard" id="qbox"></div>`};
+ return ltop(`#/${unit?'unit':'lesson'}/${id}`,true)+note+`<div id="qpr"></div><div class="card qcard" id="qbox"></div>`};
 // ---------- مراجعة الأخطاء ----------
 V.review=()=>{const due=dueReviews(),all=Object.keys(S.review);
  if(!due.length)return`<h1>${I('review')} مراجعة الأخطاء</h1><div class="card empty">${FX.MASCOT('read','empty-m float')}<h2>لا توجد أخطاء للمراجعة الآن</h2><p class="muted">كل سؤال تخطئ فيه يدخل هنا، ويعود لك بعد يوم ثم 3 أيام ثم أسبوع حتى تثبت المعلومة.${all.length?' لديك '+all.length+' مهارة مجدولة لاحقاً.':''}</p><a class="btn" href="#/daily">${I('calendar')} جرّب تحدي اليوم</a></div>`;
@@ -250,11 +257,11 @@ V.review=()=>{const due=dueReviews(),all=Object.keys(S.review);
    renderItem(box,id,window.genFor(id),'test',(o,_,b)=>{if(o){ok++;addPts(12,b);countCorrect();S.hearts=Math.min(5,S.hearts+1)}reviewResult(id,o);k++;save();nx()})};nx()});
  return ltop('#/home',false)+`<div id="rpr"></div><div class="card qcard" id="rbox"></div>`};
 // ---------- تحدي اليوم ----------
-V.daily=()=>{if(!(S.dch&&S.dch.date===today()&&S.dch.done)&&hearts()<=0)return noHearts('#/home','P01');if(S.dch&&S.dch.date===today()&&S.dch.done)return`<h1>${I('calendar')} تحدي اليوم</h1><div class="card empty">${FX.MASCOT('celebrate','empty-m float')}<h2>أنجزت تحدي اليوم: ${S.dch.score} من 5</h2><p class="muted">عد غداً لتحدٍّ جديد.</p><a class="btn" href="#/game">${I('race')} العب سباق الأعداد</a></div>`;
+V.daily=()=>{if(S.dch&&S.dch.date===today()&&S.dch.done)return`<h1>${I('calendar')} تحدي اليوم</h1><div class="card empty">${FX.MASCOT('celebrate','empty-m float')}<h2>أنجزت تحدي اليوم: ${S.dch.score} من 5</h2><p class="muted">عد غداً لتحدٍّ جديد.</p><a class="btn" href="#/game">${I('race')} العب سباق الأعداد</a></div>`;
  const weak=ALLSK.filter(i=>['weak','learning'].includes(sk(i).status)&&window.hasGen(i));const gens=['STORY',weak[0]||'P01','STORY',weak[1]||'P04','STORY'];
  setTimeout(()=>quizRun($('#dbox'),$('#dpr'),gens,5,(score,xp,tm)=>{S.dch={date:today(),done:true,score};addPts(score*5+20);save();checkAch();$('#dpr').innerHTML='';if(score>=4)FX.mega();
   showDone($('#dbox'),{title:score>=4?'تحدٍّ قوي!':'أحسنت المحاولة',sub:'+'+(score*5+20)+' نقطة مكافأة التحدي',xp:xp+score*5+20,acc:score+' من 5',accL:'صحيحة',time:tm,next:'#/home'})},'test',true));
- return ltop('#/home',true)+`<div id="dpr"></div><div class="card qcard" id="dbox"></div>`};
+ return ltop('#/home',true)+(hearts()<=0?heartsNote():'')+`<div id="dpr"></div><div class="card qcard" id="dbox"></div>`};
 // ---------- المختبر واللعبة ----------
 const labCtx=key=>({reward:(n,el)=>{addPts(n,el);countCorrect();S.labs[key]=(S.labs[key]||0)+1;FX.burst(el);FX.mascot('celebrate',pick(FX.HAPPY));save();checkAch()},
  miss:(id,m)=>{noteMis(m,id);if(m)addReview(id,m);FX.mascot('encourage',pick(FX.SAD));save()},best:(k,v)=>{S.games[k]=Math.max(S.games[k]||0,v);save();return S.games[k]},onLeave:f=>leave.push(f)});
@@ -376,17 +383,17 @@ ${(()=>{const nx=ALLSK.find(i=>!S.skills[i]||!(S.skills[i].att||S.skills[i].best
    pzb.innerHTML=`<label>اسم الطالب الحالي <input type="text" id="nm" maxlength="24" value="${esc(S.name)}"></label>
    <h3>${I('upload','sm')} استعادة نسخة احتياطية</h3><p class="muted">تُضاف الملفات الموجودة في النسخة إلى هذا الجهاز، ويُستبدل تقدّم الطالب الذي يحمل الملف نفسه.</p><label class="btn sec">${I('upload')} اختر ملف النسخة<input type="file" id="imp" accept=".json,application/json" hidden></label>
    <details><summary>${I('lab','sm')} إعدادات المدرب (للمطوّرين)</summary><p class="muted">الوضع المحلي يعمل دون إنترنت. الوضع الخارجي يرسل سياق السؤال فقط (دون اسم الطالب) إلى عنوان تحدده أنت.</p><label>المحوّل <select id="cmode"><option value="local">محلي</option><option value="remote">خادم خارجي</option></select></label><label>عنوان الخادم <input id="cep" dir="ltr" placeholder="https://example.org/coach"></label><button class="btn ghost" id="csave">${I('check')} حفظ</button></details>
-   <h3 class="danger-h">${I('trash','sm')} مسح تقدّم الطالب الحالي</h3><p class="muted">يحذف تقدّم «${esc(S.name)}» فقط من هذا الجهاز ولا يمكن التراجع. احفظ نسخة احتياطية أولًا.</p><button class="btn ghost danger" id="rst">${I('trash')} مسح تقدّم ${esc(S.name)}</button>`;
+   <h3 class="danger-h">${I('trash','sm')} مسح تقدّم الطالب الحالي</h3><p class="muted">يحذف تقدّم «${esc(S.name)}» وحده في هذه المادة، على هذا الجهاز وفي حساب العائلة إن كان متزامنًا، ولا يمكن التراجع. احفظ نسخة احتياطية أولًا.</p><button class="btn ghost danger" id="rst">${I('trash')} مسح تقدّم ${esc(S.name)}</button>`;
    $('#nm').onchange=e=>{const v=e.target.value.trim();if(!v)return;S.name=v;save();const c=P&&P.current();if(c)P.rename(c.id,v);FX.toast(I('check')+' حُفظ الاسم')};
    $('#cmode').value=cf.mode;$('#cep').value=cf.endpoint||'';$('#csave').onclick=()=>{localStorage.setItem('abboud_coach_cfg',JSON.stringify({mode:$('#cmode').value,endpoint:$('#cep').value.trim()}));FX.toast(I('check')+' حُفظ الإعداد')};
    $('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(async t=>{let d;try{d=JSON.parse(t)}catch(x){alert('الملف غير صالح.');return}
-     if(d&&d.app==='bustan-backup-v1'&&P){if(!confirm('ستُستعاد نسخة فيها '+d.profiles.length+' من ملفات الطلاب. متابعة؟'))return;await save();try{await P.restore(d)}catch(x){alert('الملف غير صالح.');return}window.__noSave=true;location.reload();return}
-     if(!confirm('هذا ملف طالب واحد (إصدار سابق). هل تريد استبدال تقدّم «'+S.name+'» به؟'))return;S=d.progress||d;norm();LOADH.forEach(f=>f());save();route();FX.toast(I('check')+' تمت الاستعادة')})};
-   $('#rst').onclick=()=>{if(!confirm('هل تريد مسح كل تقدّم «'+S.name+'»؟'))return;const t=prompt('للتأكيد اكتب اسم الطالب كما هو: '+S.name);if(t===null)return;if(t.trim()!==S.name.trim()){alert('الاسم غير مطابق، لم يُمسح شيء.');return}const nm=S.name;S=fresh();S.name=nm;norm();LOADH.forEach(f=>f());save();route();FX.toast('مُسح التقدّم')}};
+     if(d&&d.app==='bustan-backup-v1'&&P){if(!confirm('ستُستعاد نسخة فيها '+d.profiles.length+' من ملفات الطلاب. متابعة؟'))return;await save();carryEpoch(d,P);try{await P.restore(d)}catch(x){alert('الملف غير صالح.');return}window.__noSave=true;location.reload();return}
+     if(!confirm('هذا ملف طالب واحد (إصدار سابق). هل تريد استبدال تقدّم «'+S.name+'» به؟'))return;{const e=Math.max(+S.epoch||0,+(d.progress||d).epoch||0);S=d.progress||d;if(e>0)S.epoch=e;else delete S.epoch}norm();LOADH.forEach(f=>f());save();route();FX.toast(I('check')+' تمت الاستعادة')})};
+   $('#rst').onclick=()=>{if(!confirm('هل تريد مسح كل تقدّم «'+S.name+'»؟'))return;const t=prompt('للتأكيد اكتب اسم الطالب كما هو: '+S.name);if(t===null)return;if(t.trim()!==S.name.trim()){alert('الاسم غير مطابق، لم يُمسح شيء.');return}const nm=S.name;S=fresh();S.name=nm;S.epoch=Date.now();norm();LOADH.forEach(f=>f());save();route();FX.toast('مُسح التقدّم')}};
   locked()})};
 // ---------- التوجيه ----------
 const TABS={basics:'basics',home:'home',map:'home',unit:'home',lesson:'home',practice:'home',quiz:'home',daily:'home',review:'home',diag:'diag',lab:'lab',game:'lab',ach:'ach',report:'report'};
-function route(){const [_,v,arg]=(location.hash||'#/home').split('/');const f=V[v]||V.home;cur=null;leave.forEach(fn=>{try{fn()}catch(e){}});leave=[];
+function route(){const [_,v,arg]=(location.hash||'#/home').split('/');const f=V[v]||V.home;cur=null;QA=QN=0;leave.forEach(fn=>{try{fn()}catch(e){}});leave=[];
  document.body.dataset.route=v;
  if(v!=='diag'){V.diag.go=false;V.diag.intro=false}
  const cb=$('#checkbar');if(cb)cb.remove();document.body.classList.toggle('focus',['practice','quiz','review','daily'].includes(v));const app=$('#app');app.innerHTML=`<div class="page">${f(decodeURIComponent(arg||''))}</div>`;window.scrollTo(0,0);

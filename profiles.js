@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 const LS=window.localStorage;
-const PER=['abboud_math_v1','bustan_g8_english_v1','bustan_g6_math_v1','bustan_g6_english_v1','bustan_g6_arabic_v1','bustan_g6_science_v1','bustan_g8_arabic_v1','bustan_g8_science_v1','en_rate','en_sfx','en_zay','abboud_coach_cfg','bustan_last','bustan_grade','bustan_student_name','bustan_g1_math_v1','bustan_g1_arabic_v1','bustan_g1_english_v1','bustan_g1_life_v1','bustan_g2_math_v1','bustan_g2_arabic_v1','bustan_g2_english_v1','bustan_g2_life_v1','bustan_g3_math_v1','bustan_g3_arabic_v1','bustan_g3_english_v1','bustan_g3_science_v1','bustan_report_v1','bustan_g4_math_v1','bustan_g5_math_v1','bustan_g7_math_v1','bustan_g4_arabic_v1','bustan_g5_arabic_v1','bustan_g7_arabic_v1','bustan_g4_english_v1','bustan_g5_english_v1','bustan_g7_english_v1','bustan_g4_science_v1','bustan_g5_science_v1','bustan_g7_science_v1'];// مفاتيح خاصة بكل طالب؛ تُحفظ مفاتيح الصف الأول أيضًا عند جمع طلبي الصفين.
+const PER=['abboud_math_v1','bustan_g8_english_v1','bustan_g6_math_v1','bustan_g6_english_v1','bustan_g6_arabic_v1','bustan_g6_science_v1','bustan_g8_arabic_v1','bustan_g8_science_v1','en_rate','en_sfx','en_zay','abboud_coach_cfg','bustan_last','bustan_grade','bustan_student_name','bustan_g1_math_v1','bustan_g1_arabic_v1','bustan_g1_english_v1','bustan_g1_life_v1','bustan_g2_math_v1','bustan_g2_arabic_v1','bustan_g2_english_v1','bustan_g2_life_v1','bustan_g3_math_v1','bustan_g3_arabic_v1','bustan_g3_english_v1','bustan_g3_science_v1','bustan_report_v1','bustan_g4_math_v1','bustan_g5_math_v1','bustan_g7_math_v1','bustan_g4_arabic_v1','bustan_g5_arabic_v1','bustan_g7_arabic_v1','bustan_g4_english_v1','bustan_g5_english_v1','bustan_g7_english_v1','bustan_g4_science_v1','bustan_g5_science_v1','bustan_g7_science_v1','bustan_journal_v1'];// مفاتيح خاصة بكل طالب؛ تُحفظ مفاتيح الصف الأول أيضًا عند جمع طلبي الصفين.
 const K={list:'bustan_profiles',session:'bustan_session',owner:'bustan_owner',fails:'bustan_pin_fails',transition:'bustan_transition',restore:'bustan_restore'};
 const slot=(id,k)=>`bustan_p_${id}__${k}`;
 const get=k=>{try{return LS.getItem(k)}catch(e){return null}};
@@ -15,7 +15,10 @@ const J=(k,d)=>{try{const v=JSON.parse(get(k));return v==null?d:v}catch(e){retur
 const list=()=>{const r=J(K.restore,null);if(r&&Object.hasOwn(r,K.list)){try{return JSON.parse(r[K.list])||[]}catch(e){return[]}}return J(K.list,[])};
 const saveList=a=>set(K.list,JSON.stringify(a));
 const AVATARS=['idle','encourage','think','celebrate','read'];
-const PROGRESS=[...PER.slice(0,8),'bustan_g1_math_v1','bustan_g1_arabic_v1','bustan_g1_english_v1','bustan_g1_life_v1','bustan_g2_math_v1','bustan_g2_arabic_v1','bustan_g2_english_v1','bustan_g2_life_v1','bustan_g3_math_v1','bustan_g3_arabic_v1','bustan_g3_english_v1','bustan_g3_science_v1','bustan_report_v1','bustan_g4_math_v1','bustan_g5_math_v1','bustan_g7_math_v1','bustan_g4_arabic_v1','bustan_g5_arabic_v1','bustan_g7_arabic_v1','bustan_g4_english_v1','bustan_g5_english_v1','bustan_g7_english_v1','bustan_g4_science_v1','bustan_g5_science_v1','bustan_g7_science_v1'],storeKey=id=>slot(id,'store_v1');
+const PROGRESS=[...PER.slice(0,8),'bustan_g1_math_v1','bustan_g1_arabic_v1','bustan_g1_english_v1','bustan_g1_life_v1','bustan_g2_math_v1','bustan_g2_arabic_v1','bustan_g2_english_v1','bustan_g2_life_v1','bustan_g3_math_v1','bustan_g3_arabic_v1','bustan_g3_english_v1','bustan_g3_science_v1','bustan_report_v1','bustan_g4_math_v1','bustan_g5_math_v1','bustan_g7_math_v1','bustan_g4_arabic_v1','bustan_g5_arabic_v1','bustan_g7_arabic_v1','bustan_g4_english_v1','bustan_g5_english_v1','bustan_g7_english_v1','bustan_g4_science_v1','bustan_g5_science_v1','bustan_g7_science_v1','bustan_journal_v1'],storeKey=id=>slot(id,'store_v1');
+// سجلّ التعلّم كان عامًّا قبل أن يصير لكل طالب: أوّل دخول بلا صاحب يحتفظ بقيمته الموجودة (لا اسم فيه).
+// اختبار المستوى (bk_mostawa_v1) ونتيجة امتحان الصف الثامن (g8exam:u1u2:v1:last) يبقيان على الجهاز وحده كما تعد صفحتاهما، فليسا هنا ولا في PER.
+const ADOPT=['bustan_journal_v1'];
 const canonical=id=>!!id&&get(storeKey(id))==='1';
 let queue=Promise.resolve();const drafts=new Map();
 // Web Locks يسلّسل الحفظ والتبديل والاستعادة بين تبويبات الأصل نفسه، ويعمل دون شبكة.
@@ -43,7 +46,7 @@ function switchProfile(id,name,profiles){
   required(K.transition,JSON.stringify(m));
   if(!stash())throw Error('storage');
   m.phase='loading';required(K.transition,JSON.stringify(m));
-  PER.forEach(k=>required(k,LS.getItem(slot(id,k))));
+  PER.forEach(k=>{const v=LS.getItem(slot(id,k));required(k,v==null&&!m.from&&ADOPT.includes(k)?m.before[k]:v)});
   required(storeKey(id),'1');
   if(profiles)required(K.list,JSON.stringify(profiles));
   if(name&&!get('bustan_student_name'))required('bustan_student_name',name);
@@ -80,6 +83,9 @@ async function hash(pin,salt){
 const newSalt=()=>{const a=new Uint8Array(8);(window.crypto||{getRandomValues:x=>x.map(()=>Math.random()*256|0)}).getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,'0')).join('')};
 function profileValue(id,k){const r=J(K.restore,null),sk=slot(id,k);if(r&&Object.hasOwn(r,sk))return r[sk];const m=J(K.transition,null),d=drafts.get(id+'|'+k);if(d&&d.session===get(K.session)&&get(K.owner)===id)return d.value;if(get(K.owner)===id&&!(m&&m.phase==='loading')){const w=get(k);if(!(PROGRESS.includes(k)&&canonical(id))||w!=null)return w}return get(sk)}
 // يُنشأ الحارس مرةً حين تقرأ المادة حالتها، لا حين تحاول حفظها بعد تغيير الطالب.
+// ما كتبته الاستعادة (سحب المزامنة أو نسخة احتياطية) ليس عملًا في هذه الصفحة: نعلن ذلك لطبقة المتعلّم (journal.js) فورًا بعد الكتابة،
+// ونترك الوقت في bustan_restored_at (للجهاز كله، لا لطالب ولا يُزامَن) لتبويبات وصفحات تُفتح لاحقًا.
+function restored(keys,opt){set('bustan_restored_at',String(Date.now()));try{window.dispatchEvent(new CustomEvent('bustan:progress-restored',{detail:{keys:[...new Set(keys.map(k=>k.replace(/^bustan_p_.+?__/,'')))],sync:!!(opt&&opt.sync)}}))}catch(e){}}
 function writer(key){
  const student=P.current(),owner=student&&student.id,session=get(K.session);let latest=get(key),notice=null,frozen=false;
  const owns=()=>!!owner&&get(K.owner)===owner&&get(K.session)===session;
@@ -101,7 +107,10 @@ function writer(key){
    if(get(K.transition)||get(K.restore)||!stash()||!set(slot(owner,key),value)){storageError();show(false);return false}
    // تبقى نسخة العمل للتوافق، لكن المصدر المعتمد للحفظ والقراءة هو ملف الطالب.
    if(owns()&&!get(K.transition)&&!set(key,value))set(key,null);
-   if(notice){notice.remove();notice=null}lastError='';return true;
+   if(notice){notice.remove();notice=null}lastError='';
+   // يخبر طبقة المتعلّم (journal.js) أن المادة حفظت تقدّمها، فتقارن الملخّص دون أن تعرف شكل حفظ المحرّك.
+   try{window.dispatchEvent(new CustomEvent('bustan:progress-saved',{detail:{key}}))}catch(e){}
+   return true;
   });
  }
  if(typeof window.addEventListener==='function')window.addEventListener('storage',e=>{if([K.owner,K.session].includes(e.key)&&!owns())freeze()});
@@ -141,7 +150,7 @@ const P={
     changes.set(K.list,JSON.stringify(a));const s=J(K.session,null);// سحب المزامنة للطالب نفسه لا يغيّر الجلسة (وإلا ظنّ التبويب أن ملفًا آخر فُتح)
     if(s&&!(opt&&opt.sync))changes.set(K.session,JSON.stringify({...s,t:Date.now(),token:newSalt()}));
     const before={};changes.forEach((v,k)=>before[k]=LS.getItem(k));
-    try{required(K.restore,JSON.stringify(before));changes.forEach((v,k)=>required(k,null));changes.forEach((v,k)=>required(k,v));required(K.restore,null);drafts.clear();lastError='';return a.length}
+    try{required(K.restore,JSON.stringify(before));changes.forEach((v,k)=>required(k,null));changes.forEach((v,k)=>required(k,v));required(K.restore,null);drafts.clear();lastError='';restored([...changes.keys()],opt);return a.length}
     catch(e){recoverRestore();storageError();throw Error(lastError)}
   })},
   // حذف ملف محلي لا يخصّ الحساب (لا تُرسل منه بيانات). إن كان هو المفتوح تُنهى جلسته.

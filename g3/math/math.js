@@ -5,41 +5,63 @@ const A=window.APP,G=window.G3,{ar,rnd,shuffle,esc}=A;
 const r=(a,b)=>a+rnd(b-a+1);
 // خيارات فريدة: الصحيح أوّلًا
 function Q(q,good,bad,ex,bounds){const lo=bounds?bounds[0]:0,hi=bounds?bounds[1]:Infinity,valid=x=>!Number.isFinite(+x)||(+x>=lo&&+x<=hi);const o=[String(good)];bad.map(String).forEach(b=>{if(valid(b)&&!o.includes(b)&&o.length<4)o.push(b)});let k=1;while(o.length<3){const x=String((+good||0)+k*(k%2?1:-1)*(1+rnd(9)));if(valid(x)&&!o.includes(x))o.push(x);k++}return{q,o,a:0,ex}}
-const PL=['آحاد','عشرات','مئات','آلاف','عشرات الآلاف'];
+const PL=['آحاد','عشرات','مئات','آلاف','عشرات الآلاف'],PLD=['الآحاد','العشرات','المئات','الآلاف','عشرات الآلاف'];
+// المعدود بعد «في»: الاثنان بالمثنّى المجرور («مثلّثين»)، ومن ٣ إلى ١٠ جمع.
+const KN=(k,dual,plural)=>k===2?dual:k+' '+plural;
 const digitsOf=n=>String(n).split('').reverse().map(Number);
-function placeQ(n){const d=digitsOf(n);let i=rnd(d.length);while(d[i]===0)i=rnd(d.length);const v=d[i]*Math.pow(10,i);
- return Q('ما قيمة الرقم '+d[i]+' في العدد '+n+'؟',v,[d[i]*Math.pow(10,(i+1)%d.length),d[i]*Math.pow(10,Math.max(0,i-1)),d[i]],'الرقم '+d[i]+' في منزلة '+PL[i]+'، فقيمته '+v+'.')}
+// نسأل عن رقم غير صفري لا يتكرّر في العدد؛ وإن تكرّرت كلّ أرقامه نسمّي المنزلة صراحة، فلا يصحّ إلّا خيار واحد.
+function placeQ(n){const d=digitsOf(n),once=d.map((x,k)=>k).filter(k=>d[k]&&d.filter(x=>x===d[k]).length===1),any=d.map((x,k)=>k).filter(k=>d[k]);
+ const i=once.length?once[rnd(once.length)]:any[rnd(any.length)],v=d[i]*Math.pow(10,i);
+ return Q('ما قيمة الرقم '+d[i]+(once.length?'':' الذي في منزلة '+PLD[i])+' في العدد '+n+'؟',v,[d[i]*Math.pow(10,(i+1)%d.length),d[i]*Math.pow(10,Math.max(0,i-1)),d[i]],'الرقم '+d[i]+' في منزلة '+PLD[i]+'، فقيمته '+v+'.')}
 function expQ(n){const d=digitsOf(n);const parts=d.map((x,i)=>x*Math.pow(10,i)).filter(x=>x).reverse();const sw=String(n).split('');const k=rnd(sw.length-1);[sw[k],sw[k+1]]=[sw[k+1],sw[k]];
- return Q(parts.join(' + ')+' = ؟',n,[+sw.join(''),n+Math.pow(10,rnd(d.length)),Math.max(1,n-Math.pow(10,rnd(d.length)))])}
+ return Q(parts.join(' + ')+' = ؟',n,[+sw.join(''),n+Math.pow(10,rnd(d.length)),Math.max(1,n-Math.pow(10,rnd(d.length)))],'نكتب رقم كلّ قيمة في منزلتها'+(d.includes(0)?'، والمنزلة الفارغة نكتب فيها 0':'')+': '+n+'.')}
 function comparison(lo,hi){const a=r(lo,hi),delta=rnd(3)?(rnd(2)?1:-1)*Math.pow(10,rnd(String(a).length)):0;let b=a+delta;if(b<lo||b>hi)b=a-delta;return[a,b]}
-function cmpQ(lo,hi){const [a,b]=comparison(lo,hi),s=a>b?'>':a<b?'<':'=';return{q:'أيّ إشارة نضع؟ '+a+' ◯ '+b,o:['>','<','='],a:['>','<','='].indexOf(s),keep:1}}
+function cmpQ(lo,hi){const [a,b]=comparison(lo,hi),s=a>b?'>':a<b?'<':'=';return{q:'أيّ إشارة نضع؟ '+a+' ◯ '+b,o:['>','<','='],a:['>','<','='].indexOf(s),keep:1,ex:cmpEx(a,b)}}
+// شروح الأسئلة المولَّدة (ex): خطوة الحلّ بأعداد السؤال نفسه. الأرقام هنا لاتينيّة، ويحوّلها المحرّك إلى أرقام عربيّة في صندوق التصحيح.
+const PLN=['الآحاد','العشرات','المئات','الآلاف','عشرات الآلاف'];
+const hops=(step,k)=>Array.from({length:k},(_,i)=>step*(i+1)).join('، ');
+// الجمع العموديّ منزلة منزلة من الآحاد، مع الحمل
+function addEx(a,b){const x=digitsOf(a),y=digitsOf(b),n=Math.max(x.length,y.length),parts=[];let c=0;
+ for(let i=0;i<n;i++){const u=x[i]||0,v=y[i],t=u+(v||0)+c;if(v==null&&!c){parts.push('وننزل '+u);continue}
+  const e=[u,v,c?1:null].filter(z=>z!=null).join(' + ')+' = '+t;parts.push(t>9&&i<n-1?e+' نكتب '+t%10+' ونحمل 1':e);c=t>9?1:0}
+ return 'نجمع من الآحاد: '+parts.join('، ')+'؛ فالناتج '+(a+b)+'.'}
+// الطرح: منزلة منزلة إن لم يلزم استلاف، وإلّا أوّل استلاف ثمّ التحقّق بالجمع
+function subEx(a,b){const x=digitsOf(a),y=digitsOf(b),r=a-b;let i=0;while(i<x.length&&x[i]>=(y[i]||0))i++;
+ if(i===x.length)return 'نطرح من الآحاد: '+x.map((u,k)=>y[k]==null?'وننزل '+u:u+' − '+y[k]+' = '+(u-y[k])).join('، ')+'؛ فالناتج '+r+'.';
+ return 'في '+PLN[i]+' '+x[i]+' أقلّ من '+y[i]+' فنستلف عشرة: '+(x[i]+10)+' − '+y[i]+' = '+(x[i]+10-y[i])+'، ونكمل فالناتج '+r+'. للتحقّق: '+r+' + '+b+' = '+a+'.'}
+// المقارنة: أوّل منزلة يختلف فيها العددان من اليسار
+function cmpEx(a,b){const x=digitsOf(a),y=digitsOf(b);if(x.length!==y.length)return 'العدد الأكثر أرقامًا هو الأكبر.';
+ for(let i=x.length-1;i>=0;i--)if(x[i]!==y[i])return 'نقارن من المنزلة الكبرى: في '+PLN[i]+' '+x[i]+(x[i]>y[i]?' أكبر من ':' أصغر من ')+y[i]+'، لذا '+a+(x[i]>y[i]?' > ':' < ')+b+'.';
+ return 'الأرقام متساوية في كلّ المنازل، فالعددان متساويان: '+a+' = '+b+'.'}
+function extremeEx(w,o,big){if(w===o)return 'نقارن من المنزلة الكبرى؛ '+(big?'الأكبر ':'الأصغر ')+w+'.';const x=digitsOf(w),y=digitsOf(o);let i=x.length-1;while(x[i]===y[i])i--;
+ return 'نقارن من المنزلة الكبرى: في '+PLN[i]+' رقم '+w+' هو '+x[i]+' ورقم '+o+' هو '+y[i]+'، ف'+(big?'الأكبر ':'الأصغر ')+w+'.'}
 const GEN={
- read4(){const t=rnd(4);if(t===0){const n=r(1000,9998);return Q('ما العدد التالي للعدد '+n+'؟',n+1,[n-1,n+10,n+100])}
-  if(t===1){const n=r(1001,9999);return Q('ما العدد السابق للعدد '+n+'؟',n-1,[n+1,n-10,n-100])}
-  if(t===2){const th=r(1,9),h=rnd(10),te=rnd(10),o=rnd(10),n=th*1000+h*100+te*10+o;return Q(th+' آلاف و'+h+' مئات و'+te+' عشرات و'+o+' آحاد = ؟',n,[o*1000+te*100+h*10+th,th*1000+te*100+h*10+o,n+1000])}
-  const n=r(1000,9999);return Q('كم رقمًا في العدد '+n+'؟','٤',['٣','٥','٢'])},
+ read4(){const t=rnd(4);if(t===0){const n=r(1000,9998);return Q('ما العدد التالي للعدد '+n+'؟',n+1,[n-1,n+10,n+100],'العدد التالي أكبر بواحد: '+n+' + 1 = '+(n+1)+'.')}
+  if(t===1){const n=r(1001,9999);return Q('ما العدد السابق للعدد '+n+'؟',n-1,[n+1,n-10,n-100],'العدد السابق أقلّ بواحد: '+n+' − 1 = '+(n-1)+'.')}
+  if(t===2){const th=r(1,9),h=rnd(10),te=rnd(10),o=rnd(10),n=th*1000+h*100+te*10+o;return Q(th+' آلاف و'+h+' مئات و'+te+' عشرات و'+o+' آحاد = ؟',n,[o*1000+te*100+h*10+th,th*1000+te*100+h*10+o,n+1000],'نكتب الأرقام بترتيب المنازل من اليسار: الآلاف ثمّ المئات ثمّ العشرات ثمّ الآحاد: '+n+'.')}
+  const n=r(1000,9999);return Q('كم رقمًا في العدد '+n+'؟','٤',['٣','٥','٢'],'كلّ عدد من 1000 إلى 9999 له 4 أرقام: آلاف ومئات وعشرات وآحاد.')},
  place4(){return rnd(2)?placeQ(r(1000,9999)):expQ(r(1000,9999))},
  place5(){return rnd(2)?placeQ(r(10000,99999)):expQ(r(10000,99999))},
- read5(){const t=rnd(3);if(t===0){const n=r(10000,99998);return Q('ما العدد التالي للعدد '+n+'؟',n+1,[n-1,n+10,n+1000])}
-  if(t===1)return placeQ(r(10000,99999));const n=r(10000,99999),d=digitsOf(n);return Q('ما الرقم في منزلة عشرات الآلاف في العدد '+n+'؟',d[4],[d[3],d[0],d[2]])},
- cmp4(){if(rnd(4)===0){const a=shuffle([r(1000,9999),r(1000,9999),r(1000,9999)]);const s=a.slice().sort((x,y)=>x-y);return Q('أيّ الأعداد هو الأكبر؟ '+a.join(' ، '),s[2],[s[0],s[1]],undefined,[1000,9999])}return cmpQ(1000,9999)},
- cmp5(){if(rnd(4)===0){const a=[r(10000,99999),r(10000,99999),r(10000,99999)];const s=a.slice().sort((x,y)=>x-y);return Q('أيّ الأعداد هو الأصغر؟ '+shuffle(a).join(' ، '),s[0],[s[1],s[2]],undefined,[10000,99999])}return cmpQ(10000,99999)},
+ read5(){const t=rnd(3);if(t===0){const n=r(10000,99998);return Q('ما العدد التالي للعدد '+n+'؟',n+1,[n-1,n+10,n+1000],'العدد التالي أكبر بواحد: '+n+' + 1 = '+(n+1)+'.')}
+  if(t===1)return placeQ(r(10000,99999));const n=r(10000,99999),d=digitsOf(n);return Q('ما الرقم في منزلة عشرات الآلاف في العدد '+n+'؟',d[4],[d[3],d[0],d[2]],'عشرات الآلاف أوّل منزلة من اليسار في العدد ذي الخمسة أرقام، ورقمها هنا '+d[4]+'.')},
+ cmp4(){if(rnd(4)===0){const a=shuffle([r(1000,9999),r(1000,9999),r(1000,9999)]);const s=a.slice().sort((x,y)=>x-y);return Q('أيّ الأعداد هو الأكبر؟ '+a.join(' ، '),s[2],[s[0],s[1]],extremeEx(s[2],s[1],true),[1000,9999])}return cmpQ(1000,9999)},
+ cmp5(){if(rnd(4)===0){const a=[r(10000,99999),r(10000,99999),r(10000,99999)];const s=a.slice().sort((x,y)=>x-y);return Q('أيّ الأعداد هو الأصغر؟ '+shuffle(a).join(' ، '),s[0],[s[1],s[2]],extremeEx(s[0],s[1],false),[10000,99999])}return cmpQ(10000,99999)},
  round(){const t=rnd(3),p=[10,100,1000][t],n=t===0?r(11,999):t===1?r(101,9999):r(1001,9999);const lo=Math.floor(n/p)*p,res=n-lo>=p/2?lo+p:lo;
-  return Q('قرّب العدد '+n+' لأقرب '+['عشرة','مئة','ألف'][t]+':',res,[res===lo?lo+p:lo,n,res+p],'يقع '+n+' بين '+lo+' و'+(lo+p)+'.')},
- addNo(){let a,b;do{a=r(1000,8999);b=r(1000,8999)}while(digitsOf(a).some((d,i)=>d+digitsOf(b)[i]>9));return Q(a+' + '+b+' = ؟',a+b,[a+b+10,a+b-100,a+b+1])},
+  return Q('قرّب العدد '+n+' لأقرب '+['عشرة','مئة','ألف'][t]+':',res,[res===lo?lo+p:lo,n,res+p],'يقع '+n+' بين '+lo+' و'+(lo+p)+'. ننظر إلى رقم '+PLN[t]+': '+Math.floor(n/(p/10))%10+(res===lo?'، وهو أقلّ من 5، فنقرّب إلى ':'، وهو 5 أو أكثر، فنقرّب إلى ')+res+'.')},
+ addNo(){let a,b;do{a=r(1000,8999);b=r(1000,8999)}while(digitsOf(a).some((d,i)=>d+digitsOf(b)[i]>9));return Q(a+' + '+b+' = ؟',a+b,[a+b+10,a+b-100,a+b+1],addEx(a,b))},
  addCarry(){let a,b;do{a=r(1000,7999);b=r(1000,1999)}while(!digitsOf(a).some((d,i)=>d+digitsOf(b)[i]>9)||a+b>9999);const s=a+b;
-  const noCarry=+digitsOf(a).map((d,i)=>(d+digitsOf(b)[i])%10).reverse().join('');return Q(a+' + '+b+' = ؟',s,[noCarry,s+10,s-10],'لا تنسَ الحمل.')},
- subNo(){let a,b;do{a=r(2000,9999);b=r(1000,a-1)}while(digitsOf(a).some((d,i)=>d<(digitsOf(b)[i]||0)));return Q(a+' − '+b+' = ؟',a-b,[a-b+10,a-b-1,a-b+100])},
+  const noCarry=+digitsOf(a).map((d,i)=>(d+digitsOf(b)[i])%10).reverse().join('');return Q(a+' + '+b+' = ؟',s,[noCarry,s+10,s-10],addEx(a,b))},
+ subNo(){let a,b;do{a=r(2000,9999);b=r(1000,a-1)}while(digitsOf(a).some((d,i)=>d<(digitsOf(b)[i]||0)));return Q(a+' − '+b+' = ؟',a-b,[a-b+10,a-b-1,a-b+100],subEx(a,b))},
  subBorrow(){let a,b;do{a=r(2000,9999);b=r(1000,a-1)}while(!digitsOf(a).some((d,i)=>d<(digitsOf(b)[i]||0)));const s=a-b;
-  const wrong=+digitsOf(a).map((d,i)=>Math.abs(d-(digitsOf(b)[i]||0))).reverse().join('');return Q(a+' − '+b+' = ؟',s,[wrong,s+10,s-10],'نستلف من المنزلة التالية عندما يكون الرقم الأعلى أصغر.')} ,seg(){const k=r(2,9),t=rnd(2);return t?Q('كم طرفًا في '+k+' قطع مستقيمة؟',2*k,[k,k+2,3*k]):Q('كم نقطة بداية في '+k+' أشعّة؟',k,[2*k,k+1,0],'للشعاع نقطة بداية واحدة.')},
- ang(){const sh=[['المستطيل',4],['المربّع',4],['المثلّث',3]][rnd(3)],k=r(2,6);return rnd(2)?Q('كم زاوية في '+sh[0]+'؟',sh[1],[sh[1]+1,sh[1]-1,2]):Q('كم زاوية قائمة في '+k+' مستطيلات؟',4*k,[3*k,k,4*k+4],'في المستطيل ٤ زوايا قائمة.')},
- rect(){const a=r(5,20),b=r(2,a-1),t=rnd(3);if(t===0)return Q('مستطيل طوله '+a+' سم وعرضه '+b+' سم. كم طول الضلع المقابل للطول؟',a,[b,a+b,a-b],'كل ضلعين متقابلين في المستطيل متساويان.');
-  if(t===1){const s=r(2,15);return Q('مربّع طول ضلعه '+s+' سم. كم طول كل ضلع من أضلاعه الأخرى؟',s,[2*s,4*s,s+1],'أضلاع المربّع الأربعة متساوية.')}const k=r(2,8);return Q('كم رأسًا في '+k+' مربّعات؟',4*k,[3*k,2*k,4*k+1])},
- tri(){const k=r(2,9);return rnd(2)?Q('كم رأسًا في '+k+' مثلّثات؟',3*k,[4*k,2*k,3*k+1],'للمثلّث ٣ رؤوس.'):Q('كم ضلعًا في '+k+' مثلّثات؟',3*k,[4*k,k+3,3*k-1],'للمثلّث ٣ أضلاع.')},
- pict(){const v=[1,2,5,10][rnd(4)],n=r(2,8);return Q('في التمثيل بالصور: كلّ ● = '+v+'. عدد الرموز '+n+' ●. كم العدد كلّه؟',v*n,[n,v*n+v,v+n],n+' × '+v+' = '+v*n+'.')},
- table(){const k=['التفّاح','البرتقال','الموز'],v=[r(5,30),r(5,30),r(5,30)],t=rnd(3);if(t===0)return Q('في الجدول: '+k.map((x,i)=>x+' '+v[i]).join('، ')+'. كم المجموع كلّه؟',v[0]+v[1]+v[2],[v[0]+v[1],v[0]+v[1]+v[2]+10,v[1]+v[2]]);
-  const i=r(0,2),j=(i+1)%3;if(t===1)return Q('في الجدول: '+k.map((x,n)=>x+' '+v[n]).join('، ')+'. كم '+k[i]+' و'+k[j]+' معًا؟',v[i]+v[j],[Math.abs(v[i]-v[j]),v[i]+v[j]+1,v[i]+v[j]-10]);
-  const a=Math.max(v[i],v[j]),b=Math.min(v[i],v[j]);return Q('في الجدول: '+k[i]+' '+v[i]+'، '+k[j]+' '+v[j]+'. كم الفرق بينهما؟',a-b,[a+b,a-b+1,a-b+10],undefined,[0,99])}};
+  const wrong=+digitsOf(a).map((d,i)=>Math.abs(d-(digitsOf(b)[i]||0))).reverse().join('');return Q(a+' − '+b+' = ؟',s,[wrong,s+10,s-10],subEx(a,b))} ,seg(){const k=r(2,9),t=rnd(2);return t?Q('كم طرفًا في '+KN(k,'قطعتين مستقيمتين','قطع مستقيمة')+'؟',2*k,[k,k+2,3*k],'لكلّ قطعة مستقيمة طرفان، فنعدّ بالقفز 2: '+hops(2,k)+'.'):Q('كم نقطة بداية في '+KN(k,'شعاعين','أشعّة')+'؟',k,[2*k,k+1,0],'لكلّ شعاع نقطة بداية واحدة، فعدد نقاط البداية يساوي عدد الأشعّة: '+k+'.')},
+ ang(){const sh=[['المستطيل',4],['المربّع',4],['المثلّث',3]][rnd(3)],k=r(2,6);return rnd(2)?Q('كم زاوية في '+sh[0]+'؟',sh[1],[sh[1]+1,sh[1]-1,2],'لل'+sh[0].slice(2)+' '+sh[1]+' زوايا، بعدد أضلاعه ورؤوسه.'):Q('كم زاوية قائمة في '+KN(k,'مستطيلين','مستطيلات')+'؟',4*k,[3*k,k,4*k+4],'في كلّ مستطيل 4 زوايا قائمة، فنعدّ بالقفز 4: '+hops(4,k)+'.')},
+ rect(){const a=r(5,20),b=r(2,a-1),t=rnd(3);if(t===0)return Q('مستطيل طوله '+a+' سم وعرضه '+b+' سم. كم طول الضلع المقابل للطول؟',a,[b,a+b,a-b],'كلّ ضلعين متقابلين في المستطيل متساويان، فالضلع المقابل للطول طوله '+a+' سم.');
+  if(t===1){const s=r(2,15);return Q('مربّع طول ضلعه '+s+' سم. كم طول كل ضلع من أضلاعه الأخرى؟',s,[2*s,4*s,s+1],'أضلاع المربّع الأربعة متساوية، فكلّ ضلع طوله '+s+' سم.')}const k=r(2,8);return Q('كم رأسًا في '+KN(k,'مربّعين','مربّعات')+'؟',4*k,[3*k,2*k,4*k+1],'لكلّ مربّع 4 رؤوس، فنعدّ بالقفز 4: '+hops(4,k)+'.')},
+ tri(){const k=r(2,9);return rnd(2)?Q('كم رأسًا في '+KN(k,'مثلّثين','مثلّثات')+'؟',3*k,[4*k,2*k,3*k+1],'لكلّ مثلّث 3 رؤوس، فنعدّ بالقفز 3: '+hops(3,k)+'.'):Q('كم ضلعًا في '+KN(k,'مثلّثين','مثلّثات')+'؟',3*k,[4*k,k+3,3*k-1],'لكلّ مثلّث 3 أضلاع، فنعدّ بالقفز 3: '+hops(3,k)+'.')},
+ pict(){const v=[1,2,5,10][rnd(4)],n=r(2,8);return Q('في التمثيل بالصور: كلّ ● = '+v+'. عدد الرموز '+n+' ●. كم العدد كلّه؟',v*n,[n,v*n+v,v+n],v===1?'كلّ رمز يساوي 1، فالعدد يساوي عدد الرموز: '+n+'.':'كلّ رمز يساوي '+v+'، فنعدّ بالقفز '+v+' مع كلّ رمز: '+hops(v,n)+'.')},
+ table(){const k=['التفّاح','البرتقال','الموز'],v=[r(5,30),r(5,30),r(5,30)],t=rnd(3);if(t===0)return Q('في الجدول: '+k.map((x,i)=>x+' '+v[i]).join('، ')+'. كم المجموع كلّه؟',v[0]+v[1]+v[2],[v[0]+v[1],v[0]+v[1]+v[2]+10,v[1]+v[2]],'نجمع الأعداد الثلاثة: '+v[0]+' + '+v[1]+' + '+v[2]+' = '+(v[0]+v[1]+v[2])+'.');
+  const i=r(0,2),j=(i+1)%3;if(t===1)return Q('في الجدول: '+k.map((x,n)=>x+' '+v[n]).join('، ')+'. كم '+k[i]+' و'+k[j]+' معًا؟',v[i]+v[j],[Math.abs(v[i]-v[j]),v[i]+v[j]+1,v[i]+v[j]-10],'«معًا» تعني نجمع: '+v[i]+' + '+v[j]+' = '+(v[i]+v[j])+'.');
+  const a=Math.max(v[i],v[j]),b=Math.min(v[i],v[j]);return Q('في الجدول: '+k[i]+' '+v[i]+'، '+k[j]+' '+v[j]+'. كم الفرق بينهما؟',a-b,[a+b,a-b+1,a-b+10],'الفرق = الأكبر − الأصغر: '+a+' − '+b+' = '+(a-b)+'.',[0,99])}};
 // أسئلة ثابتة للهندسة والبيانات (من أنشطة الكتاب)
 const QS={
  m1:[['أصغر عدد من أربعة أرقام:','١٠٠٠','٩٩٩','١٠٠'],['أكبر عدد من أربعة أرقام:','٩٩٩٩','٩٩٩','١٠٠٠٠'],['العدد ألفان وثلاثمئة وخمسة:','٢٣٠٥','٢٣٥٠','٢٠٣٥'],['عشر مئات تساوي:','ألفًا','مئة','عشرة آلاف']],

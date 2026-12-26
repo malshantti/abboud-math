@@ -2,7 +2,8 @@
 (function(){
 'use strict';
 const A=window.APP,C=window.CFG,L=window.LAB;if(!A||!L)return;
-const {esc,ic,shuffle,S,R,quiz}=A;const G=A.gen||{};const LES=G.LES||[];
+const {esc,ic,shuffle,S,R,quiz}=A;const NUMS=v=>{v=String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();const p=/[،؛;\s]/.test(v)?v.split(/[،؛;\s]+/):v.split(',');return p.map(s=>s.trim().replace(',','.')).filter(s=>s!==''&&!isNaN(+s)).map(Number)};/* القيم تُفصل بـ«،» أو بمسافة، والفاصلة داخل العدد كسر عشري (٢,٥) */
+const G=A.gen||{};const LES=G.LES||[];
 const AR=n=>A.ar?A.ar(n):String(n);
 const oldL=R.l,oldLab=R.lab;
 const EN=L.kind==='en';
@@ -17,8 +18,8 @@ R.lab=()=>{let h='<h2>المختبر</h2><p class="mut">'+KIND[L.kind]+'</p>'+GR
  if(WL.length)h+='<h3 style="margin-top:18px">الورشة: تدريب متجدّد</h3><div class="grid">'+WL.map((l,i)=>'<a class="tile c'+(i%5)+'" href="#/l/'+l.id+'"><span class="ti">'+ic('target')+'</span><b>'+esc(l.t)+'</b><small>'+esc(l.u.t)+'</small></a>').join('')+'</div>';
  return h};
 let CUR=null;
-R.l=id=>{const it=byId(id);if(!it){CUR=null;return oldL?oldL(id):R.lab()}CUR=it;S.seen['lab:'+id]=1;A.save();const f=T[it.k];return head(it)+(f?f.html(it):'')};
-R.after_l=id=>{const it=byId(id);if(!it)return;const f=T[it.k];if(f&&f.init)f.init(it,A.$('#app'))};
+R.l=id=>{const it=byId(id);if(!it){CUR=null;return oldL?oldL(id):R.lab()}CUR=it;S.seen['lab:'+id]=1;A.save();const f=T[it.k];return head(it)+(f&&MIS[it.k]?MISBOX:'')+(f?f.html(it):'')};
+R.after_l=id=>{const it=byId(id);if(!it)return;const f=T[it.k];if(f&&f.init)f.init(it,A.$('#app'));if(f)misHook(it,A.$('#app'))};
 const $=s=>A.$(s),$$=s=>A.$$(s);
 const out=(sel,h)=>{const e=$(sel);if(e){e.innerHTML=h;A.digits&&A.digits(e)}};
 const done=(id,v=100)=>{if(!id)return;S.done['lab:'+id]=Math.max(S.done['lab:'+id]||0,v);A.save()};
@@ -27,6 +28,31 @@ const num=(id,lab,val,w)=>'<label class="lrow">'+lab+' <input type="number" id="
 const v=id=>{const e=$('#'+id);if(!e)return 0;const x=window.BUSTAN_ANS?window.BUSTAN_ANS.value(e.value):NaN;return isNaN(x)?+String(e.value).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)):x};
 const bind=(ids,fn)=>{ids.forEach(i=>{const e=$('#'+i);if(e)e.oninput=fn});fn()};
 const shw=(i,t)=>{const e=$('#'+i+'v');if(e)e.textContent=AR(t)};
+/* مهمّة المختبر: هدف صغير يحقّقه الطفل بتحريك الأدوات، ثم مهمّة أخرى. */
+const RI=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),GCD=(a,b)=>b?GCD(b,a%b):Math.abs(a);
+const NB=n=>'<span dir="ltr">'+AR(n<0?'−'+(-n):n)+'</span>',FR=(p,q)=>q===1?NB(p):'<span dir="ltr">'+AR(p)+'/'+AR(q)+'</span>';
+const PLC=['الآحاد','العشرات','المئات','الألوف','عشرات الألوف'];
+const MIS={
+ dec:()=>{const t=RI(5,95);return{s:'لوّن '+NB(t/100)+' من اللوحة.',ok:()=>v('n')===t}},
+ place:()=>{const n=RI(5,7),p=RI(0,4),d=RI(1,9);return{s:'اكتب عددًا من '+AR(n)+' منازل، رقم '+PLC[p]+' فيه '+AR(d)+'.',ok:()=>{const x=String(Math.trunc(Math.abs(v('pn'))));return x.length===n&&x[x.length-1-p]===String(d)}}},
+ mult:()=>{const a=RI(11,99),b=RI(2,30),p=a*b;return{s:'اختر عددين حاصل ضربهما '+NB(p)+'.',ok:()=>v('a')*v('b')===p}},
+ angle:()=>{const k=RI(0,3);if(k<3){const t=[['حادّة',x=>x>0&&x<90],['قائمة',x=>x===90],['منفرجة',x=>x>90&&x<180]][k];return{s:'اجعل الزاوية '+t[0]+'.',ok:()=>t[1](v('t'))}}const t=RI(2,34)*5;return{s:'اجعل قياس الزاوية '+NB(t)+'°.',ok:()=>v('t')===t}},
+ tri:()=>{const k=RI(0,2);if(k===0)return{s:'اجعل المثلث قائم الزاوية.',ok:()=>{const p=v('p'),q=v('q');return p===90||q===90||p+q===90}};if(k===1)return{s:'اجعل زوايا المثلث الثلاث متساوية.',ok:()=>v('p')===60&&v('q')===60};const t=RI(4,20)*5;return{s:'اجعل الزاوية الثالثة '+NB(t)+'°.',ok:()=>180-v('p')-v('q')===t}},
+ rect:()=>{const w=RI(2,12),h=RI(1,w-1),A2=w*h,P=2*(w+h);return{s:'اصنع مستطيلًا: المساحة = '+NB(A2)+'، والمحيط = '+NB(P)+'.',ok:()=>v('w')*v('h')===A2&&2*(v('w')+v('h'))===P}},
+ box:()=>{const x=RI(2,8),y=RI(1,6),z=RI(1,6),V=x*y*z;return{s:'ابنِ متوازي مستطيلات: الحجم = '+NB(V)+'.',ok:()=>v('x')*v('y')*v('z')===V}},
+ intl:()=>{let t;do t=RI(-12,12);while(t===0);return{s:'اختر عددين مجموعهما '+NB(t)+'، واضغط «جمع».',ok:()=>MOP==='+'&&v('a')+v('b')===t}},
+ coord:()=>{const Q=RI(0,3),f=[(x,y)=>x>0&&y>0,(x,y)=>x<0&&y>0,(x,y)=>x<0&&y<0,(x,y)=>x>0&&y<0][Q];return{s:'ضع النقطة الزرقاء في الربع '+['الأول','الثاني','الثالث','الرابع'][Q]+'.',ok:()=>f(v('x'),v('y'))}},
+ frac:()=>{const q=RI(2,6),p=RI(1,q-1),g=GCD(p,q),P=p/g,Q=q/g;return{s:'اجعل كل كسر من الكسرين يساوي '+FR(P,Q)+'، بمقامين مختلفين.',ok:()=>v('a')*Q===v('b')*P&&v('c')*Q===v('d')*P&&v('b')!==v('d')}},
+ fmul:()=>{const b=RI(2,9),a=RI(1,b),d=RI(2,9),c=RI(1,d),g=GCD(a*c,b*d),p=a*c/g,q=b*d/g;return{s:'اجعل ناتج الضرب '+FR(p,q)+'.',ok:()=>v('a')*v('c')*q===v('b')*v('d')*p}}
+};
+const MISBOX='<div class="card" id="mis" style="border:2px dashed var(--line);margin-bottom:12px"><b>'+ic('target')+' مهمّتك</b><p id="mist" style="margin:6px 0 4px;font-size:18px;font-weight:700"></p><p id="misr" class="small" role="status" aria-live="polite" style="min-height:1.6em;margin:0 0 6px"></p><button type="button" class="btn alt" id="misn">مهمّة أخرى</button></div>';
+let MK=null,MC=null,MOP='+';
+const misChk=()=>{if(!MC||MC.done||!$('#mis'))return;let ok=false;try{ok=!!MC.ok()}catch(e){}const was=MC.was;MC.was=ok;if(!ok||was)return;MC.done=1;S.mis=S.mis||{};S.mis[MK]=(S.mis[MK]||0)+1;A.save();const r=$('#misr');if(r){r.innerHTML='<b style="color:var(--ok-d)">أحسنت! تمّت المهمّة.</b> المهام المنجزة هنا: '+AR(S.mis[MK])+'.';}const n=$('#misn');if(n)n.textContent='المهمّة التالية'};
+const misNew=()=>{const g=MIS[MK];if(!g||!$('#mis'))return;let m=g(),i=0;try{while(m.ok()&&i++<8)m=g();m.was=!!m.ok()}catch(e){}MC=m;$('#mist').innerHTML=m.s;A.digits&&A.digits($('#mist'));const r=$('#misr');if(r)r.textContent='';const n=$('#misn');if(n)n.textContent='مهمّة أخرى'};
+let misOn=false;
+const misHook=(it,app)=>{MK=it.k;MC=null;if(!MIS[MK]||!$('#mis'))return;if(!misOn&&app){misOn=true;app.addEventListener('input',()=>setTimeout(misChk,0));app.addEventListener('change',()=>setTimeout(misChk,0));app.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#misn')){misNew();return}const o=e.target.closest&&e.target.closest('[data-o]');if(o)MOP=o.dataset.o;setTimeout(misChk,0)})}MOP='+';misNew()};
+window.LABMIS={box:it=>it&&T[it.k]&&MIS[it.k]?MISBOX:'',hook:misHook};
+
 const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a};
 const svg=(w,h,b)=>'<svg viewBox="0 0 '+w+' '+h+'" style="width:100%;max-width:'+w+'px;height:auto;display:block;margin:auto" role="img">'+b+'</svg>';
 const box='<div class="card lab-out" id="o" role="status" aria-live="polite"></div>';
@@ -110,8 +136,8 @@ T.chance={html:()=>'<div class="row"><button class="btn" data-e="coin">قطعة 
    out('#o','الفضاء العيني: {'+o.join('، ')+'} — عدد النواتج '+o.length+'.<br>'+(last?'آخر ناتج: <b>'+last+'</b>. ':'')+'عدد المحاولات: '+n+'.<br>كل ناتج له الفرصة نفسها، والتجربة عشوائية: لا نعرف الناتج قبل إجرائها.')};
   const roll=m=>{const o=E[e];for(let i=0;i<m;i++){last=o[Math.floor(Math.random()*o.length)];c[last]=(c[last]||0)+1;n++}draw();done('chance')};
   $$('[data-e]').forEach(b=>b.onclick=()=>{e=b.dataset.e;c={};n=0;last='';draw()});$('#r1').onclick=()=>roll(1);$('#r10').onclick=()=>roll(10);$('#r100').onclick=()=>roll(100);$('#rz').onclick=()=>{c={};n=0;last='';draw()};draw()}};
-T.bars={html:()=>'<p class="mut small">أدخل القيم مفصولة بفواصل، والأسماء كذلك.</p><label class="lrow">الأسماء <input id="bl" value="السبت,الأحد,الاثنين,الثلاثاء,الأربعاء" style="width:100%"></label><label class="lrow">القيم <input id="bq" value="4,7,3,6,5" class="ltr" style="width:100%"></label><div class="row"><button class="btn alt" data-m="bar">أعمدة</button><button class="btn alt" data-m="line">خطوط</button></div><div id="gv"></div>'+box,
- init(){let m='bar';const draw=()=>{const lb=$('#bl').value.split(/[,،]/).map(s=>s.trim()),q=$('#bq').value.split(/[,،]/).map(s=>+String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))||0);const n=Math.min(lb.length,q.length,12);if(!n)return;const mx=Math.max(1,...q.slice(0,n)),w=540/n;let g='<line x1="40" y1="180" x2="590" y2="180" stroke="#333"/><line x1="40" y1="10" x2="40" y2="180" stroke="#333"/>',pts=[];
+T.bars={html:()=>'<p class="mut small">افصل بين القيم بالفاصلة «،» أو بمسافة، وكذلك الأسماء. الفاصلة داخل العدد تعني كسرًا عشريًّا مثل ٢,٥.</p><label class="lrow">الأسماء <input id="bl" value="السبت، الأحد، الاثنين، الثلاثاء، الأربعاء" style="width:100%"></label><label class="lrow">القيم <input id="bq" value="4، 7، 3، 6، 5" class="ltr" style="width:100%"></label><div class="row"><button class="btn alt" data-m="bar">أعمدة</button><button class="btn alt" data-m="line">خطوط</button></div><div id="gv"></div>'+box,
+ init(){let m='bar';const draw=()=>{const lb=$('#bl').value.split(/[,،]/).map(s=>s.trim()),q=NUMS($('#bq').value);const n=Math.min(lb.length,q.length,12);if(!n)return;const mx=Math.max(1,...q.slice(0,n)),w=540/n;let g='<line x1="40" y1="180" x2="590" y2="180" stroke="#333"/><line x1="40" y1="10" x2="40" y2="180" stroke="#333"/>',pts=[];
    for(let i=0;i<n;i++){const h=160*q[i]/mx,x=40+i*w+w/2;if(m==='bar')g+='<rect x="'+(x-w/3)+'" y="'+(180-h)+'" width="'+(2*w/3)+'" height="'+h+'" fill="#4b8bbe"/>';pts.push(x+','+(180-h));g+='<text x="'+x+'" y="198" text-anchor="middle" font-size="12">'+esc(lb[i])+'</text><text x="'+x+'" y="'+(174-h)+'" text-anchor="middle" font-size="12">'+q[i]+'</text>'}
    if(m==='line')g+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="#c0392b" stroke-width="3"/>'+pts.map(p=>'<circle cx="'+p.split(',')[0]+'" cy="'+p.split(',')[1]+'" r="4" fill="#c0392b"/>').join('');
    out('#gv',svg(600,205,g));const s=q.slice(0,n);out('#o','أكبر قيمة: '+Math.max(...s)+' ('+esc(lb[s.indexOf(Math.max(...s))])+')، وأصغر قيمة: '+Math.min(...s)+'، والمجموع: '+s.reduce((a,b)=>a+b,0));done('bars')};
@@ -140,14 +166,14 @@ T.prop={html:()=>rng('k','ثابت التناسب',1,12,3)+'<div class="row"><bu
    out('#pv2','<table class="tbl" style="margin:auto;text-align:center"><tr><th>س</th>'+xs.map(x=>'<td>'+x+'</td>').join('')+'</tr><tr><th>ص</th>'+ys.map(y=>'<td>'+y+'</td>').join('')+'</tr></table>'+svg(460,230,g));
    out('#o',p==='d'?'تناسب طردي: كلما زادت س زادت ص بالنسبة نفسها؛ ص ÷ س = <b>'+k+'</b> ثابت، والتمثيل خط مستقيم يمرّ بنقطة الأصل.':'تناسب عكسي: كلما زادت س نقصت ص؛ س × ص = <b>'+k+'</b> ثابت.');done('prop')};
   $('#k').oninput=draw;$$('[data-p]').forEach(b=>b.onclick=()=>{p=b.dataset.p;draw()});draw()}};
-T.stats={html:()=>'<label class="lrow">القيم (مفصولة بفواصل) <input id="sq" value="7,3,9,3,8,5,6" class="ltr" style="width:100%"></label>'+box,
- init(){const draw=()=>{const s=$('#sq').value.split(/[,،\s]+/).map(x=>String(x).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))).filter(x=>x!==''&&!isNaN(+x)).map(Number);if(!s.length){out('#o','أدخل قيمًا عددية.');return}const o=s.slice().sort((a,b)=>a-b),n=o.length,sum=o.reduce((a,b)=>a+b,0);
+T.stats={html:()=>'<label class="lrow">القيم (افصل بينها بالفاصلة «،» أو بمسافة) <input id="sq" value="7، 3، 9، 3، 8، 5، 6" class="ltr" style="width:100%"></label>'+box,
+ init(){const draw=()=>{const s=NUMS($('#sq').value);if(!s.length){out('#o','أدخل قيمًا عددية.');return}const o=s.slice().sort((a,b)=>a-b),n=o.length,sum=o.reduce((a,b)=>a+b,0);
    const med=n%2?o[(n-1)/2]:(o[n/2-1]+o[n/2])/2;const f={};o.forEach(x=>f[x]=(f[x]||0)+1);const mf=Math.max(...Object.values(f));const mode=mf>1?Object.keys(f).filter(k=>f[k]===mf).join('، '):'لا يوجد منوال';
    out('#o','القيم مرتّبة: <span dir="ltr">'+o.join(' ، ')+'</span><br>الوسط الحسابي = '+sum+' ÷ '+n+' = <b>'+(+(sum/n).toFixed(2))+'</b><br>الوسيط = <b>'+med+'</b>'+(n%2?' (القيمة الوسطى)':' (متوسط القيمتين الوسطيين)')+'<br>المنوال = <b>'+mode+'</b>');done('stats')};$('#sq').oninput=draw;draw()}};
-T.sets={html:()=>'<label class="lrow">المجموعة أ <input id="sa2" value="1,2,3,4,5" class="ltr" style="width:100%"></label><label class="lrow">المجموعة ب <input id="sb2" value="4,5,6,7" class="ltr" style="width:100%"></label><div id="vv"></div>'+box,
- init(){const P=x=>[...new Set(x.split(/[,،\s]+/).map(s=>s.trim()).filter(Boolean))];const draw=()=>{const a=P($('#sa2').value),b=P($('#sb2').value),i=a.filter(x=>b.includes(x)),u=[...new Set(a.concat(b))],d1=a.filter(x=>!b.includes(x)),d2=b.filter(x=>!a.includes(x));
-   out('#vv',svg(460,220,'<circle cx="180" cy="110" r="95" fill="rgba(75,139,190,.25)" stroke="#4b8bbe"/><circle cx="280" cy="110" r="95" fill="rgba(233,162,59,.25)" stroke="#e9a23b"/><text x="120" y="30" font-size="16">أ</text><text x="340" y="30" font-size="16">ب</text><text x="130" y="115" text-anchor="middle" font-size="15" direction="ltr">'+esc(d1.join(','))+'</text><text x="230" y="115" text-anchor="middle" font-size="15" direction="ltr">'+esc(i.join(','))+'</text><text x="330" y="115" text-anchor="middle" font-size="15" direction="ltr">'+esc(d2.join(','))+'</text>'));
-   const f=x=>'<span dir="ltr">{'+esc(x.join(', '))+'}</span>';out('#o','أ ∪ ب = '+f(u)+'<br>أ ∩ ب = '+(i.length?f(i):'∅')+'<br>أ − ب = '+(d1.length?f(d1):'∅')+'<br>ب − أ = '+(d2.length?f(d2):'∅')+'<br>عدد عناصر أ = '+a.length+'، وعدد عناصر ب = '+b.length);done('sets')};['sa2','sb2'].forEach(i=>$('#'+i).oninput=draw);draw()}};
+T.sets={html:()=>'<label class="lrow">المجموعة أ <input id="sa2" value="1، 2، 3، 4، 5" class="ltr" style="width:100%"></label><label class="lrow">المجموعة ب <input id="sb2" value="4، 5، 6، 7" class="ltr" style="width:100%"></label><div id="vv"></div>'+box,
+ init(){const P=x=>{x=x.trim();return [...new Set((/[،؛;\s]/.test(x)?x.split(/[،؛;\s]+/):x.split(',')).map(s=>s.trim()).filter(Boolean))]};const draw=()=>{const a=P($('#sa2').value),b=P($('#sb2').value),i=a.filter(x=>b.includes(x)),u=[...new Set(a.concat(b))],d1=a.filter(x=>!b.includes(x)),d2=b.filter(x=>!a.includes(x));
+   out('#vv',svg(460,220,'<circle cx="180" cy="110" r="95" fill="rgba(75,139,190,.25)" stroke="#4b8bbe"/><circle cx="280" cy="110" r="95" fill="rgba(233,162,59,.25)" stroke="#e9a23b"/><text x="120" y="30" font-size="16">أ</text><text x="340" y="30" font-size="16">ب</text><text x="130" y="115" text-anchor="middle" font-size="15" direction="ltr">'+esc(d1.join('، '))+'</text><text x="230" y="115" text-anchor="middle" font-size="15" direction="ltr">'+esc(i.join('، '))+'</text><text x="330" y="115" text-anchor="middle" font-size="15" direction="ltr">'+esc(d2.join('، '))+'</text>'));
+   const f=x=>'<span dir="ltr">{'+esc(x.join('، '))+'}</span>';out('#o','أ ∪ ب = '+f(u)+'<br>أ ∩ ب = '+(i.length?f(i):'∅')+'<br>أ − ب = '+(d1.length?f(d1):'∅')+'<br>ب − أ = '+(d2.length?f(d2):'∅')+'<br>عدد عناصر أ = '+a.length+'، وعدد عناصر ب = '+b.length);done('sets')};['sa2','sb2'].forEach(i=>$('#'+i).oninput=draw);draw()}};
 T.eq={html:()=>'<p>المعادلة: <span dir="rtl"><b id="ef"></b></span></p><div class="row">'+rng('a','معامل س',1,9,3)+rng('b','الحد الثابت',-10,10,4)+rng('c','الطرف الأيمن',-20,30,19)+'</div><div id="ev"></div>'+box,
  init(){bind(['a','b','c'],()=>{const a=v('a'),b=v('b'),c=v('c');shw('a',a);shw('b',b);shw('c',c);$('#ef').textContent=a+'س '+(b<0?'− '+(-b):'+ '+b)+' = '+c;const x=(c-b)/a;const xs=Number.isInteger(x)?String(x):(c-b)+'/'+a+' ≈ '+x.toFixed(2);
   out('#ev',svg(500,150,'<polygon points="250,140 235,120 265,120" fill="#555"/><line x1="60" y1="115" x2="440" y2="115" stroke="#555" stroke-width="5"/><text x="150" y="100" text-anchor="middle" font-size="20" direction="rtl">'+a+'س '+(b<0?'− '+(-b):'+ '+b)+'</text><text x="350" y="100" text-anchor="middle" font-size="20" direction="rtl">'+c+'</text>'));

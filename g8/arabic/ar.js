@@ -12,11 +12,13 @@ const uname=u=>(u.sec.read&&u.sec.read.t)||'';
 C.sections=()=>{const o=[];U.forEach(u=>ORD.forEach(k=>{if(u.sec[k])o.push({key:u.id+':'+k,name:'الوحدة '+ORDN[u.n-1]+' (ج'+u.part+') — '+SEC[k][0]+': '+u.sec[k].t,href:'#/u/'+u.id+'/'+k})}));return o};
 const ap=C.ap;
 // ———— مولّدات الأسئلة (كلّها تُفحص في fuzz-ar.js) ————
+// مفردة صالحة فقط: لا أقواس ولا أرقام (بقايا استخراج الآيات والمصادر من الكتاب)، ومعنى عربي غير فارغ.
+const okVoc=v=>!!(v&&v[0]&&v[1]&&!/[()﴾﴿\[\]0-9٠-٩ﷺ]/.test(v[0]+' '+v[1])&&/[\u0621-\u064A]{2}/.test(v[1].replace(/[\u064B-\u0652\u0640\u0670]/g,'')));
 const POOL={voc:[],verses:[],terms:[]};
-U.forEach(u=>{['read','poem'].forEach(k=>{const s=u.sec[k];if(s&&s.voc)s.voc.forEach(v=>{if(v[0]&&v[1]&&v[1].length<90)POOL.voc.push(v)})});
- ['grammar','balagha','imla'].forEach(k=>{const s=u.sec[k];if(s&&s.pts)s.pts.forEach(p=>{const m=/^([^:：]{2,40})[:：]\s*(.{8,})$/.exec(p);if(m)POOL.terms.push([m[1].trim(),m[2].trim(),u.id+':'+k])})})});
+U.forEach(u=>{['read','poem'].forEach(k=>{const s=u.sec[k];if(s&&s.voc)s.voc.forEach(v=>{if(okVoc(v)&&v[1].length<90)POOL.voc.push(v)})});
+ ['grammar','balagha','imla'].forEach(k=>{const s=u.sec[k];if(s&&s.pts)s.pts.forEach(p=>{const m=/^([^:：]{2,40})[:：]\s*(.{8,})$/.exec(p);if(m)POOL.terms.push([m[1].trim(),m[2].trim(),u.id+':'+k,s.t])})})});
 function distinct(correct,pool,n,key){key=key||strip;const seen=new Set([key(correct)]);const out=[];for(const x of shuffle(pool)){const k=key(x);if(!k||seen.has(k))continue;seen.add(k);out.push(x);if(out.length>=n)break}return out}
-function vocabQs(u,n){const own=[],sw=new Set();['read','poem'].forEach(k=>{const s=u.sec[k];if(s&&s.voc)s.voc.forEach(v=>{if(v[0]&&v[1]&&v[1].length<90&&!sw.has(v[0])){sw.add(v[0]);own.push(v)}})});
+function vocabQs(u,n){const own=[],sw=new Set();['read','poem'].forEach(k=>{const s=u.sec[k];if(s&&s.voc)s.voc.forEach(v=>{if(okVoc(v)&&v[1].length<90&&!sw.has(v[0])){sw.add(v[0]);own.push(v)}})});
  return shuffle(own).slice(0,n).map(v=>{const d=distinct(v[1],POOL.voc.map(x=>x[1]),3);return d.length<3?null:{q:'ما معنى <span class="ar">«'+esc(v[0])+'»</span>؟',o:[v[1],...d],a:0,ex:v[0]+': '+v[1]}}).filter(Boolean)}
 const STOP=new Set(['الذي','التي','الذين','هذا','هذه','ذلك','تلك','كان','كانت','على','الى','إلى','عن','حتى','بين','عند','لكن','ولكن','قال','فقال','كل','بعد','قبل','منذ','فيها','فيه','منها','منه','انه','انها','ثم','لقد','وقد','هذا','هو','هي','هم','نحن']);
 function words(t){return t.split(/\s+/).map(w=>w.replace(/^[«"(\[\-–]+|[»")\].,،؛:!؟?\-–]+$/g,'')).filter(Boolean)}
@@ -26,7 +28,14 @@ function clozeQs(u,n){const r=u.sec.read;if(!r)return[];const text=r.paras.join(
   const w=pick(cand);const inS=new Set(ws.map(strip));const d=distinct(w,allW.filter(x=>!inS.has(strip(x))&&Math.abs(strip(x).length-strip(w).length)<=3),3);if(d.length<3)continue;
   const i=s.indexOf(w);if(i<0)continue;out.push({q:'اختر الكلمة المناسبة للفراغ كما وردت في النّصّ:<br><span class="ar">'+esc(s.slice(0,i))+' ـــــــ '+esc(s.slice(i+w.length))+'</span>',o:[w,...d],a:0,arOpt:1,ex:'من نصّ «'+r.t+'»'})}return out}
 function verseQs(u,n){const p=u.sec.poem;if(p&&p.lines&&!p.verses.length){const L=p.lines.filter(l=>l!=='*');const pr=[];for(let i=0;i+1<L.length;i++)if(L[i+1].length>12&&L[i].length>8)pr.push([L[i],L[i+1]]);if(pr.length<4)return[];return shuffle(pr).slice(0,n).map(v=>{const d=distinct(v[1],pr.map(x=>x[1]),3);return{q:'ما السّطر الّذي يلي:<br><span class="ar">'+esc(v[0])+' ...</span>',o:[v[1],...d],a:0,arOpt:1,ex:'من قصيدة «'+p.t+'»'}})}if(!p||p.verses.length<4)return[];return shuffle(p.verses.map((v,i)=>i)).slice(0,n).map(i=>{const v=p.verses[i];const d=distinct(v[1],p.verses.map(x=>x[1]),3);return{q:'أكمل البيت:<br><span class="ar">'+esc(v[0])+' ...</span>',o:[v[1],...d],a:0,arOpt:1,ex:'من قصيدة «'+p.t+'»'}})}
-function termQs(key,n){const own=POOL.terms.filter(t=>t[2]===key);return shuffle(own).slice(0,n).map(t=>{const d=distinct(t[0],POOL.terms.map(x=>x[0]),3);return d.length<2?null:{q:'أيّ مصطلح يطابق هذا التّعريف؟<br>'+esc(t[1]),o:[t[0],...d],a:0,ex:t[0]+': '+t[1]}}).filter(Boolean)}
+// المصطلحات وحدها تصلح جوابًا لسؤال «أيّ مصطلح…»؛ النقاط الأخرى («علامات رفعه: …»، «أخواتها: …») تُسأل بإكمال النقطة نفسها.
+const TERM=new Set(['الإعرابُ','البناءُ','البلاغةُ','الفعلُ اللّازم','الفعلُ المتعدّي','الجناسُ','الجناسُ التّامّ','الفاعل','المبنيّ للمعلوم','المبنيّ للمجهول','السّجع','الألف الفارقة','الطّباق','طباق الإيجاب','طباق السّلب','المقابلة'].map(x=>strip(x)));const isTerm=t=>TERM.has(strip(t[0]));
+// «الطّباق» و«طباق الإيجاب» لا يجتمعان في خيارات سؤال واحد: الأعمّ يصحّ أيضًا.
+const bare=s=>strip(s).split(' ').map(w=>w.replace(/^ال/,'')),nested=(a,b)=>{const x=bare(a),y=bare(b);return x.every(w=>y.includes(w))||y.every(w=>x.includes(w))};
+function termQs(key,n){const own=POOL.terms.filter(t=>t[2]===key);return shuffle(own).slice(0,n).map(t=>{
+ if(isTerm(t)){const d=distinct(t[0],POOL.terms.filter(x=>isTerm(x)&&!nested(x[0],t[0])).map(x=>x[0]),3);return d.length<2?null:{q:'أيّ مصطلح يطابق هذا التّعريف؟<br>'+esc(t[1]),o:[t[0],...d],a:0,ex:t[0]+': '+t[1]}}
+ const first=strip(t[0]).split(' ')[0],d=distinct(t[1],POOL.terms.filter(x=>x[2]!==key&&strip(x[0]).split(' ')[0]!==first).map(x=>x[1]),3);
+ return d.length<2?null:{q:'أكمل بما يناسب:<br>'+(strip(t[3])===strip(t[0])?'':esc(t[3])+' — ')+esc(t[0])+': …',o:[t[1],...d],a:0,ex:t[0]+': '+t[1]}}).filter(Boolean)}
 const BQ={
  wasl:()=>B.wasl.map(x=>({q:'همزة الكلمة <span class="ar">«'+x[0].replace('_','')+'»</span> همزة:',o:[x[1],x[1]==='قطع'?'وصل':'قطع'],a:0,ex:x[2]})),
  hamza:()=>B.hamza.map(x=>({q:'اختر صورة الهمزة الصّحيحة:<br><span class="ar" style="font-size:30px">'+x[0].replace('_','؟')+'</span>',o:[x[1],...['أ','ؤ','ئ','ء'].filter(s=>s!==x[1])],a:0,arOpt:1,ex:why(x)})),
@@ -79,7 +88,7 @@ R.after_u=function(id,k){const u=uById(id);if(!u)return;const ks=ORD.filter(x=>u
  if(go)go.onclick=()=>quiz(secQs(u,k),{key:id+':'+k,title:SEC[k][0]+' — '+uname(u),back:'#/u/'+id+'/'+k});
  const mk=A.$('#mark');if(mk)mk.onclick=()=>{S.done[id+':'+k]=100;A.addXP(15);A.checkAch();const nx=ks[ks.indexOf(k)+1];location.hash=nx?'#/u/'+id+'/'+nx:'#/home'};
  initPad()};
-function vocab(s,id){return s.voc&&s.voc.length?'<h3>معاني المفردات</h3><div class="voc">'+s.voc.map((v,i)=>'<div><b>'+esc(v[0])+'</b>'+esc(v[1])+'</div>').join('')+'</div>':''}
+function vocab(s,id){const V=(s.voc||[]).filter(okVoc);return V.length?'<h3>معاني المفردات</h3><div class="voc">'+V.map((v,i)=>'<div><b>'+esc(v[0])+'</b>'+esc(v[1])+'</div>').join('')+'</div>':''}
 // لوح الكتابة
 function pad(t){const letters=(t.match(/\(([^)]+)\)/)||[,''])[1]||'';const model=letters?letters.replace(/[،,]/g,' '):'بِسْمِ اللّهِ';return '<div class="padw"><canvas class="pad" width="900" height="300" data-model="'+esc(model)+'" style="width:100%;border:2px solid var(--line);border-radius:14px;background:#fffdf6;touch-action:none"></canvas><div class="row"><button class="btn alt" data-clear>امسح</button></div></div>'}
 function initPad(){A.$$('canvas.pad').forEach(cv=>{const x=cv.getContext('2d');const draw0=()=>{x.clearRect(0,0,900,300);x.fillStyle='#e7e2cf';x.font='170px Naskh, serif';x.textAlign='center';x.textBaseline='middle';x.direction='rtl';x.fillText(cv.dataset.model,450,160);x.strokeStyle='#efe9d6';x.beginPath();x.moveTo(30,220);x.lineTo(870,220);x.stroke()};
@@ -123,7 +132,7 @@ R.adv=(id,scope)=>{const units=A.scopeUnits(scope);if(id==='match')return matchH
  if(!q.length){A.toast('لا تتوافر أسئلة لهذا النشاط في الوحدة المختارة.');location.hash='#/play/'+(scope||U[0].id);return}quiz(shuffle(q).slice(0,12),{key:'adv:'+id,title:a?a[1]:'',back:'#/play/'+(scope||U[0].id)})},0);return '<p class="mut">جارٍ التّحضير…</p>'};
 // لعبة المطابقة
 let MG=null;
-function matchHTML(units,scope){const bank=units.flatMap(u=>['read','poem'].flatMap(k=>u.sec[k]&&u.sec[k].voc||[]));const v=shuffle(bank.filter(x=>x[1].length<40));const pairs=[];const seen=new Set();for(const p of v){const k=strip(p[0]),m=strip(p[1]);if(seen.has(k)||seen.has(m))continue;seen.add(k);seen.add(m);pairs.push(p);if(pairs.length===5)break}
+function matchHTML(units,scope){const bank=units.flatMap(u=>['read','poem'].flatMap(k=>u.sec[k]&&u.sec[k].voc||[]));const v=shuffle(bank.filter(x=>okVoc(x)&&x[1].length<40));const pairs=[];const seen=new Set();for(const p of v){const k=strip(p[0]),m=strip(p[1]);if(seen.has(k)||seen.has(m))continue;seen.add(k);seen.add(m);pairs.push(p);if(pairs.length===5)break}
  const matchScope=scope==='all'||U.some(u=>u.id===scope)?scope:U[0].id;if(!pairs.length)return '<p>لا تتوافر مفردات لهذا النشاط في هذه الوحدة.</p><a class="btn" href="#/play/'+matchScope+'">المغامرات</a>';MG={pairs,scope:matchScope,left:shuffle(pairs.map((p,i)=>i)),right:shuffle(pairs.map((p,i)=>i)),sel:null,ok:0,miss:0,t0:Date.now()};
  return '<h2>مطابقة المفردات</h2><p>اختر الكلمة، ثم اختر معناها من العمود الآخر.</p><p id="mstatus" role="status" aria-live="polite" aria-atomic="true">طابقت '+A.ar(0)+' من '+A.ar(pairs.length)+' أزواج.</p><p id="mfeedback" role="status" aria-live="polite" aria-atomic="true">ابدأ باختيار كلمة.</p><div class="row" style="align-items:flex-start"><div class="chips" style="flex-direction:column;flex:1">'+MG.left.map(i=>'<button class="chip ar" aria-pressed="false" data-l="'+i+'">'+esc(pairs[i][0])+'</button>').join('')+'</div><div class="chips" style="flex-direction:column;flex:1.4">'+MG.right.map(i=>'<button class="chip" data-r="'+i+'">'+esc(pairs[i][1])+'</button>').join('')+'</div></div><div id="mres"></div><a class="btn alt" href="#/play/'+MG.scope+'">العودة إلى المغامرات</a>'}
 R.after_adv=id=>{if(id!=='match'||!MG)return;

@@ -1,0 +1,4 @@
+# Human review records are written only by the project owner, by hand.
+# AI agents and tools never edit this folder (see content/review/human/README.md).
+# Binds once branch protection requires review from Code Owners.
+/content/review/human/ @malshantti

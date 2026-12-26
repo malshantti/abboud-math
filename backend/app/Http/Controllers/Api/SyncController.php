@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Setting;
 use App\Models\Student;
+use App\Models\StudentProgressHistory;
 use App\Support\Access;
 use App\Support\Ar;
 use Illuminate\Http\JsonResponse;
@@ -15,11 +16,23 @@ use Illuminate\Validation\Rule;
 
 /**
  * Progress sync for the static site (same origin, session cookie + CSRF header).
- * Conflict rule: per key, the newest client timestamp wins.
+ * Conflict rule: per key, progress blobs of two devices are merged (ProgressMerge); other keys keep the newest client timestamp.
+ * Before a stored value is replaced or merged it may be copied to student_progress_history (best effort, at most hourly per key;
+ * before a reset always, and that version is kept apart from the hourly ones; see StudentProgressHistory::snapshot).
+ * A reset (`epoch`, ui7 math) replaces the stored copy only on PUT and only while fresh (ProgressMerge::RESET_GRACE_MS); on import it merges.
+ * Keys the server does not take (unknown key, the fixed grade, no entitlement, a value over MAX_VALUE bytes, not a string,
+ * or without a change time) come back in `rejected`, so the client keeps them.
  */
 class SyncController extends Controller
 {
     private const MAX_VALUE = 1_000_000;
+
+    /**
+     * Most keys in one PUT or import. Every client (sync.js, SYNC_BATCH) sends at most this many per request, in batches,
+     * because the per-student key list can be longer (tests/progress-keys.cjs checks both). Changing it needs a client
+     * that still batches at the old value: production has 40.
+     */
+    public const MAX_ITEMS = 40;
 
     /** Public price summary for the landing; short public cache so admin changes appear within a minute. */
     public function prices(): JsonResponse
@@ -170,7 +183,8 @@ class SyncController extends Controller
     public function import(Request $request, Student $student): JsonResponse
     {
         $this->own($request, $student);
-        $items = $this->merge($request, $student, $rejected);
+        // First link of a device: a reset made there while it was not linked concerned that device only, never the account copy.
+        $items = $this->merge($request, $student, $rejected, false);
         ActivityLog::record('progress.import', $student->name, Ar::num(count($request->input('items', []))).' مفتاح');
 
         return response()->json(['student' => $student->toApi(), 'items' => $items, 'rejected' => $rejected, 'imported' => true]);
@@ -193,20 +207,26 @@ class SyncController extends Controller
             && Access::allows($student->user, $code);
     }
 
-    private function merge(Request $request, Student $student, ?array &$rejected = null): array
+    private function merge(Request $request, Student $student, ?array &$rejected = null, bool $allowReset = true): array
     {
-        $request->validate(['items' => ['present', 'array', 'max:40']]);
+        $request->validate(['items' => ['present', 'array', 'max:'.self::MAX_ITEMS]]);
         $items = $request->input('items', []);
         $rejected = [];
-        foreach (array_keys($items) as $key) {
-            $code = is_string($key) ? static::subjectOf($key) : null;
-            // The grade is fixed by the parent; subject progress needs grade + entitlement.
-            if ($key === 'bustan_grade' || ($code !== null && ! $this->entitled($student, $code))) {
+        foreach ($items as $key => $item) {
+            $key = (string) $key;
+            $code = static::subjectOf($key);
+            $value = is_array($item) ? ($item['value'] ?? null) : null;
+            // Nothing is skipped silently: a key the server does not store is listed in `rejected`, so the device keeps it pending
+            // (with an hourly retry) and never takes the older server copy as if its own value had been saved. That covers unknown
+            // keys, the grade (fixed by the parent), subjects without grade + entitlement, and values that are too large,
+            // not strings, or without a change time.
+            if (! in_array($key, Ar::SYNC_KEYS, true) || $key === 'bustan_grade' || ($code !== null && ! $this->entitled($student, $code))
+                || ! is_array($item) || ($value !== null && ! is_string($value)) || strlen((string) $value) > self::MAX_VALUE || (int) ($item['updated'] ?? 0) <= 0) {
                 $rejected[] = $key;
                 unset($items[$key]);
             }
         }
-        DB::transaction(function () use ($items, $student) {
+        DB::transaction(function () use ($items, $student, $allowReset) {
             $learned = false; // a subject progress value changed today → counts for the streak
             foreach ($items as $key => $item) {
                 if (! in_array($key, Ar::SYNC_KEYS, true) || ! is_array($item)) {
@@ -225,14 +245,21 @@ class SyncController extends Controller
                     if ($subj = static::subjectOf($key)) {
                         \App\Support\Funnel::log('lesson_first', ['user_id' => $student->user_id, 'student_id' => $student->id, 'subject' => $subj]);
                     }
-                } elseif (($merged = \App\Support\ProgressMerge::merge($key, $row->value, $value, $updated > $row->client_updated_at)) !== null) {
+                } elseif (($merged = \App\Support\ProgressMerge::merge($key, $row->value, $value, $updated > $row->client_updated_at, (int) $row->client_updated_at, $allowReset)) !== null) {
                     // Two devices: combine both instead of the newer upload replacing the other device's lessons.
                     if ($merged !== $row->value) {
                         $learned = $learned || static::subjectOf($key) !== null;
+                        // a parent's reset replaces everything: keep the version from before it, whatever the hourly limit
+                        // (reset versions are not pruned by later hourly ones; see StudentProgressHistory::snapshot)
+                        $reset = \App\Support\ProgressMerge::resets($key, $row->value, $value, (int) $row->client_updated_at, $allowReset);
+                        StudentProgressHistory::snapshot($row, $reset ? 'reset' : 'merge', $reset);
                         $row->update(['value' => $merged, 'client_updated_at' => max($updated, (int) $row->client_updated_at)]);
                     }
                 } elseif ($updated > $row->client_updated_at) {
                     $learned = $learned || (static::subjectOf($key) !== null && $row->value !== $value);
+                    if ($row->value !== $value) {
+                        StudentProgressHistory::snapshot($row, 'replace');
+                    }
                     $row->update(['value' => $value, 'client_updated_at' => $updated]);
                 }
             }

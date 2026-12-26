@@ -102,6 +102,12 @@ class Student extends Model
         return $this->hasMany(StudentProgress::class);
     }
 
+    /** Earlier versions of progress values (newest last 10 per key), written by the sync API before an overwrite. */
+    public function progressHistory(): HasMany
+    {
+        return $this->hasMany(StudentProgressHistory::class);
+    }
+
     public function toApi(?array $access = null): array
     {
         $out = ['id' => $this->id, 'name' => $this->name, 'grade' => $this->grade, 'grade_name' => $this->grade ? \App\Support\Ar::grade($this->grade) : null, 'avatar' => $this->avatar, 'local_id' => $this->local_id,

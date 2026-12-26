@@ -459,7 +459,7 @@ function draw(){
  const root=document.querySelector('.visual-lesson');if(!root||!current)return;
  if(current.type==='fraction'){current.state.a=Math.min(current.state.a,current.state.b);const aInput=root.querySelector('[data-lv-input="a"]');aInput.max=current.state.b;aInput.value=current.state.a;}
  const m=model(current.type,current.state),step=current.step;
- root.querySelector('#lv-stage').innerHTML=scene(m,step);root.querySelector('#lv-equation').textContent=LTRM(m.steps[step]);root.querySelector('#lv-story').textContent=m.notes[step];
+ root.querySelector('#lv-stage').innerHTML=scene(m,step);root.querySelector('#lv-equation').textContent=LTRM(m.steps[step]).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);root.querySelector('#lv-story').textContent=m.notes[step];
  if(!['coordinates','system','quadratic','generalQuadratic','differenceSquares','parallelogram'].includes(current.type)){const svg=root.querySelector('#lv-stage svg');try{const box=svg.getBBox();if(box.width>0&&box.height>0)svg.setAttribute('viewBox',`${box.x-28} ${box.y-28} ${box.width+56} ${box.height+56}`);}catch(e){}}
  const moving=root.querySelector('.lv-rearrange');if(moving){const next=moving.style.transform;if(current.previousTransform&&current.previousTransform!==next&&!matchMedia('(prefers-reduced-motion: reduce)').matches)moving.animate([{transform:current.previousTransform},{transform:next}],{duration:800,easing:'cubic-bezier(.2,.7,.3,1)'});current.previousTransform=next;}
  const names=STEPS[current.type]||STEPS_DEFAULT;root.querySelector('#lv-stepnum').textContent=`الخطوة ${step+1} من 3: ${names[step]}`;root.querySelector('#lv-dots').innerHTML=[0,1,2].map(k=>`<i class="${k===step?'on':k<step?'done':''}"></i>`).join('');

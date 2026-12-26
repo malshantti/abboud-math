@@ -1,5 +1,5 @@
 /* One readable Arabic family and a consistent minimum size across every page. */
-:root{--mut:#66735f;--hint:#7d8976}
+:root{--mut:#5a6653;--hint:#636f5c}
 [data-theme=dark]{--mut:#bdc9b6;--hint:#9eaf94}
 body{font-size:17px;font-weight:500;line-height:1.85}
 body small{font-size:13px!important}body .muted{font-size:16px;line-height:1.85}.qkind,.qtop,.pgref,.hintlink,.tag,.demo-flag,.qrb{font-size:14px!important}.m,.mx,.mx2,bdi,sup{font-family:Baloo,Cairo,Tahoma,sans-serif!important}
@@ -31,7 +31,7 @@ body,body :is(p,span,small,button,input,select,textarea,label,summary,a,b,li,td,
 .row-btns input{max-width:160px}
 .parent-zone details{margin:12px 0}
 .danger-h{color:var(--r,#dc2626);margin-top:18px}
-.btn.danger{color:var(--r,#dc2626);border-color:currentColor}
+.btn.danger{color:var(--rd,#b91c1c);border-color:currentColor}
 .sec-h{margin:22px 0 8px}
 .tbl tr.me td{background:color-mix(in srgb,var(--g,#58a700) 10%,transparent)}
 .placement-head h1{font-size:1.35rem;margin:4px 0}

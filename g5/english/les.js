@@ -3,16 +3,23 @@
 'use strict';
 const A=window.APP,U=window.UNITS,C=window.CFG,MG=window.MG||{};
 const {esc,ic,pick,shuffle,S,R,quiz}=A;
-const ORDN=['الأولى','الثّانية','الثّالثة','الرّابعة','الخامسة','السّادسة','السّابعة','الثّامنة','التّاسعة','العاشرة','الحادية عشرة','الثّانية عشرة','الثّالثة عشرة','الرّابعة عشرة','الخامسة عشرة','السّادسة عشرة','السّابعة عشرة','الثّامنة عشرة','التّاسعة عشرة','العشرون'];const UNL=u=>{const n=parseInt(String((u&&u.id)||'').slice(1),10);return n>0?'الوحدة '+(ORDN[n-1]||n):''},UNP=(u,t)=>{const a=UNL(u);return a?a+': '+t:t};
+const ORDN=['الأولى','الثّانية','الثّالثة','الرّابعة','الخامسة','السّادسة','السّابعة','الثّامنة','التّاسعة','العاشرة','الحادية عشرة','الثّانية عشرة','الثّالثة عشرة','الرّابعة عشرة','الخامسة عشرة','السّادسة عشرة','السّابعة عشرة','الثّامنة عشرة','التّاسعة عشرة','العشرون'];const UNL=u=>{const n=parseInt(String((u&&u.id)||'').slice(1),10);return n>0?'الوحدة '+(ORDN[n-1]||n):''},UNP=(u,t)=>{const a=UNL(u);return a&&!/^\s*الوحدة\s/.test(t)?a+': '+t:t};
 const LES=[];U.forEach(u=>u.les.forEach(l=>{l.u=u;LES.push(l)}));
 C.sections=()=>LES.map(l=>({key:l.id,name:UNP(l.u,l.t),href:'#/u/'+l.id}));
 const strip=s=>String(s).replace(/[\u064B-\u0652\u0640]/g,'').trim();
 const uniqT=ts=>[...new Map(ts.map(t=>[strip(t[0]),t])).values()];
 
 function distinct(ans,pool,n){const s=new Set([strip(ans)]),o=[];for(const x of shuffle(pool.slice())){if(!s.has(strip(x))){s.add(strip(x));o.push(x)}if(o.length===n)break}return o}
-function termQs(l,n){return shuffle(uniqT(l.terms||[])).slice(0,n).map((t,i)=>i%2?{q:'ما المقصود بـ«'+esc(t[0])+'»؟',o:[FX(l,t[1]),...distinct(FX(l,t[1]),ALLT.map(x=>x[1]),3)],a:0,ex:t[0]+': '+FX(l,t[1])}:{q:'أيّ مفهوم يدلّ عليه التّعريف الآتي؟<br>'+esc(FX(l,t[1])),o:[t[0],...distinct(t[0],ALLT.map(x=>x[0]),3)],a:0,ex:t[0]+': '+FX(l,t[1])}).filter(q=>q.o.length>=3)}
+/* المشتّتات من مفاهيم الوحدة نفسها أوّلًا ثم من المادّة، وبلا إحالات الصفحات «(ص …)» في الخيارات فلا تكشف الإحالةُ الجواب أو الخطأ. */
+const NOPG=s=>String(s).replace(/\s*\(ص\s[^)]*\)/g,'').trim();
+function unitT(l){const u=l.u;return u&&u.les?uniqT(u.les.flatMap(x=>(x.terms||[]).map(t=>[t[0],FX(x,t[1])]))):[]}
+function distinct2(ans,near,pool,n){const a=distinct(ans,near,n);return a.length>=n?a:a.concat(distinct(ans,pool.filter(x=>!a.some(y=>strip(y)===strip(x))),n-a.length))}
+function termQs(l,n){const near=unitT(l);return shuffle(uniqT(l.terms||[])).slice(0,n).map((t,i)=>{const d=NOPG(FX(l,t[1]));return i%2?{q:'ما المقصود بـ«'+esc(t[0])+'»؟',o:[d,...distinct2(d,near.map(x=>NOPG(x[1])),ALLT.map(x=>NOPG(x[1])),3)],a:0,ex:t[0]+': '+FX(l,t[1])}:{q:'أيّ مفهوم يدلّ عليه التّعريف الآتي؟<br>'+esc(FX(l,t[1])),o:[t[0],...distinct2(t[0],near.map(x=>x[0]),ALLT.map(x=>x[0]),3)],a:0,ex:t[0]+': '+FX(l,t[1])}}).filter(q=>q.o.length>=3)}
 function factQs(l,n){return shuffle((l.facts||[]).slice()).slice(0,n).map(f=>({q:'صواب أم خطأ؟<br>'+esc(FX(l,f[0])),o:['صواب','خطأ'],a:f[1]?0:1,keep:1,ex:f[1]?'العبارة صحيحة.':'العبارة غير صحيحة.'}))}
-const gens=l=>(l.gen||[]).filter(k=>MG[k]);
+/* مولّدات الدرس: من المحتوى (l.gen) ومن mgen2.js (MG_EXTRA) حيث وُجد. بنك الأسئلة qbank.js (QBANK) كتبه Claude ولم يراجعه معلم بعد (2026-12-23). */
+const MGX=window.MG_EXTRA||{},QB=window.QBANK||{};
+const gens=l=>[...new Set((l.gen||[]).concat(MGX[l.id]||[]))].filter(k=>MG[k]);
+function bankQs(l){return (QB[l.id]||[]).filter(x=>x&&x.q&&Array.isArray(x.o)&&x.o.length>=2&&Number.isInteger(x.a)&&x.a>=0&&x.a<x.o.length).map(x=>({q:esc(x.q),o:x.o.slice(),a:x.a,ex:x.ex||'',ai:1}))}
 function genQs(l,n){const ks=gens(l),o=[];if(!ks.length)return o;for(let i=0;i<n;i++)o.push(MG[ks[i%ks.length]]());return o}
 const P2=l=>!!l&&(l.part===2||(l.u&&l.u.part===2)||+l.pg>=1000);
 const pageDigits=n=>String(n).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
@@ -22,20 +29,38 @@ const FX=(l,s)=>String(s).replace(/(^|[\s(«>])ص\s*([0-9٠-٩]+(?:\s*[–-]\s*[
 A.bookPage=PGL;A.bookText=FX;
 const ALLT=uniqT(LES.flatMap(l=>(l.terms||[]).map(t=>[t[0],FX(l,t[1])])));
 function bookQs(l){const E=(window.CFG||{}).subject==='english',W=t=>E?'<span class="ltr" dir="ltr">'+esc(t)+'</span>':esc(t);return (l.bmc||[]).map(b=>({img:b[4]||'',html:E?1:0,q:W(FX(l,b[0]))+'<br><small class="mut">من أسئلة كتاب الطالب ص '+PGL(l,b[3])+'</small>',o:E?b[1].map(t=>W(FX(l,t))):b[1].map(t=>FX(l,t)),a:b[2],keep:b[1].length<3?0:0,ex:'الإجابة: '+FX(l,b[1][b[2]])+' (كتاب الطالب ص '+PGL(l,b[3])+')'}))}
-function lesQs(l){if(l.bo&&(l.bmc||[]).length)return shuffle(bookQs(l)).slice(0,14);const g=gens(l).length,bk=shuffle(bookQs(l)),n=Math.max(10,Math.min(bk.length,14));const rest=shuffle(termQs(l,g?2:4).concat(factQs(l,g?2:4)).concat(genQs(l,g?6:0)));return shuffle(bk.concat(rest).slice(0,n))}
+/* اختبار الدرس يتجدّد في كل محاولة، فلا يُجتاز من الذاكرة: أسئلة الكتاب نصف الاختبار أو أكثر بقليل فقط (عيّنة عشوائية منها)،
+   وأسئلة المولّدات بأعداد جديدة كل مرّة (دروس الرياضيات التي لها مولّدات)، ثم المفاهيم بالاتّجاهين والصواب والخطأ.
+   وفي الجلسة نفسها تُقدَّم أسئلة الكتاب التي لم تظهر في المحاولة السابقة (LAST في الذاكرة فقط، لا يُحفظ).
+   ما لا يكفي يُكمَل من الكتاب ثم من المولّدات، فطول الاختبار كما كان (١٠ إلى ١٤). دروس «الكتاب فقط» (bo) كما هي. */
+const LAST=new Map(),qk=q=>String(q.q),okey=q=>strip(String(q.q).replace(/<[^>]*>/g,''))+'|'+q.o.map(o=>strip(o)).sort().join('|');
+/* أسئلة مولّدة بلا تكرار داخل الاختبار، وبخيارات مختلفة: بعض المولّدات لها أسئلة قليلة ممكنة، فلا نأخذ أكثر من المختلف منها. */
+function genU(l,k){const ks=gens(l),o=[],s=new Set();if(!ks.length)return o;for(let i=0;i<k*20&&o.length<k;i++){const q=MG[ks[i%ks.length]]();if(!q||!q.o||new Set(q.o.map(x=>strip(String(x)).replace(/<[^>]*>/g,'').replace(/[\s\u2066-\u2069\u200e\u200f]/g,''))).size!==q.o.length)continue;const key=okey(q);if(s.has(key))continue;s.add(key);o.push(q)}return o}
+/* صواب أم خطأ لا يكرّر عبارةً موجودة في أسئلة الكتاب، فلا يكشف أحدهما الآخر. */
+function freshFacts(l){const blob=(l.bmc||[]).map(b=>strip(FX(l,b[0]))+' '+b[1].map(t=>strip(FX(l,t))).join(' ')).concat((QB[l.id]||[]).map(x=>strip(x.q||'')+' '+(x.o||[]).map(t=>strip(t)).join(' '))).join(' ');return Object.assign(Object.create(l),{facts:(l.facts||[]).filter(f=>{const t=strip(FX(l,f[0])).replace(/[.،؛!؟]+$/,'');return t.length<8||!blob.includes(t)})})}
+/* mark: اختبار الدرس فقط يسجّل ما عُرض من الكتاب في هذه الجلسة؛ اختبار الوحدة والمراجعات والفحوص لا تُحسب محاولة. */
+function lesQs(l,mark){let bk=shuffle(bookQs(l));if(l.bo&&bk.length)return bk.slice(0,14);
+ const seen=LAST.get(l.id)||new Set();bk=bk.filter(q=>!seen.has(qk(q))).concat(bk.filter(q=>seen.has(qk(q))));
+ const g=gens(l).length,n=Math.max(10,Math.min(bk.length,14)),take=(a,k)=>a.splice(0,Math.max(0,k));
+ const gn=g?genU(l,n):[],tf=shuffle(termQs(l,4).concat(factQs(freshFacts(l),4)));
+ let qb=shuffle(bankQs(l));qb=qb.filter(q=>!seen.has(qk(q))).concat(qb.filter(q=>seen.has(qk(q))));
+ /* الكتاب ٤٠٪ حين يوجد مولّد أو بنك، وإلا ٦٠٪؛ ثم المولّدات، ثم البنك، ثم المفاهيم والصواب والخطأ */
+ const out=take(bk,Math.ceil(n*(g||qb.length?0.4:0.6))).concat(take(gn,Math.round(n*0.4))).concat(take(qb,Math.round(n*(g?0.2:0.4))));
+ out.push(...take(tf,n-out.length));out.push(...take(qb,n-out.length));out.push(...take(bk,n-out.length));out.push(...take(gn,n-out.length));if(mark)LAST.set(l.id,new Set(out.map(qk)));
+ return shuffle(out)}
 A.gen={termQs,factQs,numQs:genQs,lesQs,bookQs,LES,NUM:Object.fromEntries(LES.map(l=>[l.id,gens(l)]))};
 R.home=function(){return ''};
 R.u=function(id){const l=LES.find(x=>x.id===id);if(!l)return R.home();S.seen[id]=1;A.save();const u=l.u;
  let h='<div class="mut small"><a href="#/home/'+(P2(l)?2:1)+'">رحلتي</a> / '+UNP(u,esc(u.t))+'</div><h2>'+esc(l.t)+'</h2><nav class="tabsec">'+u.les.map(x=>'<a href="#/u/'+x.id+'" class="'+(x.id===id?'on':'')+'">'+esc(x.t)+'</a>').join('')+'</nav>';
  h+='<div class="split"><div><div class="card"><div class="row" style="justify-content:space-between"><b>الأفكار الرّئيسة</b>'+(l.pg?'<span class="tag">كتاب الطالب ص '+PGL(l,l.pg)+'</span>':'')+'</div><ul class="pts">'+l.pts.map(p=>'<li>'+esc(FX(l,p))+'</li>').join('')+'</ul></div>'+
  ((l.terms||[]).length?'<div class="card"><b>المفاهيم</b><div class="voc">'+l.terms.map(t=>'<div><b style="font-family:Cairo;font-size:17px">'+esc(t[0])+'</b>'+esc(FX(l,t[1]))+'</div>').join('')+'</div></div>':'')+'</div><div>';
- if((l.ex||[]).length){h+='<b>أمثلة محلولة</b>';l.ex.forEach((e,i)=>{h+='<div class="card"><b>مثال '+A.ar(i+1)+'</b><p>'+esc(FX(l,e[0]))+'</p><details><summary>اعرض الحل</summary><p>'+esc(FX(l,e[1]))+'</p></details></div>'})}
+ if((l.ex||[]).length){h+='<b>أمثلة محلولة</b>';const P=s=>'<p'+(/^[^\u0621-\u064a]*[A-Za-z]/.test(s)?' style="direction:ltr;text-align:left"':'')+'>'+esc(s)+'</p>';/* الجملة الإنجليزية من اليسار إلى اليمين، فلا يقفز الفراغ إلى أولها */l.ex.forEach((e,i)=>{h+='<div class="card"><b>مثال '+A.ar(i+1)+'</b>'+P(FX(l,e[0]))+'<details><summary>اعرض الحل</summary>'+P(FX(l,e[1]))+'</details></div>'})}
  if(gens(l).length)h+='<a class="tile c2" href="#/l/'+l.id+'" style="margin:12px 0"><span class="ti">'+ic('target')+'</span><b>ورشة: تدريب متجدّد</b><small>مسائل جديدة في كل مرة على هذا الدرس</small></a>';
  if((l.bq||[]).length){h+='<b>من تمارين كتاب الطالب</b>';l.bq.forEach((e,i)=>{h+='<div class="card"><div class="row" style="justify-content:space-between"><b>تمرين '+A.ar(i+1)+'</b><span class="tag">ص '+PGL(l,e[2])+'</span></div><p>'+esc(FX(l,e[0]))+'</p><details><summary>اعرض الإجابة</summary><p>'+esc(FX(l,e[1]))+'</p></details></div>'})}
  h+='</div></div>';
  if((l.img||[]).length)h+='<div class="card"><div class="row" style="justify-content:space-between"><b>صفحات الدرس من كتاب الطالب</b><span class="tag">ص '+PGL(l,l.img[0]+'–'+l.img[l.img.length-1])+'</span></div><p class="mut small">اضغط على الصفحة لتكبيرها.</p><div class="bookrow">'+l.img.map(p=>'<figure class="book"><a href="bookimg/p'+p+'.webp" target="_blank" rel="noopener"><img src="bookimg/p'+p+'.webp" alt="صفحة '+PGL(l,p)+' من كتاب الطالب" loading="lazy" decoding="async"></a><figcaption>'+ic('book')+'كتاب الطالب ص '+PGL(l,p)+'</figcaption></figure>').join('')+'</div></div>';
  h+='<button class="btn big" id="go">'+ic('play')+' تمرّن على الدّرس</button>';return h};
-R.after_u=id=>{const l=LES.find(x=>x.id===id);const g=A.$('#go');if(g)g.onclick=()=>quiz(lesQs(l),{key:id,title:l.t,back:'#/u/'+id})};
+R.after_u=id=>{const l=LES.find(x=>x.id===id);const g=A.$('#go');if(g)g.onclick=()=>quiz(lesQs(l,1),{key:id,title:l.t,back:'#/u/'+id})};
 R.test=uid=>{const u=U.find(x=>x.id===uid);setTimeout(()=>{let q=[];u.les.forEach(l=>q=q.concat(lesQs(l).slice(0,4)));quiz(shuffle(q).slice(0,12),{key:'T:'+uid,title:'اختبار الوحدة: '+u.t,back:'#/home/'+u.part})},0);return '<p class="mut">جارٍ تحضير اختبار الوحدة…</p>'};
 // ———— الأساسيّات ————
 const BAS=[['glossary','معجم المفاهيم','كل مفاهيم الفصل في مكان واحد، مع اختبار سريع.'],['ideas','خلاصة الفصل','الأفكار الرئيسة لكل درس، للمراجعة قبل الاختبار.']];

@@ -5,3 +5,6 @@
 @keyframes aupulse{50%{transform:scale(1.08)}}
 @media (prefers-reduced-motion:reduce){.au.playing{animation:none}}
 #audio-status{font-size:14px;color:var(--mut,#666)}
+/* الجملة الإنجليزية تُقرأ من اليسار، فلا يظهر الفراغ والنقطة قبل أول كلمة؛ والعربية من اليمين كما هي */
+.qq,.opt,.chips .chip,.card li{unicode-bidi:plaintext}
+.opt{text-align:start}
