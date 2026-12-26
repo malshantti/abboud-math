@@ -24,7 +24,7 @@ const streakNow=()=>{const y=new Date(Date.now()-864e5).toISOString().slice(0,10
 const addSkill=(k,ok)=>{day();const s=S.skills[k]||(S.skills[k]={n:0,ok:0});s.n++;if(ok)s.ok++};
 const pct=(a,b)=>b?Math.round(100*a/b):null;
 let t0=Date.now();setInterval(()=>{if(document.visibilityState==='visible'){S.min=(S.min||0)+1;save()}},60000);
-function hdr(){$('#hstreak').textContent=streakNow();$('#hpts').textContent=S.xp||0;const lv=1+Math.floor((S.xp||0)/200);$('#hlvl').textContent=lv;$('#hxp').style.width=((S.xp||0)%200)/2+'%';$('#hxpt').textContent=((S.xp||0)%200)+' / 200'}
+function hdr(){$('#hstreak').textContent=streakNow()||'صفر';$('#hpts').textContent=S.xp||'صفر';const lv=1+Math.floor((S.xp||0)/200);$('#hlvl').textContent=lv;$('#hxp').style.width=((S.xp||0)%200)/2+'%';$('#hxpt').textContent=(((S.xp||0)%200)||'صفر')+' / 200'}
 /* ---------- مساعدات الواجهة ---------- */
 const allUnits=()=>E.units;
 const unitStatus=id=>{const u=S.units[id];if(!u)return'new';if(u.quiz.best!=null&&u.quiz.best>=80)return'mastered';return u.lesson||u.prac.n?'learning':'new'};

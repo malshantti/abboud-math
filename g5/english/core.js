@@ -32,8 +32,8 @@ function addXP(n){n=window.BK_XP?window.BK_XP(n):n;S.xp+=n;const t=today();S.day
  if(S.last!==t){const y=new Date(Date.now()-864e5);const ys=y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate();S.streak=S.last===ys?S.streak+1:1;S.last=t}save();hdr()}
 const LV=['بذرة','برعم','شتلة','غصن','شجيرة','شجرة','زيتونة','بستان'];
 const lvl=()=>{let l=1,need=100,x=S.xp;while(x>=need&&l<99){x-=need;l++;need=Math.round(need*1.25)}return{l,x,need}};
-function hdr(){const L=lvl();$('#hstreak').textContent=ar(S.streak);$('#hpts').textContent=ar(S.xp);$('#hhearts').textContent=ar(S.hearts);
- $('#hlvl').textContent=ar(L.l);$('#hlvlname').textContent=LV[Math.min(LV.length-1,Math.floor((L.l-1)/2))];$('#hxp').style.width=Math.round(L.x/L.need*100)+'%';$('#hxpt').textContent=ar(L.x)+' / '+ar(L.need)}
+function hdr(){const L=lvl();$('#hstreak').textContent=(S.streak?ar(S.streak):'صفر');$('#hpts').textContent=(S.xp?ar(S.xp):'صفر');$('#hhearts').textContent=(S.hearts?ar(S.hearts):'صفر');
+ $('#hlvl').textContent=ar(L.l);$('#hlvlname').textContent=LV[Math.min(LV.length-1,Math.floor((L.l-1)/2))];$('#hxp').style.width=Math.round(L.x/L.need*100)+'%';$('#hxpt').textContent=(L.x?ar(L.x):'صفر')+' / '+ar(L.need)}
 // الصوت: ملفات مسجّلة فقط، ولا قراءة آلية. إن غاب الملفّ يبقى النصّ وحده.
 const AUD=window.AR_AUDIO||{};let cur=null;
 function say(id){return C.audio&&AUD[id]?'<button class="say" data-say="'+esc(id)+'" aria-label="استمع">'+ic('speaker')+'</button>':''}
@@ -119,9 +119,9 @@ function bkLadder(o){/* o:{names,cur(1-based),img(i)->src,pct,left,sub} */const 
 function bkLadderScroll(){const l=document.querySelector('.bk-lad-list .cur');if(l&&l.parentNode.scrollWidth>l.parentNode.clientWidth)l.parentNode.scrollLeft=0,l.scrollIntoView({block:'nearest',inline:'center'})}
 R.ach=()=>{const L=lvl(),r=Math.min(LV.length,1+Math.floor((L.l-1)/2)),got=ACH.filter(a=>S.ach.includes(a[0])).length;
  setTimeout(bkLadderScroll,0);
- return '<h2 class="bk-page-h">إنجازاتي</h2>'+bkLadder({names:LV,cur:r,img:k=>'../../g6/math/img/rank-'+k+'.webp',pct:Math.round(L.x/L.need*100),left:ar(L.need-L.x)+' نقطة للوصول إلى المستوى '+ar(L.l+1),sub:'المستوى '+ar(L.l)+' · '+ar(S.xp)+' نقطة',rung:k=>k===LV.length?'من المستوى '+ar(2*k-1):'المستويان '+ar(2*k-1)+' و'+ar(2*k)})+
- '<div class="bk-stats"><div><b>'+ar(S.xp)+'</b><small>مجموع النقاط</small></div><div><b>'+ar(S.streak)+'</b><small>يوم متتالٍ</small></div><div><b>'+ar(S.qs)+'</b><small>سؤالًا أُجيب عنه</small></div><div><b>'+ar(got)+'</b><small>إنجاز</small></div></div>'+
- '<div class="bk-sec-h"><h2>الإنجازات</h2><span>'+ar(got)+' من '+ar(ACH.length)+'</span></div><div class="ach">'+ACH.map(a=>{const ok=S.ach.includes(a[0]);return '<div class="'+(ok?'on':'lock')+'">'+ic(a[4])+(ok?'':bkLock)+'<b style="display:block">'+a[1]+'</b><small class="mut">'+a[2]+'</small></div>'}).join('')+'</div>'};
+ return '<h2 class="bk-page-h">إنجازاتي</h2>'+bkLadder({names:LV,cur:r,img:k=>'../../g6/math/img/rank-'+k+'.webp',pct:Math.round(L.x/L.need*100),left:ar(L.need-L.x)+' نقطة للوصول إلى المستوى '+ar(L.l+1),sub:'المستوى '+ar(L.l)+' · '+(S.xp?ar(S.xp):'صفر')+' نقطة',rung:k=>k===LV.length?'من المستوى '+ar(2*k-1):'المستويان '+ar(2*k-1)+' و'+ar(2*k)})+
+ '<div class="bk-stats"><div><b>'+(S.xp?ar(S.xp):'صفر')+'</b><small>مجموع النقاط</small></div><div><b>'+(S.streak?ar(S.streak):'صفر')+'</b><small>يوم متتالٍ</small></div><div><b>'+(S.qs?ar(S.qs):'صفر')+'</b><small>سؤالًا أُجيب عنه</small></div><div><b>'+(got?ar(got):'صفر')+'</b><small>إنجاز</small></div></div>'+
+ '<div class="bk-sec-h"><h2>الإنجازات</h2><span>'+(got?ar(got):'صفر')+' من '+ar(ACH.length)+'</span></div><div class="ach">'+ACH.map(a=>{const ok=S.ach.includes(a[0]);return '<div class="'+(ok?'on':'lock')+'">'+ic(a[4])+(ok?'':bkLock)+'<b style="display:block">'+a[1]+'</b><small class="mut">'+a[2]+'</small></div>'}).join('')+'</div>'};
 // تقرير الأهل
 R.report=function(){const P=window.PROFILES;let name='';try{const s=JSON.parse(localStorage.getItem('bustan_session')||'null');const p=P&&P.list().find(x=>x.id===(s&&s.id));name=p?p.name:''}catch(e){}
  const d=(P&&(()=>{try{const s=JSON.parse(localStorage.getItem('bustan_session'));return P.dataOf(s.id,K)}catch(e){return null}})())||S;

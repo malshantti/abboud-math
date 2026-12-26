@@ -59,3 +59,14 @@ assert(login.indexOf('الاتصال بطيء ولم تصل') > 0 && login.index
 for (const g of ['g6', 'g8']) assert(read(g + '/english/audio.js').includes("e.name==='NotAllowedError'"), g + ' الصوت');
 assert(read('g6/english/sections.js').includes('#/adv/olives') && !read('g6/english/sections.js').includes('#/adv/wedding'), 'قصة الصف السادس');
 console.log('screens-mobile-dark: ok');
+
+// الصفر العربي «٠» وحده يظهر كنقطة: عدّادات الطالب تكتبه كلمة
+const grab = (d, f) => read(d + '/' + f);
+for (const d of core.concat(['g3/shared'])) {
+  const f = ['core.js', 'app.js'].find(f => fs.existsSync(path.join(ROOT, d, f))), s = grab(d, f);
+  const h = s.slice(s.indexOf('function hdr()'), s.indexOf('function hdr()') + 900);
+  assert(/صفر|zr\(/.test(h) && !/textContent=ar\(S\.(xp|streak|hearts)\)/.test(h), d + ' عدّادات الترويسة');
+  assert(!/<b>'\+ar\(S\.(xp|streak|qs)\)/.test(s), d + ' صفحة إنجازاتي');
+}
+for (const g of ['g6', 'g8']) for (const f of ['math/app.js', 'english/sections.js']) assert(read(g + '/' + f).includes("String(n)==='0'?'صفر'"), g + '/' + f);
+console.log('zero wording: ok');

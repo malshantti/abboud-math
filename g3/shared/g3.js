@@ -49,7 +49,7 @@ const GOAL=50;
 const who=()=>{try{return (localStorage.getItem('bustan_student_name')||'').trim()}catch(e){return ''}};
 R.home=function(){const m=A.mastery(S.done),nm=who();
  const next=LES.find(l=>!isM(l.id)),all=!next,nl=next||LES[0],nui=G.units.indexOf(nl.u),began=LES.some(l=>S.done[l.id]!=null||S.seen[l.id]);
- let h='<div class="g3-dash"><div class="welcome-row"><div><span class="eyebrow">'+ic('leaf')+' تعلّم كلّ يوم</span><h1>أهلًا'+(nm?' '+esc(nm):'')+'، <span>ما الدرس التالي؟</span></h1><p>'+esc(G.name)+' · أتقنت '+m.lessons+' من '+m.total+' درسًا</p></div>'+
+ let h='<div class="g3-dash"><div class="welcome-row"><div><span class="eyebrow">'+ic('leaf')+' تعلّم كلّ يوم</span><h1>أهلًا'+(nm?' '+esc(nm):'')+'، <span>ما الدرس التالي؟</span></h1><p>'+esc(G.name)+' · '+(m.lessons?'أتقنت '+m.lessons+' من '+m.total+' درسًا':'لم تُتقن درسًا بعد')+'</p></div>'+
   '<button type="button" class="map-link" id="tomap">'+ic('compass')+'<span>خريطة رحلتي</span></button></div><div class="dashboard-grid"><div class="learning-column">';
  // الدرس التالي
  h+='<section class="garden-hero"><img class="garden-art" src="'+img('garden-v2')+'" alt="" width="900" height="600"><div class="garden-copy"><span class="hero-label"><i></i>'+(all?'أتقنت كلّ الدروس':'الدرس التالي<em> · الوحدة '+ORD[nui]+'</em>')+'</span>'+
@@ -65,16 +65,16 @@ R.home=function(){const m=A.mastery(S.done),nm=who();
  // الوحدات ودروسها
  h+='<section class="g3-units-sec" id="g3-map"><div class="section-heading"><div><span class="eyebrow">'+esc(G.term)+'</span><h2>خريطة رحلتي</h2></div></div>';
  G.units.forEach((u,ui)=>{if(u.part)h+='<div class="part-h">'+esc(u.part)+'</div>';const d=u.les.filter(l=>isM(l.id)).length;
-  h+='<div class="unit-band b'+(ui%4)+'" id="unit-'+u.id+'"><div><small>الوحدة '+ORD[ui]+' · '+d+'/'+u.les.length+'</small><b>'+esc(u.t)+'</b></div><a href="#/u/'+u.les[0].id+'">افتح</a></div><div class="path">';
+  h+='<div class="unit-band b'+(ui%4)+'" id="unit-'+u.id+'"><div><small>الوحدة '+ORD[ui]+' · '+(d?d+'/'+u.les.length:u.les.length+' دروس')+'</small><b>'+esc(u.t)+'</b></div><a href="#/u/'+u.les[0].id+'">افتح</a></div><div class="path">';
   u.les.forEach(l=>{const ok=isM(l.id);h+='<div class="node-w"><a class="node '+(ok?'done':'')+'" href="#/u/'+l.id+'" aria-label="'+esc(l.t)+(ok?' (متقن)':'')+'">'+ic(ok?'check':l.lab?'lab':'book')+'</a>'+esc(l.t)+'</div>'});
   h+='<div class="node-w"><a class="node '+(isM('T:'+u.id)?'done':'')+'" href="#/test/'+u.id+'" style="border-radius:18px" aria-label="اختبار الوحدة'+(isM('T:'+u.id)?' (متقن)':'')+'">'+ic('trophy')+'</a>اختبار الوحدة</div></div>'});
  h+='</section></div>';
  // قطاف اليوم وشجرتك تكبر
  const got=S.days[A.today()]||0,pc=Math.min(100,Math.round(got/GOAL*100)),L=A.lvl(),ri=Math.min(A.LV.length-1,Math.floor((L.l-1)/2));
  h+='<aside class="growth-column"><section class="daily-card"><div class="aside-heading"><h2>قطاف اليوم</h2><span class="aside-icon">'+ic('leaf')+'</span></div><p>اجمع '+ar(GOAL)+' نقطة كلّ يوم.</p>'+
-  '<div class="daily-ring" style="--progress:'+(pc*3.6)+'deg" role="img" aria-label="'+ar(got)+' من '+ar(GOAL)+' نقطة اليوم"><div><b>'+ar(Math.min(got,999))+'<span>/'+ar(GOAL)+'</span></b><small>نقطة اليوم</small></div></div>'+
+  '<div class="daily-ring" style="--progress:'+(pc*3.6)+'deg" role="img" aria-label="'+ar(got)+' من '+ar(GOAL)+' نقطة اليوم"><div><b>'+(got?ar(Math.min(got,999)):'صفر')+'<span>/'+ar(GOAL)+'</span></b><small>نقطة اليوم</small></div></div>'+
   '<p class="goal-message">'+(got>=GOAL?'أحسنت! حقّقت هدف اليوم.':'بقي لك '+ar(GOAL-got)+' نقطة.')+'</p><a class="aside-button" href="'+(all?'#/adv/review':'#/u/'+nl.id)+'">تابع التعلّم <span aria-hidden="true">←</span></a></section>'+
-  '<section class="level-card"><div class="aside-heading"><h2>شجرتك تكبر</h2><span class="aside-icon">'+ic('star')+'</span></div><div class="level-detail"><div><b>'+A.LV[ri]+' · المستوى '+ar(L.l)+'</b><small>'+ar(L.x)+' / '+ar(L.need)+' نقطة للمستوى التالي</small></div><img src="../shared/img/rank-'+(ri+1)+'.webp" alt="" width="56" height="56"></div>'+
+  '<section class="level-card"><div class="aside-heading"><h2>شجرتك تكبر</h2><span class="aside-icon">'+ic('star')+'</span></div><div class="level-detail"><div><b>'+A.LV[ri]+' · المستوى '+ar(L.l)+'</b><small>'+(L.x?ar(L.x):'صفر')+' / '+ar(L.need)+' نقطة للمستوى التالي</small></div><img src="../shared/img/rank-'+(ri+1)+'.webp" alt="" width="56" height="56"></div>'+
   '<div class="level-track" role="img" aria-label="التقدّم نحو المستوى التالي"><i style="width:'+Math.round(L.x/L.need*100)+'%"></i></div>'+
   '<div class="growth-stats"><span><b>'+(S.streak?ar(S.streak):'صفر')+'</b><small>يوم متتالٍ</small></span><span><b>'+(m.lessons?ar(m.lessons):'صفر')+'</b><small>درسًا أتقنته</small></span></div></section></aside></div></div>';
  return h+'<p class="source-note mut small">'+esc(G.source)+'</p>'};
