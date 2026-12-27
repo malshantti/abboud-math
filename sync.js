@@ -33,7 +33,7 @@ async function api(path,opt){
  if(opt.body!==undefined){headers['Content-Type']='application/json';headers['X-CSRF-TOKEN']=csrf}
  const r=await fetch(API+path,{method:opt.method||(opt.body===undefined?'GET':'POST'),credentials:'same-origin',cache:'no-store',headers,body:opt.body===undefined?undefined:JSON.stringify(opt.body),keepalive:!!opt.keepalive,signal:ctl?ctl.signal:undefined}).finally(()=>timer&&clearTimeout(timer));
  if(r.status===401||r.status===419){session=null;let j=null;try{j=await r.json()}catch(e){}if(j&&j.revoked)kicked(j.message);throw Error('auth')}
- if(!r.ok)throw Error('http '+r.status);
+ if(!r.ok){if(r.status>=500||r.status===413||r.status===422)try{window.dispatchEvent(new CustomEvent('bustan:problem',{detail:{k:'api',m:(opt.method||(opt.body===undefined?'GET':'POST'))+' '+path.replace(/\?.*$/,'').replace(/\d+/g,'#')+' '+r.status}}))}catch(e){}throw Error('http '+r.status)}
  return r.json();
 }
 

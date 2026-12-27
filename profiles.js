@@ -2,6 +2,8 @@
    كل ملف له نسخة خاصة من مفاتيح التقدّم. المفاتيح «العاملة» (التي يقرؤها موقع المادة مباشرة) تخص صاحبها المسجَّل في bustan_owner.
    عند الدخول بملف آخر: نحفظ المفاتيح العاملة في ملف صاحبها أولًا، ثم نحمّل مفاتيح الملف الجديد. لا يُحذف شيء قبل حفظه.
    الرقم السري قفل خفيف لمنع الخلط بين الإخوة على الجهاز نفسه، وليس حماية أمنية: يُخزَّن مُجزّأً (SHA-256 مع ملح) في المتصفح. */
+// أخطاء الصفحة قبل وصول problem.js تنتظر هنا (٣٠ على الأكثر)، ثم يقرؤها هو.
+try{if(typeof document!=='undefined'&&!window.BK_ERR){const q=window.BK_ERR=[];['error','unhandledrejection'].forEach(t=>window.addEventListener(t,e=>{try{if(q.length<30)q.push(e)}catch(x){}},true))}}catch(e){}
 (function(){
 'use strict';
 const LS=window.localStorage;
@@ -24,7 +26,7 @@ let queue=Promise.resolve();const drafts=new Map();
 // Web Locks يسلّسل الحفظ والتبديل والاستعادة بين تبويبات الأصل نفسه، ويعمل دون شبكة.
 function locked(fn){const run=()=>window.navigator&&navigator.locks?navigator.locks.request('bustan-progress',fn):fn();const job=queue.then(run,run);queue=job.catch(()=>{});return job}
 let lastError='';
-const storageError=()=>{lastError='تعذّر الحفظ على هذا الجهاز. أبقِ هذه الصفحة مفتوحة، واحفظ نسخة من التقدّم قبل إعادة المحاولة.';return false};
+const storageError=()=>{lastError='تعذّر الحفظ على هذا الجهاز. أبقِ هذه الصفحة مفتوحة، واحفظ نسخة من التقدّم قبل إعادة المحاولة.';try{window.dispatchEvent(new CustomEvent('bustan:problem',{detail:{k:'save',m:'تعذّر حفظ التقدّم على الجهاز'}}))}catch(e){}return false};
 // تبقى المفاتيح العاملة أصلًا صالحًا حتى اكتمال نسخها. وعند التحميل تكون نسخة صاحبها مرجع الرجوع.
 function recover(){
  const raw=get(K.transition);if(!raw)return true;
@@ -236,3 +238,5 @@ try{if(typeof document!=='undefined'&&document.currentScript&&document.head&&!wi
 try{if(typeof document!=='undefined'&&document.currentScript&&document.head&&/\/g\d+\/[a-z]+\//.test(location.pathname)){const s=document.createElement('script');const me=new URL(document.currentScript.src),u=new URL('report-log.js',me);u.search=me.search;s.src=u.href;s.defer=true;document.head.append(s)}}catch(e){}
 // المحتوى المنشور من لوحة التحكم (published.js): في صفحات مواد الصفين ٦ و٨.
 try{if(typeof document!=='undefined'&&document.currentScript&&document.head&&/\/g(6|8)\/[a-z]+\//.test(location.pathname)){const s=document.createElement('script');const me=new URL(document.currentScript.src),u=new URL('published.js',me);u.search=me.search;s.src=u.href;s.defer=true;document.head.append(s)}}catch(e){}
+// «أبلغ عن مشكلة» والأخطاء التلقائية (problem.js): ملف منفصل، وإن لم يُحمَّل لا يتأثّر الدرس.
+try{if(typeof document!=='undefined'&&document.currentScript&&document.head&&!window.BUSTAN_PROBLEM){const s=document.createElement('script');const me=new URL(document.currentScript.src),u=new URL('problem.js',me);u.search=me.search;s.src=u.href;s.defer=true;document.head.append(s)}}catch(e){}

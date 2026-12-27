@@ -19,7 +19,7 @@ use Illuminate\Validation\Rule;
 class ProblemController extends Controller
 {
     /** What the page may attach about the open question. Anything else is dropped. */
-    private const STATE = ['answer', 'choice', 'step', 'mode', 'engine', 'theme', 'offline'];
+    private const STATE = ['q' => 300, 'options' => 300, 'choice' => 200, 'answer' => 200, 'step' => 60, 'mode' => 40, 'engine' => 40, 'theme' => 20, 'offline' => 20];
 
     /** POST /api/report — one report, with an optional screenshot (multipart). */
     public function report(Request $request): JsonResponse
@@ -43,8 +43,8 @@ class ProblemController extends Controller
         $state = $request->input('state');
         $state = is_string($state) ? json_decode($state, true) : $state;
         $clean = [];
-        foreach (self::STATE as $k) {
-            if (is_array($state) && isset($state[$k]) && ($t = Scrub::text($state[$k], 200, $names)) !== null) {
+        foreach (self::STATE as $k => $max) {
+            if (is_array($state) && isset($state[$k]) && ($t = Scrub::text($state[$k], $max, $names)) !== null) {
                 $clean[$k] = $t;
             }
         }
@@ -78,8 +78,11 @@ class ProblemController extends Controller
             foreach (array_slice(is_array($d['items'] ?? null) ? $d['items'] : [], 0, 10) as $i) {
                 $k = is_array($i) ? ($i['k'] ?? null) : null;
                 if (is_string($k) && $k !== 'php' && isset(ErrorGroup::KINDS[$k])) {
-                    Problems::record($k, ['message' => $i['m'] ?? '', 'stack' => $i['s'] ?? null, 'subject' => $i['subject'] ?? null, 'lesson' => $i['lesson'] ?? null,
+                    $g = Problems::record($k, ['message' => $i['m'] ?? '', 'stack' => $i['s'] ?? null, 'subject' => $i['subject'] ?? null, 'lesson' => $i['lesson'] ?? null,
                         'page' => $i['page'] ?? null, 'version' => $d['v'] ?? null], $hash, (string) $request->userAgent());
+                    if ($g && $k === 'open') {
+                        app()->terminating(fn () => Problems::notify($g)); // after the answer: the child's page never waits for the mail server
+                    }
                 }
             }
         } catch (\Throwable) {

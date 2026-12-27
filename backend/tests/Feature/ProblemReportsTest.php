@@ -264,6 +264,61 @@ class ProblemReportsTest extends TestCase
         $this->assertSame([], Problems::alerts());
     }
 
+    public function test_the_admin_gets_one_email_when_a_page_does_not_open_on_three_devices(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        $admin = $this->admin();
+        User::factory()->create(); // a family never gets it
+        $open = fn (string $ip, string $lesson = 'U3L2', string $why = '') => $this->err(['k' => 'open', 'm' => 'لم تظهر الصفحة'.$why, 'subject' => 'g4-math', 'lesson' => $lesson, 'page' => '/g4/math/'], ['REMOTE_ADDR' => $ip])->assertNoContent();
+        $open('10.0.2.1');
+        $open('10.0.2.2', 'U3L2', ': TypeError: x is null'); // another browser words it another way: still the same page
+        $open('10.0.2.2');
+        \Illuminate\Support\Facades\Mail::assertNothingSent();
+        $open('10.0.2.3');
+        $open('10.0.2.4');
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\BrandMail::class, 1);
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\BrandMail::class, function ($m) use ($admin) {
+            $text = implode("\n", $m->mail['paragraphs']);
+
+            return $m->hasTo($admin->email) && str_contains($text, 'U3L2') && str_contains($text, 'الرياضيات') && str_contains($text, '٣ أجهزة') && ! str_contains($text, 'TypeError') && $m->mail['link'] === route('manage.problems.errors');
+        });
+        $this->assertDatabaseHas('mail_logs', ['type' => 'problem_alert', 'status' => 'sent', 'user_id' => $admin->id]);
+        // At most five in a day, whatever is sent.
+        foreach (range(1, 7) as $l) {
+            foreach ([1, 2, 3] as $n) {
+                Problems::notify(Problems::record('open', ['message' => 'x', 'subject' => 'g5-math', 'lesson' => 'U'.$l], str_repeat((string) $n, 16)));
+            }
+        }
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\BrandMail::class, 5);
+    }
+
+    public function test_the_alert_email_can_be_switched_off_and_a_solved_page_sends_nothing(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        $this->admin();
+        \App\Models\Setting::put(['mail_problem_alert_on' => '0']);
+        $hit = function (string $l) {
+            foreach ([1, 2, 3] as $n) {
+                $g = Problems::record('open', ['message' => 'x', 'subject' => 'g5-math', 'lesson' => $l], str_repeat((string) $n, 16));
+            }
+
+            return $g;
+        };
+        Problems::notify($hit('U1'));
+        \App\Models\Setting::put(['mail_problem_alert_on' => '1']);
+        $g = $hit('U2');
+        $g->update(['status' => 'not_a_bug']);
+        Problems::notify($g);
+        \Illuminate\Support\Facades\Mail::assertNothingSent();
+    }
+
+    public function test_the_open_question_is_kept_without_names(): void
+    {
+        $this->postJson('/api/report', $this->body(['state' => ['q' => 'ما ناتج ٣/٤ + ١؟', 'options' => '١ | ٢', 'choice' => '١', 'step' => 'السؤال ١ من ١٠', 'mode' => 'quiz', 'evil' => 'x']]))->assertCreated();
+        $this->assertSame(['q' => 'ما ناتج ٣/٤ + ١؟', 'options' => '١ | ٢', 'choice' => '١', 'step' => 'السؤال ١ من ١٠', 'mode' => 'quiz'], ProblemReport::first()->state);
+        $this->actingAs($this->admin())->get(route('manage.problems'))->assertOk()->assertSee('السؤال')->assertSee('ما ناتج ٣/٤ + ١؟');
+    }
+
     public function test_old_reports_and_pictures_are_deleted(): void
     {
         File::makeDirectory(Problems::imageDir(), 0755, true);

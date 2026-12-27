@@ -63,6 +63,8 @@ class Setting extends Model
         // Learning rules read by every subject page: hidden grade+subject codes (one per line), badges on/off, points multiplier.
         'subjects_hidden' => '',
         'badges_enabled' => '1',
+        // «أبلغ عن مشكلة» in the lessons and the automatic errors of the site (problem.js). Off = nothing is shown or sent.
+        'problem_reports_enabled' => '1',
         'points_multiplier' => '1',
         // Payment
         'whatsapp_template' => "السلام عليكم، أرغب في الاشتراك في {site}.\nالاسم: {parent}\nالبريد الإلكتروني: {email}\nالطالب: {student}\nالمواد المطلوبة:\n{subjects}\nالمجموع: {total}\nرمز الطلب: {code}",
@@ -121,6 +123,10 @@ class Setting extends Model
         'mail_gift_on' => '1',
         'mail_gift_subject' => 'هديةٌ {to_kids} من {site} 🎁',
         'mail_gift_body' => "أهلًا بالأهل الكرام،\n\n{gift_intro}\n\nما فُعّل في الحساب:\n{subjects}\n\nالشهر المجاني ساري حتى {until}، ولا يلزمكم أي دفع أو إجراء؛ يكفي الدخول إلى الموقع ليبدأ {kid} التعلّم فورًا.\n\nنتمنى لأبنائكم رحلة تعلّم ممتعة ومثمرة.\n\nمع خالص التقدير،\nفريق بستان التعلّم",
+        // To every admin: a lesson that does not open on several devices (Problems::notify).
+        'mail_problem_alert_on' => '1',
+        'mail_problem_alert_subject' => 'تنبيه: صفحة لا تفتح في {site}',
+        'mail_problem_alert_body' => "مرحبًا {name}،\n\nخلال ساعة واحدة لم تفتح هذه الصفحة على {count} أجهزة:\n{lesson}\n\nافتح «البلاغات» في لوحة الإدارة لترى التفاصيل. حين تُصلَح المشكلة، غيّر حالتها إلى «أُصلح».",
         // Gift month on-site notice (static site modal). Off until the campaign is launched.
         'gift_notice_on' => '0',
         // «بستان الكفلاء» (/kafala/). Tiers: one per line key|name|price|currency|seats|what it funds. Seats = children whose subscription it gifts.
@@ -548,12 +554,12 @@ class Setting extends Model
         return array_values(array_filter(array_unique(array_map('trim', preg_split('/\R/', static::get('subjects_hidden'), -1, PREG_SPLIT_NO_EMPTY))), fn ($c) => isset($cat[$c])));
     }
 
-    /** Rules the static subject pages apply (sync.js): hidden subjects, badges switch and points multiplier. */
+    /** Rules the static subject pages apply (sync.js): hidden subjects, badges switch, «أبلغ عن مشكلة» and points multiplier. */
     public static function learningRules(): array
     {
         $m = static::get('points_multiplier');
 
-        return ['hidden' => static::hiddenSubjects(), 'badges' => static::flag('badges_enabled'), 'points' => in_array($m, self::POINT_STEPS, true) ? (float) $m : 1.0];
+        return ['hidden' => static::hiddenSubjects(), 'badges' => static::flag('badges_enabled'), 'report' => static::flag('problem_reports_enabled'), 'points' => in_array($m, self::POINT_STEPS, true) ? (float) $m : 1.0];
     }
 
     /** Free-month promo info for the public site (null when off): until (Y-m-d), until_ar («٢٨/١١»), banner text. */
