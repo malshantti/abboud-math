@@ -8,7 +8,7 @@ const SEC={read:['القِراءَة','book'],poem:['النَّصُّ الشِّ
 const DONE_UNSCORED=70;const ORD=['read','poem','grammar','balagha','imla','khatt','taabir'];
 const ORDN=['الأولى','الثّانية','الثّالثة','الرّابعة','الخامسة','السّادسة','السّابعة','الثّامنة','التّاسعة','العاشرة'];
 const uById=id=>U.find(u=>u.id===id);
-const uname=u=>(u.sec.read&&u.sec.read.t)||'';
+const uname=u=>(u.sec.read&&u.sec.read.t)||u.name||'';
 C.sections=()=>{const o=[];U.forEach(u=>ORD.forEach(k=>{if(u.sec[k])o.push({key:u.id+':'+k,name:'الوحدة '+ORDN[u.n-1]+' (ج'+u.part+') — '+SEC[k][0]+': '+u.sec[k].t,href:'#/u/'+u.id+'/'+k})}));return o};
 const ap=C.ap;
 // ———— مولّدات الأسئلة (كلّها تُفحص في fuzz-ar.js) ————

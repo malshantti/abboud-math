@@ -16,5 +16,5 @@ window.G3X={labs:{
  letters:build('أكوّن كلمة','أرتّب الحروف كما في درس حذاء الحكيم.',['بحر','لحم','قلم','رمل','حذاء','خبز','نملة','عسل','قمر','يافا'])}};
 // نربط أقسام الإملاء والتدريبات بالمختبر المناسب
 const map={tanween:'tanween',lam:'lam'};
-window.G3.units.forEach((u,i)=>{u.les[1].lab=i===4?'number':i===7?'letters':null;const s=u.les[2].t;u.les[2].lab=/التنوين/.test(s)?'tanween':/الشمسيّة/.test(s)?'lam':null});
+window.G3.units.forEach(u=>u.les.forEach(l=>{if(/v$/.test(l.id))l.lab=u.id==='u5'?'number':u.id==='u8'?'letters':null;else if(/s$/.test(l.id))l.lab=/التنوين/.test(l.t)?'tanween':/الشمسيّة/.test(l.t)?'lam':null}));
 })();

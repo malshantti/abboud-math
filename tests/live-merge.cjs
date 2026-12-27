@@ -90,14 +90,15 @@ for (const late of [false, true]) {
   assert.deepEqual([s.done, s.total, s.nextLesson.id, s.nextLesson.title], [1, all.length - 1, b.id, 'عنوان']);
 }
 
-// ———— the offline worker ————
-(async () => {
-  const src = read(dir + '/sw.js'), scope = 'https://bustankids.com/' + dir + '/', url = 'https://bustankids.com/content-live/' + SUBJECT + '/current.js';
+// ———— the offline worker of every subject (live-sw.js) ————
+async function worker(dir) {
+  const src = read(dir + '/sw.js'), scope = 'https://bustankids.com/' + dir + '/', url = 'https://bustankids.com/content-live/' + dir.replace('/', '-') + '/current.js';
   const stores = new Map(), listeners = {}; let answer, timers = [];
   const cache = n => { if (!stores.has(n)) stores.set(n, new Map()); const m = stores.get(n), k = q => typeof q === 'string' ? new URL(q, scope).href : q.url; return { async match(q) { const r = m.get(k(q)); return r && r.clone(); }, async put(q, r) { m.set(k(q), r); }, async delete(q) { return m.delete(k(q)); }, async addAll() {} }; };
   const ctx = { self: { addEventListener: (t, f) => { listeners[t] = f; }, registration: { scope }, skipWaiting() {}, clients: { claim() {} } }, location: new URL(scope + 'sw.js'), URL, Response, Promise, console,
-    caches: { open: async n => cache(n), keys: async () => [...stores.keys()], delete: async n => stores.delete(n) }, fetch: () => answer(), setTimeout: (f, ms) => { timers.push([f, ms]); return timers.length; }, clearTimeout() {} };
-  vm.runInNewContext(src, ctx);
+    caches: { open: async n => cache(n), keys: async () => [...stores.keys()], delete: async n => stores.delete(n) }, fetch: () => answer(),
+    importScripts: (...files) => { for (const f of files) vm.runInContext(read(path.posix.normalize(dir + '/' + f.split('?')[0])), ctx); }, setTimeout: (f, ms) => { timers.push([f, ms]); return timers.length; }, clearTimeout() {} };
+  vm.createContext(ctx); vm.runInContext(src, ctx);
   const ask = async (tick = false) => { timers = []; let r, rest = []; listeners.fetch({ request: { method: 'GET', url, mode: 'no-cors' }, respondWith(x) { r = x; }, waitUntil(x) { rest.push(x); } });
     if (tick) { await new Promise(s => setImmediate(s)); await new Promise(s => setImmediate(s)); assert.equal(timers.length, 1); timers[0][0](); }
     const res = await r; assert.equal(res.status, 200); assert.match(res.headers.get('content-type'), /javascript/); return { text: await res.text(), wait: timers[0] && timers[0][1], rest }; };
@@ -117,5 +118,9 @@ for (const late of [false, true]) {
   // a new version of the subject keeps it; then the folder is deleted
   let act; listeners.activate({ waitUntil(x) { act = x; } }); await act; assert.equal((await ask()).text, 'v4');
   answer = js('gone', 404, 'text/html'); assert.equal((await ask()).text, ''); answer = down; assert.equal((await ask()).text, '', 'deleted on the site: gone here too');
-  console.log('live-merge: ' + all.length + ' lessons of ' + SUBJECT + ' merged, hidden, ordered and refused as they should; offline worker OK');
+}
+(async () => {
+  const dirs = fs.readdirSync(root).filter(g => /^g\d+$/.test(g)).flatMap(g => fs.readdirSync(path.join(root, g)).filter(d => fs.existsSync(path.join(root, g, d, 'sw.js'))).map(d => g + '/' + d));
+  assert.equal(dirs.length, 32); for (const d of dirs) await worker(d).catch(e => { e.message = d + ': ' + e.message; throw e; });
+  console.log('live-merge: ' + all.length + ' lessons of ' + SUBJECT + ' merged, hidden, ordered and refused as they should; ' + dirs.length + ' offline workers OK');
 })().catch(e => { console.error(e); process.exit(1); });

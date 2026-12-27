@@ -15,6 +15,8 @@ const today=()=>new Date().toISOString().slice(0,10);
 const blank=()=>({v:1,xp:0,streak:0,lastDay:'',units:{},skills:{},place:null,wrong:[],log:[],min:0});
 const storedProgress=()=>window.PROFILES&&PROFILES.readProgress?PROFILES.readProgress(KEY):localStorage.getItem(KEY);
 let S;try{S=Object.assign(blank(),JSON.parse(storedProgress()||'null')||{})}catch(e){S=blank()}
+// أخطاء محفوظة من وحدة أخفتها لوحة الإدارة (live-merge.js) تبقى محفوظة، ولا تُعرض ولا تُعدّ حتى تعود الوحدة.
+const wrongs=()=>S.wrong.filter(w=>E.byId[w.u]);
 const writeProgress=window.PROFILES&&PROFILES.writer?PROFILES.writer(KEY):v=>{try{localStorage.setItem(KEY,v);return true}catch(e){return false}};
 const save=()=>{if(window.__noSave)return;return writeProgress(JSON.stringify(S))};
 const U=id=>S.units[id]||(S.units[id]={lesson:0,prac:{n:0,ok:0},quiz:{best:null,last:null,n:0},speak:{n:0,best:0}});
@@ -47,8 +49,8 @@ let zWel=0;function homeLegacy(){if(!zWel++)setTimeout(()=>AU.zay(0),600);const 
  <a class="card tap found-cta" href="#/found"><span><b>الحروف والأصوات والكلمات الأساسية</b><small>${E.found.length} مراحل قصيرة: أصوات الحروف، والقراءة، والكلمات الأكثر تكرارًا، وقواعد أساسية.</small></span>${I('arrow','ic')}</a>
  <h2 class="sec-title">${I('book','ic')} الفصل الأول: الكتاب 6A</h2><div class="ugrid">${sem(1).map(card).join('')}</div>
  <h2 class="sec-title">${I('book','ic')} الفصل الثاني: الكتاب 6B</h2><div class="ugrid">${sem(2).map(card).join('')}</div>
- <div class="card kpis"><div><b>${ms}</b><small>وحدات متقنة</small></div><div><b>${S.wrong.length}</b><small>أسئلة للمراجعة</small></div><div><b>${S.min||0}</b><small>دقيقة تعلّم</small></div></div>
- ${S.wrong.length?`<a class="btn wide" href="#/review">${I('review','ic')} راجع أخطائي</a>`:''}`,'home')}
+ <div class="card kpis"><div><b>${ms}</b><small>وحدات متقنة</small></div><div><b>${wrongs().length}</b><small>أسئلة للمراجعة</small></div><div><b>${S.min||0}</b><small>دقيقة تعلّم</small></div></div>
+ ${wrongs().length?`<a class="btn wide" href="#/review">${I('review','ic')} راجع أخطائي</a>`:''}`,'home')}
 /* ---------- التأسيس ---------- */
 function foundLegacy(){page('التأسيس',`<h1 class="h1">مسار التأسيس</h1><p class="muted">هذا المسار ليس من الكتاب المدرسي؛ أُعدّ لتقوية الأساسيات قبل دروس الصف السادس وفي أثنائها.</p>${speedBar()}
  <div class="ugrid">${E.found.map((f,i)=>{const st=unitStatus(f.id);return `<a class="card tap ucard-en st-${st}" href="#/f/${f.id}"><span class="un">${i+1}</span><span class="ut"><b>${esc(f.ar)}</b><small>${EN(f.title)} · ${stLabel[st]}</small></span>${st==='mastered'?I('check','ic'):''}</a>`}).join('')}</div>`,'found')}
@@ -116,9 +118,9 @@ async function offline(u,b){const fs=offFiles(u);if(!fs.length){b.textContent='�
  else{b.textContent='أكمل التنزيل ('+fail.length+' ملفات متبقية)';msg.textContent=(navigator.onLine===false?'انقطع الاتصال بالإنترنت. ':'تعذّر تنزيل بعض الملفات. ')+'حُفظ '+n+' من '+fs.length+'، واضغط «أكمل التنزيل» للمتابعة من حيث توقّف.'}}
 /* ---------- محرّك الأسئلة ---------- */
 let SES=null;
-function start(id,mode,quiz){const u=E.byId[id];if(!u)return go('#/home');const n=quiz?10:8;const qs=[];let guard=0;const keys=new Set();
- while(qs.length<n&&guard++<200){let q;if(mode==='review'){const w=S.wrong[guard%Math.max(1,S.wrong.length)];const uu=w&&E.byId[w.u];q=uu&&GEN.forUnit(uu,w.k)}else q=GEN.forUnit(u,quiz?null:({mix:null,listen:'listen',spell:'spell',order:'order',grammar:'grammar'}[mode]));
-  if(!q||GEN.valid(q))continue;const k=q.type+(q.en||'')+(q.audio||'')+q.ans+(q.lines?q.lines[0].en:'');if(keys.has(k)&&guard<150)continue;keys.add(k);q.u=mode==='review'?(S.wrong[guard%Math.max(1,S.wrong.length)]||{}).u:id;q.k=mode==='review'?null:({listen:'listen',spell:'spell',order:'order',grammar:'grammar'}[mode]||null);qs.push(q)}
+function start(id,mode,quiz){const u=E.byId[id];if(!u)return go('#/home');const W=wrongs();const n=quiz?10:8;const qs=[];let guard=0;const keys=new Set();
+ while(qs.length<n&&guard++<200){let q;if(mode==='review'){const w=W[guard%Math.max(1,W.length)];const uu=w&&E.byId[w.u];q=uu&&GEN.forUnit(uu,w.k)}else q=GEN.forUnit(u,quiz?null:({mix:null,listen:'listen',spell:'spell',order:'order',grammar:'grammar'}[mode]));
+  if(!q||GEN.valid(q))continue;const k=q.type+(q.en||'')+(q.audio||'')+q.ans+(q.lines?q.lines[0].en:'');if(keys.has(k)&&guard<150)continue;keys.add(k);q.u=mode==='review'?(W[guard%Math.max(1,W.length)]||{}).u:id;q.k=mode==='review'?null:({listen:'listen',spell:'spell',order:'order',grammar:'grammar'}[mode]||null);qs.push(q)}
  if(!qs.length){page('تدريب',`<a class="back" href="${back(id)}">${I('back','ic')} رجوع</a><div class="note">لا توجد أسئلة من هذا النوع لهذه الوحدة بعد.</div>`,'home');return}
  SES={id,mode,quiz,qs,i:0,ok:0,res:[],z:{}};SES.zp=AU.zay(quiz?15:mode==='order'?14:mode==='spell'?13:mode==='listen'?11:10);show()}
 const back=id=>/^F/.test(id)?'#/f/'+id:'#/u/'+id;
@@ -176,7 +178,7 @@ function place(){page('تحديد المستوى',`<div class="card"><img src="i
 function placeDone(){const s=SES;const by={};s.qs.forEach((q,i)=>{const r=by[q.ps]||(by[q.ps]={n:0,ok:0});r.n++;if(s.res[i]&&s.res[i].ok)r.ok++});const sc=k=>by[k]?pct(by[k].ok,by[k].n):null;
  const rec=[];if(sc('phon')<75)rec.push('F1','F2','F3','F4');if(sc('sight')<75)rec.push('F5');if(sc('basic')<75)rec.push('F6','F7');
  S.place={d:today(),score:pct(s.ok,s.qs.length),skills:{phon:sc('phon'),sight:sc('sight'),basic:sc('basic'),g8:sc('g8'),g8v:sc('g8v'),g8l:sc('g8l')},rec};save();
- const row=(k,n)=>`<li><span>${n}</span><div class="bar"><i style="width:${sc(k)||0}%"></i></div><b>${sc(k)}%</b></li>`;
+ const row=(k,n)=>sc(k)==null?'':`<li><span>${n}</span><div class="bar"><i style="width:${sc(k)||0}%"></i></div><b>${sc(k)}%</b></li>`;
  page('النتيجة',`<div class="card done-en"><h1>${S.place.score}%</h1><ul class="sbars">${row('phon','أصوات الحروف والقراءة')}${row('sight','الكلمات الأساسية')}${row('basic','القواعد الأساسية')}${row('g8','قواعد الصف السادس')}${row('g8v','مفردات الصف السادس')}${row('g8l','استماع الصف السادس')}</ul>
  <p>${rec.length?'ننصحك بأن تبدأ بهذه المراحل من مسار التأسيس، ثم تتابع وحدات الكتاب:':'أساسياتك جيدة. ابدأ بالوحدة الأولى من الكتاب.'}</p>${rec.map(id=>`<a class="btn sec wide" href="#/f/${id}">${esc(E.byId[id].ar)}</a>`).join('')}<a class="btn wide" href="#/home">إلى الرئيسية</a></div>`,'home')}
 /* ---------- النطق ---------- */
@@ -237,7 +239,7 @@ function hub(kind){const list=[...E.found.map(f=>({id:f.id,t:f.ar,s:f.title})),.
 /* ---------- التقرير ---------- */
 const SKN={grammar:'القواعد',writing:'الكتابة',reading:'القراءة',truefalse:'الفهم (صح أو خطأ)',listening:'الاستماع',listening_all:'الاستماع (كل الأنواع)',dictation:'الإملاء',vocab:'المفردات',phonics:'الأصوات',speaking:'النطق'};
 function enSummary(st){if(!st)return null;const us=E.units;const m=us.filter(u=>st.units&&st.units[u.id]&&st.units[u.id].quiz.best>=80).length;const sk=st.skills||{};const li=sk.listening_all||{n:0,ok:0};let gn=0,go=0;Object.entries(sk).forEach(([k,v])=>{if(!SKN[k]||k==='grammar'){gn+=v.n;go+=v.ok}});
- const lq=(st.log||[]).filter(l=>l.m==='quiz').slice(-1)[0];return{m,total:us.length,listen:pct(li.ok,li.n),gram:pct(go,gn),place:st.place?st.place.score:null,rec:st.place?st.place.rec.length:0,last:lq?{d:lq.d,p:pct(lq.ok,lq.n)}:null,min:st.min||0,wrong:(st.wrong||[]).length}}
+ const lq=(st.log||[]).filter(l=>l.m==='quiz').slice(-1)[0];return{m,total:us.length,listen:pct(li.ok,li.n),gram:pct(go,gn),place:st.place?st.place.score:null,rec:st.place?st.place.rec.length:0,last:lq?{d:lq.d,p:pct(lq.ok,lq.n)}:null,min:st.min||0,wrong:(st.wrong||[]).filter(w=>E.byId[w.u]).length}}
 function report(){const P=window.PROFILES;const me=P&&P.current&&P.current();const ps=P&&P.list?P.list():[];
  const rows=(ps.length?ps:[{id:'-',name:'أنا'}]).map(p=>{let d=null;if(!me||me.id===p.id)d=enSummary(S);else{try{d=enSummary(P.dataOf(p.id,KEY))}catch(e){}}return{p,d}});
  const sk=Object.entries(S.skills).sort((a,b)=>b[1].n-a[1].n);
@@ -258,14 +260,14 @@ function runSet(qs,o){if(!qs||!qs.length){page(o.label||'تدريب',`<a class="
  SES={id:o.id||'set',mode:o.mode||'mix',quiz:!!o.quiz,qs,i:0,ok:0,res:[],z:{},_done:o.onDone,_back:o.back||'#/home',_label:o.label||'تدريب'};show()}
 
 /* ---------- أقسام الواجهة المطابقة للرياضيات ---------- */
-const SEC=window.EN_SEC({E,esc,I,ICS,AUB,EN,page,save,hdr,U,unitStatus,go,S:()=>S,day,streakNow,GEN,addSkill,runSet,
+const SEC=window.EN_SEC({E,wrongs,esc,I,ICS,AUB,EN,page,save,hdr,U,unitStatus,go,S:()=>S,day,streakNow,GEN,addSkill,runSet,
  zayWelcome:()=>{if(!window.__zw){window.__zw=1;setTimeout(()=>AU.zay(0),500)}}});
 const TK=window.EN_TASKUI({E,esc,I,ICS,AUB,page,save,U,addSkill,toggleSeq});
 const home=()=>{const h=SEC.home();try{const a=document.getElementById('app');if(window.EN_NG&&a&&!a.querySelector('.ng-card'))a.insertAdjacentHTML('beforeend',window.EN_NG())}catch(e){}return h},found=SEC.found;window.EN_SEC_TABS=SEC.tabs;
 /* ---------- التوجيه ---------- */
 function go(h){location.hash=h}
 function route(){AU.stop();const h=(location.hash||'#/home').replace(/\?.*$/,'');const p=h.slice(2).split('/');
- try{document.body.dataset.route=p[0]||'home';switch(p[0]){case'u':return unit(p[1]);case'f':return fmod(p[1]);case'found':return found();case'basics':return page('الأساسيات',window.EN_BASICS(p[1]),'basics');case'journey':case'map':return SEC.journey();case'p':return start(p[1],p[2]||'mix',false);case'q':return start(p[1],'mix',true);case's':return speak(p[1]);case'w':return word(p[1],p[2]);case'place':case'diag':return place();case'review':return S.wrong.length?start(S.wrong[0].u,'review',false):home();case'report':return report();case'listen':return hub('listen');case'speak':return hub('speak');case'play':return SEC.play();case'adv':return SEC.adv(p[1]);case'detective':return SEC.detective();case'lab':return SEC.lab(p[1]||'');case'daily':return SEC.daily();case'friends':return SEC.friends();case'x':return TK.tasks(p[1],p[2]);case'ach':return SEC.ach();case'game':return SEC.game();default:return home()}}catch(e){console.error(e);home()}}
+ try{document.body.dataset.route=p[0]||'home';switch(p[0]){case'u':return unit(p[1]);case'f':return fmod(p[1]);case'found':return found();case'basics':return page('الأساسيات',window.EN_BASICS(p[1]),'basics');case'journey':case'map':return SEC.journey();case'p':return start(p[1],p[2]||'mix',false);case'q':return start(p[1],'mix',true);case's':return speak(p[1]);case'w':return word(p[1],p[2]);case'place':case'diag':return place();case'review':return wrongs().length?start(wrongs()[0].u,'review',false):home();case'report':return report();case'listen':return hub('listen');case'speak':return hub('speak');case'play':return SEC.play();case'adv':return SEC.adv(p[1]);case'detective':return SEC.detective();case'lab':return SEC.lab(p[1]||'');case'daily':return SEC.daily();case'friends':return SEC.friends();case'x':return TK.tasks(p[1],p[2]);case'ach':return SEC.ach();case'game':return SEC.game();default:return home()}}catch(e){console.error(e);home()}}
 window.addEventListener('hashchange',route);
 document.querySelectorAll('[data-ic]').forEach(el=>{if(!el.querySelector('svg'))el.insertAdjacentHTML('afterbegin',ICS[el.dataset.ic]||I(el.dataset.ic,'ic'))});
 const tb=$('#theme');const thI=()=>{tb.innerHTML=I(document.documentElement.dataset.theme==='dark'?'sun':'moon')};if(tb){thI();tb.onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;thI();try{localStorage.setItem('abboud_theme',t)}catch(e){}}};

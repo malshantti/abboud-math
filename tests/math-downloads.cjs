@@ -13,7 +13,7 @@ function fixture(){const handlers={},time=clock(),stores=new Map(),operations=[]
   async add(req){const u=key(req);adds.push(u);active++;maxActive=Math.max(maxActive,active);try{if(u===hang)await new Promise((_,reject)=>req.signal.addEventListener('abort',()=>reject(Error('aborted'))));if(fail.has(u))throw Error('offline');if(quota.has(u))throw Object.assign(Error('full'),{name:'QuotaExceededError'});map.set(u,new Response('image '+u))}finally{active--}},
   async addAll(requests){for(const r of requests)await this.add(r)}
  }}
- const context={URL,Request:ScopedRequest,Response,AbortController,...time,location:{origin:new URL(scope).origin},self:{registration:{scope},clients:{claim:async()=>operations.push({op:'claim'})},skipWaiting:async()=>operations.push({op:'skip'}),addEventListener:(n,f)=>handlers[n]=f},caches:{open:async n=>cache(n),keys:async()=>[...stores.keys()],delete:async n=>{operations.push({op:'delete',name:n});return stores.delete(n)},match:async r=>{for(const name of stores.keys()){const x=await cache(name).match(r);if(x)return x}}},fetch:async()=>indexHang?new Promise(()=>{}):new Response(read('media.js'))};
+ const context={importScripts(){},URL,Request:ScopedRequest,Response,AbortController,...time,location:{origin:new URL(scope).origin},self:{registration:{scope},clients:{claim:async()=>operations.push({op:'claim'})},skipWaiting:async()=>operations.push({op:'skip'}),addEventListener:(n,f)=>handlers[n]=f},caches:{open:async n=>cache(n),keys:async()=>[...stores.keys()],delete:async n=>{operations.push({op:'delete',name:n});return stores.delete(n)},match:async r=>{for(const name of stores.keys()){const x=await cache(name).match(r);if(x)return x}}},fetch:async()=>indexHang?new Promise(()=>{}):new Response(read('media.js'))};
  vm.runInNewContext(read('sw.js'),context);const current=vm.runInNewContext(read('sw.js')+'\nV',{...context,self:{...context.self,addEventListener(){}}});
  const core=cache(current);stores.get(current).set(new URL('media.js',scope).href,new Response(read('media.js')));
  async function send(overrides={},source=scope+'index.html'){const out=[],waits=[];handlers.message({data:{type:'cache-media',token:'qa',files,...overrides},source:{url:source,postMessage:m=>out.push(m)},waitUntil:p=>waits.push(p)});assert.equal(waits.length,1);checks++;await Promise.all(waits);return out}
@@ -32,7 +32,7 @@ function ui(mode){const time=clock(),nodes=new Map(),clicks=[],messages=new Set(
  return{get,click,time,messages,writes,setMode:m=>mode=m};
 }
 (async()=>{
- const ctx={self:{addEventListener(){}},URL,Request,Response,AbortController};const coreFiles=Array.from(vm.runInNewContext(read('sw.js')+'\nF',ctx));
+ const ctx={self:{addEventListener(){}},importScripts(){},URL,Request,Response,AbortController};const coreFiles=Array.from(vm.runInNewContext(read('sw.js')+'\nF',ctx));
  assert.ok(files.length>0);assert.equal(new Set(files).size,files.length);assert.equal(coreFiles.some(f=>f.includes('bookimg/')),false);checks+=3;
  const onDisk=fs.readdirSync(path.join(dir,'bookimg')).filter(f=>f.endsWith('.webp')).map(f=>'bookimg/'+f).sort();assert.deepEqual(files.slice().sort(),onDisk);checks++;
  const size=a=>a.reduce((sum,f)=>sum+(fs.statSync(path.resolve(dir,f==='./'?'index.html':f.split('?')[0])).size),0),coreBytes=size(coreFiles),bookBytes=size(files);assert.ok(bookBytes>0);assert.ok(coreBytes<coreBytes+bookBytes);checks+=2;console.log(JSON.stringify({coreFiles:coreFiles.length,bookImages:files.length,coreBytes,bookBytes,combinedBytes:coreBytes+bookBytes}));

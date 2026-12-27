@@ -12,5 +12,5 @@ window.G3X={labs:{
  body:spell('Spell the body part','أتهجّى أجزاء الجسم (Unit 6).',['head','back','foot','teeth']),
  weather:spell('Spell the weather','أتهجّى كلمات الطقس (Unit 8).',['sunny','rainy','windy','cloudy','cold','hot'])}};
 const L={u3:'food',u4:'zoo',u6:'body',u8:'weather'};
-window.G3.units.forEach(u=>{if(L[u.id])u.les[0].lab=L[u.id]});
+window.G3.units.forEach(u=>u.les.forEach(l=>{if(L[u.id]&&/w$/.test(l.id))l.lab=L[u.id]}));
 })();

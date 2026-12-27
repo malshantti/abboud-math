@@ -6,7 +6,7 @@ const {esc,ic,shuffle,S,R,quiz}=A;const Gn=A.gen,LES=Gn.LES||[];const AR=n=>A.ar
 const SUB=C.subject,G=+C.grade,LAB=window.LAB||{items:[]};
 const oldPlay=R.play,oldAdv=R.adv,oldAfter=R.after_adv;
 const ORD=['الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة','السابعة','الثامنة','التاسعة','العاشرة','الحادية عشرة','الثانية عشرة','الثالثة عشرة','الرابعة عشرة','الخامسة عشرة','السادسة عشرة','السابعة عشرة','الثامنة عشرة','التاسعة عشرة','العشرون'];
-const uname=(u,i)=>'الوحدة '+(ORD[i]||AR(i+1));
+const uname=u=>{const n=+u.id.slice(1);return 'الوحدة '+(ORD[n-1]||AR(n))};
 const EN=SUB==='english';const W=t=>EN?'<span class="ltr" dir="ltr">'+esc(t)+'</span>':esc(t);
 const safe=f=>{try{return f()||[]}catch(e){return []}};
 const mc=(q,o,a,ex,pre)=>({q,o,a,ex:ex||'',pre:pre||'',html:0});
@@ -45,7 +45,7 @@ if((LAB.items||[]).some(x=>x.k==='build'))XA.push(['order',EN?'Sentence Quest �
 XA.push(['mixed','الجولة الشاملة','أسئلة من كلّ وحدات الكتاب معًا.','star']);
 R.play=(...a)=>{const h=oldPlay?oldPlay(...a):'';const extra='<h3 style="margin-top:16px">مغامرات أكثر</h3><div class="grid">'+XA.map((x,i)=>'<a class="tile c'+((i+2)%5)+'" href="#/adv/'+x[0]+'"><span class="ti">'+ic(x[3])+'</span><b>'+x[1]+'</b><small>'+x[2]+'</small></a>').join('')+'</div>';return h+extra};
 let RACE=null;
-const pickUnits=id=>'<h2>'+XA.find(x=>x[0]===id)[1]+'</h2><p class="mut">اختر الوحدة:</p><div class="grid">'+U.map((u,i)=>'<a class="tile c'+(i%5)+'" href="#/adv/'+id+'/'+u.id+'"><span class="ti">'+ic('book')+'</span><b>'+uname(u,i)+'</b><small>'+esc(u.t)+'</small></a>').join('')+(id!=='mission'?'<a class="tile c4" href="#/adv/'+id+'/all"><span class="ti">'+ic('star')+'</span><b>كلّ الوحدات</b><small>جولة من الكتاب كلّه</small></a>':'')+'</div><a class="btn alt" href="#/play">العودة إلى المغامرات</a>';
+const pickUnits=id=>'<h2>'+XA.find(x=>x[0]===id)[1]+'</h2><p class="mut">اختر الوحدة:</p><div class="grid">'+U.map((u,i)=>'<a class="tile c'+(i%5)+'" href="#/adv/'+id+'/'+u.id+'"><span class="ti">'+ic('book')+'</span><b>'+uname(u)+'</b><small>'+esc(u.t)+'</small></a>').join('')+(id!=='mission'?'<a class="tile c4" href="#/adv/'+id+'/all"><span class="ti">'+ic('star')+'</span><b>كلّ الوحدات</b><small>جولة من الكتاب كلّه</small></a>':'')+'</div><a class="btn alt" href="#/play">العودة إلى المغامرات</a>';
 R.adv=(id,scope)=>{RACE=null;const X=XA.find(x=>x[0]===id);if(!X)return oldAdv(id,scope);
  if(!scope&&id!=='mixed')return pickUnits(id);
  const us=id==='mixed'||scope==='all'?U:U.filter(u=>u.id===scope);if(!us.length)return pickUnits(id);
@@ -61,7 +61,7 @@ R.adv=(id,scope)=>{RACE=null;const X=XA.find(x=>x[0]===id);if(!X)return oldAdv(i
   if(id==='order')q=shuffle(sentQs(us));
   if(id==='mixed'){lessons.forEach(l=>q=q.concat(shuffle(lesQ(l)).slice(0,1)));q=shuffle(q)}
   if(!q.length){A.toast('لا تتوافر أسئلة من هذا النوع في الوحدة المختارة. اختر وحدة أخرى.');location.hash=back;return}
-  quiz(id==='mission'?q.slice(0,14):shuffle(q).slice(0,12),{key:'adv:'+id,title:X[1]+(scope&&scope!=='all'?' — '+uname(null,U.findIndex(u=>u.id===scope)):''),back:'#/play'})},0);return '<p class="mut">جارٍ تجهيز المهمّة…</p>'};
+  quiz(id==='mission'?q.slice(0,14):shuffle(q).slice(0,12),{key:'adv:'+id,title:X[1]+(scope&&scope!=='all'?' — '+uname(U.find(u=>u.id===scope)):''),back:'#/play'})},0);return '<p class="mut">جارٍ تجهيز المهمّة…</p>'};
 R.after_adv=(id,scope)=>{if(id!=='race'||!RACE){return oldAfter&&oldAfter(id,scope)}const RC=RACE;let tm=null;
  const next=()=>{const t=RC.bank[Math.floor(Math.random()*RC.bank.length)];const o=shuffle([t[0],...shuffle(RC.bank.filter(x=>x[0]!==t[0])).slice(0,3).map(x=>x[0])]);
   A.$('#rq').innerHTML=W(t[1]);A.$('#ro').innerHTML=o.map(x=>'<button class="chip">'+W(x)+'</button>').join('');

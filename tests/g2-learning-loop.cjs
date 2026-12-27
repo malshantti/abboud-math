@@ -120,7 +120,7 @@ eq([0,1,2,3,10,11].map(P.daysLabel),['اليوم','غدًا','بعد يومين'
 
 /* 7. «نتذكّر معًا» على محتوى الصف الثاني الحقيقي: لا تعليمات عامة («أقرأ السؤال…»)، ولا شرح يكتب الجواب. */
 const course=subject=>{const html=read('g2/'+subject+'/index.html'),c={window:{}};c.window.window=c.window;vm.createContext(c);
-  for(const m of html.matchAll(/<script src="([^"?]+)[^"]*"/g)){if(/profiles|early\.js|audio|en-audio/.test(m[1]))continue;vm.runInContext('var window=this.window;'+read(path.join('g2',subject,m[1])),c,{filename:m[1]});}return c.window.G1_COURSE;};
+  for(const m of html.matchAll(/<script src="([^"?]+)[^"]*"/g)){if(/profiles|early\.js|audio|en-audio|content-live/.test(m[1]))continue;vm.runInContext('var window=this.window;'+read(path.join('g2',subject,m[1])),c,{filename:m[1]});}return c.window.G1_COURSE;};
 const unvowel=v=>String(v).replace(/[ً-ٰٟ]/g,'');
 for(const subject of SUBJECTS){const C=course(subject),kinds={};
   for(const unit of C.units)for(const lesson of unit.lessons)for(const task of lesson.tasks){const re=P.recallPlan(task,lesson,unit.lessons);kinds[re.kind]=(kinds[re.kind]||0)+1;
@@ -250,7 +250,7 @@ function boot(subject,saved,opts={}){
   const w=dom.window;w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};
   w.Element.prototype.scrollIntoView=function(){};w.matchMedia=()=>({matches:false});w.__now=opts.now||NOW;w.Date.now=()=>w.__now;
   const store={value:saved===undefined?null:saved,writes:[]},delay=opts.delay||0;
-  for(const m of read('g2/'+subject+'/index.html').matchAll(/<script src="([^"?]+)[^"]*"/g)){if(m[1].includes('profiles.js'))continue;
+  for(const m of read('g2/'+subject+'/index.html').matchAll(/<script src="([^"?]+)[^"]*"/g)){if(/profiles\.js|content-live/.test(m[1]))continue;
     if(m[1].endsWith('early.js'))w.PROFILES={ready:Promise.resolve(true),PER:[w.G1_COURSE.key],error:()=>'',current:()=>({id:'s1',name:'سارة'}),readProgress:()=>store.value,
       writer:key=>v=>new Promise(res=>{const go=()=>{if(key===w.G1_COURSE.key){store.value=v;store.writes.push(JSON.parse(v));}res(true);};delay?setTimeout(go,delay):go();})};
     try{w.eval(read(path.join('g2',subject,m[1])));}catch(err){errors.push(m[1]+': '+err.message);}}

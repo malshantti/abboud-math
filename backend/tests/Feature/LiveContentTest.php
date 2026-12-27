@@ -2,7 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Api\SyncController;
 use App\Models\ActivityLog;
+use App\Models\School;
+use App\Models\SchoolHomework;
+use App\Models\SchoolSection;
 use App\Models\User;
 use App\Support\Ar;
 use App\Support\LiveContent;
@@ -247,5 +251,157 @@ class LiveContentTest extends TestCase
         $this->actingAs($this->user('teacher'))->get('/admin/manage/lessons')->assertForbidden();
         $this->actingAs($this->user('teacher'))->post('/admin/manage/lessons/g4-math', $this->form(['hidden_lessons' => []]))->assertForbidden();
         $this->assertSame(['U1L2'], LiveContent::off('g4-math'));
+    }
+
+    /** A subject of another shape. $units: id => [part, kind, [lesson id => [title, payload]]]; basics have no unit. */
+    private function subject(string $key, string $shape, array $units, array $basics = []): void
+    {
+        $now = ['created_at' => now(), 'updated_at' => now()];
+        DB::table('content_subjects')->insert(['key' => $key, 'grade' => (int) substr($key, 1), 'subject' => substr($key, 3), 'shape' => $shape, 'sort' => DB::table('content_subjects')->count(), 'data' => '{}'] + $now);
+        $n = 0;
+        foreach ($units + ['' => [null, 'basic', $basics]] as $u => [$part, $kind, $lessons]) {
+            $unit = $u === '' ? null : DB::table('content_units')->insertGetId(['subject_key' => $key, 'local_id' => $u, 'title' => 'وحدة '.$u, 'part' => $part, 'sort' => $n] + $now);
+            foreach ($lessons as $id => [$title, $payload]) {
+                DB::table('content_lessons')->insert(['key' => $key.'/'.$id, 'subject_key' => $key, 'unit_id' => $unit, 'local_id' => $id, 'kind' => $kind, 'title' => $title, 'sort' => $n++] + $now);
+                $v = $this->stored($key.'/'.$id, $payload, 'site');
+                DB::table('content_lessons')->where('key', $key.'/'.$id)->update(['site_version_id' => $v, 'live_version_id' => $v]);
+            }
+        }
+    }
+
+    private function stored(string $lesson, string $payload, string $origin = 'admin'): int
+    {
+        return DB::table('content_versions')->insertGetId(['lesson_key' => $lesson, 'no' => 1 + DB::table('content_versions')->where('lesson_key', $lesson)->count(), 'origin' => $origin, 'state' => 'published',
+            'payload' => $payload, 'payload_hash' => hash('sha256', $payload."\n"), 'review_hash' => 'x', 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    /** Publishes the page of $key as it is, with changes, and returns the manifest of the active release. */
+    private function send(string $key, array $change = [], ?string $error = null): ?array
+    {
+        $tree = LiveContent::tree($key);
+        $r = $this->actingAs($this->user())->post('/admin/manage/lessons/'.$key, $change + ['seen' => LiveContent::active($key)->id ?? 0, 'units' => array_keys($tree), 'lessons' => array_map(fn ($u) => array_keys($u['lessons']), $tree)]);
+        $error ? $r->assertSessionHasErrors(['lessons' => $error]) : $r->assertSessionHasNoErrors();
+
+        return json_decode((string) (LiveContent::active($key)->manifest ?? ''), true);
+    }
+
+    public function test_every_subject_can_be_published(): void
+    {
+        $this->assertSame(32, count(array_unique(LiveContent::READY)));
+        $keys = array_map(fn ($k) => SyncController::subjectOf($k), array_keys(Ar::LESSON_TOTALS));
+        $this->assertSame([], array_diff(LiveContent::READY, $keys), 'each one has a count of lessons to subtract from');
+        $this->assertSame([], array_diff($keys, LiveContent::READY));
+    }
+
+    public function test_general_exercises_and_merged_lessons_follow_their_unit(): void
+    {
+        $l = fn (string $id, string $t) => [$t, '{"item":{"id":"'.$id.'","title":"'.$t.'"},"content":{"steps":["أ"]}}'];
+        $this->subject('g6-math', 'CURR', [
+            'U1' => ['S1', 'lesson', ['S1-1-1' => $l('S1-1-1', 'أولويات'), 'S1-1-2' => $l('S1-1-2', 'أسس'), 'S1-1-6' => $l('S1-1-6', 'تمارين عامة')]],
+            'U2' => ['S1', 'lesson', ['S1-2-1' => $l('S1-2-1', 'نسبة')]],
+        ], ['P01' => $l('P01', 'أساس')]);
+        $this->assertSame(['S1-1-1', 'S1-1-2'], array_keys(LiveContent::tree('g6-math')['U1']['lessons']));
+        $m = $this->send('g6-math', ['hidden_lessons' => ['S1-1-1']]);
+        $this->assertSame([['S1-1-1'], []], [$m['off'], $m['free']]);
+        $key = 'bustan_g6_math_v1';
+        $total = Ar::LESSON_TOTALS[$key];
+        $blob = json_encode(['skills' => array_fill_keys(['S1-1-1', 'S1-1-2', 'S1-1-6', 'S1-2-1'], ['status' => 'mastered'])]);
+        $this->assertSame([3, $total - 1], [Ar::progress($key, $blob)['done'], Ar::progress($key, $blob)['total']]);
+
+        // the whole unit, in one go or lesson by lesson: its general exercises leave too, and only counted lessons are subtracted
+        foreach ([['hidden_units' => ['U1']], ['hidden_lessons' => ['S1-1-1', 'S1-1-2']]] as $how) {
+            $m = $this->send('g6-math', $how);
+            $this->assertSame([['S1-1-1', 'S1-1-2'], ['S1-1-6']], [$m['off'], $m['free']]);
+            $this->assertSame([1, $total - 2], [Ar::progress($key, $blob)['done'], Ar::progress($key, $blob)['total']]);
+        }
+        $ids = array_merge(...array_map(fn ($u) => array_column($u['les'], 'id'), SchoolTasks::offered('g6-math')));
+        $this->assertSame([false, true], [in_array('S1-1-6', $ids, true), in_array('S1-2-6', $ids, true)]);
+        $this->send('g6-math', ['hidden_units' => ['U1', 'U2']], 'لا يمكن إخفاء كل دروس جزء كامل. أبقِ درسًا واحدًا ظاهرًا على الأقل في كل جزء.');
+
+        // grade 1 life: a lesson merged into another one is not a row, and its old progress goes with that other lesson
+        $one = fn (string $id) => ['درس '.$id, '{"id":"'.$id.'","title":"درس '.$id.'"}'];
+        $this->subject('g1-life', 'G1_COURSE', ['l-u1' => ['p1', 'lesson', ['l-1-1' => $one('l-1-1'), 'l-1-touch-taste' => $one('l-1-touch-taste'), 'l-1-2' => $one('l-1-2')]]]);
+        $this->assertSame(['l-1-1', 'l-1-2'], array_keys(LiveContent::tree('g1-life')['l-u1']['lessons']));
+        $key = 'bustan_g1_life_v1';
+        $blob = json_encode(['completed' => ['l-1-touch-taste' => ['at' => 1], 'l-1-2' => ['at' => 1]]]);
+        $this->assertSame(2, Ar::progress($key, $blob)['done']);
+        $this->assertSame([['l-1-1'], []], array_values(array_intersect_key($this->send('g1-life', ['hidden_lessons' => ['l-1-1']]), ['off' => 1, 'free' => 1])));
+        $this->assertSame([1, Ar::LESSON_TOTALS[$key] - 1], [Ar::progress($key, $blob)['done'], Ar::progress($key, $blob)['total']]);
+    }
+
+    public function test_grade_three_parts_run_until_the_next_heading(): void
+    {
+        $l = fn (string $id) => [$id => ['درس '.$id, '{"id":"'.$id.'","t":"درس '.$id.'"}']];
+        $this->subject('g3-math', 'G3', ['u1' => [null, 'lesson', $l('m1')], 'u2' => [null, 'lesson', $l('m2')], 'u3' => ['الفصل الثاني', 'lesson', $l('m3')], 'u4' => [null, 'lesson', $l('m4')]], $l('b1'));
+        $this->assertSame([null, null, 'الفصل الثاني', 'الفصل الثاني'], array_column(LiveContent::tree('g3-math'), 'part'));
+        $this->assertSame(['m3'], $this->send('g3-math', ['hidden_units' => ['u3'], 'units' => ['u2', 'u1', 'u4', 'u3']])['off']);
+        $before = LiveContent::active('g3-math')->id;
+        $this->send('g3-math', ['hidden_units' => ['u3', 'u4']], 'لا يمكن إخفاء كل دروس جزء كامل. أبقِ درسًا واحدًا ظاهرًا على الأقل في كل جزء.');
+        $this->send('g3-math', ['units' => ['u1', 'u4', 'u2', 'u3']], 'لا يمكن نقل وحدة من جزء إلى جزء آخر.');
+        $this->assertSame($before, LiveContent::active('g3-math')->id);
+
+        // an edited foundation has no unit, and is still published
+        $edit = '{"id":"b1","t":"أساس جديد"}';
+        DB::table('content_lessons')->where('key', 'g3-math/b1')->update(['live_version_id' => $v = $this->stored('g3-math/b1', $edit)]);
+        $this->assertSame(['b1' => $v], $this->send('g3-math', ['hidden_units' => []])['lessons']);
+        $this->assertStringContainsString(addcslashes('"b1":{"data":'.$edit.'}', '"'), (string) $this->file('content-live/g3-math/current.js'));
+    }
+
+    public function test_sections_of_a_unit_and_units_that_are_one_lesson(): void
+    {
+        $s = fn (string $t, string $more = '') => [$t, '{"section":{"t":"'.$t.'","q":["س"]}'.$more.'}'];
+        $this->subject('g6-arabic', 'UNITS', [
+            'P1U1' => ['1', 'section', ['P1U1:read' => $s('القراءة', ',"listen":{"t":"استماع","q":["س"]}'), 'P1U1:grammar' => $s('النحو'), 'P1U1:poem' => $s('النص')]],
+            'P1U2' => ['1', 'section', ['P1U2:read' => $s('القراءة ٢'), 'P1U2:grammar' => $s('النحو ٢')]],
+        ]);
+        $this->send('g6-arabic', ['lessons' => ['P1U1' => ['P1U1:grammar', 'P1U1:read', 'P1U1:poem'], 'P1U2' => ['P1U2:read', 'P1U2:grammar']]], 'ترتيب أقسام الوحدة ثابت في صفحات هذه المادة.');
+        $m = $this->send('g6-arabic', ['hidden_lessons' => ['P1U1:grammar'], 'units' => ['P1U2', 'P1U1']]);
+        $this->assertSame([['P1U1:grammar'], ['units' => ['P1U2', 'P1U1']]], [$m['off'], $m['order']]);
+        $ids = fn (string $k) => array_merge(...array_map(fn ($u) => array_column($u['les'], 'id'), SchoolTasks::offered($k)));
+        $all = array_merge(...array_map(fn ($u) => array_column($u['les'], 'id'), SchoolTasks::bank('g6-arabic')));
+        $this->assertSame(['P1U1L2'], array_values(array_diff($all, $ids('g6-arabic'))));
+
+        // each half of an edited section is checked, and its label on the home page stays
+        $live = fn (string $lesson, string $payload) => DB::table('content_lessons')->where('key', $lesson)->update(['live_version_id' => $this->stored($lesson, $payload)]);
+        $bad = 'الدرس P1U1:read ناقص أو تالف، فلم يُنشر شيء.';
+        foreach (['{"section":{"t":"القراءة","q":[]},"listen":{"t":"استماع","q":["س"]}}', '{"section":{"t":"القراءة","q":["س"]},"listen":{"t":"استماع"}}', '{"section":{"t":"القراءة","q":["س"]}}'] as $broken) {
+            $live('g6-arabic/P1U1:read', $broken);
+            $this->send('g6-arabic', [], $bad);
+        }
+        $live('g6-arabic/P1U1:read', '{"section":{"t":"القراءة الجديدة","q":["س","ص"]},"listen":{"t":"استماع","q":["س"]}}');
+        $this->send('g6-arabic');
+        $this->assertStringNotContainsString('titles', (string) $this->file(LiveContent::INDEX));
+
+        $u = fn (string $id, string $t) => ['Unit: '.$t, '{"unit":{"id":"'.$id.'","title":"'.$t.'"},"content":{"words":["a"]}}'];
+        $this->subject('g6-english', 'ENC', ['U1' => ['1', 'unit', ['U1' => $u('U1', 'Holiday')]], 'U2' => ['1', 'unit', ['U2' => $u('U2', 'School')]]]);
+        $live('g6-english/U2', $u('U2', 'New school')[1]);
+        $this->assertSame(['U1'], $this->send('g6-english', ['hidden_units' => ['U1']])['off']);
+        $this->assertStringContainsString('New school', (string) $this->file(LiveContent::INDEX));
+        $this->assertSame([false, true], [in_array('U1L1', $ids('g6-english'), true), in_array('U2L1', $ids('g6-english'), true)]);
+        $key = 'bustan_g6_english_v1';
+        $blob = json_encode(['units' => ['U1' => ['quiz' => ['best' => 90]], 'U2' => ['quiz' => ['best' => 90]]]]);
+        $this->assertSame([1, Ar::LESSON_TOTALS[$key] - 1], [Ar::progress($key, $blob)['done'], Ar::progress($key, $blob)['total']]);
+
+        // the page: one row for such a unit, no arrows between sections, open homework named on the lesson it is about
+        $page = fn (string $k) => $this->actingAs($this->user())->get('/admin/manage/lessons?subject='.$k)->assertOk();
+        $school = School::create(['name' => 'مدرسة', 'slug' => 'demo', 'color' => '#336699', 'color2' => '#ffcc00']);
+        $section = $school->sections()->create(['grade' => 6, 'name' => 'أ', 'code' => SchoolSection::newCode()]);
+        SchoolHomework::create(['school_id' => $school->id, 'school_section_id' => $section->id, 'teacher_id' => $this->user('teacher')->id, 'subject' => 'g6-arabic', 'title' => 'واجب', 'items' => ['P1U1L1', 'T:P1U2'], 'due_at' => null]);
+        $html = $page('g6-arabic')->assertSee('<optgroup label="الصف السادس">', false)->getContent();
+        $this->assertSame(2, substr_count($html, 'واجبات مدرسية مفتوحة'));
+        $this->assertStringNotContainsString('قدّم درس', $html);
+        $html = $page('g6-english')->getContent();
+        $this->assertSame([2, 0], [substr_count($html, 'data-off>'), substr_count($html, 'class="lv-les"')]);
+        $this->assertStringContainsString('<input type="hidden" name="lessons[U1][]" value="U1">', $html);
+    }
+
+    public function test_the_question_bank_names_the_same_lessons_as_the_site(): void
+    {
+        $js = (string) file_get_contents(base_path('../learner-index.js'));
+        $site = json_decode(substr($js, $at = strpos($js, '{"v"'), strrpos($js, '}') + 1 - $at), true)['subjects'];
+        foreach (['g6-arabic', 'g8-arabic', 'g6-english', 'g6-science', 'g8-science', 'g4-math', 'g3-math', 'g3-arabic'] as $k) {
+            $ids = array_map(fn ($id) => SchoolTasks::siteLesson($k, $id), array_merge(...array_map(fn ($u) => array_column($u['les'], 'id'), SchoolTasks::bank($k))) ?: []);
+            $this->assertSame([], array_values(array_diff($ids, array_column($site[$k]['l'], 0))), $k);
+        }
     }
 }

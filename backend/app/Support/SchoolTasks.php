@@ -38,8 +38,8 @@ class SchoolTasks
     /** The bank for a teacher choosing now: without the lessons hidden from the panel, whose pages do not open. */
     public static function offered(string $code): array
     {
-        $off = LiveContent::off($code);
-        $units = array_map(fn ($u) => ['les' => array_values(array_filter($u['les'], fn ($l) => ! in_array($l['id'], $off, true)))] + $u, self::bank($code));
+        $off = LiveContent::gone($code);
+        $units = array_map(fn ($u) => ['les' => array_values(array_filter($u['les'], fn ($l) => ! in_array(self::siteLesson($code, $l['id']), $off, true)))] + $u, self::bank($code));
 
         return $off ? array_values(array_filter($units, fn ($u) => $u['les'])) : self::bank($code);
     }
@@ -77,6 +77,16 @@ class SchoolTasks
 
     /** Bank lesson → the app's own progress key: L1 is the reading lesson's vocabulary (its quiz P1U1:read), L2 the grammar quiz, L3 the poem's vocabulary (P1U1:poem). */
     public const AR_UI7_SECTIONS = ['L1' => ['read'], 'L2' => ['grammar'], 'L3' => ['poem']];
+
+    /** Bank lesson → the id of that lesson in the site's content, which the panel hides: P1U1L2 → P1U1:grammar, and U3L1 → U3 in ui7 English. */
+    public static function siteLesson(string $code, string $item): string
+    {
+        if (in_array($code, self::AR_UI7, true) && preg_match('/^(P\d+U\d+)(L[123])$/', $item, $m)) {
+            return $m[1].':'.self::AR_UI7_SECTIONS[$m[2]][0];
+        }
+
+        return in_array($code, ['g6-english', 'g8-english'], true) && preg_match('/^(U\d+)L\d+$/', $item, $m) ? $m[1] : $item;
+    }
 
     public static function unitTest(string $code): bool
     {

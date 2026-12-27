@@ -15,8 +15,16 @@ use RuntimeException;
  */
 class LiveContent
 {
-    /** Subjects whose pages load the published file. The others join after grade 4 math has run for some days. */
-    public const READY = ['g4-math'];
+    /** Subjects whose pages load the published file (tests/live-subjects.cjs checks every one of them). */
+    public const READY = [
+        'g1-arabic', 'g1-english', 'g1-life', 'g1-math', 'g2-arabic', 'g2-english', 'g2-life', 'g2-math',
+        'g3-arabic', 'g3-english', 'g3-math', 'g3-science', 'g4-arabic', 'g4-english', 'g4-math', 'g4-science',
+        'g5-arabic', 'g5-english', 'g5-math', 'g5-science', 'g6-arabic', 'g6-english', 'g6-math', 'g6-science',
+        'g7-arabic', 'g7-english', 'g7-math', 'g7-science', 'g8-arabic', 'g8-english', 'g8-math', 'g8-science',
+    ];
+
+    /** The general exercises that end each unit of grades 6 and 8 math (shape CURR): not counted, and shown while the unit is. */
+    private const REVIEW = 'تمارين عامة';
 
     public const DIR = 'content-live';
 
@@ -37,20 +45,34 @@ class LiveContent
         return DB::table('content_releases')->where('subject_key', $key)->where('active', true)->first();
     }
 
-    /** Units and their lessons in the order children see, hidden ones included. */
+    /**
+     * Units and their lessons in the order children see, hidden ones included. Lessons that are not lessons of their own
+     * (merged into another one, or general exercises) are under «free»: they are not counted and leave only with their unit.
+     */
     public static function tree(string $key): array
     {
-        $arrange = self::json(DB::table('content_subjects')->where('key', $key)->value('arrange'));
+        $subject = DB::table('content_subjects')->where('key', $key)->first(['arrange', 'shape']);
+        $arrange = self::json($subject->arrange ?? null);
+        $merged = self::merged($key);
+        $part = null;
         $lessons = DB::table('content_lessons')->where('subject_key', $key)->whereNull('removed_at')->orderBy('sort')
-            ->get(['key', 'local_id', 'unit_id', 'title', 'book_page', 'hidden', 'site_version_id', 'live_version_id'])->groupBy('unit_id');
+            ->get(['key', 'local_id', 'unit_id', 'title', 'book_page', 'hidden', 'kind', 'site_version_id', 'live_version_id'])->groupBy('unit_id');
         $units = [];
         foreach (DB::table('content_units')->where('subject_key', $key)->whereNull('removed_at')->orderBy('sort')->get(['id', 'local_id', 'title', 'part', 'hidden']) as $u) {
-            $rows = [];
+            $rows = $free = [];
+            // Grade 3 writes the name of the part on its first unit only.
+            $part = ($subject->shape ?? '') === 'G3' ? ($u->part ?: $part) : $u->part;
             foreach ($lessons[$u->id] ?? [] as $l) {
+                if (isset($merged[$l->local_id]) || (($subject->shape ?? '') === 'CURR' && str_contains($l->title, self::REVIEW))) {
+                    $free[] = (string) $l->local_id;
+
+                    continue;
+                }
                 $rows[$l->local_id] = ['id' => $l->local_id, 'title' => $l->title, 'page' => $l->book_page, 'hidden' => (bool) $l->hidden,
                     'version' => (int) $l->live_version_id === (int) $l->site_version_id ? null : (int) $l->live_version_id];
             }
-            $units[$u->local_id] = ['id' => $u->local_id, 'title' => $u->title, 'part' => $u->part, 'hidden' => (bool) $u->hidden,
+            $kind = $lessons[$u->id][0]->kind ?? 'lesson'; // unit: the unit is one lesson. section: the page has a fixed order for them.
+            $units[$u->local_id] = ['id' => $u->local_id, 'title' => $u->title, 'part' => $part, 'hidden' => (bool) $u->hidden, 'kind' => $kind, 'free' => $free,
                 'site' => array_map('strval', array_keys($rows)), 'lessons' => self::slots($rows, $arrange['lessons'][$u->local_id] ?? [])];
         }
 
@@ -75,12 +97,36 @@ class LiveContent
         return $out;
     }
 
-    /** Lesson ids children do not see now, hidden units included. Read once for each request. */
+    /** Lessons whose content was moved into another one: id => that one. */
+    private static function merged(string $key): array
+    {
+        foreach (Ar::MERGED_LESSONS as $progressKey => $into) {
+            if (SyncController::subjectOf($progressKey) === $key) {
+                return $into;
+            }
+        }
+
+        return [];
+    }
+
+    /** Counted lessons children do not see now, hidden units included. */
     public static function off(string $key): array
+    {
+        return self::published($key)['off'] ?? [];
+    }
+
+    /** Every lesson children cannot open now: off() and the general exercises of hidden units. */
+    public static function gone(string $key): array
+    {
+        return array_merge(self::off($key), self::published($key)['free'] ?? []);
+    }
+
+    /** What the active release hides. Read once for each request. */
+    private static function published(string $key): array
     {
         $app = app();
         if (! $app->bound(self::MEMO)) {
-            $all = rescue(fn () => DB::table('content_releases')->where('active', true)->pluck('manifest', 'subject_key')->map(fn ($m) => self::json($m)['off'] ?? [])->all(), [], false);
+            $all = rescue(fn () => DB::table('content_releases')->where('active', true)->pluck('manifest', 'subject_key')->map(fn ($m) => array_intersect_key(self::json($m), ['off' => 1, 'free' => 1]))->all(), [], false);
             $app->instance(self::MEMO, $all);
         }
 
@@ -90,7 +136,8 @@ class LiveContent
     /** A child's saved progress without the hidden lessons, for counting only: what is saved never changes. */
     public static function visible(string $progressKey, array $data): array
     {
-        $off = array_flip(self::off((string) SyncController::subjectOf($progressKey)));
+        $off = array_flip(self::gone((string) SyncController::subjectOf($progressKey)));
+        $off += array_filter(Ar::MERGED_LESSONS[$progressKey] ?? [], fn ($into) => isset($off[$into]));
         foreach ($off ? ['done', 'skills', 'seen', 'completed', 'units'] : [] as $k) {
             if (isset($data[$k]) && is_array($data[$k])) {
                 $data[$k] = array_diff_key($data[$k], $off);
@@ -144,6 +191,11 @@ class LiveContent
             $parts = fn (array $ids) => array_map(fn ($id) => $tree[$id]['part'], $ids);
             if ($parts($want['units']) !== $parts(array_keys($tree))) {
                 throw new RuntimeException('لا يمكن نقل وحدة من جزء إلى جزء آخر.');
+            }
+            foreach ($tree as $id => $u) {
+                if ($u['kind'] === 'section' && $want['lessons'][$id] !== $u['site']) {
+                    throw new RuntimeException('ترتيب أقسام الوحدة ثابت في صفحات هذه المادة.');
+                }
             }
             $before = self::signature($tree);
             $hide = fn (string $table, array $ids) => [
@@ -259,10 +311,14 @@ class LiveContent
     {
         $tree = self::tree($key);
         $seen = [];
-        $m = ['hidden' => ['units' => [], 'lessons' => []], 'order' => self::json(DB::table('content_subjects')->where('key', $key)->value('arrange')), 'lessons' => [], 'off' => []];
+        $m = ['hidden' => ['units' => [], 'lessons' => []], 'order' => self::json(DB::table('content_subjects')->where('key', $key)->value('arrange')), 'off' => [], 'free' => [],
+            // Every lesson that is not the site's version, also the foundations and the general exercises, which are not in the tree.
+            'lessons' => DB::table('content_lessons')->where('subject_key', $key)->whereNull('removed_at')->whereColumn('live_version_id', '!=', 'site_version_id')->orderBy('sort')
+                ->pluck('live_version_id', 'local_id')->map(fn ($v) => (int) $v)->all()];
         foreach ($tree as $id => $u) {
             $part = (string) $u['part'];
             $seen[$part] ??= 0;
+            $left = 0;
             if ($u['hidden']) {
                 $m['hidden']['units'][] = (string) $id;
             }
@@ -273,11 +329,12 @@ class LiveContent
                 if ($u['hidden'] || $l['hidden']) {
                     $m['off'][] = (string) $lid;
                 } else {
-                    $seen[$part]++;
+                    $left++;
                 }
-                if ($l['version'] !== null) {
-                    $m['lessons'][$lid] = $l['version'];
-                }
+            }
+            $seen[$part] += $left;
+            if (! $left) {
+                array_push($m['free'], ...$u['free']);
             }
         }
         if (! $seen || min($seen) < 1) {
@@ -341,11 +398,26 @@ class LiveContent
     {
         $p = json_decode((string) DB::table('content_versions')->where('id', $version)->value('payload'));
 
-        return is_string($t = $p->t ?? $p->title ?? null) ? trim(preg_replace('/\s+/u', ' ', $t)) : null;
+        return is_string($t = $p->t ?? $p->title ?? $p->item->title ?? $p->unit->title ?? null) ? trim(preg_replace('/\s+/u', ' ', $t)) : null;
     }
 
-    /** A lesson fits if it has the same id and every field the site's own lesson has, of the same kind, and no list was emptied. */
+    /** A lesson stored in halves (item and content, unit and content, section and listen) has no id of its own: every half must fit. */
     public static function fits(mixed $new, mixed $site): bool
+    {
+        if (! self::whole($new, $site)) {
+            return false;
+        }
+        foreach (property_exists($site, 'id') ? [] : get_object_vars($site) as $k => $v) {
+            if (is_object($v) && ! self::whole($new->$k, $v)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** The same id and every field the site's own lesson has, of the same kind, and no list or text was emptied. */
+    private static function whole(mixed $new, mixed $site): bool
     {
         if (! is_object($new) || ! is_object($site) || ($new->id ?? null) !== ($site->id ?? null)) {
             return false;

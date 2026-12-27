@@ -156,7 +156,8 @@
   if(!C||!P||!A){app.innerHTML='<p class="g1-notice" role="alert">تعذّر تحميل النشاط. أعد فتح الصفحة.</p>';return;}
   const curriculum=C.units.flatMap(unit=>unit.lessons.map(lesson=>({...lesson,unit:unit.title,term:unit.term})));
   const foundations=(C.foundations||[]).map(lesson=>({...lesson,unit:'الأساسيات'}));
-  const lessons=[...curriculum,...foundations],ids=lessons.map(lesson=>lesson.id);
+  /* درس أخفته لوحة الإدارة (live-merge.js) لا يُعرض، ويبقى معرّفه هنا حتى لا يُمسح تقدّمه المحفوظ عند الحفظ التالي. */
+  const lessons=[...curriculum,...foundations],ids=[...lessons.map(lesson=>lesson.id),...Object.keys((window.BUSTAN_LIVE_STATE||{}).names||{})];
   /* مصدر كل سؤال: للمغامرة والتذكّر نعرف درسه، فنعيد شرحه عند الخطأ ونجدول تذكّره. */
   const unitOf=new Map();C.units.forEach(unit=>unit.lessons.forEach(lesson=>unitOf.set(lesson.id,unit.lessons)));
   const lessonById=new Map(lessons.map(lesson=>[lesson.id,lesson]));

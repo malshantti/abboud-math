@@ -10,7 +10,9 @@ const LES={},UNITS={};
 C.semesters.forEach(s=>s.units.forEach(u=>{UNITS[u.id]=Object.assign({sem:s},u);u.lessons.forEach(l=>{l.unit=u.id;l.sem=s.id;l.review=/تمارين عامة/.test(l.title);LES[l.id]=l})}));
 const FULL={has:()=>true};
 const ALLSK=[...C.prerequisites.map(p=>p.id),...Object.values(LES).filter(l=>!l.review).map(l=>l.id)];
-const title=id=>PRE[id]?PRE[id].title:LES[id]?LES[id].title:UNITS[id]?UNITS[id].title:id;
+// درس أخفته لوحة الإدارة (live-merge.js): لا يُعرض ولا يُطلب، ويبقى تقدّمه محفوظًا وعنوانه للسجلّ القديم.
+const GONE=(window.BUSTAN_LIVE_STATE||{}).names||{},gone=id=>id in GONE;
+const title=id=>PRE[id]?PRE[id].title:LES[id]?LES[id].title:UNITS[id]?UNITS[id].title:GONE[id]||id;
 const short=t=>{t=t.split(/[،(:]/)[0].trim();const w=t.split(' ');return w.length>4?w.slice(0,4).join(' ')+'…':t};
 const depth={};const dep=id=>depth[id]!=null?depth[id]:(depth[id]=1+Math.max(0,...(PRE[id].depends_on||[]).map(dep)));C.prerequisites.forEach(p=>dep(p.id));
 const COVER={U1:'u1',U2:'u2',U3:'u3',U4:'u4',U5:'u5',U6:'u6',U7:'u7',U8:'u8'};
@@ -21,7 +23,7 @@ const STATIONS=[
  {id:'alg',name:'برج الرموز',short:'الجبر',cover:'u2',skills:['P07','P09','P10','P11'],cls:'ساحر الرموز'},
  {id:'geo',name:'قلعة الأشكال',short:'الهندسة',cover:'u3',skills:['P12','P13','P14','P15','P16','P17'],cls:'مهندس القلاع'},
  {id:'data',name:'سوق البيانات',short:'البيانات',cover:'u4',skills:['P18','P19','P21','P20'],cls:'قارئ النجوم'},
- {id:'g8',name:'محطة الصف الثامن',short:'الصف الثامن',cover:'u3',skills:['S1-1-1','S1-2-3','S1-3-1','S2-8-1'],g8:true}];
+ {id:'g8',name:'محطة الصف الثامن',short:'الصف الثامن',cover:'u3',skills:['S1-1-1','S1-2-3','S1-3-1','S2-8-1'].filter(id=>LES[id]),g8:true}].filter(s=>s.skills.length);
 const DORD=()=>[...C.diagnostic_order,...STATIONS.filter(s=>s.g8).flatMap(s=>s.skills)];
 const deps0=id=>PRE[id]?PRE[id].depends_on||[]:(LES[id]&&LES[id].prerequisites)||[];
 const RANKS=['البذرة الصاعدة','المستكشف','المحارب','صانع الأدوات','الفارس','المهندس','العبقري','البطل'];
@@ -56,7 +58,7 @@ function noteMis(m,id){if(!m)return;const o=S.mis[m]||(S.mis[m]={n:0,skills:{}})
 // ---------- قائمة مراجعة الأخطاء (تكرار متباعد: صناديق لايتنر) ----------
 const BOXD=[0,1,3,7,14];
 function addReview(id,mis){if(!window.hasGen(id)&&!/^S\d-\d-/.test(id))return;const r=S.review[id]||{box:0,due:Date.now(),n:0,mis:null};r.box=0;r.due=r.t=Date.now();r.n++;if(mis)r.mis=mis;S.review[id]=r}
-const dueReviews=()=>Object.entries(S.review).filter(([,r])=>r.due<=Date.now()).map(([id])=>id);
+const dueReviews=()=>Object.entries(S.review).filter(([id,r])=>r.due<=Date.now()&&!gone(id)).map(([id])=>id);
 // t: وقت آخر تغيير لعنصر المراجعة، وrgone: وقت إنهائه؛ بهما يعرف الخادم أن المراجعة انتهت فلا يعيدها جهاز آخر.
 function reviewResult(id,ok){const r=S.review[id];if(!r)return;r.t=Date.now();if(ok){r.box++;S.reviewed++;if(r.box>=BOXD.length){delete S.review[id];(S.rgone||(S.rgone={}))[id]=r.t;FX.toast(I('check')+' أتقنت مراجعة: '+esc(short(title(id))))}else r.due=Date.now()+BOXD[r.box]*864e5}else{r.box=0;r.due=Date.now()}}
 // «مسح» وحده يكتب epoch جديدًا (Date.now()) فيأخذ الخادم النسخة الممسوحة كما هي. استعادة نسخة احتياطية لا تكتب epoch جديدًا:
@@ -75,8 +77,8 @@ const ACH=[
  ['m5','spark','خمس نجوم','أتقنت 5 مهارات',()=>nMast()>=5],
  ['m15','crown','سلسلة نجوم','أتقنت 15 مهارة',()=>nMast()>=15],
  ['base','shield','الأساس متين','أتقنت كل الأساسيات',()=>C.prerequisites.every(p=>sk(p.id).status==='mastered')],
- ['u1','fraction','سيد الأعداد','أتقنت الوحدة الأولى',()=>UNITS.U1.lessons.filter(l=>!l.review).every(l=>sk(l.id).status==='mastered')],
- ['u2','tiles','سيد الجبر','أتقنت الوحدة الثانية',()=>UNITS.U2.lessons.filter(l=>!l.review).every(l=>sk(l.id).status==='mastered')],
+ ['u1','fraction','سيد الأعداد','أتقنت الوحدة الأولى',()=>!!UNITS.U1&&UNITS.U1.lessons.filter(l=>!l.review).every(l=>sk(l.id).status==='mastered')],
+ ['u2','tiles','سيد الجبر','أتقنت الوحدة الثانية',()=>!!UNITS.U2&&UNITS.U2.lessons.filter(l=>!l.review).every(l=>sk(l.id).status==='mastered')],
  ['q100','medal','علامة كاملة','100% في اختبار',()=>S.quizzes.some(q=>q.score===100)],
  ['q5','quiz','مختبِر','أنهيت 5 اختبارات',()=>S.quizzes.length>=5],
  ['s3','flame','ثلاثة أيام','3 أيام متتالية',()=>S.streak>=3],
@@ -200,7 +202,7 @@ V.map=()=>{const lv={};C.prerequisites.forEach(p=>(lv[depth[p.id]]=lv[depth[p.id
  ${C.semesters.map(s=>`<h2>${I('book')} ${esc(s.name)}</h2>`+s.units.map(u=>{const st=unitStats(u);
   return`<div class="card"><a class="lesson-head" style="text-decoration:none;color:inherit" href="#/unit/${u.id}">${FX.cover(COVER[u.id])}<div><h3>${esc(u.title)}</h3><span class="muted">${st.m}/${st.n}${FULL.has(u.id)?'':' · تمهيدي'}</span></div></a><div class="tlevel">${u.lessons.filter(l=>!l.review).map(l=>node(l.id)).join('')}</div></div>`}).join('')).join('')}`};
 const toolFor=id=>Object.entries(LAB.T).filter(([k,t])=>t.skills.includes(id)||((window.CONTENT[id]||{}).tools||[]).includes(k)).map(([k,t])=>`<a class="btn sec" href="#/lab/${k}">${I(t.icon)} ${t.title}</a>`).join('');
-V.unit=id=>{const u=UNITS[id];if(!u)return'<p>غير موجود</p>';const best=sk(id).best,st=unitStats(u);
+V.unit=id=>{const u=UNITS[id];if(!u)return gone(id)?V.home():'<p>غير موجود</p>';const best=sk(id).best,st=unitStats(u);
  return`<a class="back" href="#/home">${I('back','sm')} المسار</a><div class="banner" style="background:${UC[id][0]};box-shadow:0 4px 0 ${UC[id][1]}">${FX.cover(COVER[id])}<div class="banner-t"><h1>${esc(u.title)}</h1><span>${esc(u.sem.name)} · ${st.m}/${st.n} متقنة</span></div></div>
  ${FULL.has(id)?'':`<div class="soon">${I('warn','sm')} وحدة تمهيدية في هذا الإصدار: الأهداف وبعض التمارين متاحة، والشرح الكامل قريباً.</div>`}
  <div class="card"><h3>الدروس</h3>${u.lessons.map(l=>l.review?`<a class="lesson" href="#/quiz/${id}"><span><span class="num">${l.number}</span>${esc(l.title)} (اختبار الوحدة)</span>${I('quiz')}</a>`:
@@ -208,7 +210,7 @@ V.unit=id=>{const u=UNITS[id];if(!u)return'<p>غير موجود</p>';const best=
  <div class="two"><div class="card"><h3>${I('target')} نتاجات الوحدة (من الكتاب)</h3><ul>${u.unit_objectives_verified.map(o=>`<li>${esc(o)}</li>`).join('')}</ul></div>
  <div class="card"><h3>${I('warn')} أخطاء شائعة</h3><ul>${u.misconceptions.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div></div>
  <a class="btn wide gold" href="#/quiz/${id}">${I('quiz')} اختبار الوحدة ${best!=null?'(أفضل نتيجة '+best+'%)':''}</a>`};
-V.lesson=id=>{const P_=PRE[id],L=LES[id];if(!P_&&!L)return'<p>غير موجود</p>';cur=id;const c=window.CONTENT[id],s=sk(id),st=status(id);
+V.lesson=id=>{const P_=PRE[id],L=LES[id];if(!P_&&!L)return gone(id)?V.home():'<p>غير موجود</p>';cur=id;const c=window.CONTENT[id],s=sk(id),st=status(id);
  const deps=P_?P_.depends_on:L.prerequisites,needed=P_?P_.needed_by_lessons:[];const tools=toolFor(id);
  const uc=UC[L?L.unit:'base'];let h=`<a class="back" href="${L?'#/unit/'+L.unit:'#/map'}">${I('back','sm')} ${L?'العودة إلى الوحدة':'العودة إلى الخريطة'}</a><div class="banner" style="background:${uc[0]};box-shadow:0 4px 0 ${uc[1]}">${FX.cover(L?COVER[L.unit]:'basics')}<div class="banner-t"><h1><span class="num">${L?L.number:id}</span>${esc(title(id))}</h1>
  <span class="chip st-${st}">${I(SI[st],'sm')}${SL[st]}</span>${s.best!=null?` · أفضل اختبار ${s.best}%`:''}</div></div>`;
@@ -223,7 +225,7 @@ V.lesson=id=>{const P_=PRE[id],L=LES[id];if(!P_&&!L)return'<p>غير موجود<
  h+=`<section class="lesson-actions" aria-label="الخطوة التالية"><h2>الخطوة التالية</h2><a class="btn wide" href="#/practice/${id}">${I('dumbbell')} ابدأ التدريب</a><a class="btn wide ghost" href="#/quiz/${id}">${I('quiz')} اختبار الدرس <small>(8 أسئلة · النجاح 80%)</small></a></section>`;
  if((deps&&deps.length)||(needed&&needed.length))h+=`<details class="lesson-links"><summary>${I('tiles','sm')} صلة الدرس بغيره من الدروس</summary>${deps&&deps.length?`<p><b>يعتمد على:</b></p>${deps.map(d=>chip(d)).join('')}`:''}${needed&&needed.length?`<p><b>ستحتاجها في الصف الثامن:</b></p>${needed.map(d=>chip(d,LES[d]?LES[d].number+' '+LES[d].title:d)).join('')}`:''}</details>`;
  setTimeout(()=>{const b=$('#unl');if(b)b.onclick=()=>{sk(id).unlocked=true;save();route()}});return h};
-V.practice=id=>{cur=id;const N=10;setTimeout(()=>{let n=0,ok=0,xp=0;const t0=Date.now(),box=$('#pbox');
+V.practice=id=>{if(gone(id))return V.home();cur=id;const N=10;setTimeout(()=>{let n=0,ok=0,xp=0;const t0=Date.now(),box=$('#pbox');
   const lh=()=>{const e=$('#lh');if(e)e.innerHTML=I('heart','sm')+' '+S.hearts};
   const end=out=>showDone(box,{title:ok>=N*.6?'أكملت التدريب':'أكملت التدريب، وكل محاولة تقرّبك من الإتقان',sub:ok<N*.6?'راجع الشرح والأمثلة المحلولة، ثم تدرّب مرة أخرى.':'',pose:ok>=N*.6?'celebrate':'encourage',party:ok>=N*.6,xp,acc:Math.round(100*ok/Math.max(n,1))+'%',time:mmss(Math.round((Date.now()-t0)/1000)),next:'#/lesson/'+id,extra:[['#/practice/'+id,'تدرّب مرة أخرى'],['#/quiz/'+id,'اختبار الدرس']]});
   const nextQ=()=>{setBar(n,N);if(n>=N)return end(false);
@@ -238,7 +240,7 @@ function quizRun(box,pr,gens,N,onEnd,mode,useH){let i=0,score=0;const p0=S.point
 // عند نفاد القلوب لا يُغلق شيء: الاختبار وتحدي اليوم يبقيان مفتوحين. القلوب تشجيع فقط، وتعود مع التدريب ومراجعة الأخطاء ومع الوقت
 // الخطأ عند صفر قلوب لا يعيد ساعة الاسترداد (20 دقيقة) إلى البداية. والإتقان مسموح عند صفر قلوب: يُحسب السؤال صحيحًا فقط إن أُجيب صحيحًا من أول محاولة (renderItem)
 const heartsNote=()=>`<p class="card hearts-note muted" role="note">${I('heart','sm')} نفدت قلوبك الآن، ويمكنك أن تكمل. القلوب للتشجيع فقط، وتعود مع التدريب ومراجعة الأخطاء ومع الوقت.</p>`;
-V.quiz=id=>{cur=id;const unit=UNITS[id];const gens0=unit?unit.lessons.filter(l=>!l.review).map(l=>l.id):[id];const N=unit?Math.min(16,Math.max(10,2*gens0.length)):8;const gens=unit?[...gens0].sort(()=>Math.random()-.5):gens0;
+V.quiz=id=>{if(gone(id))return V.home();cur=id;const unit=UNITS[id];const gens0=unit?unit.lessons.filter(l=>!l.review).map(l=>l.id):[id];const N=unit?Math.min(16,Math.max(10,2*gens0.length)):8;const gens=unit?[...gens0].sort(()=>Math.random()-.5):gens0;
  const note=hearts()<=0?heartsNote():'';let per={};
  setTimeout(()=>{per=quizRun($('#qbox'),$('#qpr'),gens,N,(score,xp,tm)=>{const pct=Math.round(100*score/N),s=sk(id),was=s.status,coverage=!!unit||window.mathTargetsMet(id,per[id]&&per[id].targets),mastered=pct>=80&&coverage;s.best=Math.max(s.best||0,pct);
    S.quizzes.push({id,date:new Date().toISOString(),score:pct,n:N});
@@ -250,7 +252,7 @@ V.quiz=id=>{cur=id;const unit=UNITS[id];const gens0=unit?unit.lessons.filter(l=>
    showDone($('#qbox'),{title:mastered?'أحسنت، اجتزت الاختبار':pct>=50?'أنت على الطريق الصحيح':'تحتاج إلى مزيد من التدريب',sub:`${score} من ${N} إجابات صحيحة · النجاح 80%${!coverage?' · لإتقان المهارة، أجب إجابة صحيحة عن كل عملية مطلوبة'+(id==='P04'?'، وعن عدد كسري.':'.'):''}`,pose:mastered?'celebrate':pct>=50?'encourage':'read',party:mastered,xp,acc:pct+'%',accL:'النتيجة',time:tm,next:`#/${unit?'unit':'lesson'}/${id}`,extra:[['#/practice/'+(unit?(gens.find(t=>per[t]&&per[t].c<per[t].n)||gens[0]):id),'تدرّب'],['#/home','مسار الدروس']]});checkAch()},'test',true)});
  return ltop(`#/${unit?'unit':'lesson'}/${id}`,true)+note+`<div id="qpr"></div><div class="card qcard" id="qbox"></div>`};
 // ---------- مراجعة الأخطاء ----------
-V.review=()=>{const due=dueReviews(),all=Object.keys(S.review);
+V.review=()=>{const due=dueReviews(),all=Object.keys(S.review).filter(id=>!gone(id));
  if(!due.length)return`<h1>${I('review')} مراجعة الأخطاء</h1><div class="card empty">${FX.MASCOT('read','empty-m float')}<h2>لا توجد أخطاء للمراجعة الآن</h2><p class="muted">كل سؤال تخطئ فيه يدخل هنا، ويعود لك بعد يوم ثم 3 أيام ثم أسبوع حتى تثبت المعلومة.${all.length?' لديك '+all.length+' مهارة مجدولة لاحقاً.':''}</p><a class="btn" href="#/daily">${I('calendar')} جرّب تحدي اليوم</a></div>`;
  setTimeout(()=>{let k=0,ok=0;const box=$('#rbox'),pr=$('#rpr');const p0=S.points,t0=Date.now();const nx=()=>{setBar(k,due.length);if(k>=due.length){showDone(box,{title:'انتهت المراجعة',sub:'الإجابات الصحيحة تؤجَّل لموعد أبعد، والخاطئة تبقى للغد. كل إجابة صحيحة تعيد قلباً.',xp:S.points-p0,acc:ok+'/'+due.length,accL:'صحيحة',time:mmss(Math.round((Date.now()-t0)/1000)),next:'#/home'});pr.innerHTML='';if(ok===due.length)FX.mega();save();checkAch();return}
    const id=due[k],r=S.review[id];pr.innerHTML=`<div class="qtop"><span>${k+1} من ${due.length}</span><span>${esc(short(title(id)))}</span></div>`+(r.mis?`<div class="fb hint">${I('bulb','sm')} تذكير بخطئك السابق: ${esc(r.mis)}</div>`:'');
@@ -265,8 +267,8 @@ V.daily=()=>{if(S.dch&&S.dch.date===today()&&S.dch.done)return`<h1>${I('calendar
 // ---------- المختبر واللعبة ----------
 const labCtx=key=>({reward:(n,el)=>{addPts(n,el);countCorrect();S.labs[key]=(S.labs[key]||0)+1;FX.burst(el);FX.mascot('celebrate',pick(FX.HAPPY));save();checkAch()},
  miss:(id,m)=>{noteMis(m,id);if(m)addReview(id,m);FX.mascot('encourage',pick(FX.SAD));save()},best:(k,v)=>{S.games[k]=Math.max(S.games[k]||0,v);save();return S.games[k]},onLeave:f=>leave.push(f)});
-V.lab=k=>{if(k&&LAB.T[k]){const t=LAB.T[k];cur=t.skills[0];setTimeout(()=>{const r=$('#labroot');t.init(r,labCtx(k))});
-  return`<a class="back" href="#/lab">${I('back','sm')} المختبر</a><h1>${I(t.icon)} ${t.title}</h1><p class="muted">${t.desc}</p>${MROW('teacher','جرّب بنفسك!')}<div class="card lab" id="labroot">${t.html()}</div><div class="card"><h3>مرتبط بـ</h3>${t.skills.map(s=>chip(s,short(title(s)))).join('')}</div>`}
+V.lab=k=>{if(k&&LAB.T[k]){const t=LAB.T[k],sks=t.skills.filter(s=>!gone(s));cur=sks[0]||null;setTimeout(()=>{const r=$('#labroot');t.init(r,labCtx(k))});
+  return`<a class="back" href="#/lab">${I('back','sm')} المختبر</a><h1>${I(t.icon)} ${t.title}</h1><p class="muted">${t.desc}</p>${MROW('teacher','جرّب بنفسك!')}<div class="card lab" id="labroot">${t.html()}</div>${sks.length?`<div class="card"><h3>مرتبط بـ</h3>${sks.map(s=>chip(s,short(title(s)))).join('')}</div>`:''}`}
  return`<h1>${I('lab')} المختبر</h1><p class="muted">أدوات تلمسها وتحرّكها بيدك لتفهم الفكرة قبل الحفظ.</p><div class="labgrid">${Object.entries(LAB.T).map(([k,t])=>`<a class="card tap labcard" href="#/lab/${k}"><span class="tile-ic big">${I(t.icon)}</span><b>${t.title}</b><span class="muted">${t.desc.split('.')[0]}.</span>${S.labs[k]?`<span class="chip st-mastered">${I('check','sm')}${S.labs[k]}</span>`:''}</a>`).join('')}
  <a class="card tap labcard game" href="#/game"><span class="tile-ic big">${I('race')}</span><b>سباق الأعداد</b><span class="muted">لعبة سرعة على الأعداد الصحيحة.</span></a></div>`};
 V.game=()=>{cur='P01';setTimeout(()=>LAB.RACE.init($('#groot'),labCtx('race')));return`<a class="back" href="#/lab">${I('back','sm')} المختبر</a><h1>${I('race')} سباق الأعداد الصحيحة</h1><p class="muted">60 ثانية. كل 5 إجابات متتالية = 3 ثوانٍ إضافية، والخطأ يخصم 3 ثوانٍ.</p><div class="card" id="groot">${LAB.RACE.html()}</div>`};

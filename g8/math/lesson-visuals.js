@@ -213,7 +213,7 @@ const controlMarkup=type=>`<h3>غيّر القيم ولاحظ الفرق.</h3>${
 function install(A){
  const original=A.V.lesson;
  A.V.lesson=id=>{
-   const html=original(id),type=TYPES[id];if(!type)return html;
+   const html=original(id),type=TYPES[id];if(!type||id in ((window.BUSTAN_LIVE_STATE||{}).names||{}))return html;
    const engine=ENGINES[type],state=Object.fromEntries(engine.controls.map(c=>[c.name,c.value]));
    current={id,type,state,step:0};clearInterval(timer);timer=null;
    const template=document.createElement('template');template.innerHTML=html;

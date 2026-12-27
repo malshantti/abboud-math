@@ -1,6 +1,8 @@
 // الإصدار 4: عبود المعلم، محقق الأخطاء، قصة القرية، لوحة الكتابة، سماء النجوم، المدرب الذكي، تحديات الأصدقاء
 window.V4=function(A){'use strict';
 const {V,esc,pick}=A,I=window.ICON,FX=window.FX,CS=window.CASES,HW=window.HW,$=s=>document.querySelector(s)||document.createElement('div');
+/* درس مخفي من اللوحة (live-merge.js). */
+const GONE=id=>id in ((window.BUSTAN_LIVE_STATE||{}).names||{});
 const S=()=>A.S();const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const mx=t=>`<span class="mx" dir="rtl">${window.MT?window.MT(t):esc(t)}</span>`;// سطر رياضي من اليمين إلى اليسار كما في الكتاب؛ الكسر والجذر والعدد السالب وحدات معزولة (MT في app.js)
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -127,7 +129,7 @@ V.village=id=>{const vd=S().village.done;const ch=CH.find(c=>''+c.id===id);
   const finish=()=>{const s=S(),was=s.village.done[ch.part];s.village.done[ch.part]=A.today();A.save();A.checkAch();add(ZB('celebrate',esc(ch.outro)));FX.mega();
    $('#vmini').innerHTML=villageSVG(s.village.done,ch.part);act.innerHTML=`<div class="center"><p>${was?'أعدت الفصل':'بُني جزء جديد'}: <b>${ch.name}</b> · ${ok}/${ch.tasks.length} من المحاولة الأولى</p>${CH[idx+1]?`<a class="btn" href="#/village/${CH[idx+1].id}">${I('play')} الفصل التالي: ${CH[idx+1].name}</a>`:''} <a class="btn ghost" href="#/village" onclick="window.__vf='${ch.part}'">${I('house')} القرية</a></div>`};
   talk()});
- return`${back('#/village','القرية')}<h1>${I(ch.ic)} الفصل ${ch.id}: ${ch.name}</h1><div class="card vscene small" id="vmini">${villageSVG(vd)}</div><div class="card"><div id="vbox" class="dlgbox"></div><div id="vact" class="act"></div></div><div class="card"><h3>الدرس المرتبط</h3>${A.chip(ch.skill,A.short(A.title(ch.skill)))}</div>`};
+ return`${back('#/village','القرية')}<h1>${I(ch.ic)} الفصل ${ch.id}: ${ch.name}</h1><div class="card vscene small" id="vmini">${villageSVG(vd)}</div><div class="card"><div id="vbox" class="dlgbox"></div><div id="vact" class="act"></div></div>${GONE(ch.skill)?'':`<div class="card"><h3>الدرس المرتبط</h3>${A.chip(ch.skill,A.short(A.title(ch.skill)))}</div>`}`};
 // ================= 4) لوحة الكتابة =================
 const BT=[{type:'num',start:'5+3×4',show:'احسب: 5 + 3 × 4',traps:[{line:'8×4',mis:'order'},{line:'32',mis:'order'}],skill:'S1-1-1'},
  {type:'num',start:'(12-4)÷2+6',show:'احسب: (12 − 4) ÷ 2 + 6',traps:[{line:'12-2+6',mis:'order'}],skill:'S1-1-1'},
@@ -194,7 +196,7 @@ const LocalCoach={name:'محلي (دون إنترنت)',async reply(ctx){const {
 const RemoteCoach={name:'خادم خارجي',async reply(ctx,cfg){const r=await fetch(cfg.endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({context:ctx})});if(!r.ok)throw Error(r.status);const j=await r.json();return j.reply}};
 const ccfg=()=>{try{return JSON.parse(localStorage.getItem('abboud_coach_cfg'))||{mode:'local',endpoint:''}}catch(e){return{mode:'local',endpoint:''}}};
 window.COACH={adapters:{local:LocalCoach,remote:RemoteCoach},async ask(ctx){const c=ccfg();if(c.mode==='remote'&&c.endpoint){try{return await RemoteCoach.reply(ctx,c)}catch(e){return LocalCoach.reply(ctx).then(t=>'(تعذّر الاتصال بالخادم، الرد من المدرب المحلي) '+t)}}return LocalCoach.reply(ctx)}};
-V.coach=()=>{const s=S();const misTop=Object.entries(s.mis).sort((a,b)=>b[1].n-a[1].n)[0];const skill=misTop?Object.keys(misTop[1].skills)[0]:pick(['P01','P04','P10','P11']);A.setCur(skill);
+V.coach=()=>{const s=S();const misTop=Object.entries(s.mis).sort((a,b)=>b[1].n-a[1].n)[0];const skill=misTop?Object.keys(misTop[1].skills).find(id=>!GONE(id))||'P01':pick(['P01','P04','P10','P11']);A.setCur(skill);
  setTimeout(async()=>{const box=$('#cbox'),act=$('#cact');const add=h=>{box.insertAdjacentHTML('beforeend',h);box.lastElementChild.classList.add('in');box.scrollTop=box.scrollHeight};
   const typing=async ctx=>{add(ZB('think','<span class="dots"><i></i><i></i><i></i></span>','short typ'));const t=await window.COACH.ask(ctx);await new Promise(r=>setTimeout(r,500));box.querySelector('.typ')?.remove();add(ZB('teacher',esc(t),'short'))};
   await typing({stage:'hello'});const round=()=>{const it=window.genFor(skill),st=it.steps[0];add(ZB('pencil',`سؤال من «${esc(A.short(A.title(skill)))}»:<br><b class="mx2">${(window.MT||esc)(st.q)}</b>`));

@@ -22,7 +22,7 @@
 @else
 <p class="lead">أخفِ درسًا أو غيّر ترتيب الدروس، ثم انشر. تقدّم الأطفال محفوظ دائمًا: الدرس المخفي لا يظهر ولا يُحسب، وإن أظهرته عاد تقدّمه كما كان.</p>
 @if (count($ready) > 1)
-<form class="filters" method="get" style="margin-bottom:14px"><div><label for="subject">المادة</label><select id="subject" name="subject">@foreach ($ready as $k)<option value="{{ $k }}" @selected($k === $key)>{{ $ar::subject($k) }}</option>@endforeach</select></div><div class="go"><button class="btn small" type="submit">عرض</button></div></form>
+<form class="filters" method="get" style="margin-bottom:14px"><div><label for="subject">المادة</label><select id="subject" name="subject">@foreach (collect($ready)->groupBy(fn ($k) => (int) substr($k, 1)) as $g => $keys)<optgroup label="{{ $ar::grade((int) $g) }}">@foreach ($keys as $k)<option value="{{ $k }}" @selected($k === $key)>{{ $ar::subject($k) }}</option>@endforeach</optgroup>@endforeach</select></div><div class="go"><button class="btn small" type="submit">عرض</button></div></form>
 @endif
 <section class="card lv-top" style="margin-bottom:16px" aria-label="المنشور الآن">
   <div class="lv-row"><b>{{ $ar::subject($key) }}</b>
@@ -39,17 +39,26 @@
 
 <form method="post" action="{{ route('manage.lessons.publish', $key) }}" id="lv">@csrf
 <input type="hidden" name="seen" value="{{ $active->id ?? 0 }}">
-@foreach (collect($tree)->groupBy('part') as $part => $units)
-@php($part = (string) $part)
-<h2 class="lv-part">{{ $part === '1' ? 'الجزء الأول' : ($part === '2' ? 'الجزء الثاني' : ($part ?: 'الدروس')) }}</h2>
+@php($parts = collect($tree)->groupBy('part'))
+@php($names = ['1' => 'الجزء الأول', '2' => 'الجزء الثاني', 'p1' => 'الفصل الدراسي الأول', 'p2' => 'الفصل الدراسي الثاني', 'S1' => 'الفصل الأول', 'S2' => 'الفصل الثاني', '' => $parts->count() > 1 ? 'الفصل الدراسيّ الأول' : 'الدروس'])
+@if (collect($tree)->contains(fn ($u) => $u['kind'] === 'lesson' && $u['free']))<p class="hint" style="margin:0 0 4px">دروس «تمارين عامة» والدروس المدموجة في غيرها لا تظهر هنا: تبقى مع وحدتها، وتختفي إن أخفيت الوحدة كلها.</p>@endif
+@foreach ($parts as $part => $units)
+<h2 class="lv-part">{{ $names[$part] ?? $part }}</h2>
 <ol class="lv-units">
 @foreach ($units as $u)
-  <li class="lv-unit @if ($u['hidden']) is-off @endif" data-row>
+@php($whole = $u['kind'] === 'unit') {{-- the unit is one lesson (grades 6 and 8 English), so it has one row --}}
+@php($off = $u['hidden'] || ($whole && collect($u['lessons'])->every('hidden', true)))
+  <li class="lv-unit @if ($off) is-off @endif" data-row>
     <header><input type="hidden" name="units[]" value="{{ $u['id'] }}">
-      <span class="lv-name"><b>{{ $u['title'] }}</b><small><bdi dir="ltr">{{ $u['id'] }}</bdi></small></span>
-      <label class="lv-hide"><input type="checkbox" name="hidden_units[]" value="{{ $u['id'] }}" @checked($u['hidden']) data-off>أخفِ الوحدة</label>
+      <span class="lv-name"><b>{{ $u['title'] }}</b><small><bdi dir="ltr">{{ $u['id'] }}</bdi></small>
+        @if ($whole && collect($u['lessons'])->contains(fn ($l) => $l['version']))<span class="lv-badge">معدّل</span>@endif
+        @if ($homework[$u['id']] ?? 0)<span class="lv-badge warn">واجبات مدرسية مفتوحة: {{ $ar::num($homework[$u['id']]) }}</span>@endif</span>
+      <label class="lv-hide"><input type="checkbox" name="hidden_units[]" value="{{ $u['id'] }}" @checked($off) data-off>أخفِ الوحدة</label>
       <span class="lv-mv"><button type="button" data-mv="-1" aria-label="قدّم الوحدة: {{ $u['title'] }}">@include('partials.admin-icon',['name'=>'up'])</button><button type="button" data-mv="1" aria-label="أخّر الوحدة: {{ $u['title'] }}">@include('partials.admin-icon',['name'=>'down'])</button></span>
     </header>
+    @if ($whole)
+    @foreach ($u['lessons'] as $l)<input type="hidden" name="lessons[{{ $u['id'] }}][]" value="{{ $l['id'] }}">@endforeach
+    @else
     <ol class="lv-les">
     @foreach ($u['lessons'] as $l)
       <li class="@if ($l['hidden']) is-off @endif" data-row><input type="hidden" name="lessons[{{ $u['id'] }}][]" value="{{ $l['id'] }}">
@@ -57,10 +66,11 @@
           @if ($l['version'])<span class="lv-badge">معدّل</span>@endif
           @if ($homework[$l['id']] ?? 0)<span class="lv-badge warn">واجبات مدرسية مفتوحة: {{ $ar::num($homework[$l['id']]) }}</span>@endif</span>
         <label class="lv-hide"><input type="checkbox" name="hidden_lessons[]" value="{{ $l['id'] }}" @checked($l['hidden']) data-off aria-label="أخفِ درس {{ $l['title'] }}">أخفِ</label>
-        <span class="lv-mv"><button type="button" data-mv="-1" aria-label="قدّم درس {{ $l['title'] }}">@include('partials.admin-icon',['name'=>'up'])</button><button type="button" data-mv="1" aria-label="أخّر درس {{ $l['title'] }}">@include('partials.admin-icon',['name'=>'down'])</button></span>
+        @if ($u['kind'] !== 'section')<span class="lv-mv"><button type="button" data-mv="-1" aria-label="قدّم درس {{ $l['title'] }}">@include('partials.admin-icon',['name'=>'up'])</button><button type="button" data-mv="1" aria-label="أخّر درس {{ $l['title'] }}">@include('partials.admin-icon',['name'=>'down'])</button></span>@endif
       </li>
     @endforeach
     </ol>
+    @endif
   </li>
 @endforeach
 </ol>
@@ -83,7 +93,7 @@
 @endif
 <script>
 (function(){var f=document.getElementById('lv'),msg=document.getElementById('lv-msg'),dirty=false,sent=false;
-function ends(list){[].forEach.call(list.children,function(li,i,a){var b=li.querySelectorAll('[data-mv]'),own=[].filter.call(b,function(x){return x.closest('[data-row]')===li});own[0].disabled=i===0;own[1].disabled=i===a.length-1})}
+function ends(list){[].forEach.call(list.children,function(li,i,a){var b=li.querySelectorAll('[data-mv]'),own=[].filter.call(b,function(x){return x.closest('[data-row]')===li});if(own.length){own[0].disabled=i===0;own[1].disabled=i===a.length-1}})}
 function touched(){dirty=true;msg.textContent='عندك تعديل لم يُنشر بعد.'}
 f.querySelectorAll('.lv-units,.lv-les').forEach(ends);
 f.addEventListener('click',function(e){var b=e.target.closest('[data-mv]');if(!b)return;var li=b.closest('[data-row]'),list=li.parentNode,up=b.dataset.mv==='-1',n=up?li.previousElementSibling:li.nextElementSibling;if(!n)return;list.insertBefore(up?li:n,up?n:li);ends(list);touched();

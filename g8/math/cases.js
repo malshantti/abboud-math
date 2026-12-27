@@ -46,7 +46,9 @@ T.py=()=>{const t=pick([[3,4,5],[6,8,10],[5,12,13],[8,15,17]]),[a,b,c]=t;
  return{topic:'py',tname:'نظرية فيثاغورس',prob:`مثلث قائم ضلعاه القائمان ${a} سم و ${b} سم. أوجد طول الوتر.`,steps:[{t:`(الوتر)² = ${a}² + ${b}²`,why:'pyth'},{t:`= ${a*a} + ${b*b} = ${c*c}`,why:'squares'},{t:`الوتر = √${c*c} = ${c} سم`,why:'sqrt'}],
  v:[{lines:[`الوتر = ${a} + ${b} = ${a+b} سم`],at:0,mis:'sqrtSum',fix:[`(الوتر)² = ${a}² + ${b}²`,`الوتر = ${a} + ${b}`,`(الوتر)² = ${a} + ${b}`]},
     {lines:[`(الوتر)² = ${a}² + ${b}²`,`= ${2*a} + ${2*b} = ${2*a+2*b}`,`الوتر = √${2*a+2*b}`],at:1,mis:'powMul',fix:[`= ${a*a} + ${b*b} = ${c*c}`,`= ${2*a} + ${2*b} = ${2*a+2*b}`,`= ${a+b}² = ${(a+b)**2}`]}]}};
-const TOPICS=Object.keys(T);
+const SKILL={int:"P01",frac:"P04",rat:"S1-1-5",expr:"S1-2-1",fac:"S1-2-4",eq:"P11",py:"S1-3-1"};
+// موضوع درسه مخفي من اللوحة (live-merge.js) لا يُعرض. وفي المواضيع أساسيات لا تُخفى، فالقائمة لا تفرغ.
+const TOPICS=Object.keys(T).filter(k=>!(SKILL[k] in ((window.BUSTAN_LIVE_STATE||{}).names||{})));
 window.CASES={T,TOPICS,WHY,MISX,make:t=>{const k=t||pick(TOPICS);let c;for(let i=0;i<60;i++){c=T[k]();if(c.v.every(v=>new Set(v.fix).size===v.fix.length&&v.lines[v.at]!==(c.steps[v.at]||{}).t))break}return c},mis:k=>(window.MISC&&window.MISC[k])||MISX[k]||k,
- skill:{int:"P01",frac:"P04",rat:"S1-1-5",expr:"S1-2-1",fac:"S1-2-4",eq:"P11",py:"S1-3-1"}};
+ skill:SKILL};
 })();

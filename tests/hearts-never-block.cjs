@@ -23,7 +23,7 @@ for(const f of ['g6/math/app.js','g8/math/app.js']){const app=read(f);
  const quiz=between(app,'// عند نفاد','// ---------- مراجعة الأخطاء'),daily=between(app,'V.daily=','// ---------- المختبر');
  let now=Date.parse('2026-12-01T08:00:00Z');const timers=[],runs=[];
  const c={Math,console,Date:class extends Date{constructor(...a){super(...(a.length?a:[now]))}static now(){return now}},
-  V:{},UNITS:{},S:{hearts:0,hLost:now,dch:null,quizzes:[]},I:(n)=>'['+n+']',FX:{MASCOT:()=>'',mega(){}},$:()=>({innerHTML:''}),
+  V:{},UNITS:{},gone:()=>false,S:{hearts:0,hLost:now,dch:null,quizzes:[]},I:(n)=>'['+n+']',FX:{MASCOT:()=>'',mega(){}},$:()=>({innerHTML:''}),
   setTimeout:fn=>timers.push(fn),quizRun:(box,pr,gens,N,end,mode,useH)=>{runs.push({gens,N,useH});return{}},sk:()=>({}),
   today:()=>'2026-12-01',ALLSK:['P01'],window:{hasGen:()=>true,mathTargetsMet:()=>true},esc:s=>s,save(){},addPts(){},checkAch(){},showDone(){}};
  vm.createContext(c);vm.runInContext(hearts+'\n'+ltop+'\n'+quiz+'\n'+daily,c,{filename:f});
@@ -44,7 +44,7 @@ for(const f of ['g6/math/app.js','g8/math/app.js']){const app=read(f);
 
  // the real quizRun with a scripted renderItem: what a wrong answer does to hearts and the refill clock, and mastery at zero hearts
  const run=between(app,'function quizRun(','// عند نفاد');let script=[],saves=0;const lh={innerHTML:''},box={innerHTML:''};
- const q={Math,console,Date:c.Date,V:{},UNITS:{},S:{hearts:0,hLost:0,skills:{},quizzes:[],points:0},I:n=>'['+n+']',FX:{MASCOT:()=>'',mega(){},toast(){}},
+ const q={Math,console,Date:c.Date,V:{},UNITS:{},gone:()=>false,S:{hearts:0,hLost:0,skills:{},quizzes:[],points:0},I:n=>'['+n+']',FX:{MASCOT:()=>'',mega(){},toast(){}},
   $:s=>s==='#lh'?lh:box,setTimeout:fn=>fn(),sk:id=>q.S.skills[id]||(q.S.skills[id]={status:'untested',att:0,cor:0,best:null}),
   renderItem:(el,id,item,mode,done)=>done(script.shift(),false,null),setBar(){},mmss:()=>'0:00',addPts(n){q.S.points+=n},countCorrect(){},save(){saves++},checkAch(){},showDone(){},
   window:{genFor:()=>({steps:[{}],targets:[]}),hasGen:()=>true,mathTargetsMet:()=>true},esc:s=>s,today:()=>'2026-12-01',ALLSK:['P01']};
