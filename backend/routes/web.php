@@ -36,9 +36,12 @@ Route::prefix('admin')->middleware(['auth', 'can:access-admin'])->group(function
     Route::delete('api/documents/{document}', [WorkspaceController::class, 'trash'])->whereNumber('document');
     Route::post('api/documents/{document}/restore', [WorkspaceController::class, 'restore'])->whereNumber('document');
     Route::get('api/documents/{document}/publications', [App\Http\Controllers\Admin\PublishController::class, 'index'])->whereNumber('document');
-    Route::post('api/documents/{document}/publish', [App\Http\Controllers\Admin\PublishController::class, 'publish'])->whereNumber('document');
-    Route::post('api/documents/{document}/unpublish', [App\Http\Controllers\Admin\PublishController::class, 'unpublish'])->whereNumber('document');
-    Route::post('api/publications/{publication}/activate', [App\Http\Controllers\Admin\PublishController::class, 'activate'])->whereNumber('publication');
+    // Drafts are for the whole team; what students see is the admin's decision only.
+    Route::middleware('can:manage-site')->group(function () {
+        Route::post('api/documents/{document}/publish', [App\Http\Controllers\Admin\PublishController::class, 'publish'])->whereNumber('document');
+        Route::post('api/documents/{document}/unpublish', [App\Http\Controllers\Admin\PublishController::class, 'unpublish'])->whereNumber('document');
+        Route::post('api/publications/{publication}/activate', [App\Http\Controllers\Admin\PublishController::class, 'activate'])->whereNumber('publication');
+    });
 });
 
 // ---- Parents and students (public accounts) ----
@@ -57,9 +60,9 @@ Route::prefix('account')->group(function () {
         Route::post('reset-password', [AccountAuth::class, 'reset'])->middleware('throttle:password-email')->name('account.password.update');
     });
     Route::get('verify/{id}/{hash}', [AccountAuth::class, 'verify'])->whereNumber('id')->middleware('throttle:20,1')->name('account.verify');
-    Route::middleware('auth')->group(function () {
+    Route::post('logout', [AccountAuth::class, 'logout'])->middleware('auth')->name('account.logout');
+    Route::middleware(['auth', App\Http\Middleware\FamilyAccount::class])->group(function () {
         Route::get('/', [AccountHome::class, 'index'])->name('account.home');
-        Route::post('logout', [AccountAuth::class, 'logout'])->name('account.logout');
         Route::post('verify/resend', [AccountAuth::class, 'resendVerification'])->middleware('throttle:verify-resend')->name('account.verify.resend');
         Route::post('students', [AccountHome::class, 'storeStudent'])->name('account.students.store');
         Route::put('students/{student}', [AccountHome::class, 'updateStudent'])->name('account.students.update');

@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 
 class WorkspaceController extends Controller
 {
-    public function summary(): JsonResponse
+    public function summary(Request $request): JsonResponse
     {
         $counts = ['unit' => 0, 'lesson' => 0, 'adventure' => 0, 'lab' => 0, 'questions' => 0];
         foreach (AuthoringDocument::select('counts')->cursor() as $document) {
@@ -26,7 +26,7 @@ class WorkspaceController extends Controller
             'documents' => AuthoringDocument::count(), 'quizzes' => AuthoringDocument::where('kind', 'quiz')->count(),
             'trash' => AuthoringDocument::onlyTrashed()->count(), 'counts' => $counts,
             'admins' => User::where('is_admin', true)->count(),
-            'accounts' => User::where('is_admin', true)->orderBy('id')->limit(20)->get(['id', 'name', 'email', 'created_at']),
+            'accounts' => $request->user()->can('manage-site') ? User::where('is_admin', true)->orderBy('id')->limit(20)->get(['id', 'name', 'email', 'created_at']) : [],
             'activities' => DB::table('admin_activities')->leftJoin('users', 'users.id', '=', 'admin_activities.user_id')->orderByDesc('admin_activities.id')->limit(8)->get(['admin_activities.action', 'admin_activities.title', 'admin_activities.created_at', 'users.name']),
         ]);
     }
@@ -106,6 +106,8 @@ class WorkspaceController extends Controller
             if ($restore) {
                 $record->restore();
             } else {
+                // Moving a published document to the trash hides it from students, so it is the admin's decision like publishing.
+                abort_if($request->user()->cannot('manage-site') && \App\Models\ContentPublication::where('document_id', $record->id)->where('active', true)->exists(), 403, 'هذا المحتوى منشور للطلاب. اطلب من إدارة الموقع إلغاء نشره أولًا.');
                 $record->save();
                 $record->delete();
                 \App\Models\ContentPublication::where('document_id', $record->id)->update(['active' => false]);
