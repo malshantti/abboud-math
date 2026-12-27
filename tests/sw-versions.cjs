@@ -12,6 +12,6 @@ for(const g of fs.readdirSync(root).filter(d=>/^g\d+$/.test(d)))for(const s of f
   assert.ok(F.includes(m[1].replace(/^\.\//,'')),`${g}/${s}: ${m[1]} غير موجود في F داخل sw.js`);n++}
 }
 const ht=fs.readFileSync(path.join(root,'.htaccess'),'utf8').replace(/\r/g,'');
-assert.ok(live>0&&/RewriteCond %\{REQUEST_FILENAME\} !-f\nRewriteRule \^content-live\/\.\+\\\.js\$ \/live-none\.js \[L\]/.test(ht)&&/<FilesMatch "\^\(\?:current\|index-current\|live-none\)\\\.js\$">\nHeader set Cache-Control "no-cache, no-store, must-revalidate"/.test(ht),'.htaccess: published lessons are never kept by a cache, and a missing file is an empty one');
+assert.ok(live===32&&/RewriteCond %\{REQUEST_FILENAME\} !-f\nRewriteRule \^content-live\/\.\+\\\.js\$ \/live-none\.js \[L\]/.test(ht)&&/<FilesMatch "\^\(\?:current\|index-current\|live-none\)\\\.js\$">\nHeader set Cache-Control "no-cache, no-store, must-revalidate"/.test(ht),'.htaccess: published lessons are never kept by a cache, and a missing file is an empty one');
 assert.ok(fs.existsSync(path.join(root,'live-none.js')));
 console.log('sw-versions ok',n,'refs');

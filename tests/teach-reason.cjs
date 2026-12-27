@@ -34,7 +34,7 @@ const MIME = { js: 'application/javascript', css: 'text/css', json: 'application
 // std.js takes quiz() from APP when it loads, so the test wraps it there to see the questions the adventure builds.
 const HOOK = ['const {esc,ic,shuffle,S,R,quiz}=A;', 'const {esc,ic,shuffle,S,R}=A;const quiz=(q,o)=>{A.__built={qs:q,o};return A.quiz(q,o)};'];
 const local = url => { const u = new URL(url); if (u.host !== 'bustankids.com') return null; try { const p = decodeURIComponent(u.pathname); const b = fs.readFileSync(path.join(root, p));
-  if (/\/std\.js$/.test(p)) { const s = b.toString('utf8'); assert.ok(s.includes(HOOK[0]), p + ': quiz taken from APP'); return Buffer.from(s.replace(HOOK[0], HOOK[1])); } return b; } catch (e) { if (e.code === 'ERR_ASSERTION') throw e; return null; } };
+  if (/\/std\.js$/.test(p)) { const s = b.toString('utf8'); assert.ok(s.includes(HOOK[0]), p + ': quiz taken from APP'); return Buffer.from(s.replace(HOOK[0], HOOK[1])); } return b; } catch (e) { if (e.code === 'ERR_ASSERTION') throw e; return /^\/content-live\//.test(u.pathname) ? fs.readFileSync(path.join(root, 'live-none.js')) : null; } }; // كما في .htaccess: لا شيء منشور = ملف فارغ
 const resources = () => requestInterceptor
   ? { interceptors: [requestInterceptor(req => { const b = local(req.url), ext = new URL(req.url).pathname.split('.').pop(); return b ? new Response(b, { headers: { 'Content-Type': MIME[ext] || 'application/octet-stream' } }) : new Response('', { status: 404 }); })] }
   : new (class extends ResourceLoader { fetch(url) { const b = local(url); return b ? Promise.resolve(b) : null; } })();

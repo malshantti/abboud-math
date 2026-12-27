@@ -10,7 +10,7 @@ side.className='side-brand';
 side.innerHTML='<a href="#/home"><span class="brand-symbol"><img src="../../assets/brand/logo-mascot-sm.webp" width="44" height="58" alt=""></span><span>بستان التعلّم<small>نزرع الفهم، ونحصد المعرفة</small></span></a><div class="class-label">'+esc(C.title)+'<span>المنهاج الفلسطيني</span></div><div class="subject-utilities">'+utilityLinks+'</div>';
 const caption=document.createElement('span');caption.className='nav-caption';caption.textContent='بستانك الصغير';side.after(caption);
 const sections=[['read','القِراءَة','book'],['poem','النَّصُّ الشِّعْرِيّ','feather'],['grammar','القَواعِد','puzzle'],['balagha','البَلاغَة','star'],['imla','الإِمْلاء','pen'],['khatt','الخَطّ','quill'],['taabir','التَّعْبير','pen']];
-const title=u=>science?u.t:(u.sec.read||Object.values(u.sec)[0]).t;
+const title=u=>science?u.t:u.sec.read?u.sec.read.t:u.name||Object.values(u.sec)[0].t;
 const items=u=>science?u.les.map(l=>({key:l.id,t:l.t,href:'#/u/'+l.id,icon:l.sim?'flask':'book',pg:l.pg})):sections.filter(([k])=>u.sec[k]).map(([k,t,icon])=>({key:u.id+':'+k,t,href:'#/u/'+u.id+'/'+k,icon,pg:u.sec[k].pg}));
 const partName=p=>p===1?'الجزء الأول':'الجزء الثاني';
 const unitName=u=>'الوحدة '+ar(science?+u.id.slice(1):u.n)+' · '+partName(u.part);

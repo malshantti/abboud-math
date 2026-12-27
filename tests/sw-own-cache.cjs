@@ -43,7 +43,8 @@ const res = body => ({ok: true, body, clone() { return this; }, async text() { r
       self: {addEventListener: (t, f) => { listeners[t] = f; }, registration: {scope}, skipWaiting() {}, clients: {claim() {}}},
       location: new URL(scope + 'sw.js'), caches, URL, Request: class { constructor(u) { this.url = new URL(u, scope).href; } },
       Response: {error: () => ({ok: false, error: true})}, clients: {claim() {}}, setTimeout, clearTimeout, console,
-      fetch: async () => res('network'), importScripts() {},
+      fetch: async () => res('network'),
+      importScripts: (...f) => f.filter(x => /live-sw\.js/.test(x)).forEach(() => vm.runInContext(fs.readFileSync(path.join(root, 'live-sw.js'), 'utf8'), ctx)),
     };
     ctx.self.location = ctx.location; ctx.addEventListener = ctx.self.addEventListener;
     vm.runInNewContext(src, ctx, {filename: file});

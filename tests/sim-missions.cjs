@@ -38,7 +38,7 @@ const MIME = { js: 'application/javascript', css: 'text/css', json: 'application
 // SIMMIS_EXTRA=/path/a.js,/path/b.js adds definitions after simmis-data.js (to try new missions before they are merged into it)
 const EXTRA = (process.env.SIMMIS_EXTRA || '').split(',').filter(Boolean).map(f => fs.readFileSync(f, 'utf8')).join('\n');
 const local = url => { const u = new URL(url); if (u.host !== 'bustankids.com') return null; try { const p = decodeURIComponent(u.pathname); const b = fs.readFileSync(path.join(root, p));
-  return EXTRA && /\/simmis-data\.js$/.test(p) ? Buffer.from(b.toString('utf8') + '\n' + EXTRA) : b; } catch (e) { return null; } };
+  return EXTRA && /\/simmis-data\.js$/.test(p) ? Buffer.from(b.toString('utf8') + '\n' + EXTRA) : b; } catch (e) { return /^\/content-live\//.test(u.pathname) ? fs.readFileSync(path.join(root, 'live-none.js')) : null; } }; // كما في .htaccess: لا شيء منشور = ملف فارغ
 const resources = () => requestInterceptor
   ? { interceptors: [requestInterceptor(req => { const b = local(req.url), ext = new URL(req.url).pathname.split('.').pop(); return b ? new Response(b, { headers: { 'Content-Type': MIME[ext] || 'application/octet-stream' } }) : new Response('', { status: 404 }); })] }
   : new (class extends ResourceLoader { fetch(url) { const b = local(url); return b ? Promise.resolve(b) : null; } })();

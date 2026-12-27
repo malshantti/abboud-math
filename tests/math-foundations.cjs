@@ -32,7 +32,7 @@ const run=app.slice(app.indexOf('function quizRun('),app.indexOf('// عند نف
 const view=app.slice(app.indexOf('V.quiz=id=>'),app.indexOf('// ---------- مراجعة الأخطاء'));
 function quiz(id,correct,stripTargets=false,initial='untested'){
  const queue=[],seen=[],skills={[id]:{status:initial}},els={},original=ctx.genFor;let result;
- const c={window:ctx,Math:math,Date,cur:null,V:{},UNITS:{},S:{points:0,quizzes:[],hearts:100},
+ const c={window:ctx,Math:math,Date,cur:null,V:{},UNITS:{},gone:()=>false,S:{points:0,quizzes:[],hearts:100},
   $:s=>els[s]||(els[s]={innerHTML:''}),setBar(){},mmss:()=>'',save(){},countCorrect(){},checkAch(){},
   addPts(n){c.S.points+=n},sk:k=>skills[k]||(skills[k]={status:'untested'}),hearts:()=>100,I:()=>'',
   FX:{mega(){}},ltop:()=>'',setTimeout:f=>queue.push(f),showDone:(el,r)=>result=r,

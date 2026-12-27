@@ -138,7 +138,7 @@ const T0=now;
     ['symbol|+|R|','symbol|+|r|','symbol|-|r|0','operation|-|r|','count|||'],'teachKey(): type, operation, crossing ten, zero');
   /* محتوى الرياضيات الحقيقي: كل شرح مقترض من درس فيه سؤال بالنص والبصمة نفسيهما. */
   const html=read('g1/math/index.html'),c={window:{}};c.window.window=c.window;vm.createContext(c);
-  for(const m of html.matchAll(/<script src="([^"?]+)[^"]*"/g)){if(/profiles|early\.js|audio/.test(m[1]))continue;vm.runInContext('var window=this.window;'+read(path.join('g1','math',m[1])),c,{filename:m[1]});}
+  for(const m of html.matchAll(/<script src="([^"?]+)[^"]*"/g)){if(/profiles|early\.js|audio|content-live/.test(m[1]))continue;vm.runInContext('var window=this.window;'+read(path.join('g1','math',m[1])),c,{filename:m[1]});}
   let unit=0;for(const u of c.window.G1_COURSE.units)for(const l of u.lessons)for(const t of l.tasks||[]){const re=P.recallPlan(t,l,u.lessons);if(re.kind!=='unit')continue;unit++;
     ok(u.lessons.find(x=>x.id===re.from).tasks.some(x=>x.prompt===t.prompt&&P.teachKey(x)===P.teachKey(t)),'math '+l.id+': the borrowed lesson has a task with the same prompt and signature ('+P.teachKey(t)+')');}
   ok(unit>=80,'math: borrowed re-teach still used where it is safe ('+unit+' tasks)');}

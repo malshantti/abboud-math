@@ -7,6 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\SchoolHomework;
 use App\Support\Ar;
 use App\Support\LiveContent;
+use App\Support\SchoolTasks;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -93,12 +94,12 @@ class LiveContentController extends Controller
         return $to->with('status', $done($no));
     }
 
-    /** Lesson id => homework still open on it, so that nobody hides a lesson a class is working on without knowing. */
+    /** Lesson id (or unit id, for a unit test) => homework still open on it, so that nobody hides a lesson a class is working on without knowing. */
     private function homework(string $key): array
     {
         $n = [];
         foreach (SchoolHomework::where('subject', $key)->where('is_test', false)->where(fn ($q) => $q->whereNull('due_at')->orWhere('due_at', '>=', now()))->get(['items']) as $h) {
-            foreach (array_unique((array) $h->items) as $id) {
+            foreach (array_unique(array_map(fn ($id) => SchoolTasks::siteLesson($key, preg_replace('/^T:/', '', (string) $id)), (array) $h->items)) as $id) {
                 $n[$id] = ($n[$id] ?? 0) + 1;
             }
         }
