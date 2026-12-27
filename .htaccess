@@ -65,9 +65,10 @@ Header set Cache-Control "no-cache"
 <FilesMatch "^(?:login|profiles|sync|shell)\.(?:js|css)$">
 Header set Cache-Control "no-cache"
 </FilesMatch>
-# الدروس المنشورة من لوحة الإدارة: تُتحقق من الخادم في كل زيارة، فلا تحتاج إلى مسح ذاكرة Cloudflare
+# الدروس المنشورة من لوحة الإدارة: لا تُحفظ في Cloudflare ولا في المتصفّح (no-cache وحده لا يكفي: Cloudflare يستبدله بأربع ساعات،
+# والخادم يقارن بالتاريخ فقط، فيبقى الملف المحذوف حيًّا عنده). النسخة المحفوظة دون إنترنت يديرها sw.js.
 <FilesMatch "^(?:current|index-current|live-none)\.js$">
-Header set Cache-Control "no-cache"
+Header set Cache-Control "no-cache, no-store, must-revalidate"
 </FilesMatch>
 <FilesMatch "^sw\.js$">
 Header set Cache-Control "no-cache, no-store, must-revalidate"
