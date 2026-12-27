@@ -207,8 +207,9 @@ class Ar
         if (! is_array($data)) {
             return null;
         }
+        $data = LiveContent::visible($key, $data); // a lesson hidden from the panel is not counted, and stays saved
         $done = static::lessonsDone($key, $data);
-        $total = static::LESSON_TOTALS[$key] ?? null;
+        $total = LiveContent::total($key);
         if ($total === null && ! in_array($key, ProgressMerge::EN_KEYS, true) && isset($data['skills']) && is_array($data['skills'])) {
             $total = count($data['skills']) ?: null;
         }

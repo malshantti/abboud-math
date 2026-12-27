@@ -22,7 +22,7 @@ class SchoolStats
     {
         foreach (array_keys(Ar::KEYS) as $key) {
             if (SyncController::subjectOf($key) === $code) {
-                return Ar::LESSON_TOTALS[$key] ?? null;
+                return LiveContent::total($key);
             }
         }
 
@@ -80,7 +80,7 @@ class SchoolStats
             // Finished lessons and unit tests in every engine family (done{}, ui7 skills{}/units{}, early completed{}).
             $done = Ar::doneItems($key, $blob);
             $p = $rows->has($key) ? Ar::progress($key, $rows[$key]->value, $rows[$key]->client_updated_at ?: null) : null;
-            $total = Ar::LESSON_TOTALS[$key] ?? null;
+            $total = LiveContent::total($key);
             $l = is_array($logSubj[$code] ?? null) ? $logSubj[$code] : [];
             $lessons = [];
             foreach ((array) ($l['lessons'] ?? []) as $name => $x) {
@@ -110,7 +110,7 @@ class SchoolStats
             }
             $n = $int($l['n'] ?? 0);
             $ok = min($n, $int($l['ok'] ?? 0));
-            $cnt = (int) (Ar::lessonsDone($key, $blob) ?? 0);
+            $cnt = (int) (Ar::lessonsDone($key, LiveContent::visible($key, $blob)) ?? 0);
             $subjects[$code] = [
                 'code' => $code, 'name' => self::subjectName($code), 'opened' => $rows->has($key) || $l,
                 'done' => $cnt, 'total' => $total, 'pct' => $total ? min(100, (int) round(100 * $cnt / $total)) : null,

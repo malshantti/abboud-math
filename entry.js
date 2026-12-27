@@ -99,7 +99,11 @@ const lessonsW=n=>plural(n,'درسًا واحدًا','درسين','دروس','د
 function loadLearner(){
  if(window.LEARNER&&window.JOURNAL&&window.BUSTAN_LESSONS)return Promise.resolve(true);
  const one=f=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=f+'?v='+LN;s.onload=ok;s.onerror=no;document.body.append(s)});
- return ['learner-index.js','learner.js','journal.js'].reduce((p,f)=>p.then(()=>window[{'learner-index.js':'BUSTAN_LESSONS','learner.js':'LEARNER','journal.js':'JOURNAL'}[f]]||one(f)),Promise.resolve()).then(()=>!!(window.LEARNER&&window.JOURNAL&&window.BUSTAN_LESSONS));
+ // ما نُشر من لوحة الإدارة (دروس مخفية أو عناوين معدّلة): ننتظره قليلًا مع الفهرس، ومن دونه تبقى دروس الموقع كما هي.
+ const file=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.body.append(s)});
+ const live=Promise.race([one('live-merge.js').then(()=>file('content-live/index-current.js')).catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
+ const base=['learner-index.js','learner.js','journal.js'].reduce((p,f)=>p.then(()=>window[{'learner-index.js':'BUSTAN_LESSONS','learner.js':'LEARNER','journal.js':'JOURNAL'}[f]]||one(f)),Promise.resolve());
+ return Promise.all([base,live]).then(()=>!!(window.LEARNER&&window.JOURNAL&&window.BUSTAN_LESSONS));
 }
 const splitCode=c=>{const m=/^g(\d+)-([a-z]+)$/.exec(c||'');return m?{g:+m[1],s:m[2]}:null};
 const openable=c=>{const x=splitCode(c);return x&&active(x.g,x.s)&&ent(x.g,x.s)==='ok'?active(x.g,x.s):null};
