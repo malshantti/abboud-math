@@ -14,6 +14,9 @@ RewriteCond %{HTTP_HOST} ^www\.bustankids\.com$ [NC]
 RewriteRule ^ https://bustankids.com%{REQUEST_URI} [L,R=301]
 # جذر الصف بلا مادة (/g4/) → صفحة اختيار المواد بدل 403
 RewriteRule ^g([1-8])/?$ /?grade=$1#L-curriculum [L,R=302,NE]
+# ما نُشر من لوحة الإدارة: إن لم يُنشر شيء (أو حُذف المجلد) فملف فارغ بدل ٤٠٤، وتبقى دروس الموقع كما هي
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^content-live/.+\.js$ /live-none.js [L]
 # روابط مختصرة للتسجيل والدخول (صفحات الأهل النظيفة، بدون admin-api)
 RewriteRule ^(?:register|signup|sign-up)/?$ /account/register [L,R=301]
 RewriteRule ^(?:login|signin|sign-in)/?$ /account/login [L,R=301]
@@ -60,6 +63,10 @@ Header set Cache-Control "no-cache"
 </FilesMatch>
 # ملفات الدخول والمزامنة تتغير مع الحساب: تُتحقق من الخادم في كل زيارة (لا نسخة قديمة لثلاثين يومًا)
 <FilesMatch "^(?:login|profiles|sync|shell)\.(?:js|css)$">
+Header set Cache-Control "no-cache"
+</FilesMatch>
+# الدروس المنشورة من لوحة الإدارة: تُتحقق من الخادم في كل زيارة، فلا تحتاج إلى مسح ذاكرة Cloudflare
+<FilesMatch "^(?:current|index-current|live-none)\.js$">
 Header set Cache-Control "no-cache"
 </FilesMatch>
 <FilesMatch "^sw\.js$">

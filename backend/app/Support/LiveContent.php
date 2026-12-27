@@ -1,0 +1,425 @@
+<?php
+
+namespace App\Support;
+
+use App\Http\Controllers\Api\SyncController;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+/**
+ * What the admin publishes over the site's own lessons: hidden lessons and units, their order, and lesson versions that are
+ * not the site's. It is written as one small file for each subject, content-live/<subject>/current.js, which live-merge.js
+ * applies on top of content.js. Without that file the site shows its own lessons, so deleting content-live undoes everything.
+ *
+ * The database and the file change together: if the file cannot be written, nothing is saved.
+ */
+class LiveContent
+{
+    /** Subjects whose pages load the published file. The others join after grade 4 math has run for some days. */
+    public const READY = ['g4-math'];
+
+    public const DIR = 'content-live';
+
+    /** Hidden lessons and changed titles of every subject, for the home page. */
+    public const INDEX = 'content-live/index-current.js';
+
+    private const MEMO = 'live-content.off';
+
+    public static function path(string $key): string
+    {
+        return self::DIR.'/'.$key.'/current.js';
+    }
+
+    // ———— What is there now ————
+
+    public static function active(string $key): ?object
+    {
+        return DB::table('content_releases')->where('subject_key', $key)->where('active', true)->first();
+    }
+
+    /** Units and their lessons in the order children see, hidden ones included. */
+    public static function tree(string $key): array
+    {
+        $arrange = self::json(DB::table('content_subjects')->where('key', $key)->value('arrange'));
+        $lessons = DB::table('content_lessons')->where('subject_key', $key)->whereNull('removed_at')->orderBy('sort')
+            ->get(['key', 'local_id', 'unit_id', 'title', 'book_page', 'hidden', 'site_version_id', 'live_version_id'])->groupBy('unit_id');
+        $units = [];
+        foreach (DB::table('content_units')->where('subject_key', $key)->whereNull('removed_at')->orderBy('sort')->get(['id', 'local_id', 'title', 'part', 'hidden']) as $u) {
+            $rows = [];
+            foreach ($lessons[$u->id] ?? [] as $l) {
+                $rows[$l->local_id] = ['id' => $l->local_id, 'title' => $l->title, 'page' => $l->book_page, 'hidden' => (bool) $l->hidden,
+                    'version' => (int) $l->live_version_id === (int) $l->site_version_id ? null : (int) $l->live_version_id];
+            }
+            $units[$u->local_id] = ['id' => $u->local_id, 'title' => $u->title, 'part' => $u->part, 'hidden' => (bool) $u->hidden,
+                'site' => array_map('strval', array_keys($rows)), 'lessons' => self::slots($rows, $arrange['lessons'][$u->local_id] ?? [])];
+        }
+
+        return self::slots($units, $arrange['units'] ?? []);
+    }
+
+    /**
+     * Puts the rows named in $order into that order, in the places those rows already take. Rows it does not name stay where
+     * they are, so a lesson the site adds later keeps its place. live-merge.js does the same.
+     */
+    public static function slots(array $rows, array $order): array
+    {
+        $order = array_values(array_unique(array_filter($order, fn ($id) => isset($rows[$id]))));
+        $named = array_flip($order);
+        $out = [];
+        $n = 0;
+        foreach ($rows as $id => $row) {
+            $id = isset($named[$id]) ? $order[$n++] : $id;
+            $out[$id] = $rows[$id];
+        }
+
+        return $out;
+    }
+
+    /** Lesson ids children do not see now, hidden units included. Read once for each request. */
+    public static function off(string $key): array
+    {
+        $app = app();
+        if (! $app->bound(self::MEMO)) {
+            $all = rescue(fn () => DB::table('content_releases')->where('active', true)->pluck('manifest', 'subject_key')->map(fn ($m) => self::json($m)['off'] ?? [])->all(), [], false);
+            $app->instance(self::MEMO, $all);
+        }
+
+        return $app->make(self::MEMO)[$key] ?? [];
+    }
+
+    /** A child's saved progress without the hidden lessons, for counting only: what is saved never changes. */
+    public static function visible(string $progressKey, array $data): array
+    {
+        $off = array_flip(self::off((string) SyncController::subjectOf($progressKey)));
+        foreach ($off ? ['done', 'skills', 'seen', 'completed', 'units'] : [] as $k) {
+            if (isset($data[$k]) && is_array($data[$k])) {
+                $data[$k] = array_diff_key($data[$k], $off);
+            }
+        }
+
+        return $data;
+    }
+
+    /** Lessons of a course that children see now. */
+    public static function total(string $progressKey): ?int
+    {
+        $n = Ar::LESSON_TOTALS[$progressKey] ?? null;
+
+        return $n === null ? null : max(0, $n - count(self::off((string) SyncController::subjectOf($progressKey))));
+    }
+
+    /** none: nothing was published. ok: the file is the active release. missing or changed: it is not. */
+    public static function status(string $key): string
+    {
+        $r = self::active($key);
+        $f = Seo::root().'/'.self::path($key);
+        if (! is_file($f)) {
+            return $r ? 'missing' : 'none';
+        }
+        $index = Seo::root().'/'.self::INDEX;
+
+        return $r && hash_equals($r->file_hash, (string) hash_file('sha256', $f)) && is_file($index) && file_get_contents($index) === self::index() ? 'ok' : 'changed';
+    }
+
+    // ———— Changing it ————
+
+    /**
+     * Saves and publishes what the admin chose. $want: hidden_units and hidden_lessons (ids), units (all ids in order),
+     * lessons (unit id => all its lesson ids in order). Returns the release number, or null if nothing differs.
+     */
+    public static function publish(string $key, array $want, int $seen, ?int $user = null): ?int
+    {
+        return self::change($key, $seen, function () use ($key, $want, $user) {
+            $tree = self::tree($key);
+            $known = array_merge(...array_values(array_map(fn ($u) => array_keys($u['lessons']), $tree)) ?: [[]]);
+            $same = fn (array $a, array $b) => count($a) === count($b) && ! array_diff($a, $b) && count(array_unique($a)) === count($a);
+            foreach ($tree as $id => $u) {
+                if (! $same($want['lessons'][$id] ?? [], array_keys($u['lessons']))) {
+                    throw new RuntimeException('تغيّرت دروس هذه المادة منذ فتحت الصفحة. أعد فتحها ثم جرّب.');
+                }
+            }
+            if (! $same($want['units'], array_keys($tree)) || array_diff($want['hidden_units'], array_keys($tree)) || array_diff($want['hidden_lessons'], $known)) {
+                throw new RuntimeException('تغيّرت دروس هذه المادة منذ فتحت الصفحة. أعد فتحها ثم جرّب.');
+            }
+            $parts = fn (array $ids) => array_map(fn ($id) => $tree[$id]['part'], $ids);
+            if ($parts($want['units']) !== $parts(array_keys($tree))) {
+                throw new RuntimeException('لا يمكن نقل وحدة من جزء إلى جزء آخر.');
+            }
+            $before = self::signature($tree);
+            $hide = fn (string $table, array $ids) => [
+                DB::table($table)->where('subject_key', $key)->where('hidden', true)->whereNotIn('local_id', $ids)->update(['hidden' => false, 'updated_at' => now()]),
+                DB::table($table)->where('subject_key', $key)->where('hidden', false)->whereIn('local_id', $ids)->update(['hidden' => true, 'updated_at' => now()]),
+            ];
+            $hide('content_units', $want['hidden_units']);
+            $hide('content_lessons', $want['hidden_lessons']);
+            self::arrange($key, $want['units'], $want['lessons']);
+            if (self::signature(self::tree($key)) === $before) {
+                return null;
+            }
+
+            return self::release($key, $user);
+        });
+    }
+
+    /** Back to the lessons as the site's own files have them. It is a release too, so it can be undone. */
+    public static function original(string $key, int $seen, ?int $user = null): ?int
+    {
+        return self::change($key, $seen, function () use ($key, $user) {
+            if (! self::active($key)) {
+                return null;
+            }
+            self::reset($key, []);
+
+            return self::release($key, $user);
+        });
+    }
+
+    /** Puts an earlier release back, with the same file, byte for byte. */
+    public static function restore(string $key, int $id, int $seen): ?int
+    {
+        return self::change($key, $seen, function () use ($key, $id) {
+            $r = DB::table('content_releases')->where('subject_key', $key)->where('id', $id)->first();
+            if (! $r || $r->active) {
+                return null;
+            }
+            if (! hash_equals($r->file_hash, hash('sha256', $r->body))) {
+                throw new RuntimeException('هذا الإصدار تالف في قاعدة البيانات، فلم يُسترجع.');
+            }
+            self::reset($key, self::json($r->manifest));
+            self::activate($key, $id);
+
+            return (int) $r->no;
+        });
+    }
+
+    /** Writes the files of the active release again, if someone deleted or changed them. */
+    public static function rewrite(string $key): void
+    {
+        self::change($key, null, fn () => 0);
+    }
+
+    /** One change at a time for all subjects (they share the home page file), and the files with it or nothing at all. */
+    private static function change(string $key, ?int $seen, callable $do): ?int
+    {
+        return DB::transaction(function () use ($key, $seen, $do) {
+            $rows = DB::table('content_subjects')->orderBy('key')->lockForUpdate()->pluck('removed_at', 'key');
+            if (! in_array($key, self::READY, true) || ! $rows->has($key) || $rows[$key] !== null) {
+                throw new RuntimeException('هذه المادة غير جاهزة للنشر من اللوحة بعد.');
+            }
+            if ($seen !== null && (int) (self::active($key)->id ?? 0) !== $seen) {
+                throw new RuntimeException('نُشر تعديل آخر منذ فتحت الصفحة. راجعه ثم أعد تعديلك.');
+            }
+            $no = $do();
+            if ($no !== null && $r = self::active($key)) {
+                self::write([self::path($key) => $r->body, self::INDEX => self::index()]);
+            }
+            app()->forgetInstance(self::MEMO);
+
+            return $no;
+        });
+    }
+
+    private static function signature(array $tree): string
+    {
+        return json_encode([array_keys($tree), array_map(fn ($u) => [$u['hidden'], array_map(fn ($l) => [$l['hidden'], $l['version']], $u['lessons'])], $tree)]);
+    }
+
+    /** Keeps an order only where it differs from the site's. */
+    private static function arrange(string $key, array $units, array $lessons): void
+    {
+        $site = DB::table('content_units')->where('subject_key', $key)->whereNull('removed_at')->orderBy('sort')->pluck('local_id')->all();
+        $tree = self::tree($key);
+        $keep = array_filter(['units' => $units === $site ? null : $units,
+            'lessons' => array_filter($lessons, fn ($ids, $u) => isset($tree[$u]) && $ids !== $tree[$u]['site'], ARRAY_FILTER_USE_BOTH) ?: null]);
+        DB::table('content_subjects')->where('key', $key)->update(['arrange' => $keep ? json_encode($keep) : null, 'updated_at' => now()]);
+    }
+
+    /** Hidden rows, order and lesson versions exactly as the manifest says; an empty one is the site itself. */
+    private static function reset(string $key, array $m): void
+    {
+        foreach (['content_units' => $m['hidden']['units'] ?? [], 'content_lessons' => $m['hidden']['lessons'] ?? []] as $table => $ids) {
+            DB::table($table)->where('subject_key', $key)->update(['hidden' => false]);
+            DB::table($table)->where('subject_key', $key)->whereIn('local_id', $ids)->update(['hidden' => true]);
+        }
+        DB::table('content_subjects')->where('key', $key)->update(['arrange' => empty($m['order']) ? null : json_encode($m['order']), 'updated_at' => now()]);
+        $versions = $m['lessons'] ?? [];
+        foreach (DB::table('content_lessons')->where('subject_key', $key)->get(['key', 'local_id', 'site_version_id', 'live_version_id']) as $l) {
+            $v = (int) ($versions[$l->local_id] ?? $l->site_version_id);
+            if ($v !== (int) $l->live_version_id && DB::table('content_versions')->where('id', $v)->where('lesson_key', $l->key)->exists()) {
+                DB::table('content_versions')->where('id', $l->live_version_id)->update(['state' => 'archived', 'updated_at' => now()]);
+                DB::table('content_versions')->where('id', $v)->update(['state' => 'published', 'updated_at' => now()]);
+                DB::table('content_lessons')->where('key', $l->key)->update(['live_version_id' => $v, 'updated_at' => now()]);
+            }
+        }
+    }
+
+    // ———— The files ————
+
+    private static function release(string $key, ?int $user): int
+    {
+        $tree = self::tree($key);
+        $seen = [];
+        $m = ['hidden' => ['units' => [], 'lessons' => []], 'order' => self::json(DB::table('content_subjects')->where('key', $key)->value('arrange')), 'lessons' => [], 'off' => []];
+        foreach ($tree as $id => $u) {
+            $part = (string) $u['part'];
+            $seen[$part] ??= 0;
+            if ($u['hidden']) {
+                $m['hidden']['units'][] = (string) $id;
+            }
+            foreach ($u['lessons'] as $lid => $l) {
+                if ($l['hidden']) {
+                    $m['hidden']['lessons'][] = (string) $lid;
+                }
+                if ($u['hidden'] || $l['hidden']) {
+                    $m['off'][] = (string) $lid;
+                } else {
+                    $seen[$part]++;
+                }
+                if ($l['version'] !== null) {
+                    $m['lessons'][$lid] = $l['version'];
+                }
+            }
+        }
+        if (! $seen || min($seen) < 1) {
+            throw new RuntimeException('لا يمكن إخفاء كل دروس جزء كامل. أبقِ درسًا واحدًا ظاهرًا على الأقل في كل جزء.');
+        }
+        $no = 1 + (int) DB::table('content_releases')->where('subject_key', $key)->max('no');
+        $body = self::body($key, $no, $m);
+        $bits = array_filter(['وحدات مخفية: ' => count($m['hidden']['units']), 'دروس مخفية: ' => count($m['off']), 'دروس معدّلة: ' => count($m['lessons'])]);
+        $note = implode('، ', [...array_map(fn ($t, $n) => $t.$n, array_keys($bits), $bits), ...($m['order'] ? ['ترتيب معدّل'] : [])]) ?: 'دروس الموقع كما هي';
+        $id = DB::table('content_releases')->insertGetId(['subject_key' => $key, 'no' => $no, 'manifest' => json_encode($m, JSON_UNESCAPED_UNICODE), 'body' => $body,
+            'file_hash' => hash('sha256', $body), 'note' => $note, 'created_by' => $user, 'created_at' => now(), 'updated_at' => now()]);
+        self::activate($key, $id);
+
+        return $no;
+    }
+
+    private static function activate(string $key, int $id): void
+    {
+        DB::table('content_releases')->where('subject_key', $key)->where('active', true)->update(['active' => false, 'updated_at' => now()]);
+        DB::table('content_releases')->where('id', $id)->update(['active' => true, 'activated_at' => now(), 'updated_at' => now()]);
+    }
+
+    /** The subject's file. Lesson text goes in as it is stored, never decoded and encoded again. */
+    private static function body(string $key, int $no, array $m): string
+    {
+        $lessons = [];
+        foreach ($m['lessons'] as $id => $version) {
+            $v = DB::table('content_versions')->where('id', $version)->where('lesson_key', $key.'/'.$id)->first(['payload', 'attached', 'payload_hash']);
+            $site = DB::table('content_versions as v')->join('content_lessons as l', 'l.site_version_id', '=', 'v.id')->where('l.key', $key.'/'.$id)->value('v.payload');
+            if (! $v || ! hash_equals($v->payload_hash, hash('sha256', $v->payload."\n".$v->attached)) || ! self::fits(json_decode($v->payload), json_decode((string) $site))) {
+                throw new RuntimeException('الدرس '.$id.' ناقص أو تالف، فلم يُنشر شيء.');
+            }
+            $bank = is_object($a = json_decode((string) $v->attached)) && isset($a->qbank) ? ',"qbank":'.self::enc($a->qbank) : '';
+            $lessons[] = self::enc((string) $id).':{"data":'.$v->payload.$bank.'}';
+        }
+        $json = '{"lessons":{'.implode(',', $lessons).'},"order":'.self::enc((object) $m['order']).',"hidden":'.self::enc($m['hidden']).'}';
+
+        return "/* Written by the admin panel (LiveContent.php). Deleting this file brings the site's own lessons back. */\n"
+            .'window.BUSTAN_LIVE&&BUSTAN_LIVE('.self::enc($key).','.$no.',"'.self::hash($json).'",'.json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR).");\n";
+    }
+
+    /** The home page only needs which lessons are hidden, their order and changed titles. */
+    private static function index(): string
+    {
+        $all = [];
+        foreach (DB::table('content_releases')->where('active', true)->orderBy('subject_key')->get(['subject_key', 'manifest']) as $r) {
+            $m = self::json($r->manifest);
+            $row = array_filter(['off' => $m['off'] ?? [], 'order' => empty($m['order']) ? [] : array_map('strval', array_merge(...array_values(array_map(fn ($u) => array_keys($u['lessons']), self::tree($r->subject_key))))),
+                'titles' => array_filter(array_map(fn ($v) => self::title($v), $m['lessons'] ?? []))]);
+            if ($row) {
+                $all[$r->subject_key] = $row;
+            }
+        }
+        $json = self::enc((object) $all);
+
+        return "/* Written by the admin panel (LiveContent.php). */\n"
+            .'window.BUSTAN_LIVE_INDEX&&BUSTAN_LIVE_INDEX("'.self::hash($json).'",'.json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR).");\n";
+    }
+
+    private static function title(int $version): ?string
+    {
+        $p = json_decode((string) DB::table('content_versions')->where('id', $version)->value('payload'));
+
+        return is_string($t = $p->t ?? $p->title ?? null) ? trim(preg_replace('/\s+/u', ' ', $t)) : null;
+    }
+
+    /** A lesson fits if it has the same id and every field the site's own lesson has, of the same kind, and no list was emptied. */
+    public static function fits(mixed $new, mixed $site): bool
+    {
+        if (! is_object($new) || ! is_object($site) || ($new->id ?? null) !== ($site->id ?? null)) {
+            return false;
+        }
+        $kind = fn ($v) => is_int($v) || is_float($v) ? 'number' : gettype($v);
+        foreach (get_object_vars($site) as $k => $v) {
+            if (! isset($new->$k) !== ($v === null) || $kind($new->$k ?? null) !== $kind($v) || (is_array($v) && $v && ! $new->$k) || (is_string($v) && trim($v) !== '' && trim($new->$k) === '')) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** Two 32-bit FNV-1a sums over the text as JavaScript sees it, and its length. live-merge.js computes the same. */
+    public static function hash(string $s): string
+    {
+        $u = unpack('v*', mb_convert_encoding($s, 'UTF-16LE', 'UTF-8')) ?: [];
+        $a = 0x811C9DC5;
+        $b = 0x9DC5811C;
+        $i = 0;
+        foreach ($u as $c) {
+            $a = (($a ^ $c) * 0x01000193) & 0xFFFFFFFF;
+            $b = (($b ^ ($c + $i++)) * 0x01000193) & 0xFFFFFFFF;
+        }
+
+        return sprintf('%08x%08x-%d', $a, $b, $i);
+    }
+
+    private static function enc(mixed $v): string
+    {
+        return json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    }
+
+    private static function json(?string $s): array
+    {
+        return is_array($v = json_decode((string) $s, true)) ? $v : [];
+    }
+
+    /** All of the files or none: each is written beside its place and read back first, and put back as it was if a later one fails. */
+    private static function write(array $files): void
+    {
+        $root = Seo::root();
+        $done = $tmp = [];
+        try {
+            if (! is_dir($root)) {
+                throw new RuntimeException;
+            }
+            foreach ($files as $path => $body) {
+                $f = $root.'/'.$path;
+                if (! is_dir(dirname($f)) && ! @mkdir(dirname($f), 0755, true) && ! is_dir(dirname($f))) {
+                    throw new RuntimeException;
+                }
+                $tmp[$f] = $f.'.'.bin2hex(random_bytes(4)).'.tmp';
+                if (@file_put_contents($tmp[$f], $body) !== strlen($body) || file_get_contents($tmp[$f]) !== $body) {
+                    throw new RuntimeException;
+                }
+                @chmod($tmp[$f], 0644);
+            }
+            foreach ($tmp as $f => $t) {
+                $old = is_file($f) ? (string) file_get_contents($f) : null;
+                if (! @rename($t, $f)) {
+                    throw new RuntimeException;
+                }
+                $done[$f] = $old;
+            }
+        } catch (\Throwable $e) {
+            foreach ($done as $f => $old) {
+                $old === null ? @unlink($f) : @file_put_contents($f, $old);
+            }
+            foreach ($tmp as $t) {
+                @unlink($t);
+            }
+            throw new RuntimeException('تعذّرت الكتابة في ملفات الموقع، فلم يتغيّر شيء.', 0, $e);
+        }
+    }
+}

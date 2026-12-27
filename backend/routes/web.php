@@ -191,6 +191,12 @@ Route::prefix('admin/manage')->middleware(['auth', 'can:access-admin'])->group(f
         Route::get('problems/{report}/image', [$p, 'image'])->whereNumber('report')->name('manage.problems.image');
         Route::post('problems/{report}', [$p, 'update'])->whereNumber('report')->name('manage.problems.update');
         Route::delete('problems/{report}', [$p, 'destroy'])->whereNumber('report')->name('manage.problems.destroy');
+        $c = App\Http\Controllers\Admin\LiveContentController::class;
+        Route::get('lessons', [$c, 'index'])->name('manage.lessons');
+        Route::post('lessons/{subject}', [$c, 'publish'])->name('manage.lessons.publish');
+        Route::post('lessons/{subject}/original', [$c, 'original'])->name('manage.lessons.original');
+        Route::post('lessons/{subject}/rewrite', [$c, 'rewrite'])->name('manage.lessons.rewrite');
+        Route::post('lessons/{subject}/releases/{release}', [$c, 'restore'])->whereNumber('release')->name('manage.lessons.restore');
         $k = App\Http\Controllers\Admin\KafalaAdminController::class;
         Route::get('kafala', [$k, 'index'])->name('manage.kafala');
         Route::get('kafala/export', [$k, 'export'])->name('manage.kafala.export');

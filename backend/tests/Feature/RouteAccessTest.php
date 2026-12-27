@@ -100,6 +100,8 @@ class RouteAccessTest extends TestCase
             'GET admin/manage/live', 'GET admin/manage/live/online', 'GET admin/manage/funnel', 'GET admin/manage/funnel/families/{user}',
             'GET admin/manage/problems', 'GET admin/manage/problems/errors', 'POST admin/manage/problems/errors/{group}', 'GET admin/manage/problems/{report}/image',
             'POST admin/manage/problems/{report}', 'DELETE admin/manage/problems/{report}',
+            'GET admin/manage/lessons', 'POST admin/manage/lessons/{subject}', 'POST admin/manage/lessons/{subject}/original', 'POST admin/manage/lessons/{subject}/rewrite',
+            'POST admin/manage/lessons/{subject}/releases/{release}',
             'GET admin/manage/kafala', 'GET admin/manage/kafala/export', 'POST admin/manage/kafala/{pledge}/confirm', 'POST admin/manage/kafala/{pledge}/allocate',
             'POST admin/manage/kafala/{pledge}/reject', 'POST admin/manage/kafala/{pledge}/message',
         ],
@@ -195,7 +197,7 @@ class RouteAccessTest extends TestCase
             ['guest' => null, 'disabled' => $off, 'parent' => $parent, 'student' => $kid->user, 'school-teacher' => $st, 'school-manager' => $mgr, 'other-school' => $otherMgr, 'teacher' => $teacher, 'admin' => $admin],
             [
                 'main' => ['student' => $child->id, 'classroom' => $class->id, 'user' => $parent->id, 'subscription' => $sub->id, 'question' => $q->id, 'pledge' => $pledge->id, 'report' => $report->id, 'group' => $error->id,
-                    'document' => $doc->id, 'publication' => $pub->id, 'school' => $s->id, 'type' => 'users', 'asset' => 'admin.css'],
+                    'document' => $doc->id, 'publication' => $pub->id, 'school' => $s->id, 'type' => 'users', 'asset' => 'admin.css', 'subject' => 'g4-math', 'release' => 1],
                 'school' => ['school' => 'demo', 'section' => $sec->id, 'student' => $kid->id, 'hw' => $hw->id, 'quiz' => $quiz->id, 'attempt' => $attempt->id, 'challenge' => $challenge->id,
                     'code' => 'g4-math', 'name' => str_repeat('a', 32).'.webp'],
             ],

@@ -35,11 +35,20 @@ class SchoolTasks
         return self::$bank[$code];
     }
 
+    /** The bank for a teacher choosing now: without the lessons hidden from the panel, whose pages do not open. */
+    public static function offered(string $code): array
+    {
+        $off = LiveContent::off($code);
+        $units = array_map(fn ($u) => ['les' => array_values(array_filter($u['les'], fn ($l) => ! in_array($l['id'], $off, true)))] + $u, self::bank($code));
+
+        return $off ? array_values(array_filter($units, fn ($u) => $u['les'])) : self::bank($code);
+    }
+
     /** Lesson / unit lookup: id → [title, unit title]. */
-    public static function lessons(string $code): array
+    public static function lessons(string $code, ?array $units = null): array
     {
         $out = [];
-        foreach (self::bank($code) as $u) {
+        foreach ($units ?? self::bank($code) as $u) {
             // ui7 Arabic has no unit test: older homework that names one still shows its title, but it is no longer offered.
             $out['T:'.$u['id']] = ['t' => 'اختبار الوحدة: '.$u['t'], 'u' => $u['t']] + (self::unitTest($code) ? [] : ['legacy' => true]);
             foreach ($u['les'] as $l) {
