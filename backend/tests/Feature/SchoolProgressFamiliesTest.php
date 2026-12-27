@@ -123,6 +123,34 @@ class SchoolProgressFamiliesTest extends TestCase
         $this->assertSame(['ar-p1-2-word-v3'], array_column(SchoolTasks::buildQuestions('g1-arabic', ['ar-p1-2-word-v2|0'], []), 'lesson'));
     }
 
+    /** The grade 1 pages have no unit test, so a teacher is not offered one; homework that already names one is done with the unit's lessons. */
+    public function test_grade_1_has_no_unit_test_and_older_ones_count_the_units_lessons(): void
+    {
+        [$t, $sec, $kids] = $this->section(1);
+        $this->actingAs($t);
+        foreach (['g1-arabic' => 'T:ar-p1-2', 'g1-english' => 'T:en-u1'] as $code => $test) {
+            $this->getJson('/s/demo/panel/sections/'.$sec->id.'/bank/'.$code)->assertOk()->assertJsonPath('unit_test', false);
+            $this->post('/s/demo/panel/sections/'.$sec->id.'/homework', ['subject' => $code, 'items' => [$test], 'due' => now('Asia/Gaza')->addDay()->format('Y-m-d\TH:i')])->assertSessionHasErrors('items');
+        }
+        $this->assertSame(0, SchoolHomework::count());
+        // ar-p2-1 has two lessons in the bank
+        $hw = SchoolHomework::create(['school_id' => $sec->school_id, 'school_section_id' => $sec->id, 'teacher_id' => $t->id, 'subject' => 'g1-arabic',
+            'title' => 'واجب قديم', 'items' => ['T:ar-p2-1'], 'due_at' => now()->addDay(), 'is_test' => true]);
+        $done = fn (array $ids) => ['key' => 'bustan_g1_arabic_v1', 'value' => json_encode(['version' => 1, 'completed' => array_fill_keys($ids, ['at' => '2026-12-20T10:00:00Z', 'attempts' => 1])])];
+        $kids[0]->progress()->create($done(['ar-p2-1-book-language-v2', 'ar-p2-1-word-v3']));
+        $kids[1]->progress()->create($done(['ar-p2-1-book-language-v2']));
+        $rows = collect(SchoolTasks::homeworkRows($hw, SchoolStats::section($sec)['rows']))->keyBy('id');
+        $this->assertSame([['T:ar-p2-1' => 100], 'done'], [$rows[$kids[0]->id]['items'], $rows[$kids[0]->id]['state']]);
+        $this->assertSame([['T:ar-p2-1' => null], 'todo'], [$rows[$kids[1]->id]['items'], $rows[$kids[1]->id]['state']]);
+        $this->get('/s/demo/panel/sections/'.$sec->id.'/homework/'.$hw->id)->assertOk()->assertSee('اختبار الوحدة')->assertDontSee('T:ar-p2-1');
+        // the child's button opens the lesson of the unit that is left, and the first one again after that
+        $this->actingAs($kids[1]->user)->get('/s/demo/me')->assertOk()->assertSee(rawurlencode('g1/arabic/#/home?l=ar-p2-1-word-v3'), false)->assertDontSee(rawurlencode('#/test/'), false);
+        $this->actingAs($kids[0]->user)->get('/s/demo/me')->assertOk()->assertSee(rawurlencode('g1/arabic/#/home?l=ar-p2-1-book-language-v2'), false);
+        // the other grades keep theirs
+        $this->assertTrue(SchoolTasks::unitTest('g3-arabic') && SchoolTasks::unitTest('g4-math') && SchoolTasks::unitTest('g6-english'));
+        $this->assertStringEndsWith(rawurlencode('g4/math/#/test/U1'), SchoolTasks::link('g4-math', 'T:U1'));
+    }
+
     public function test_progress_numbers_for_each_engine_family(): void
     {
         // early g1: completed{} (foundation lessons are not counted against the book lessons)

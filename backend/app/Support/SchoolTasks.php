@@ -49,7 +49,7 @@ class SchoolTasks
     {
         $out = [];
         foreach ($units ?? self::bank($code) as $u) {
-            // ui7 Arabic has no unit test: older homework that names one still shows its title, but it is no longer offered.
+            // ui7 Arabic and grade 1 have no unit test: older homework that names one still shows its title, but it is no longer offered.
             $out['T:'.$u['id']] = ['t' => 'اختبار الوحدة: '.$u['t'], 'u' => $u['t']] + (self::unitTest($code) ? [] : ['legacy' => true]);
             foreach ($u['les'] as $l) {
                 $out[$l['id']] = ['t' => $l['t'], 'u' => $u['t'], 'n' => count($l['q'])];
@@ -124,24 +124,39 @@ class SchoolTasks
         return in_array($code, ['g6-english', 'g8-english'], true) && preg_match('/^(U\d+)L\d+$/', $item, $m) ? $m[1] : $item;
     }
 
+    /** Grades 1 and 2 (early.js): the page opens lessons from its home, and has no unit test. */
+    private static function early(string $code): bool
+    {
+        return str_starts_with($code, 'g1-') || str_starts_with($code, 'g2-');
+    }
+
     public static function unitTest(string $code): bool
     {
-        return ! in_array($code, self::AR_UI7, true);
+        return ! in_array($code, self::AR_UI7, true) && ! self::early($code);
+    }
+
+    /** Unit id → the ids of its lessons in the bank. */
+    private static function unitLessons(string $code): array
+    {
+        return array_map(fn ($u) => array_column($u['les'], 'id'), array_column(self::bank($code), null, 'id'));
     }
 
     /** ui7 apps (g6/g8 math and English) have no #/test/ view: their unit quiz is #/quiz/U1 (math) and #/q/U1 (English). */
     public const UI7_QUIZ = ['g6-math' => '#/quiz/', 'g8-math' => '#/quiz/', 'g6-english' => '#/q/', 'g8-english' => '#/q/'];
 
-    /** The link a student follows from «واجباتي»: the site login syncs, then opens the lesson or unit test. */
-    public static function link(string $code, string $item): string
+    /** The link a student follows from «واجباتي»: the site login syncs, then opens the lesson or unit test. $done: ids this student finished. */
+    public static function link(string $code, string $item, array $done = []): string
     {
         [$g, $s] = explode('-', $code, 2);
         $item = self::current($code, $item);
         if (str_starts_with($item, 'T:') && in_array($code, self::AR_UI7, true)) {
             $hash = '#/u/'.substr($item, 2);       // ui7 Arabic: an older «unit test» item opens the unit
+        } elseif (str_starts_with($item, 'T:') && self::early($code)) {
+            $les = self::unitLessons($code)[substr($item, 2)] ?? []; // grade 1: it opens the first lesson of the unit that is left
+            $hash = '#/home'.($les ? '?l='.(array_values(array_diff($les, $done))[0] ?? $les[0]) : '');
         } elseif (str_starts_with($item, 'T:')) {
             $hash = (self::UI7_QUIZ[$code] ?? '#/test/').substr($item, 2);
-        } elseif ($g === 'g1' || $g === 'g2') {
+        } elseif (self::early($code)) {
             $hash = '#/home?l='.$item;              // early.js opens a lesson from its home page only
         } elseif ($code === 'g6-math' || $code === 'g8-math') {
             $hash = '#/lesson/'.$item;              // ui7 math routes lessons as #/lesson/S1-1-1
@@ -163,12 +178,7 @@ class SchoolTasks
     {
         $out = [];
         $late = $hw->due_at && $hw->due_at->isPast();
-        $arUnits = [];
-        if (in_array($hw->subject, self::AR_UI7, true)) {
-            foreach (self::bank($hw->subject) as $u) {
-                $arUnits[$u['id']] = array_column($u['les'], 'id');
-            }
-        }
+        $units = self::unitTest($hw->subject) ? [] : self::unitLessons($hw->subject);
         $arLesson = function (array $ids, string $it): ?int {
             if (! preg_match('/^(P\d+U\d+)(L[123])$/', $it, $m)) {
                 return null;
@@ -185,11 +195,11 @@ class SchoolTasks
                 $unit = in_array($hw->subject, ['g6-english', 'g8-english'], true) && preg_match('/^(U\d+)L\d+$/', (string) $it, $m) ? $m[1] : null;
                 $now = $unit ?? self::current($hw->subject, (string) $it); // the old id counts too, for a child who finished it then
                 $items[$it] = isset($ids[$it]) ? (int) $ids[$it] : (isset($ids[$now]) ? (int) $ids[$now] : null);
-                if ($items[$it] === null && $arUnits) {
-                    // ui7 Arabic: bank lesson P1U1L1 is done when the app's section quiz (P1U1:read) is; an older «unit test»
-                    // item T:P1U1 is done when every bank lesson of the unit is, with their average score.
+                if ($items[$it] === null && $units) {
+                    // ui7 Arabic: bank lesson P1U1L1 is done when the app's section quiz (P1U1:read) is. There and in grade 1, an older
+                    // «unit test» item T:P1U1 is done when every bank lesson of the unit is, with their average score.
                     if (str_starts_with((string) $it, 'T:')) {
-                        $parts = array_map(fn ($l) => $arLesson($ids, $l), $arUnits[substr((string) $it, 2)] ?? []);
+                        $parts = array_map(fn ($l) => $arLesson($ids, $l) ?? $ids[$l] ?? null, $units[substr((string) $it, 2)] ?? []);
                         $items[$it] = $parts && ! in_array(null, $parts, true) ? (int) round(array_sum($parts) / count($parts)) : null;
                     } else {
                         $items[$it] = $arLesson($ids, (string) $it);
@@ -673,9 +683,10 @@ class SchoolTasks
             ->orderByRaw('due_at is null')->orderBy('due_at')->take(20)->get()
             ->map(function ($h) use ($rows) {
                 $r = self::homeworkRows($h, $rows)[0];
+                $done = array_map('strval', array_keys($rows[0]['subjects'][$h->subject]['ids'] ?? []));
                 $lessons = self::lessons($h->subject);
 
-                return ['hw' => $h, 'row' => $r, 'items' => collect($h->items)->map(fn ($it) => ['id' => $it, 't' => $lessons[$it]['t'] ?? $it, 'done' => $r['items'][$it], 'url' => self::link($h->subject, $it)])->all()];
+                return ['hw' => $h, 'row' => $r, 'items' => collect($h->items)->map(fn ($it) => ['id' => $it, 't' => $lessons[$it]['t'] ?? $it, 'done' => $r['items'][$it], 'url' => self::link($h->subject, $it, $done)])->all()];
             });
         $qz = SchoolQuiz::where('school_section_id', $sec->id)->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>=', now()->subDays(14)))
             ->orderBy('ends_at')->take(20)->get();
