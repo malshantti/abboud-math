@@ -126,7 +126,7 @@ class LessonEditorController extends Controller
             }
         }
         if ($path === $dir.LessonPreview::PAGE) {
-            $html = LessonPreview::html($l, trim(LiveContent::title($version).' (النسخة '.Ar::num(LessonDrafts::version($l, $version)->no).')'));
+            $html = LessonPreview::html($l, trim((LiveContent::title($version) ?? $l->title).' (النسخة '.Ar::num(LessonDrafts::version($l, $version)->no).')'));
 
             return $html === null ? abort(404) : response($html, 200, ['Content-Type' => 'text/html; charset=utf-8']);
         }

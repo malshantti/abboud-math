@@ -354,6 +354,11 @@ class LessonEditorTest extends TestCase
         $this->get($try.'g4/science')->assertRedirect();
         $this->get($try.'g4/math/index.html')->assertNotFound()->assertSee('خارج المعاينة');
         $this->get($try.'admin-api/x.js')->assertNotFound();
+
+        // A section of an Arabic unit has no title in its own text: the bar shows the lesson's name in the list.
+        File::makeDirectory($this->root.'/g6/arabic', 0755, true);
+        file_put_contents($this->root.'/g6/arabic/index.html', '<!doctype html><html><head></head><body></body></html>');
+        $this->get('/admin/manage/try/'.LessonDrafts::current($this->find('g6-arabic')).'/g6/arabic/index.html')->assertOk()->assertSee('data-title="درس P1U1:poem (النسخة 1)"', false);
     }
 
     public function test_a_hidden_lesson_stays_hidden_when_it_is_published(): void
