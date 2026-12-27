@@ -426,7 +426,7 @@ details.tool[open]{padding-bottom:16px}
     <label class="sw"><span><b>إظهار الشارات والإنجازات</b><small>عند الإيقاف تختفي لوحة الشارات من صفحات المواد، ويبقى ما جمعه الطالب محفوظًا.</small></span><span class="tg"><input type="checkbox" name="badges_enabled" value="1" @checked($on('badges_enabled'))><i></i></span></label>
     <div class="field"><label for="points_multiplier">قيمة النقاط</label>
       <select id="points_multiplier" name="points_multiplier" class="@error('points_multiplier') is-bad @enderror">
-        @foreach ($ptsOpts as $k => $lbl)<option value="{{ $k }}" @selected($ptsNow === $k)>{{ $lbl }}</option>@endforeach
+        @foreach ($ptsOpts as $k => $lbl)<option value="{{ $k }}" @selected($ptsNow === (string) $k)>{{ $lbl }}</option>@endforeach
       </select><p class="hint">تُطبَّق على النقاط التي يكسبها الطالب من الآن فصاعدًا في مواد الصفين السادس والثامن، ولا تغيّر النقاط السابقة.</p>{!! $err('points_multiplier') !!}</div>
   </div>
   </div>

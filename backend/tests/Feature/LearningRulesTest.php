@@ -22,7 +22,8 @@ class LearningRulesTest extends TestCase
         $u = User::factory()->create();
         $u->setRole('admin');
         $u->save();
-        $this->actingAs($u)->get('/admin/manage/settings?tab=learning')->assertOk()->assertSee('المواد والتحفيز')->assertSee('data-show="g6-science"', false);
+        $this->actingAs($u)->get('/admin/manage/settings?tab=learning')->assertOk()->assertSee('المواد والتحفيز')->assertSee('data-show="g6-science"', false)
+            ->assertSee('<option value="1" selected', false)->assertDontSee('<option value="0" selected', false); // else every save of the page switches the points off
         $prices = array_map(fn ($p) => ['price' => $p['price'], 'days' => $p['days'], 'active' => $p['active']], Setting::plans());
         // Partial API-style submission keeps everything else.
         $this->actingAs($u)->put('/admin/manage/settings', ['prices' => $prices, 'hidden' => ['g6-science', 'g1-life', 'bogus-x'], 'points_multiplier' => '2', 'badges_enabled' => '0'])->assertSessionHasErrors('hidden.2');
