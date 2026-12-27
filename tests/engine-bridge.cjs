@@ -32,7 +32,7 @@ const STALE = /ما زالت إضافات|ما زالت في المحرك|جار
 let jsdom; try { jsdom = require('jsdom'); } catch (e) { console.log('engine-bridge: jsdom not installed, skipped'); process.exit(0); }
 const { JSDOM, VirtualConsole, ResourceLoader, requestInterceptor } = jsdom;
 const MIME = { js: 'application/javascript', css: 'text/css', json: 'application/json', html: 'text/html', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
-const local = url => { const u = new URL(url); if (u.host !== 'bustankids.com') return null; try { return fs.readFileSync(path.join(root, decodeURIComponent(u.pathname))); } catch (e) { return null; } };
+const local = url => { const u = new URL(url); if (u.host !== 'bustankids.com') return null; const read = p => { try { return fs.readFileSync(path.join(root, decodeURIComponent(p))); } catch (e) { return null; } }; return read(u.pathname) || (/^\/content-live\/.+\.js$/.test(u.pathname) ? read('/live-none.js') : null); }; // كما في .htaccess: لا شيء منشور = ملف فارغ
 const resources = () => requestInterceptor
   ? { interceptors: [requestInterceptor(req => { const b = local(req.url), ext = new URL(req.url).pathname.split('.').pop(); return b ? new Response(b, { headers: { 'Content-Type': MIME[ext] || 'application/octet-stream' } }) : new Response('', { status: 404 }); })] }
   : new (class extends ResourceLoader { fetch(url) { const b = local(url); return b ? Promise.resolve(b) : null; } })();
