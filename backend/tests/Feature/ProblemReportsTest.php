@@ -319,6 +319,17 @@ class ProblemReportsTest extends TestCase
         $this->actingAs($this->admin())->get(route('manage.problems'))->assertOk()->assertSee('السؤال')->assertSee('ما ناتج ٣/٤ + ١؟');
     }
 
+    public function test_the_greeting_with_the_childs_name_is_never_kept(): void
+    {
+        // Nobody is signed in, so the server does not know the name «مي».
+        foreach (['أهلًا مي، ما الدرس التالي؟', 'أهلاً مي!', 'مرحبًا مي'] as $t) {
+            $this->postJson('/api/report', $this->body(['title' => $t]))->assertCreated();
+        }
+        $this->assertSame([null, null, null], ProblemReport::pluck('lesson_title')->all());
+        $this->postJson('/api/report', $this->body(['title' => 'ضرب الكسور']))->assertCreated();
+        $this->assertSame('ضرب الكسور', ProblemReport::latest('id')->first()->lesson_title);
+    }
+
     public function test_old_reports_and_pictures_are_deleted(): void
     {
         File::makeDirectory(Problems::imageDir(), 0755, true);
