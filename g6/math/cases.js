@@ -43,7 +43,9 @@ T.circ=()=>{const r=R(2,9);const D=x=>(Math.round(x*100)/100+'').replace('.',','
  return{topic:'circ',tname:'محيط الدائرة',prob:`أوجد محيط دائرة نصف قطرها ${r} سم (π = 3,14)`,steps:[{t:`المحيط = 2 × π × نق`,why:'circRule'},{t:`= 2 × 3,14 × ${r} = ${D(6.28*r)} سم`,why:'compute'}],
  v:[{lines:[`المحيط = π × نق`,`= 3,14 × ${r} = ${D(3.14*r)} سم`],at:0,mis:'circ',fix:['2 × π × نق','π × نق','π × نق²']},
     {lines:[`المحيط = 2 × π × نق`,`= 3,14 × ${r*r} = ${D(3.14*r*r)} سم`],at:1,mis:'',fix:[`2 × 3,14 × ${r} = ${D(6.28*r)}`,`3,14 × ${r*r} = ${D(3.14*r*r)}`,`3,14 × ${r} = ${D(3.14*r)}`]}]}};
-const TOPICS=Object.keys(T);
+const SKILL={ord:"S1-1-1",frac:"P04",pow:"S1-1-2",expr:"S1-3-3",eq:"S1-3-1",pct:"S2-6-3",circ:"S2-7-6"};
+// موضوع درسه مخفي من اللوحة (live-merge.js) لا يُعرض. وفي المواضيع أساسيات لا تُخفى، فالقائمة لا تفرغ.
+const TOPICS=Object.keys(T).filter(k=>!(SKILL[k] in ((window.BUSTAN_LIVE_STATE||{}).names||{})));
 window.CASES={T,TOPICS,WHY,MISX,make:t=>{const k=t||pick(TOPICS);let c;for(let i=0;i<60;i++){c=T[k]();if(c.v.every(v=>new Set(v.fix).size===v.fix.length&&v.lines[v.at]!==(c.steps[v.at]||{}).t))break}return c},mis:k=>(window.MISC&&window.MISC[k])||MISX[k]||k,
- skill:{ord:"S1-1-1",frac:"P04",pow:"S1-1-2",expr:"S1-3-3",eq:"S1-3-1",pct:"S2-6-3",circ:"S2-7-6"}};
+ skill:SKILL};
 })();
