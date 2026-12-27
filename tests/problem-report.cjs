@@ -21,7 +21,7 @@ assert.deepEqual(keys, ['bk_pr_e', 'bk_pr_n', 'bk_pr_q']); checks++;
 ok(!/localStorage\.(setItem|removeItem|clear)/.test(src.replace(/const LS=.*\n/, '')), 'every write goes through put()');
 ok([...src.matchAll(/put\((\w+)/g)].every(m => ['QK', 'EK'].includes(m[1])), 'put() is used for its own keys only');
 // no name or email is attached
-ok(!/student_name|\.email|account\.name|c\.name|c&&c\.name/.test(src), 'no name and no email is read');
+ok(!/student_name|\.email|account\.name/.test(src) && src.split("['name']").length === 2 && /const myName=.*\['name'\]/.test(src), 'no email is read; the name is read only to hide it');
 // what the page attaches is what the server keeps
 const STATE = php.match(/const STATE = \[([^\]]*)\]/)[1];
 for (const k of ['q', 'options', 'choice', 'answer', 'step', 'mode', 'engine', 'theme', 'offline']) ok(STATE.includes("'" + k + "'"), 'server keeps state.' + k);
@@ -34,12 +34,12 @@ for (const g of ['g1', 'g2']) ok(read(g + '/shared/early.js').includes("dataset.
 let jsdom; try { jsdom = require('jsdom'); } catch (e) { console.log('problem-report: ' + checks + ' static checks passed (jsdom not installed; DOM test skipped)'); process.exit(0); }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
-  const page = async (html, url, { rules, online = true, status = 201 } = {}) => {
+  const page = async (html, url, { rules, name, online = true, status = 201 } = {}) => {
     const dom = new jsdom.JSDOM(html, { url, runScripts: 'outside-only', pretendToBeVisual: true }), w = dom.window, sent = [], errs = [];
     w.HTMLElement.prototype.getBoundingClientRect = function () { return this.closest('[hidden]') ? { width: 0, height: 0 } : { width: 100, height: 40 }; };
     w.HTMLDialogElement && (w.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); }, w.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); });
     let on = online; Object.defineProperty(w.navigator, 'onLine', { get: () => on }); w.BK_PR_TEST = 1; if (rules) w.BUSTAN_RULES = rules;
-    w.LEARNER = { lessonFromHash: (c, h) => (h.match(/^#\/u\/(\w+)/) || [])[1] || null, lessonTitle: (c, id) => id === 'U2L1' ? 'ضرب الكسور' : null };
+    if (name) w.PROFILES = { current: () => ({ id: 'p1', name }) }; w.LEARNER = { lessonFromHash: (c, h) => (h.match(/^#\/u\/(\w+)/) || [])[1] || null, lessonTitle: (c, id) => id === 'U2L1' ? 'ضرب الكسور' : null };
     w.fetch = async (u, o) => { if (!on) throw new TypeError('Failed to fetch'); if (/err$/.test(u)) errs.push(...JSON.parse(o.body).items); else if (/report$/.test(u)) sent.push(Object.fromEntries(o.body)); return { ok: status < 300, status: status, json: async () => ({ message: 'سبب' }) }; };
     w.eval(src); await wait(60);
     return { w, d: w.document, sent, errs, net: v => { on = v; w.dispatchEvent(new w.Event(v ? 'online' : 'offline')); }, status: v => { status = v; } };
@@ -62,6 +62,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // busy server: stays queued. refused: the reason is shown and nothing is queued
   p.d.querySelector('.bk-pr-go').click(); p.status(429); await send(p); assert.equal(JSON.parse(p.w.localStorage.getItem('bk_pr_q')).length, 1); checks++;
   p.w.localStorage.clear(); p.d.querySelector('.bk-pr-go').click(); p.status(422); await send(p); assert.equal(p.d.querySelector('.bk-pr-e').textContent, 'سبب'); assert.equal(p.w.localStorage.getItem('bk_pr_q'), null); checks += 2; p.w.close();
+  // a wrong or old lesson link draws the home page: its greeting has the child's name and is not sent, nor is the name in an answer box
+  for (const [h, n] of [['أهلًا مي، <span>ما الدرس التالي؟</span>', 'مي'], ['أهلاً مي!', 'مي'], ['رحلة مي', 'مي'], ['أهلًا ضيف، ما الدرس التالي؟', null]]) {
+    p = await page(HEAD + '<main id="app"><h1>' + h + '</h1><h2>وحدات الكتاب</h2></main>', 'https://bustankids.com/g5/math/#/u/U99', { name: n }); await send(p);
+    assert.equal(p.sent[0].title, undefined, h); assert.ok(!JSON.stringify(p.sent[0]).includes('مي'), h); checks += 2; p.w.close();
+  }
+  p = await page(Q.replace('</main>', '').replace('<button class="opt">٢', '<input value="اسمي مي وميسان"><button class="opt">٢') + '</main>', U, { name: 'مي أحمد' }); await send(p);
+  assert.equal(JSON.parse(p.sent[0].state).answer, 'اسمي [اسم] وميسان'); assert.equal(p.sent[0].title, 'ضرب الكسور'); checks += 2; p.w.close();
   // the admin switch
   p = await page(Q, U, { rules: { report: false } }); assert.equal(p.d.querySelectorAll('.bk-flag').length, 0); checks++;
   p.w.dispatchEvent(new p.w.CustomEvent('bustan:problem', { detail: { k: 'save', m: 'x' } })); await wait(4100); assert.equal(p.errs.length, 0); checks++; p.w.close();

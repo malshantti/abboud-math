@@ -48,11 +48,15 @@ class ProblemController extends Controller
                 $clean[$k] = $t;
             }
         }
+        $title = Scrub::text($request->input('title'), 160, $names);
+        if ($title !== null && preg_match('/^(أهلًا|أهلاً|أهلا|مرحبًا|مرحبا)(?!\p{L})/u', $title)) {
+            $title = null; // the greeting of the home page carries the child's name; it is not a lesson title
+        }
         $ua = $request->userAgent();
         $r = ProblemReport::firstOrCreate(['client_id' => $request->input('id')], [
             'source' => self::source($user, $request->input('from')), 'category' => $request->input('category'), 'status' => 'new',
             'body' => Scrub::text($request->input('body'), 600, $names), 'subject' => Scrub::subject($request->input('subject')),
-            'lesson' => Scrub::code($request->input('lesson')), 'lesson_title' => Scrub::text($request->input('title'), 160, $names), 'question' => Scrub::code($request->input('question')),
+            'lesson' => Scrub::code($request->input('lesson')), 'lesson_title' => $title, 'question' => Scrub::code($request->input('question')),
             'page' => Scrub::page($request->input('page')), 'app_version' => Scrub::code($request->input('version'), 40),
             'device' => Problems::device($ua), 'browser' => Problems::browser($ua),
             'viewport' => is_string($vp = $request->input('viewport')) && preg_match('/^\d{2,5}x\d{2,5}$/', $vp) ? $vp : null,

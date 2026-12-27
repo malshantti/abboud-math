@@ -32,7 +32,10 @@ function lessonNow(){
  return /^#\/(u|b|lesson|practice|quiz)\//.test(location.hash)&&/^[\w.\-]{2,40}$/.test(s[0])?s[0]:null}
 let last=lessonNow();
 addEventListener('hashchange',()=>{last=lessonNow()||last});
-function heading(){for(const h of $$('#g1-activity-title,#app h1,#app h2,main h1,main h2'))if(vis(h)){const t=clip(read(h),160);if(t)return t}return null}
+// اسم الطالب لا يُرفق: ترحيب الرئيسية «أهلًا ليان…» ليس عنوان درس، واسمه في خانة جواب يُخفى.
+const myName=()=>{try{const c=window.PROFILES&&PROFILES.current&&PROFILES.current();return String(c&&c['name']||'').split(/\s+/).filter(w=>w.length>1).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))}catch(e){return[]}};
+const hide=t=>{if(!t)return t;for(const w of myName())t=t.replace(new RegExp('(^|[^\\p{L}\\p{M}])'+w+'(?![\\p{L}\\p{M}])','gu'),'$1[اسم]');return t};
+function heading(){for(const h of $$('#g1-activity-title,#app h1,#app h2,main h1,main h2'))if(vis(h)){const t=clip(read(h),160);if(t)return /^(أهلًا|أهلاً|أهلا|مرحبًا|مرحبا)(?!\p{L})/u.test(t)||hide(t)!==t?null:t}return null}
 // في الاختبار الرابط #/quiz بلا رقم: الدرس هو آخر درس فُتح قبله. في المختبر والمغامرة: «lab/الاسم».
 function place(){
  const {r,a}=parts();let id=lessonNow();if(!id&&/^(quiz|practice|review)$/.test(r)&&!a)id=last;
@@ -53,7 +56,7 @@ function question(){
   if(!os.length&&box==='.card,#app')continue;
   const pick=os.filter(x=>x.matches(PICKED)),count=$('.qcount,.qkind,[data-step-caption],.mut.small',b)||$('.qcount');
   return{q:clip(qs.slice(0,3).map(read).join(' '),300)||null,options:clip(os.map(label).filter(Boolean).join(' | '),300)||null,
-   choice:clip(pick.map(label).join(' | '),200)||null,answer:inp?clip(inp.value,200):null,step:count&&/\d|[٠-٩]/.test(count.textContent)?clip(count.textContent,60):null}}
+   choice:clip(pick.map(label).join(' | '),200)||null,answer:inp?hide(clip(inp.value,200)):null,step:count&&/\d|[٠-٩]/.test(count.textContent)?clip(count.textContent,60):null}}
  return{}}
 const address=()=>{const p=new URLSearchParams(location.search).get('engine');return location.pathname+(p&&/^\w{1,6}$/.test(p)?'?engine='+p:'')+(/^#\/[\w\-.:\/%?=&\u0600-\u06ff]{1,120}$/.test(location.hash)?location.hash:'')};
 function context(){
