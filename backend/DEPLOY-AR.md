@@ -140,6 +140,8 @@ cron مستقل مرة في اليوم (مثلًا ٣ فجرًا)، يحفظ ن�
 
 ارفع المجلدات المعدلة إلى `bustankids-app` دون استبدال `.env` أو `storage`، ثم في الطرفية: `php artisan migrate --force && php artisan optimize:clear && php artisan config:cache && php artisan route:cache && php artisan view:cache`. لا تشغّل `migrate:fresh` على قاعدة الإنتاج.
 
+**دروس الموقع في القاعدة:** بعد نشر تعديل على الدروس، شغّل على جهازك `node tools/content-snapshot.cjs site.ndjson.gz`، وارفع الملف إلى مجلد خاص (ليس `public_html`)، ثم `php artisan content:import site.ndjson.gz`. الأمر يُعاد بأمان، و`--check` يقارن دون كتابة.
+
 ## أمان
 
 - لا يُرفع `.env` إلى git؛ الحزمة لا تحويه.
