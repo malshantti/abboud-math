@@ -20,6 +20,7 @@ use App\Support\Schools;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -102,6 +103,8 @@ class RouteAccessTest extends TestCase
             'POST admin/manage/problems/{report}', 'DELETE admin/manage/problems/{report}',
             'GET admin/manage/lessons', 'POST admin/manage/lessons/{subject}', 'POST admin/manage/lessons/{subject}/original', 'POST admin/manage/lessons/{subject}/rewrite',
             'POST admin/manage/lessons/{subject}/releases/{release}',
+            'GET admin/manage/lessons/{subject}/edit/{lesson}', 'POST admin/manage/lessons/{subject}/edit/{lesson}', 'GET admin/manage/lessons/{subject}/edit/{lesson}/compare',
+            'POST admin/manage/lessons/{subject}/edit/{lesson}/take', 'POST admin/manage/lessons/{subject}/edit/{lesson}/publish', 'GET admin/manage/try/{version}/{path}',
             'GET admin/manage/kafala', 'GET admin/manage/kafala/export', 'POST admin/manage/kafala/{pledge}/confirm', 'POST admin/manage/kafala/{pledge}/allocate',
             'POST admin/manage/kafala/{pledge}/reject', 'POST admin/manage/kafala/{pledge}/message',
         ],
@@ -190,6 +193,11 @@ class RouteAccessTest extends TestCase
         $error = \App\Models\ErrorGroup::create(['fingerprint' => sha1('x'), 'kind' => 'js', 'message' => 'x is not defined', 'first_seen' => now(), 'last_seen' => now()]);
         $pledge = KafalaPledge::create(['code' => 'KF-TEST-1', 'type' => 'student', 'tier' => 'seed', 'amount' => 15, 'currency' => 'دولار', 'seats' => 1, 'display_name' => 'سارة', 'country' => 'PS',
             'contact_phone' => '970599111222', 'contact_email' => 'sara@example.com', 'message' => '', 'consent_public' => true, 'status' => 'pending', 'message_status' => 'pending']);
+        $now = ['created_at' => now(), 'updated_at' => now()];
+        DB::table('content_subjects')->insert(['key' => 'g4-math', 'grade' => 4, 'subject' => 'math', 'shape' => 'UNITS', 'sort' => 0, 'data' => '{}'] + $now);
+        DB::table('content_lessons')->insert(['key' => 'g4-math/U1L1', 'subject_key' => 'g4-math', 'local_id' => 'U1L1', 'kind' => 'lesson', 'title' => 'درس', 'sort' => 0] + $now);
+        $version = DB::table('content_versions')->insertGetId(['lesson_key' => 'g4-math/U1L1', 'no' => 1, 'origin' => 'site', 'state' => 'published', 'payload' => '{"id":"U1L1","t":"درس"}', 'payload_hash' => hash('sha256', '{"id":"U1L1","t":"درس"}'."\n"), 'review_hash' => 'x'] + $now);
+        DB::table('content_lessons')->update(['site_version_id' => $version, 'live_version_id' => $version]);
         $doc = AuthoringDocument::create(['kind' => 'content', 'title' => 'حزمة', 'document' => ['version' => 'bustan-content-draft-v1', 'items' => []], 'counts' => [], 'revision' => 1, 'updated_by' => $admin->id]);
         $pub = ContentPublication::create(['document_id' => $doc->id, 'kind' => 'content', 'version' => 1, 'revision' => 1, 'title' => 'حزمة', 'payload' => ['items' => []], 'scope' => [], 'active' => false, 'published_by' => $admin->id]);
 
@@ -197,7 +205,7 @@ class RouteAccessTest extends TestCase
             ['guest' => null, 'disabled' => $off, 'parent' => $parent, 'student' => $kid->user, 'school-teacher' => $st, 'school-manager' => $mgr, 'other-school' => $otherMgr, 'teacher' => $teacher, 'admin' => $admin],
             [
                 'main' => ['student' => $child->id, 'classroom' => $class->id, 'user' => $parent->id, 'subscription' => $sub->id, 'question' => $q->id, 'pledge' => $pledge->id, 'report' => $report->id, 'group' => $error->id,
-                    'document' => $doc->id, 'publication' => $pub->id, 'school' => $s->id, 'type' => 'users', 'asset' => 'admin.css', 'subject' => 'g4-math', 'release' => 1],
+                    'document' => $doc->id, 'publication' => $pub->id, 'school' => $s->id, 'type' => 'users', 'asset' => 'admin.css', 'subject' => 'g4-math', 'release' => 1, 'lesson' => 'U1L1', 'version' => $version, 'path' => 'g4/math/core.js'],
                 'school' => ['school' => 'demo', 'section' => $sec->id, 'student' => $kid->id, 'hw' => $hw->id, 'quiz' => $quiz->id, 'attempt' => $attempt->id, 'challenge' => $challenge->id,
                     'code' => 'g4-math', 'name' => str_repeat('a', 32).'.webp'],
             ],

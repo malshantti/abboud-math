@@ -28,6 +28,7 @@ class LiveContentController extends Controller
 
         return view('manage.lessons', [
             'key' => $key, 'ready' => $ready, 'tree' => LiveContent::tree($key), 'active' => $active, 'status' => LiveContent::status($key), 'homework' => $this->homework($key),
+            'basics' => DB::table('content_lessons')->where('subject_key', $key)->whereNull('unit_id')->whereNull('removed_at')->orderBy('sort')->get(['local_id', 'title', 'site_version_id', 'live_version_id', 'draft_version_id']),
             'releases' => DB::table('content_releases as r')->leftJoin('users as u', 'u.id', '=', 'r.created_by')->where('r.subject_key', $key)->orderByDesc('r.no')
                 ->limit(30)->get(['r.id', 'r.no', 'r.note', 'r.active', 'r.created_at', 'r.activated_at', 'u.name']),
         ]);

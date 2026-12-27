@@ -11,6 +11,7 @@
 .lv-les>li{border-top:1px solid var(--line)}
 .lv-name{flex:1;min-width:0;overflow-wrap:anywhere}.lv-name small{color:var(--muted);display:inline-block;margin-inline-start:6px}
 .lv-hide{display:inline-flex;align-items:center;gap:7px;font-size:14px;white-space:nowrap;margin:0;cursor:pointer;min-height:36px}.lv-hide input{width:20px;height:20px;margin:0}
+.lv-ed{display:inline-flex;align-items:center;min-height:36px;padding:0 6px;font-weight:700}
 .lv-mv{display:inline-flex;gap:4px}.lv-mv button{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;padding:0;color:var(--ink2)}.lv-mv button:disabled{opacity:.3;cursor:default}.lv-mv svg{width:18px;height:18px}
 .is-off>.lv-name,.is-off>header .lv-name{text-decoration:line-through;color:var(--muted)}.lv-unit.is-off .lv-les{opacity:.5}
 .lv-rel{display:grid;gap:8px;margin:0;padding:0;list-style:none}.lv-rel li{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;border-top:1px solid var(--line);padding:10px 0}.lv-rel li:first-child{border-top:0}.lv-rel .grow{flex:1;min-width:180px}.lv-rel form{margin:0}
@@ -20,7 +21,7 @@
 @if ($key === null)
 <p class="empty card">لم تُستورد دروس الموقع إلى قاعدة البيانات بعد.</p>
 @else
-<p class="lead">أخفِ درسًا أو غيّر ترتيب الدروس، ثم انشر. تقدّم الأطفال محفوظ دائمًا: الدرس المخفي لا يظهر ولا يُحسب، وإن أظهرته عاد تقدّمه كما كان.</p>
+<p class="lead">عدّل درسًا، أو أخفِه، أو غيّر ترتيب الدروس ثم انشر. تقدّم الأطفال محفوظ دائمًا: الدرس المخفي لا يظهر ولا يُحسب، وإن أظهرته عاد تقدّمه كما كان.</p>
 @if (count($ready) > 1)
 <form class="filters" method="get" style="margin-bottom:14px"><div><label for="subject">المادة</label><select id="subject" name="subject">@foreach (collect($ready)->groupBy(fn ($k) => (int) substr($k, 1)) as $g => $keys)<optgroup label="{{ $ar::grade((int) $g) }}">@foreach ($keys as $k)<option value="{{ $k }}" @selected($k === $key)>{{ $ar::subject($k) }}</option>@endforeach</optgroup>@endforeach</select></div><div class="go"><button class="btn small" type="submit">عرض</button></div></form>
 @endif
@@ -52,7 +53,9 @@
     <header><input type="hidden" name="units[]" value="{{ $u['id'] }}">
       <span class="lv-name"><b>{{ $u['title'] }}</b><small><bdi dir="ltr">{{ $u['id'] }}</bdi></small>
         @if ($whole && collect($u['lessons'])->contains(fn ($l) => $l['version']))<span class="lv-badge">معدّل</span>@endif
+        @if ($whole && collect($u['lessons'])->contains(fn ($l) => $l['draft']))<span class="lv-badge warn">مسودة</span>@endif
         @if ($homework[$u['id']] ?? 0)<span class="lv-badge warn">واجبات مدرسية مفتوحة: {{ $ar::num($homework[$u['id']]) }}</span>@endif</span>
+      @if ($whole)<a class="lv-ed" href="{{ route('manage.lessons.edit', [$key, array_key_first($u['lessons'])]) }}" aria-label="عدّل: {{ $u['title'] }}">عدّل</a>@endif
       <label class="lv-hide"><input type="checkbox" name="hidden_units[]" value="{{ $u['id'] }}" @checked($off) data-off>أخفِ الوحدة</label>
       <span class="lv-mv"><button type="button" data-mv="-1" aria-label="قدّم الوحدة: {{ $u['title'] }}">@include('partials.admin-icon',['name'=>'up'])</button><button type="button" data-mv="1" aria-label="أخّر الوحدة: {{ $u['title'] }}">@include('partials.admin-icon',['name'=>'down'])</button></span>
     </header>
@@ -64,7 +67,9 @@
       <li class="@if ($l['hidden']) is-off @endif" data-row><input type="hidden" name="lessons[{{ $u['id'] }}][]" value="{{ $l['id'] }}">
         <span class="lv-name">{{ $l['title'] }}<small>@if ($l['page'])ص {{ $ar::num((int) $l['page'] >= 1000 ? (int) $l['page'] - 1000 : $l['page']) }} @endif<bdi dir="ltr">{{ $l['id'] }}</bdi></small>
           @if ($l['version'])<span class="lv-badge">معدّل</span>@endif
+          @if ($l['draft'])<span class="lv-badge warn">مسودة</span>@endif
           @if ($homework[$l['id']] ?? 0)<span class="lv-badge warn">واجبات مدرسية مفتوحة: {{ $ar::num($homework[$l['id']]) }}</span>@endif</span>
+        <a class="lv-ed" href="{{ route('manage.lessons.edit', [$key, $l['id']]) }}" aria-label="عدّل درس {{ $l['title'] }}">عدّل</a>
         <label class="lv-hide"><input type="checkbox" name="hidden_lessons[]" value="{{ $l['id'] }}" @checked($l['hidden']) data-off aria-label="أخفِ درس {{ $l['title'] }}">أخفِ</label>
         @if ($u['kind'] !== 'section')<span class="lv-mv"><button type="button" data-mv="-1" aria-label="قدّم درس {{ $l['title'] }}">@include('partials.admin-icon',['name'=>'up'])</button><button type="button" data-mv="1" aria-label="أخّر درس {{ $l['title'] }}">@include('partials.admin-icon',['name'=>'down'])</button></span>@endif
       </li>
@@ -77,6 +82,11 @@
 @endforeach
 <div class="savebar"><p id="lv-msg" role="status">يصل التعديل إلى الأطفال عند فتح المادة من جديد.</p><button class="btn" type="submit">@include('partials.admin-icon',['name'=>'globe'])انشر التعديل</button></div>
 </form>
+
+@if ($basics->count())
+<section class="card" style="margin-top:20px"><h2>الأساسيات</h2><p class="hint" style="margin-top:0">دروس تمهيدية خارج الوحدات. تُعدَّل ولا تُخفى.</p>
+<ul class="lv-rel">@foreach ($basics as $b)<li><span class="grow">{{ $b->title }} @if ($b->live_version_id !== $b->site_version_id)<span class="lv-badge">معدّل</span>@endif @if ($b->draft_version_id)<span class="lv-badge warn">مسودة</span>@endif</span><a class="lv-ed" href="{{ route('manage.lessons.edit', [$key, $b->local_id]) }}" aria-label="عدّل: {{ $b->title }}">عدّل</a></li>@endforeach</ul></section>
+@endif
 
 @if ($releases->count())
 <section class="card" style="margin-top:20px"><h2>@include('partials.admin-icon',['name'=>'clock'])الإصدارات السابقة</h2>

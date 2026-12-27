@@ -197,6 +197,13 @@ Route::prefix('admin/manage')->middleware(['auth', 'can:access-admin'])->group(f
         Route::post('lessons/{subject}/original', [$c, 'original'])->name('manage.lessons.original');
         Route::post('lessons/{subject}/rewrite', [$c, 'rewrite'])->name('manage.lessons.rewrite');
         Route::post('lessons/{subject}/releases/{release}', [$c, 'restore'])->whereNumber('release')->name('manage.lessons.restore');
+        $c = App\Http\Controllers\Admin\LessonEditorController::class;
+        Route::get('lessons/{subject}/edit/{lesson}', [$c, 'edit'])->name('manage.lessons.edit');
+        Route::post('lessons/{subject}/edit/{lesson}', [$c, 'save'])->name('manage.lessons.save');
+        Route::get('lessons/{subject}/edit/{lesson}/compare', [$c, 'compare'])->name('manage.lessons.compare');
+        Route::post('lessons/{subject}/edit/{lesson}/take', [$c, 'take'])->name('manage.lessons.take');
+        Route::post('lessons/{subject}/edit/{lesson}/publish', [$c, 'publish'])->name('manage.lessons.publish-one');
+        Route::get('try/{version}/{path}', [$c, 'try'])->whereNumber('version')->where('path', '.+')->name('manage.lessons.try');
         $k = App\Http\Controllers\Admin\KafalaAdminController::class;
         Route::get('kafala', [$k, 'index'])->name('manage.kafala');
         Route::get('kafala/export', [$k, 'export'])->name('manage.kafala.export');

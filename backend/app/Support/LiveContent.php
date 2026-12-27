@@ -56,7 +56,7 @@ class LiveContent
         $merged = self::merged($key);
         $part = null;
         $lessons = DB::table('content_lessons')->where('subject_key', $key)->whereNull('removed_at')->orderBy('sort')
-            ->get(['key', 'local_id', 'unit_id', 'title', 'book_page', 'hidden', 'kind', 'site_version_id', 'live_version_id'])->groupBy('unit_id');
+            ->get(['key', 'local_id', 'unit_id', 'title', 'book_page', 'hidden', 'kind', 'site_version_id', 'live_version_id', 'draft_version_id'])->groupBy('unit_id');
         $units = [];
         foreach (DB::table('content_units')->where('subject_key', $key)->whereNull('removed_at')->orderBy('sort')->get(['id', 'local_id', 'title', 'part', 'hidden']) as $u) {
             $rows = $free = [];
@@ -68,8 +68,9 @@ class LiveContent
 
                     continue;
                 }
-                $rows[$l->local_id] = ['id' => $l->local_id, 'title' => $l->title, 'page' => $l->book_page, 'hidden' => (bool) $l->hidden,
-                    'version' => (int) $l->live_version_id === (int) $l->site_version_id ? null : (int) $l->live_version_id];
+                $version = (int) $l->live_version_id === (int) $l->site_version_id ? null : (int) $l->live_version_id;
+                $rows[$l->local_id] = ['id' => $l->local_id, 'title' => ($version ? self::title($version) : null) ?? $l->title, 'page' => $l->book_page, 'hidden' => (bool) $l->hidden,
+                    'version' => $version, 'draft' => $l->draft_version_id !== null];
             }
             $kind = $lessons[$u->id][0]->kind ?? 'lesson'; // unit: the unit is one lesson. section: the page has a fixed order for them.
             $units[$u->local_id] = ['id' => $u->local_id, 'title' => $u->title, 'part' => $part, 'hidden' => (bool) $u->hidden, 'kind' => $kind, 'free' => $free,
@@ -244,6 +245,34 @@ class LiveContent
         });
     }
 
+    /** Publishes the draft of one lesson, on top of what is published now. */
+    public static function publishDraft(string $key, string $lesson, int $version, ?int $user = null): ?int
+    {
+        return self::change($key, null, function () use ($key, $lesson, $version, $user) {
+            $l = DB::table('content_lessons')->where('key', $key.'/'.$lesson)->whereNull('removed_at')->lockForUpdate()->first(['key', 'site_version_id', 'live_version_id', 'draft_version_id']);
+            if (! $l || (int) $l->draft_version_id !== $version) {
+                throw new RuntimeException('حُفظ تعديل آخر على هذا الدرس منذ فتحت الصفحة. راجعه ثم انشر.');
+            }
+            DB::table('content_versions')->where('id', $l->live_version_id)->update(['state' => 'archived', 'updated_at' => now()]);
+            DB::table('content_versions')->where('id', $version)->update(['state' => 'published', 'published_at' => now(), 'published_by' => $user, 'updated_at' => now()]);
+            DB::table('content_lessons')->where('key', $l->key)->update(['live_version_id' => $version, 'draft_version_id' => null, 'updated_at' => now()]);
+
+            return self::release($key, $user);
+        });
+    }
+
+    /** The published file as it would be with this version of the lesson, which is shown even if it is hidden. Nothing is saved. */
+    public static function preview(string $key, string $lesson, int $version): string
+    {
+        $l = DB::table('content_lessons as l')->leftJoin('content_units as u', 'u.id', '=', 'l.unit_id')->where('l.key', $key.'/'.$lesson)->first(['l.site_version_id', 'u.local_id as unit']);
+        $r = self::active($key);
+        $m = $r ? self::json($r->manifest) : ['hidden' => ['units' => [], 'lessons' => []], 'order' => [], 'lessons' => []];
+        $m['hidden'] = ['units' => array_values(array_diff($m['hidden']['units'], [$l->unit])), 'lessons' => array_values(array_diff($m['hidden']['lessons'], [$lesson]))];
+        $m['lessons'] = array_filter([$lesson => $version === (int) $l->site_version_id ? null : $version] + $m['lessons']);
+
+        return self::body($key, 0, $m);
+    }
+
     /** Writes the files of the active release again, if someone deleted or changed them. */
     public static function rewrite(string $key): void
     {
@@ -303,6 +332,8 @@ class LiveContent
                 DB::table('content_lessons')->where('key', $l->key)->update(['live_version_id' => $v, 'updated_at' => now()]);
             }
         }
+        // What is published is no draft.
+        DB::table('content_lessons')->where('subject_key', $key)->whereColumn('draft_version_id', 'live_version_id')->update(['draft_version_id' => null]);
     }
 
     // ———— The files ————
@@ -394,7 +425,7 @@ class LiveContent
             .'window.BUSTAN_LIVE_INDEX&&BUSTAN_LIVE_INDEX("'.self::hash($json).'",'.json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR).");\n";
     }
 
-    private static function title(int $version): ?string
+    public static function title(int $version): ?string
     {
         $p = json_decode((string) DB::table('content_versions')->where('id', $version)->value('payload'));
 
