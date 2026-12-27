@@ -56,6 +56,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('verify-resend', fn (Request $r) => [Limit::perMinutes(10, 3)->by('u'.$r->user()?->id), Limit::perDay(10)->by('u'.$r->user()?->id)]);
         RateLimiter::for('funnel', fn (Request $r) => [Limit::perMinute(60)->by('f'.$key($r)), Limit::perDay(3000)->by('f'.$key($r))]);
         RateLimiter::for('kafala', fn (Request $r) => [Limit::perMinute(6)->by('k'.$key($r)), Limit::perDay(30)->by('k'.$key($r))]);
+        // «أبلغ عن مشكلة»: five an hour for one device; a school shares one address, so the address gets more. The last limit protects the disk.
+        $device = fn (Request $r) => \App\Support\Funnel::visitorId($r) ?? $key($r).'|'.$r->userAgent();
+        $slow = fn () => response()->json(['message' => 'وصلتنا بلاغات كثيرة من هذا الجهاز. حاول بعد ساعة.'], 429);
+        RateLimiter::for('report', fn (Request $r) => [Limit::perHour(5)->by('rd'.$device($r))->response($slow), Limit::perHour(40)->by('ri'.$key($r))->response($slow), Limit::perDay(1500)->by('r-all')->response($slow)]);
+        RateLimiter::for('err', fn (Request $r) => [Limit::perHour(30)->by('ed'.$device($r)), Limit::perMinute(60)->by('ei'.$key($r)), Limit::perDay(20000)->by('e-all')]);
         RateLimiter::for('api-sync', fn (Request $r) => Limit::perMinute(120)->by($r->user()?->id ?: $key($r)));
 
         View::share('ar', new Ar);

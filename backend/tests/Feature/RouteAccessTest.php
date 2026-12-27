@@ -55,7 +55,7 @@ class RouteAccessTest extends TestCase
             'GET account/forgot-password', 'POST account/forgot-password', 'GET account/reset-password/{token}', 'POST account/reset-password',
             'GET account/verify/{id}/{hash}', 'GET password-reset/{token}', 'GET report/{token}',
             'GET api/site', 'GET api/session', 'GET api/push/key', 'GET api/public/prices', 'GET api/public/content', 'GET api/public/kafala',
-            'GET api/public/kafala/certificate/{token}', 'GET api/questions/{grade}/{subject}', 'POST api/kafala', 'POST api/t',
+            'GET api/public/kafala/certificate/{token}', 'GET api/questions/{grade}/{subject}', 'POST api/kafala', 'POST api/t', 'POST api/report', 'POST api/err',
             'POST setup/admin', 'POST setup/install', 'POST setup/migrate', 'GET storage/{path}', 'PUT storage/{path}',
             'GET s/{school}', 'GET s/{school}/logo', 'GET s/{school}/sections/{section}/names', 'POST s/{school}/child', 'POST s/{school}/staff',
             'POST s/{school}/logout', 'GET s/{school}/me.json',
@@ -98,6 +98,8 @@ class RouteAccessTest extends TestCase
             'GET admin/manage/settings', 'PUT admin/manage/settings', 'GET admin/manage/activity', 'GET admin/manage/export/{type}',
             'GET admin/manage/schools', 'POST admin/manage/schools', 'POST admin/manage/schools/{school}',
             'GET admin/manage/live', 'GET admin/manage/live/online', 'GET admin/manage/funnel', 'GET admin/manage/funnel/families/{user}',
+            'GET admin/manage/problems', 'GET admin/manage/problems/errors', 'POST admin/manage/problems/errors/{group}', 'GET admin/manage/problems/{report}/image',
+            'POST admin/manage/problems/{report}', 'DELETE admin/manage/problems/{report}',
             'GET admin/manage/kafala', 'GET admin/manage/kafala/export', 'POST admin/manage/kafala/{pledge}/confirm', 'POST admin/manage/kafala/{pledge}/allocate',
             'POST admin/manage/kafala/{pledge}/reject', 'POST admin/manage/kafala/{pledge}/message',
         ],
@@ -182,6 +184,8 @@ class RouteAccessTest extends TestCase
         $class->students()->attach($child->id);
         $sub = $parent->subscriptions()->save(new Subscription(['code' => 'T-1000', 'plan' => 'g6', 'plan_name' => 'السادس', 'price' => 1, 'currency' => 'شيكل', 'days' => 30, 'scope' => 'grade', 'gateway' => 'whatsapp', 'status' => 'pending']));
         $q = Question::create(['grade' => 6, 'subject' => 'math', 'lesson' => 'S1-1-1', 'lesson_title' => 'درس', 'q' => 'سؤال', 'choices' => [['t' => '1', 'ok' => true], ['t' => '2']], 'origin' => 'admin']);
+        $report = \App\Models\ProblemReport::create(['client_id' => 'route-access-test-1', 'source' => 'child', 'category' => 'answer', 'body' => 'الجواب خطأ']);
+        $error = \App\Models\ErrorGroup::create(['fingerprint' => sha1('x'), 'kind' => 'js', 'message' => 'x is not defined', 'first_seen' => now(), 'last_seen' => now()]);
         $pledge = KafalaPledge::create(['code' => 'KF-TEST-1', 'type' => 'student', 'tier' => 'seed', 'amount' => 15, 'currency' => 'دولار', 'seats' => 1, 'display_name' => 'سارة', 'country' => 'PS',
             'contact_phone' => '970599111222', 'contact_email' => 'sara@example.com', 'message' => '', 'consent_public' => true, 'status' => 'pending', 'message_status' => 'pending']);
         $doc = AuthoringDocument::create(['kind' => 'content', 'title' => 'حزمة', 'document' => ['version' => 'bustan-content-draft-v1', 'items' => []], 'counts' => [], 'revision' => 1, 'updated_by' => $admin->id]);
@@ -190,7 +194,7 @@ class RouteAccessTest extends TestCase
         return [
             ['guest' => null, 'disabled' => $off, 'parent' => $parent, 'student' => $kid->user, 'school-teacher' => $st, 'school-manager' => $mgr, 'other-school' => $otherMgr, 'teacher' => $teacher, 'admin' => $admin],
             [
-                'main' => ['student' => $child->id, 'classroom' => $class->id, 'user' => $parent->id, 'subscription' => $sub->id, 'question' => $q->id, 'pledge' => $pledge->id,
+                'main' => ['student' => $child->id, 'classroom' => $class->id, 'user' => $parent->id, 'subscription' => $sub->id, 'question' => $q->id, 'pledge' => $pledge->id, 'report' => $report->id, 'group' => $error->id,
                     'document' => $doc->id, 'publication' => $pub->id, 'school' => $s->id, 'type' => 'users', 'asset' => 'admin.css'],
                 'school' => ['school' => 'demo', 'section' => $sec->id, 'student' => $kid->id, 'hw' => $hw->id, 'quiz' => $quiz->id, 'attempt' => $attempt->id, 'challenge' => $challenge->id,
                     'code' => 'g4-math', 'name' => str_repeat('a', 32).'.webp'],
@@ -236,8 +240,8 @@ class RouteAccessTest extends TestCase
                 // Refused: 401/403, 404 where the page hides that the thing exists, or sent back to a sign-in page or to the user's own page.
                 $refused = in_array($res->getStatusCode(), [401, 403], true) || (in_array($kind, ['child', 'school-staff', 'school-manager'], true) && $res->getStatusCode() === 404)
                     || ($res->isRedirect() && preg_match('#/(account/login|login|account|s/[a-z]+|s/[a-z]+/me)(\?.*)?$#', $to) && ! str_ends_with($to, $url));
-                // Two pages answer 404 to the right role here: the file they are asked for does not exist in the test.
-                $ok = $in ? ! $refused && ($res->getStatusCode() < 400 || in_array($uri, ['s/{school}/media/{name}', 'admin/manage/media/usage'], true)) : $refused;
+                // Three pages answer 404 to the right role here: the file they are asked for does not exist in the test.
+                $ok = $in ? ! $refused && ($res->getStatusCode() < 400 || in_array($uri, ['s/{school}/media/{name}', 'admin/manage/media/usage', 'admin/manage/problems/{report}/image'], true)) : $refused;
                 if (! $ok) {
                     $wrong[] = "$role $route → ".$res->getStatusCode().($to ? ' '.$to : '').($in ? ' (should get in)' : ' (should be refused)');
                 }

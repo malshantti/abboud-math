@@ -18,7 +18,10 @@
 
 @can('manage-site')
 {{-- What needs the admin today comes first. Payment requests are handled right here: activate after the money arrives on WhatsApp, or reject. --}}
+@php($problems = \App\Support\Problems::counts())
 @php($todo = array_filter([
+  ['n' => count(\App\Support\Problems::alerts()), 'label' => 'دروس لا تفتح الآن عند الطلاب', 'hint' => 'ثلاثة أجهزة أو أكثر خلال ساعة', 'href' => route('manage.problems.errors', ['kind' => 'open']), 'icon' => 'alert', 'tone' => 't-red'],
+  ['n' => $problems['reports'], 'label' => 'بلاغات جديدة', 'hint' => 'أرسلها طلاب وأهل من صفحات الموقع', 'href' => route('manage.problems', ['status' => 'new']), 'icon' => 'megaphone', 'tone' => 't-sun'],
   ['n' => $stats['subs_expiring'], 'label' => 'اشتراكات تنتهي خلال 7 أيام', 'hint' => 'ذكّر العائلات بالتجديد', 'href' => route('manage.subscriptions', ['status' => 'expiring']), 'icon' => 'clock', 'tone' => 't-sun'],
   ['n' => count($audit['ids']), 'label' => 'سجلّات طلاب غير محسوبة', 'hint' => 'تجريبية أو مكرّرة أو قديمة: مراجعتها', 'href' => route('manage.students', ['owner' => 'review']), 'icon' => 'alert', 'tone' => 't-red'],
 ], fn ($t) => $t['n'] > 0))

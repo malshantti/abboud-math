@@ -27,12 +27,18 @@ class SchoolMedia
     /** Returns the stored file name, or an Arabic error message. */
     public static function store(int $schoolId, UploadedFile $f): array
     {
+        return self::write(self::dir($schoolId), $f);
+    }
+
+    /** Decodes the picture and writes it again as WebP into a private folder. $maxPixels limits the memory one upload may use. */
+    public static function write(string $dir, UploadedFile $f, int $maxPixels = 40_000_000): array
+    {
         $info = @getimagesize($f->getRealPath());
         if (! $info || ! in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP, IMAGETYPE_GIF], true)) {
             return ['error' => 'الملف ليس صورة مدعومة (JPG أو PNG أو WebP أو GIF).'];
         }
         [$w, $h] = $info;
-        if ($w < 8 || $h < 8 || $w * $h > 40_000_000) {
+        if ($w < 8 || $h < 8 || $w * $h > $maxPixels) {
             return ['error' => 'أبعاد الصورة غير مناسبة.'];
         }
         $src = @imagecreatefromstring((string) file_get_contents($f->getRealPath()));
@@ -47,9 +53,9 @@ class SchoolMedia
         imagesavealpha($dst, true);
         imagefill($dst, 0, 0, imagecolorallocatealpha($dst, 255, 255, 255, 127));
         imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
-        @mkdir(self::dir($schoolId), 0755, true);
+        @mkdir($dir, 0755, true);
         $name = bin2hex(random_bytes(16)).'.webp';
-        $ok = imagewebp($dst, self::dir($schoolId).'/'.$name, 80);
+        $ok = imagewebp($dst, $dir.'/'.$name, 80);
         imagedestroy($src);
         imagedestroy($dst);
 

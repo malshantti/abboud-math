@@ -30,6 +30,12 @@ Artisan::command('subscriptions:expire', function () {
 })->purpose('Expire ended subscriptions and stale pending requests');
 \Illuminate\Support\Facades\Schedule::command('subscriptions:expire')->hourly();
 
+// «البلاغات»: reports and screenshots older than 90 days, error details older than 30.
+Artisan::command('problems:prune', function () {
+    $this->info(json_encode(\App\Support\Problems::prune()));
+})->purpose('Delete old problem reports, screenshots and error events');
+\Illuminate\Support\Facades\Schedule::command('problems:prune')->daily();
+
 // استيراد عيّنات بنك الأسئلة (تُضاف غير مفعّلة، ولا تتكرر): php artisan questions:import database/data/questions-g6-math.json
 Artisan::command('questions:import {file} {--active}', function (string $file) {
     $path = str_starts_with($file, '/') ? $file : base_path($file);
