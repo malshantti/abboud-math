@@ -100,6 +100,30 @@
       set(v) { Object.defineProperty(root, name, { configurable: true, enumerable: true, writable: true, value: v }); run(v); } });
   }
 
+  /* التسجيلات الصوتية: نص غُيّرت كلماته لا يُقرأ عليه تسجيله القديم. تغيير التشكيل أو علامات الترقيم أو التنسيق لا يضرّ. */
+  const words = t => String(Array.isArray(t) ? t.join(' ') : t == null ? '' : t).replace(/<[^>]*>/g, ' ').replace(/&[a-z]+;/gi, ' ').normalize('NFC').replace(/[\u0610-\u061a\u0640\u064b-\u065f\u0670]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  /* الأول إلى الثالث: say في النص نفسه (ما يُقرأ، أو معرّف التسجيل)، ولا يبقى إلا مع نصّه في درس الموقع. في سؤال الاستماع (listen) هو السؤال نفسه فيبقى.
+     في الأول والثاني قد يكون التشكيل هو الدرس (بَ، بُ)، فتغييره تغيير. يعمل على نسخة، فالدرس المنشور كما هو. */
+  const line = o => 'b' in o ? words([o.h, o.b]) : String(o.text || o.prompt || o.label || '').replace(/[\u200b-\u200d]/g, '').replace(/\s+/g, ' ').trim();
+  function hush(now, d) {
+    const was = new Set(), each = (v, f) => { if (Array.isArray(v)) return v.map(x => each(x, f)); if (!isObj(v)) return v; const o = f(v); return { ...o, ...(Array.isArray(o.choices) ? { choices: each(o.choices, f) } : {}) }; };
+    const all = (l, f) => { const o = {}; for (const k of ['steps', 'tasks', 'guidedPractice', 'homeActivity']) if (l[k]) o[k] = each(l[k], f); return o; };
+    all(now, o => { if (o.say) was.add(o.say + '\n' + line(o)); return o; });
+    return { ...d, ...all(d, o => { if (!o.say || o.listen === true || was.has(o.say + '\n' + line(o))) return o; const t = { ...o }; delete t.say; return t; }) };
+  }
+  /* العربية من الرابع: معرّف التسجيل من رقم السطر، فينتقل التسجيل مع نصّه إن تغيّر رقمه. */
+  function voices(subject, id, now, d) {
+    const [unit, sec] = String(id).split(':'), a = now.section || now, b = d.section || d;
+    const [field, tag] = sec === undefined ? ['pts', 'gr'] : sec === 'read' ? ['paras', 'read'] : sec === 'grammar' ? ['pts', 'gr'] : sec === 'poem' ? [(a.verses || []).length ? 'verses' : 'lines', 'poem'] : [];
+    if (!field || !Array.isArray(a[field]) || !Array.isArray(b[field])) return null;
+    const lines = x => x.filter(t => t !== '*').map(t => String(t)), from = lines(a[field]), to = lines(b[field]), name = subject.replace('-arabic', 'ar') + '-' + unit + '-' + tag + '-';
+    return from.map(words).join('\n') === to.map(words).join('\n') ? null : all => {
+      const same = new Map(), near = new Map(); // بيتان بالكلمات نفسها وتشكيل مختلف: لكل منهما تسجيله
+      from.forEach((t, i) => { const f = own(all, name + i) ? all[name + i] : null; delete all[name + i]; if (f) { same.set(t, f); near.set(words(t), f); } });
+      to.forEach((t, i) => { const f = same.get(t) || near.get(words(t)); if (f) all[name + i] = f; });
+    };
+  }
+
   /* فهرس الدروس (learner-index.js) الذي تحسب منه الصفحة الرئيسية الدرس التالي ونسبة الإنجاز. */
   function patchIndex(d, x) {
     if (!d || !Array.isArray(d.l) || !isObj(x)) return;
@@ -115,7 +139,7 @@
     const lessons = isObj(d.lessons) ? d.lessons : {}, order = isObj(d.order) ? d.order : {}, hidden = isObj(d.hidden) ? d.hidden : {};
     const hideU = new Set((hidden.units || []).map(String)), hideL = new Set((hidden.lessons || []).map(String)), byUnit = isObj(order.lessons) ? order.lessons : {};
     /* نحسب النتيجة كلها أولًا، ثم نضعها دفعة واحدة. */
-    const changed = [], bank = {}, titles = {}, title = r => String(r.name() || '').replace(/\s+/g, ' ').trim();
+    const changed = [], bank = {}, titles = {}, spoken = [], title = r => String(r.name() || '').replace(/\s+/g, ' ').trim();
     for (const r of [...S.units.flatMap(p => p.rows), ...S.extra]) {
       if (!own(lessons, r.id)) continue;
       const x = lessons[r.id];
@@ -136,9 +160,10 @@
     for (const p of plan) if (!p.left.length && !own(state.names, p.id)) state.names[p.id] = title({ name: () => p.u.t || p.u.title || p.u.name });
     root.BUSTAN_LIVE_STATE = state;
 
-    for (const [r, data] of changed) { r.put(data); if (!S.fixed) titles[r.id] = title(r); }
+    for (const [r, data] of changed) { const v = /^g[4-8]-arabic$/.test(subject) ? voices(subject, r.id, r.now, data) : null; if (v) spoken.push(v); r.put(root.G3 || root.G1_COURSE ? hush(r.now, data) : data); if (!S.fixed) titles[r.id] = title(r); }
     S.keep(plan.filter(p => p.left.length), off);
 
+    if (spoken.length) when('AR_AUDIO', a => { if (isObj(a)) spoken.forEach(f => f(a)); });
     if (Object.keys(bank).length) when('QBANK', q => { if (isObj(q)) Object.assign(q, bank); });
     if (off.size) when('LAB', lab => {
       if (!lab || !Array.isArray(lab.items)) return;
