@@ -14,7 +14,7 @@ class LearningRulesTest extends TestCase
     public function test_defaults_are_public_and_neutral(): void
     {
         $r = $this->getJson('/api/site')->assertOk();
-        $r->assertJsonPath('rules.hidden', [])->assertJsonPath('rules.badges', true)->assertJsonPath('rules.points', 1);
+        $r->assertJsonPath('rules.hidden', [])->assertJsonPath('rules.badges', true)->assertJsonPath('rules.points', 1)->assertJsonPath('rules.report', true);
     }
 
     public function test_admin_hides_subjects_and_sets_badges_and_points(): void
@@ -30,6 +30,9 @@ class LearningRulesTest extends TestCase
         $rules = Setting::learningRules();
         $this->assertSame(['g1-life', 'g6-science'], $rules['hidden']);
         $this->assertFalse($rules['badges']);
+        $this->assertTrue($rules['report']);
+        $this->actingAs($u)->put('/admin/manage/settings', ['prices' => $prices, 'points_multiplier' => '2', 'session_minutes' => '60', 'problem_reports_enabled' => '0'])->assertSessionHasNoErrors();
+        $this->assertFalse(Setting::learningRules()['report']);
         $this->assertSame(2.0, $rules['points']);
         $this->assertSame('15', (string) Setting::plans()['g1-math']['price']);
         $this->actingAs($u)->put('/admin/manage/settings', ['prices' => $prices, 'points_multiplier' => '7'])->assertSessionHasErrors('points_multiplier');

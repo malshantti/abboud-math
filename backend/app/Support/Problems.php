@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\ErrorEvent;
 use App\Models\ErrorGroup;
 use App\Models\ProblemReport;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -24,6 +25,11 @@ class Problems
 
     /** Three devices within the hour: the admin sees it first thing on the dashboard. */
     public const ALERT_DEVICES = 3;
+
+    /** Emails about one page wait this long; and never more than this many in a day, whatever is sent to the public address. */
+    private const ALERT_EVERY_HOURS = 6;
+
+    private const ALERTS_PER_DAY = 5;
 
     /** Noise that no change on our side can fix. */
     private const IGNORE = '/^Script error\.?(\n|$)|ResizeObserver loop|(chrome|moz|safari-web)-extension:|Object Not Found Matching Id/i';
@@ -97,7 +103,8 @@ class Problems
         // Numbers, versions and quoted values differ from child to child: they do not make a new error.
         $same = preg_replace(['/\?v=[\w.\-]+/', '/([\'"«]).*?([\'"»])/u', '/\d+/'], ['', '$1$2', '#'], $message);
         $first = $stack ? preg_replace(['/\?v=[\w.\-]+/', '/:\d+/'], '', strtok(preg_replace('/^.*?\n(?=\s*at )/s', '', $stack), "\n") ?: '') : '';
-        $print = sha1(implode('|', [$kind, $kind === 'asset' ? preg_replace('/\?.*$/', '', $message) : $same, $first, $kind === 'open' ? $place['subject'].'/'.$place['lesson'] : '']));
+        // A page that does not open is one problem per lesson, whatever each browser calls the reason.
+        $print = sha1(implode('|', $kind === 'open' ? [$kind, '', '', $place['subject'].'/'.$place['lesson']] : [$kind, $kind === 'asset' ? preg_replace('/\?.*$/', '', $message) : $same, $first, '']));
         $deviceHash ??= str_repeat('0', 16);
 
         return DB::transaction(function () use ($kind, $message, $stack, $place, $print, $deviceHash, $ua) {
@@ -158,7 +165,31 @@ class Problems
     public static function alerts(): array
     {
         return rescue(fn () => ErrorGroup::where('kind', 'open')->whereIn('status', ProblemReport::OPEN)->where('last_seen', '>=', now()->subHour())->orderByDesc('last_seen')->limit(20)->get()
-            ->filter(fn ($g) => $g->events()->where('created_at', '>=', now()->subHour())->distinct()->count('device_hash') >= self::ALERT_DEVICES)->values()->all(), [], false);
+            ->filter(fn ($g) => self::devicesNow($g) >= self::ALERT_DEVICES)->values()->all(), [], false);
+    }
+
+    private static function devicesNow(ErrorGroup $g): int
+    {
+        return $g->events()->where('created_at', '>=', now()->subHour())->distinct()->count('device_hash');
+    }
+
+    /** The same alert by email to every admin. Never throws. */
+    public static function notify(ErrorGroup $g): void
+    {
+        rescue(function () use ($g) {
+            if ($g->kind !== 'open' || ! in_array($g->status, ProblemReport::OPEN, true) || ! MailCenter::enabled('problem_alert') || ($n = self::devicesNow($g)) < self::ALERT_DEVICES
+                || ! Cache::add('problems.alert.'.$g->id, 1, now()->addHours(self::ALERT_EVERY_HOURS))) {
+                return;
+            }
+            Cache::add($day = 'problems.alerts.'.now()->toDateString(), 0, now()->addDays(2));
+            if (Cache::increment($day) > self::ALERTS_PER_DAY) {
+                return;
+            }
+            $where = ($g->subject ? Ar::subject($g->subject) : 'صفحة '.$g->page).($g->lesson ? '، الدرس '.$g->lesson : '');
+            foreach (User::where('role', 'admin')->get() as $admin) {
+                MailCenter::send('problem_alert', $admin, route('manage.problems.errors'), extra: ['lesson' => $where, 'count' => Ar::num($n)]);
+            }
+        });
     }
 
     /** New reports and new errors: the number beside «البلاغات». Zero while the tables are missing. */

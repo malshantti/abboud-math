@@ -2,7 +2,7 @@
 @section('title', 'البلاغات')
 @php($M = \App\Models\ProblemReport::class)
 @php($tone = ['new' => 'bad', 'in_progress' => 'sky', 'fixed' => '', 'not_a_bug' => 'grey'])
-@php($labels = ['answer' => 'جواب الطالب', 'choice' => 'اختياره', 'step' => 'الخطوة', 'mode' => 'الوضع', 'engine' => 'المحرّك', 'theme' => 'المظهر', 'offline' => 'دون إنترنت'])
+@php($labels = ['q' => 'السؤال', 'options' => 'الخيارات', 'answer' => 'جواب الطالب', 'choice' => 'اختياره', 'step' => 'الخطوة', 'mode' => 'الوضع', 'engine' => 'المحرّك', 'theme' => 'المظهر', 'offline' => 'دون إنترنت'])
 @section('content')
 @include('manage.partials.problems-head')
 @if ($worst->isNotEmpty())
