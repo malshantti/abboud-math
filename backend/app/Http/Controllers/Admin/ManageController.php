@@ -86,7 +86,8 @@ class ManageController extends Controller
     {
         $q = User::query()->withCount('students')->where('role', '!=', 'school'); // school accounts live on the schools page
         if ($s = trim((string) $request->query('q'))) {
-            $q->where(fn ($w) => $w->where('name', 'like', "%$s%")->orWhere('email', 'like', "%$s%"));
+            $phone = User::normalizePhone($s);
+            $q->where(fn ($w) => $w->where('name', 'like', "%$s%")->orWhere('email', 'like', "%$s%")->when($phone, fn ($w) => $w->orWhere('phone', $phone)));
         }
         if (in_array($r = $request->query('role'), array_keys(User::ROLES), true)) {
             $q->where('role', $r);
@@ -160,7 +161,19 @@ class ManageController extends Controller
 
     public function passwordUser(Request $request, User $user): RedirectResponse
     {
+        if ($request->input('mode') === 'whatsapp') {
+            // For accounts made with a mobile number: a one-hour link the admin sends on WhatsApp, so the family picks its own password.
+            abort_if(! $user->phone || $user->isDisabled(), 422, 'لا يوجد رقم جوال في هذا الحساب، أو الحساب معطّل.');
+            $url = \App\Support\MailCenter::resetUrl($user, Password::createToken($user));
+            ActivityLog::record('user.password', $user->email, 'رابط لواتساب');
+
+            return back()->with('status', 'جهّزنا الرابط. انسخ الرسالة من بطاقة كلمة المرور وأرسلها في محادثة واتساب.')
+                ->with('reset_message', 'رابط تعيين كلمة مرور جديدة لحسابك في '.Setting::get('site_name').' (صالح مدة ساعة ولمرة واحدة، لا ترسله إلى أحد):'."\n".$url);
+        }
         if ($request->input('mode') === 'link') {
+            if (User::isPlaceholderEmail($user->email)) {
+                return back()->withErrors(['email' => 'هذا الحساب مسجّل برقم الجوال وليس له بريد. جهّز رابطًا لواتساب بدلًا من ذلك.']);
+            }
             Password::sendResetLink(['email' => $user->email]);
             ActivityLog::record('user.password', $user->email, 'رابط بالبريد');
 

@@ -203,6 +203,11 @@ class User extends Authenticatable
     }
 
     /** Families who sign up with a mobile number only get an internal placeholder email (never mailed). */
+    public function isSchoolStudent(): bool
+    {
+        return $this->role === 'school' && $this->school_role === 'student';
+    }
+
     public const PHONE_EMAIL_DOMAIN = 'phone.bustankids.invalid';
 
     public static function isPlaceholderEmail(?string $email): bool

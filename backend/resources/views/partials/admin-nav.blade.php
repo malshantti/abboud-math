@@ -31,5 +31,5 @@
   <a class="nav-item" href="{{ $w('quiz-builder') }}" @if($spa) data-view="quiz-builder" @endif>@include('partials.admin-icon',['name'=>'quiz'])<span>مصمم الاختبارات</span></a>
   <a class="nav-item" href="{{ $w('courses') }}" @if($spa) data-view="courses" @endif>@include('partials.admin-icon',['name'=>'globe'])<span>مواد الموقع</span></a>
   <a class="nav-item" href="{{ $w('students') }}" @if($spa) data-view="students" @endif>@include('partials.admin-icon',['name'=>'star'])<span>تقدّم الطلاب في المحتوى</span></a>
-  <a class="nav-item" href="{{ $w('accounts') }}" @if($spa) data-view="accounts" @endif>@include('partials.admin-icon',['name'=>'shield'])<span>المشرفون</span></a>
+  @can('manage-site')<a class="nav-item" href="{{ $w('accounts') }}" @if($spa) data-view="accounts" @endif>@include('partials.admin-icon',['name'=>'shield'])<span>المشرفون</span></a>@endcan
 </nav>

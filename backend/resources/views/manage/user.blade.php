@@ -7,7 +7,7 @@
   <form method="post" action="{{ route('manage.user.update', $user) }}">@csrf @method('put')
     <div class="field"><label for="name">الاسم</label><input id="name" name="name" value="{{ old('name', $user->name) }}" required maxlength="80"></div>
     <div class="field"><label for="email">البريد</label><input id="email" name="email" type="email" dir="ltr" value="{{ old('email', $user->email) }}" required></div>
-    <div class="field"><label for="role">الدور</label><select id="role" name="role">@foreach (\App\Models\User::ROLES as $k => $v)<option value="{{ $k }}" @selected(($user->isAdminRole() ? 'admin' : $user->role) === $k)>{{ $v }}</option>@endforeach</select><p class="hint">المعلّم يرى لوحة المعلومات والطلاب والمحتوى فقط.</p></div>
+    <div class="field"><label for="role">الدور</label><select id="role" name="role">@foreach (\App\Models\User::ROLES as $k => $v)<option value="{{ $k }}" @selected(($user->isAdminRole() ? 'admin' : $user->role) === $k)>{{ $v }}</option>@endforeach</select><p class="hint">المعلّم يرى صفوفه وطلابها، ويكتب مسودات المحتوى. النشر للطلاب للمشرف فقط.</p></div>
     <button class="btn" type="submit">حفظ</button>
   </form>
   <p class="hint">التسجيل: {{ $ar::when($user->created_at) }} — آخر دخول: {{ $ar::when($user->last_login_at) }}</p>
@@ -21,7 +21,16 @@
     <p style="margin:0 0 8px"><b>تفعيل البريد:</b> @if($user->email_verified_at)<span class="chip">مفعّل</span> <small class="hint">{{ $ar::when($user->email_verified_at, true, 'Asia/Hebron') }}</small>@else<span class="chip warn">غير مفعّل</span>@endif</p>
     @unless($user->email_verified_at)<form method="post" action="{{ route('manage.user.verify', $user) }}" onsubmit="return confirm('تعليم بريد هذا المستخدم مفعّلًا؟')">@csrf<button class="btn small" type="submit">@include('partials.admin-icon',['name'=>'check'])تعليم البريد مفعّلًا</button></form>@endunless
   </div>
+  @if ($user->phone)
+  <div style="margin-top:16px;padding-top:14px;border-top:2px dashed var(--line)">
+    <p style="margin:0 0 8px"><b>نسي كلمة المرور؟</b> رقم الجوال المسجّل: <bdi dir="ltr">{{ $user->phone }}</bdi>. أرسل الرابط فقط إن راسلك من هذا الرقم نفسه.</p>
+    <form method="post" action="{{ route('manage.user.password', $user) }}">@csrf<input type="hidden" name="mode" value="whatsapp"><button class="btn small" type="submit">جهّز رابطًا لواتساب</button></form>
+    @if (session('reset_message'))<label for="resetMsg" style="display:block;margin-top:12px">الرسالة (انسخها والصقها في المحادثة)</label><textarea id="resetMsg" rows="5" readonly onclick="this.select()" style="width:100%">{{ session('reset_message') }}</textarea>@endif
+  </div>
+  @endif
+  @unless (\App\Models\User::isPlaceholderEmail($user->email))
   <form method="post" action="{{ route('manage.user.password', $user) }}" style="margin-top:16px">@csrf<input type="hidden" name="mode" value="link"><button class="btn ghost small" type="submit">إرسال رابط إعادة التعيين بالبريد</button></form>
+  @endunless
   <form method="post" action="{{ route('manage.user.password', $user) }}" class="row" style="margin-top:12px">@csrf
     <div style="flex:1"><label for="pw">كلمة مرور جديدة يدويًا</label><input id="pw" name="password" type="text" dir="ltr" minlength="8" maxlength="72" autocomplete="off"></div><button class="btn small" type="submit" style="align-self:end">تعيين</button>
   </form>

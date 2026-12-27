@@ -264,15 +264,22 @@ class AuthController extends Controller
 
     public function forgotForm(): View
     {
-        return view('account.forgot');
+        // Accounts made with a mobile number only have no mailbox: they ask the administration on WhatsApp.
+        $text = 'مرحبًا، نسيت كلمة المرور لحسابي في '.Setting::get('site_name').'. رقم الجوال المسجّل في الحساب: ';
+
+        return view('account.forgot', ['whatsapp' => 'https://wa.me/'.MailCenter::whatsapp().'?text='.rawurlencode($text)]);
     }
 
     public function sendResetLink(Request $request): RedirectResponse
     {
         $this->lower($request);
+        $raw = (string) $request->input('email');
+        if (! str_contains($raw, '@') && User::normalizePhone($raw)) { // said to everyone, whether or not the number is registered
+            throw ValidationException::withMessages(['email' => 'الرابط يُرسل إلى البريد الإلكتروني فقط. إن سجّلت برقم الجوال فاستعد كلمة المرور عبر واتساب من الزر في الأسفل.']);
+        }
         $data = $request->validate(['email' => ['required', 'string', 'email', 'max:255']], self::MESSAGES);
         $user = User::where('email', $data['email'])->first();
-        if ($user && ! $user->isDisabled()) {
+        if ($user && ! $user->isDisabled() && ! User::isPlaceholderEmail($user->email)) {
             Password::sendResetLink(['email' => $data['email']]);
         }
 
