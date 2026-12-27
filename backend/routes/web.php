@@ -88,6 +88,10 @@ Route::get('/password-reset/{token}', fn (string $token) => redirect()->route('a
 // ---- Family journey beacon (fire-and-forget from the static site; no CSRF, rate-limited, no personal data) ----
 Route::post('/api/t', [App\Http\Controllers\Api\FunnelController::class, 'store'])->middleware('throttle:funnel')->name('funnel.beacon');
 
+// ---- «أبلغ عن مشكلة» and automatic errors from the static site (no account, no CSRF token, rate-limited) ----
+Route::post('/api/report', [App\Http\Controllers\Api\ProblemController::class, 'report'])->middleware('throttle:report')->name('problems.report');
+Route::post('/api/err', [App\Http\Controllers\Api\ProblemController::class, 'errors'])->middleware('throttle:err')->name('problems.errors');
+
 // ---- Progress sync API for the static site (same origin: /admin-api/api/...) ----
 Route::prefix('api')->middleware('throttle:api-sync')->group(function () {
     Route::get('site', [SyncController::class, 'site']);
@@ -180,6 +184,13 @@ Route::prefix('admin/manage')->middleware(['auth', 'can:access-admin'])->group(f
         Route::get('live/online', [App\Http\Controllers\Admin\LiveController::class, 'online'])->middleware('throttle:60,1')->name('manage.live.online');
         Route::get('funnel', [App\Http\Controllers\Admin\FunnelController::class, 'index'])->name('manage.funnel');
         Route::get('funnel/families/{user}', [App\Http\Controllers\Admin\FunnelController::class, 'family'])->whereNumber('user')->name('manage.funnel.family');
+        $p = App\Http\Controllers\Admin\ProblemAdminController::class;
+        Route::get('problems', [$p, 'index'])->name('manage.problems');
+        Route::get('problems/errors', [$p, 'errors'])->name('manage.problems.errors');
+        Route::post('problems/errors/{group}', [$p, 'updateError'])->whereNumber('group')->name('manage.problems.error');
+        Route::get('problems/{report}/image', [$p, 'image'])->whereNumber('report')->name('manage.problems.image');
+        Route::post('problems/{report}', [$p, 'update'])->whereNumber('report')->name('manage.problems.update');
+        Route::delete('problems/{report}', [$p, 'destroy'])->whereNumber('report')->name('manage.problems.destroy');
         $k = App\Http\Controllers\Admin\KafalaAdminController::class;
         Route::get('kafala', [$k, 'index'])->name('manage.kafala');
         Route::get('kafala/export', [$k, 'export'])->name('manage.kafala.export');
