@@ -78,6 +78,51 @@ class SchoolProgressFamiliesTest extends TestCase
         $this->assertSame(['U3' => 80], Ar::doneItems('bustan_g6_english_v1', $one));
     }
 
+    /** Grade 1 Arabic: the bank kept the ids of lessons the site had replaced (ar-p1-2-word-v2 is ar-p1-2-word-v3 now). */
+    public function test_g1_arabic_homework_opens_and_counts_the_current_lesson(): void
+    {
+        [$t, $sec, $kids] = $this->section(1);
+        $first = SchoolTasks::bank('g1-arabic')[0]['les'][0]['id'];
+        $hw = $this->homework($t, $sec, 'g1-arabic', [$first]);
+        // the child finishes «أقرأ كلمة» of the letter د in the site: early.js saves the id the lesson has there
+        $kids[0]->progress()->create(['key' => 'bustan_g1_arabic_v1', 'value' => json_encode(['version' => 1, 'completed' => ['ar-p1-2-word-v3' => ['at' => '2026-12-20T10:00:00Z', 'attempts' => 1]], 'rounds' => 1, 'last' => null])]);
+        $rows = collect(SchoolTasks::homeworkRows($hw, SchoolStats::section($sec)['rows']))->keyBy('id');
+        $this->assertSame('done', $rows[$kids[0]->id]['state']);
+        $this->assertSame('todo', $rows[$kids[1]->id]['state']);
+        $this->assertSame(['ar-p1-2-word-v3'], $hw->items);
+        // the link is the one the grade 1 page understands (tests/school-bank.cjs opens every one of them)
+        foreach (['g1-arabic', 'g1-english'] as $code) {
+            foreach (array_keys(array_filter(SchoolTasks::lessons($code), fn ($l) => isset($l['n']) && empty($l['legacy']))) as $id) {
+                $this->assertStringEndsWith('next='.rawurlencode(str_replace('-', '/', $code).'/#/home?l='.$id), SchoolTasks::link($code, $id));
+            }
+        }
+    }
+
+    public function test_homework_saved_with_an_old_lesson_id_is_kept_and_read_as_the_current_lesson(): void
+    {
+        [$t, $sec, $kids] = $this->section(1);
+        $items = ['ar-p1-2-word-v2', 'ar-help-reading-v2', 'ar-p2-1-book-language-v2'];
+        $hw = SchoolHomework::create(['school_id' => $sec->school_id, 'school_section_id' => $sec->id, 'teacher_id' => $t->id, 'subject' => 'g1-arabic',
+            'title' => 'واجب قديم', 'items' => $items, 'due_at' => now()->addDay(), 'is_test' => true]);
+        $done = fn (array $ids) => json_encode(['version' => 1, 'completed' => array_fill_keys($ids, ['at' => '2026-12-20T10:00:00Z', 'attempts' => 1])]);
+        $kids[0]->progress()->create(['key' => 'bustan_g1_arabic_v1', 'value' => $done(['ar-p1-2-word-v3', 'ar-help-reading-v4', 'ar-p2-1-book-language-v2'])]);
+        // finished while the lesson still had its old id: it stays finished
+        $kids[1]->progress()->create(['key' => 'bustan_g1_arabic_v1', 'value' => $done(['ar-p1-2-word-v2'])]);
+        $rows = collect(SchoolTasks::homeworkRows($hw, SchoolStats::section($sec)['rows']))->keyBy('id');
+        $this->assertSame(array_fill_keys($items, 100), $rows[$kids[0]->id]['items']);
+        $this->assertSame('done', $rows[$kids[0]->id]['state']);
+        $this->assertSame([100, null, null], array_values($rows[$kids[1]->id]['items']));
+        // both sides see the lesson's name, and the child's button opens the current lesson
+        $this->actingAs($t)->get('/s/demo/panel/sections/'.$sec->id.'/homework/'.$hw->id)->assertOk()->assertSee('أقرأ كلمة')->assertDontSee('ar-p1-2-word-v2');
+        $this->actingAs($kids[1]->user)->get('/s/demo/me')->assertOk()->assertSee('أقرأ وأفهم')->assertDontSee('ar-help-reading-v2')
+            ->assertSee(rawurlencode('g1/arabic/#/home?l=ar-p1-2-word-v3'), false)->assertSee(rawurlencode('g1/arabic/#/home?l=ar-help-reading-v4'), false);
+        $this->assertSame($items, $hw->fresh()->items); // what the teacher saved is not rewritten
+        // a page the teacher opened before the update still sends the old id
+        $new = $this->homework($t, $sec, 'g1-arabic', ['ar-p1-2-word-v2', 'ar-p1-2-word-v3', 'ar-p1-3-word-v2']);
+        $this->assertSame(['ar-p1-2-word-v3', 'ar-p1-3-word-v3'], $new->items);
+        $this->assertSame(['ar-p1-2-word-v3'], array_column(SchoolTasks::buildQuestions('g1-arabic', ['ar-p1-2-word-v2|0'], []), 'lesson'));
+    }
+
     public function test_progress_numbers_for_each_engine_family(): void
     {
         // early g1: completed{} (foundation lessons are not counted against the book lessons)

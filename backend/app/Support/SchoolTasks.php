@@ -55,6 +55,11 @@ class SchoolTasks
                 $out[$l['id']] = ['t' => $l['t'], 'u' => $u['t'], 'n' => count($l['q'])];
             }
         }
+        foreach (self::RENAMED[$code] ?? [] as $old => $id) {
+            if (isset($out[$id])) {
+                $out[$old] = ['legacy' => true] + $out[$id];
+            }
+        }
 
         return $out;
     }
@@ -78,9 +83,40 @@ class SchoolTasks
     /** Bank lesson → the app's own progress key: L1 is the reading lesson's vocabulary (its quiz P1U1:read), L2 the grammar quiz, L3 the poem's vocabulary (P1U1:poem). */
     public const AR_UI7_SECTIONS = ['L1' => ['read'], 'L2' => ['grammar'], 'L3' => ['poem']];
 
+    /**
+     * Lessons the site rewrote under a new id: the id the bank had → the lesson there now, with the same place, title and page.
+     * Homework keeps the id it was saved with, so an old id is changed here when it is read, never in the database.
+     * tests/school-bank.cjs fails when the bank names a lesson the site no longer has: its old id goes here.
+     */
+    public const RENAMED = [
+        'g1-arabic' => [
+            'ar-p1-2-word-v2' => 'ar-p1-2-word-v3', 'ar-p1-3-word-v2' => 'ar-p1-3-word-v3',
+            'ar-p1-4-word-v2' => 'ar-p1-4-word-v3', 'ar-p1-5-word-v2' => 'ar-p1-5-word-v3',
+            'ar-p1-7-word-v2' => 'ar-p1-7-word-v3', 'ar-p1-8-word-v2' => 'ar-p1-8-word-v3',
+            'ar-p1-9-word-v2' => 'ar-p1-9-word-v3', 'ar-p1-10-word-v2' => 'ar-p1-10-word-v3',
+            'ar-p1-11-word-v2' => 'ar-p1-11-word-v3', 'ar-p1-12-word-v2' => 'ar-p1-12-word-v3',
+            'ar-p1-13-word-v2' => 'ar-p1-13-word-v3', 'ar-p1-14-word-v2' => 'ar-p1-14-word-v3',
+            'ar-p1-15-word-v2' => 'ar-p1-15-word-v3', 'ar-p1-16-word-v2' => 'ar-p1-16-word-v3',
+            'ar-p1-18-word-v2' => 'ar-p1-18-word-v3', 'ar-p2-1-word-v2' => 'ar-p2-1-word-v3',
+            'ar-p2-2-word-v2' => 'ar-p2-2-word-v3', 'ar-p2-4-word-v2' => 'ar-p2-4-word-v3',
+            'ar-p2-5-word-v2' => 'ar-p2-5-word-v3', 'ar-p2-6-word-v2' => 'ar-p2-6-word-v3',
+            'ar-p2-7-word-v2' => 'ar-p2-7-word-v3', 'ar-p2-8-word-v2' => 'ar-p2-8-word-v3',
+            'ar-p2-9-word-v2' => 'ar-p2-9-word-v3', 'ar-help-reading-v2' => 'ar-help-reading-v4',
+            'ar-country-reading-v2' => 'ar-country-reading-v3', 'ar-water-reading-v2' => 'ar-water-reading-v3',
+            'ar-butterfly-reading-v2' => 'ar-butterfly-reading-v3', 'ar-monkey-reading-v2' => 'ar-monkey-reading-v3',
+        ],
+    ];
+
+    /** The id this lesson has in the bank and the site now. */
+    public static function current(string $code, string $item): string
+    {
+        return self::RENAMED[$code][$item] ?? $item;
+    }
+
     /** Bank lesson → the id of that lesson in the site's content, which the panel hides: P1U1L2 → P1U1:grammar, and U3L1 → U3 in ui7 English. */
     public static function siteLesson(string $code, string $item): string
     {
+        $item = self::current($code, $item);
         if (in_array($code, self::AR_UI7, true) && preg_match('/^(P\d+U\d+)(L[123])$/', $item, $m)) {
             return $m[1].':'.self::AR_UI7_SECTIONS[$m[2]][0];
         }
@@ -100,10 +136,13 @@ class SchoolTasks
     public static function link(string $code, string $item): string
     {
         [$g, $s] = explode('-', $code, 2);
+        $item = self::current($code, $item);
         if (str_starts_with($item, 'T:') && in_array($code, self::AR_UI7, true)) {
             $hash = '#/u/'.substr($item, 2);       // ui7 Arabic: an older «unit test» item opens the unit
         } elseif (str_starts_with($item, 'T:')) {
             $hash = (self::UI7_QUIZ[$code] ?? '#/test/').substr($item, 2);
+        } elseif ($g === 'g1' || $g === 'g2') {
+            $hash = '#/home?l='.$item;              // early.js opens a lesson from its home page only
         } elseif ($code === 'g6-math' || $code === 'g8-math') {
             $hash = '#/lesson/'.$item;              // ui7 math routes lessons as #/lesson/S1-1-1
         } elseif (in_array($code, self::AR_UI7, true) && preg_match('/^(P\d+U\d+)(L[123])$/', $item, $m)) {
@@ -144,7 +183,8 @@ class SchoolTasks
             foreach ($hw->items as $it) {
                 // ui7 English keeps progress per unit: bank lesson U3L1 is done when unit U3 is (Ar::doneItems).
                 $unit = in_array($hw->subject, ['g6-english', 'g8-english'], true) && preg_match('/^(U\d+)L\d+$/', (string) $it, $m) ? $m[1] : null;
-                $items[$it] = isset($ids[$it]) ? (int) $ids[$it] : ($unit !== null && isset($ids[$unit]) ? (int) $ids[$unit] : null);
+                $now = $unit ?? self::current($hw->subject, (string) $it); // the old id counts too, for a child who finished it then
+                $items[$it] = isset($ids[$it]) ? (int) $ids[$it] : (isset($ids[$now]) ? (int) $ids[$now] : null);
                 if ($items[$it] === null && $arUnits) {
                     // ui7 Arabic: bank lesson P1U1L1 is done when the app's section quiz (P1U1:read) is; an older «unit test»
                     // item T:P1U1 is done when every bank lesson of the unit is, with their average score.
@@ -190,6 +230,7 @@ class SchoolTasks
         $qs = [];
         foreach (array_unique($picked) as $p) {
             [$lid, $i] = array_pad(explode('|', (string) $p, 2), 2, null);
+            $lid = self::current($code, $lid);
             $x = $lessons[$lid]['q'][(int) $i] ?? null;
             if ($x && ctype_digit((string) $i)) {
                 $qs[] = ['src' => 'bank', 'type' => 'mcq', 'lesson' => $lid, 'lt' => $lessons[$lid]['t'], 'pg' => $x[3], 'q' => $x[0], 'o' => array_values($x[1]), 'a' => (int) $x[2]];
