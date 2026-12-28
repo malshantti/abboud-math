@@ -66,6 +66,9 @@ class Setting extends Model
         // «أبلغ عن مشكلة» in the lessons and the automatic errors of the site (problem.js). Off = nothing is shown or sent.
         'problem_reports_enabled' => '1',
         'answers_enabled' => '1',
+        // قريتي (phase 1, grade 3 math): off by default. With village_accounts empty it opens for every account; otherwise only for the listed emails (one per line). Staff always see it.
+        'village_enabled' => '0',
+        'village_accounts' => '',
         'points_multiplier' => '1',
         // Payment
         'whatsapp_template' => "السلام عليكم، أرغب في الاشتراك في {site}.\nالاسم: {parent}\nالبريد الإلكتروني: {email}\nالطالب: {student}\nالمواد المطلوبة:\n{subjects}\nالمجموع: {total}\nرمز الطلب: {code}",

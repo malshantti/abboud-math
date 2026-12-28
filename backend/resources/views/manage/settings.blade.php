@@ -422,6 +422,10 @@ details.tool[open]{padding-bottom:16px}
   <div class="card"><h3>البلاغات</h3>
     <label class="sw"><span><b>زر «أبلغ عن مشكلة»</b><small>يظهر في كل الدروس والمختبرات والتحديات، ومعه تسجيل أخطاء الصفحات وحدها. عند الإيقاف يختفي الزر، ويتوقف التسجيل عند أول اتصال لكل جهاز، دون رفع ملفات.</small></span><span class="tg"><input type="checkbox" name="problem_reports_enabled" value="1" @checked($on('problem_reports_enabled'))><i></i></span></label>
   </div>
+  <div class="card"><h3>قريتي (تجربة)</h3>
+    <label class="sw"><span><b>تجربة «قريتي» لرياضيات الصف الثالث</b><small>لعبة القرية في <code dir="ltr">/qaryati/</code>: كل درس متقن بيعطي حجار، والمراجعة المتأخرة بتبيّن على المباني. الموارد بتنحسب من تقدّم الطفل المحفوظ، والجهاز ما بيقدر يزيدها. عند الإيقاف بتختفي اللعبة ويضل التقدّم كما هو.</small></span><span class="tg"><input type="checkbox" name="village_enabled" value="1" @checked($on('village_enabled'))><i></i></span></label>
+    <div class="field"><label for="village_accounts">حسابات التجربة (بريد لكل سطر)</label><textarea id="village_accounts" name="village_accounts" rows="4" dir="ltr" maxlength="4000" class="@error('village_accounts') is-bad @enderror">{{ $v('village_accounts') }}</textarea><p class="hint">فاضي يعني كل الحسابات. حسابات الإدارة بتشوف اللعبة دايمًا.</p></div>
+  </div>
   <div class="card"><h3>إجابات الطلاب</h3>
     <label class="sw"><span><b>تسجيل الإجابات</b><small>إجابات الطلاب المسجّلين في الدروس تصل إلى الخادم على دفعات، ومنها يعرف المعلم المهارة الضعيفة وأصعب الأسئلة. تُحذف بعد ٩٠ يومًا وتبقى الأرقام المجموعة. عند الإيقاف يتوقف الإرسال عند أول اتصال لكل جهاز، ولا يتأثر حفظ التقدّم.</small></span><span class="tg"><input type="checkbox" name="answers_enabled" value="1" @checked($on('answers_enabled'))><i></i></span></label>
   </div>

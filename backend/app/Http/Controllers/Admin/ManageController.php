@@ -402,9 +402,10 @@ class ManageController extends Controller
         'subjects_hidden' => 'المواد المخفية', 'badges_enabled' => 'إظهار الشارات', 'problem_reports_enabled' => 'زر الإبلاغ عن مشكلة', 'answers_enabled' => 'تسجيل إجابات الطلاب', 'push_enabled' => 'تذكير يومي بالإشعارات', 'points_multiplier' => 'مضاعف النقاط',
         'kafala_enabled' => 'استقبال الكفالات', 'kafala_tiers' => 'مستويات الكفالة', 'kafala_payment_methods' => 'طرق دفع الكفالة', 'kafala_breakdown' => 'وين بتروح كفالتك',
         'kafala_faq' => 'أسئلة الكفالة', 'kafala_whatsapp' => 'واتساب الكفالات',
+        'village_enabled' => 'تجربة «قريتي»', 'village_accounts' => 'حسابات تجربة «قريتي»',
     ];
 
-    private const FLAGS = ['payments_enabled', 'gating_enabled', 'auto_expire', 'announcement_active', 'registration_open', 'single_device', 'voice_enabled', 'voice_autoplay', 'maintenance_on', 'badges_enabled', 'problem_reports_enabled', 'answers_enabled', 'push_enabled', 'kafala_enabled'];
+    private const FLAGS = ['payments_enabled', 'gating_enabled', 'auto_expire', 'announcement_active', 'registration_open', 'single_device', 'voice_enabled', 'voice_autoplay', 'maintenance_on', 'badges_enabled', 'problem_reports_enabled', 'answers_enabled', 'push_enabled', 'kafala_enabled', 'village_enabled'];
 
     public function updateSettings(Request $request): RedirectResponse
     {
@@ -431,6 +432,7 @@ class ManageController extends Controller
             'points_multiplier' => ['required', Rule::in(Setting::POINT_STEPS)],
             'kafala_tiers' => $text(3000), 'kafala_payment_methods' => $text(3000), 'kafala_breakdown' => $text(1000), 'kafala_faq' => $text(6000),
             'kafala_whatsapp' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9 ]{8,20}$/'],
+            'village_accounts' => $text(4000),
         ];
         $attrs = self::SETTING_LABELS + [
             'grade_prices.*.price' => 'السعر', 'grade_prices.*.days' => 'مدة الاشتراك', 'faq.*.q' => 'السؤال', 'faq.*.a' => 'الجواب', 'extra.*' => 'رمز المادة',
@@ -534,6 +536,7 @@ class ManageController extends Controller
             'kafala_tiers' => str_replace("\r\n", "\n", trim((string) $data['kafala_tiers'])), 'kafala_payment_methods' => str_replace("\r\n", "\n", trim((string) $data['kafala_payment_methods'])),
             'kafala_breakdown' => str_replace("\r\n", "\n", trim((string) $data['kafala_breakdown'])), 'kafala_faq' => str_replace("\r\n", "\n", trim((string) $data['kafala_faq'])),
             'kafala_whatsapp' => preg_replace('/\D+/', '', (string) $data['kafala_whatsapp']),
+            'village_accounts' => implode("\n", array_values(array_unique(array_filter(array_map(fn ($l) => mb_strtolower(trim($l)), preg_split('/[\r\n,]+/', (string) ($data['village_accounts'] ?? '')) ?: []))))),
         ];
         if (isset($data['grade_prices'])) {
             $values['grade_prices'] = implode("\n", $gradeLines);

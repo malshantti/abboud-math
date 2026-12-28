@@ -71,7 +71,7 @@ class RouteAccessTest extends TestCase
             'PUT account/students/{student}', 'DELETE account/students/{student}', 'POST account/students/{student}/join',
             'DELETE account/students/{student}/classes/{classroom}', 'GET account/students/{student}/report',
             'POST account/students/{student}/report/share', 'DELETE account/students/{student}/report/share',
-            'GET api/students/{student}/progress', 'PUT api/students/{student}/progress', 'POST api/students/{student}/import', 'POST api/students/{student}/answers',
+            'GET api/students/{student}/progress', 'GET api/students/{student}/village', 'PUT api/students/{student}/progress', 'POST api/students/{student}/import', 'POST api/students/{student}/answers',
             'POST api/students/{student}/pin', 'POST api/students/{student}/pin/verify',
         ],
         'team' => [

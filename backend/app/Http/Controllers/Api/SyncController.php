@@ -73,7 +73,7 @@ class SyncController extends Controller
             'authenticated' => true,
             'pin_required' => (bool) config('app.child_pin'),
             'user' => ['name' => $user->name, 'email' => $user->email],
-            'access' => ['allowed' => $access['access'], 'kind' => $access['kind'], 'ends_at' => $access['ends_at']?->toIso8601String(), 'days_left' => $access['ends_at'] ? max(1, (int) ceil(($access['ends_at']->getTimestamp() - now()->getTimestamp()) / 86400)) : null, 'subjects' => $access['subjects'], 'expiring' => Access::expiringSoon($user)],
+            'access' => ['allowed' => $access['access'], 'kind' => $access['kind'], 'ends_at' => $access['ends_at']?->toIso8601String(), 'days_left' => $access['ends_at'] ? max(1, (int) ceil(($access['ends_at']->getTimestamp() - now()->getTimestamp()) / 86400)) : null, 'subjects' => $access['subjects'], 'expiring' => Access::expiringSoon($user), 'village' => \App\Support\Village::on($user)],
             // The only students a device may show: the ones the parent registered on the account page.
             'students' => $user->students()->orderBy('id')->get()->map(fn (Student $s) => $s->toApi($access))->values(),
             // Gift month notice (null unless gift_notice_on and the family has an undismissed gift).
@@ -238,6 +238,7 @@ class SyncController extends Controller
             // keys, the grade (fixed by the parent), subjects without grade + entitlement, and values that are too large,
             // not strings, or without a change time.
             if (! in_array($key, Ar::SYNC_KEYS, true) || $key === 'bustan_grade' || ($code !== null && ! $this->entitled($student, $code))
+                || ($key === \App\Support\Village::KEY && ! \App\Support\Village::on($request->user()))
                 || ! is_array($item) || ($value !== null && ! is_string($value)) || strlen((string) $value) > self::MAX_VALUE || (int) ($item['updated'] ?? 0) <= 0) {
                 $rejected[] = $key;
                 unset($items[$key]);
@@ -288,6 +289,20 @@ class SyncController extends Controller
         });
 
         return $this->items($student);
+    }
+
+    /**
+     * GET students/{student}/village — قريتي as the server counts it: stone earned from the student's own grade 3 math progress,
+     * what the build ledger spent, and each building's level. The device shows the same numbers from village.js; this is the check.
+     */
+    public function village(Request $request, Student $student): JsonResponse
+    {
+        $this->own($request, $student);
+        if (! \App\Support\Village::on($request->user())) {
+            return response()->json(['enabled' => false]); // the trial is off for this account: nothing is counted or shown
+        }
+
+        return response()->json(['enabled' => true] + \App\Support\Village::state($student));
     }
 
     /** The family dismissed the gift notice: never show it again on any device. */

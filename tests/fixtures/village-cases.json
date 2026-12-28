@@ -1,0 +1,242 @@
+{
+ "note": "قريتي: the same cases checked by tests/qaryati-village.cjs (village.js) and backend/tests/Feature/VillageTest.php (Village.php). Regenerate expectations only on purpose.",
+ "cases": [
+  {
+   "name": "empty",
+   "progress": "{}",
+   "ledger": "{\"version\":1,\"ops\":[],\"seen\":{\"earned\":0}}",
+   "expect": {
+    "earned": 0,
+    "mastered": 0,
+    "market": false,
+    "spent": 0,
+    "balance": 0,
+    "levels": {
+     "taboon": 0,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": []
+   }
+  },
+  {
+   "name": "unit 1 mastered, builds taboon to 2",
+   "progress": "{\"done\":{\"m1\":90,\"m2\":90,\"m3\":90,\"m4\":90}}",
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-a1\",\"t\":10,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-a2\",\"t\":20,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":2}],\"seen\":{\"earned\":0}}",
+   "expect": {
+    "earned": 120,
+    "mastered": 4,
+    "market": false,
+    "spent": 90,
+    "balance": 30,
+    "levels": {
+     "taboon": 2,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": [
+     "op-a1",
+     "op-a2"
+    ]
+   }
+  },
+  {
+   "name": "a skipped level and an unopened building are ignored",
+   "progress": "{\"done\":{\"m1\":90,\"m2\":90,\"m3\":90,\"m4\":90}}",
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-b1\",\"t\":10,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":2},{\"id\":\"op-b2\",\"t\":11,\"kind\":\"build\",\"b\":\"shop\",\"lv\":1},{\"id\":\"op-b3\",\"t\":12,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1}],\"seen\":{\"earned\":0}}",
+   "expect": {
+    "earned": 120,
+    "mastered": 4,
+    "market": false,
+    "spent": 30,
+    "balance": 90,
+    "levels": {
+     "taboon": 1,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": [
+     "op-b3"
+    ]
+   }
+  },
+  {
+   "name": "mastery: 80, or 70 without ll, or the seen mark",
+   "progress": "{\"done\":{\"m1\":75,\"m2\":69,\"m5\":80},\"seen\":{\"ms:m3\":1}}",
+   "ledger": "{\"version\":1,\"ops\":[],\"seen\":{\"earned\":0}}",
+   "expect": {
+    "earned": 90,
+    "mastered": 3,
+    "market": false,
+    "spent": 0,
+    "balance": 90,
+    "levels": {
+     "taboon": 0,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": []
+   }
+  },
+  {
+   "name": "the same 70 with ll set does not count",
+   "progress": "{\"done\":{\"m1\":75},\"ll\":1}",
+   "ledger": "{\"version\":1,\"ops\":[],\"seen\":{\"earned\":0}}",
+   "expect": {
+    "earned": 0,
+    "mastered": 0,
+    "market": false,
+    "spent": 0,
+    "balance": 0,
+    "levels": {
+     "taboon": 0,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": []
+   }
+  },
+  {
+   "name": "a mastered unit review opens market day and pays 20, but the post office still needs its own unit",
+   "progress": "{\"done\":{\"m1\":90,\"m2\":90,\"m3\":90,\"m4\":90,\"mr1\":95},\"rgone\":{\"m1\":1,\"m2\":2}}",
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-c1\",\"t\":5,\"kind\":\"build\",\"b\":\"post_office\",\"lv\":1}],\"seen\":{\"earned\":0}}",
+   "expect": {
+    "earned": 170,
+    "mastered": 4,
+    "market": true,
+    "spent": 0,
+    "balance": 170,
+    "levels": {
+     "taboon": 0,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": []
+   }
+  },
+  {
+   "name": "spending cannot pass the earned stone",
+   "progress": "{\"done\":{\"m1\":90}}",
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-d1\",\"t\":1,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-d2\",\"t\":2,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":2}],\"seen\":{\"earned\":0}}",
+   "expect": {
+    "earned": 30,
+    "mastered": 1,
+    "market": false,
+    "spent": 30,
+    "balance": 0,
+    "levels": {
+     "taboon": 1,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": [
+     "op-d1"
+    ]
+   }
+  },
+  {
+   "name": "bad ops are dropped",
+   "progress": "{\"done\":{\"m1\":90,\"m2\":90,\"m3\":90,\"m4\":90}}",
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"x\",\"t\":1,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-e1\",\"t\":1,\"kind\":\"build\",\"b\":\"castle\",\"lv\":1},{\"id\":\"op-e2\",\"t\":1,\"kind\":\"sell\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-e3\",\"t\":3,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1}],\"seen\":{\"earned\":0}}",
+   "expect": {
+    "earned": 120,
+    "mastered": 4,
+    "market": false,
+    "spent": 30,
+    "balance": 90,
+    "levels": {
+     "taboon": 1,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": [
+     "op-e3"
+    ]
+   }
+  },
+  {
+   "name": "the guesthouse grows with all math lessons",
+   "progress": "{\"done\":{\"m1\":88,\"m2\":88,\"m3\":88,\"m4\":88,\"m5\":88,\"m6\":88,\"m7\":88,\"m8\":88,\"m9\":88,\"m10\":88,\"m11\":88,\"m12\":88,\"m13\":88,\"m14\":88,\"m15\":88,\"m37\":88,\"m38\":88,\"m39\":88,\"m40\":88,\"m41\":88,\"m42\":88,\"m16\":88,\"m17\":88,\"m18\":88,\"m19\":88,\"m20\":88,\"m21\":88,\"m22\":88,\"m23\":88,\"m24\":88,\"m25\":88,\"m26\":88,\"m27\":88,\"m28\":88,\"m29\":88,\"m30\":88,\"m31\":88,\"m32\":88,\"m33\":88,\"m34\":88,\"m35\":88,\"m36\":88}}",
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-f1\",\"t\":1,\"kind\":\"build\",\"b\":\"guesthouse\",\"lv\":2},{\"id\":\"op-f2\",\"t\":2,\"kind\":\"build\",\"b\":\"guesthouse\",\"lv\":3}],\"seen\":{\"earned\":0}}",
+   "expect": {
+    "earned": 1260,
+    "mastered": 42,
+    "market": false,
+    "spent": 150,
+    "balance": 1110,
+    "levels": {
+     "taboon": 0,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 3
+    },
+    "accepted": [
+     "op-f1",
+     "op-f2"
+    ]
+   }
+  }
+ ]
+}

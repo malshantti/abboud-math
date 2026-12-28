@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "subject": "g3-math",
+  "key": "bustan_g3_math_v1",
+  "ledger": "bustan_village_v1",
+  "earn": {
+    "lesson": 30,
+    "unitReview": 20,
+    "review": 15
+  },
+  "mastery": {
+    "now": 80,
+    "legacy": 70
+  },
+  "decay": {
+    "dust": 3,
+    "cracked": 7,
+    "ruin": 21
+  },
+  "cost": [
+    30,
+    60,
+    90
+  ],
+  "unlock": [
+    0.01,
+    0.5,
+    1
+  ],
+  "maxOps": 400,
+  "buildings": {
+    "taboon": {
+      "unit": 0
+    },
+    "shop": {
+      "unit": 1
+    },
+    "post_office": {
+      "unit": 2,
+      "market": true
+    },
+    "school": {
+      "unit": 3
+    },
+    "observatory": {
+      "unit": 4
+    },
+    "library": {
+      "unit": 5
+    },
+    "olive_press": {
+      "unit": 6
+    },
+    "well": {
+      "unit": 7
+    },
+    "canal": {
+      "unit": 8
+    },
+    "guesthouse": {
+      "unit": null,
+      "start": 1,
+      "total": [
+        0,
+        10,
+        25
+      ]
+    }
+  },
+  "units": [
+    {
+      "title": "الأعداد ضمن ٩٩٩٩",
+      "lessons": [
+        "m1",
+        "m2",
+        "m3",
+        "m4"
+      ],
+      "reviews": [
+        "mr1"
+      ]
+    },
+    {
+      "title": "جمع الأعداد ضمن ٩٩٩٩ وطرحها",
+      "lessons": [
+        "m5",
+        "m6",
+        "m7",
+        "m8"
+      ],
+      "reviews": [
+        "mr2"
+      ]
+    },
+    {
+      "title": "الأعداد ضمن ٩٩٩٩٩",
+      "lessons": [
+        "m9",
+        "m10",
+        "m11"
+      ],
+      "reviews": [
+        "mr3"
+      ]
+    },
+    {
+      "title": "الهندسة والقياس",
+      "lessons": [
+        "m12",
+        "m13",
+        "m14",
+        "m15",
+        "m37",
+        "m38",
+        "m39",
+        "m40",
+        "m41",
+        "m42"
+      ],
+      "reviews": [
+        "mr4",
+        "mr10"
+      ]
+    },
+    {
+      "title": "البيانات",
+      "lessons": [
+        "m16",
+        "m17"
+      ],
+      "reviews": [
+        "mr5"
+      ]
+    },
+    {
+      "title": "جمع الأعداد ضمن ٩٩٩٩٩ وطرحها",
+      "lessons": [
+        "m18",
+        "m19",
+        "m20"
+      ],
+      "reviews": [
+        "mr6"
+      ]
+    },
+    {
+      "title": "حقائق الضرب",
+      "lessons": [
+        "m21",
+        "m22",
+        "m23",
+        "m24",
+        "m25",
+        "m26",
+        "m27",
+        "m28",
+        "m29",
+        "m30"
+      ],
+      "reviews": [
+        "mr7"
+      ]
+    },
+    {
+      "title": "القسمة",
+      "lessons": [
+        "m31",
+        "m32",
+        "m33"
+      ],
+      "reviews": [
+        "mr8"
+      ]
+    },
+    {
+      "title": "الكسور",
+      "lessons": [
+        "m34",
+        "m35",
+        "m36"
+      ],
+      "reviews": [
+        "mr9"
+      ]
+    }
+  ]
+}
