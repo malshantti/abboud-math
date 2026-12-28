@@ -249,7 +249,7 @@ class Reviews
     // ———— Automatic checks ————
 
     /**
-     * Stores records of automatic checks (content/review/auto/*.json). Each is stored once, whatever is run again.
+     * Stores records of automatic checks (JSON files, bustan-review-auto/1). Each is stored once, whatever is run again.
      *
      * @return array{new:int,same:int,current:int}
      */

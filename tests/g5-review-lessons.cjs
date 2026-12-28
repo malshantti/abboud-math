@@ -105,8 +105,9 @@ const LT = require(path.join(root, 'tools/lesson-totals.cjs')).compute();
 eq(LT.bustan_g5_math_v1.total, 48, 'lesson totals: g5 math has 48 lessons');
 ok(/'bustan_g5_math_v1' => 48/.test(read('backend/app/Support/Ar.php')), 'Ar.php LESSON_TOTALS has 48 for g5 math');
 { const w = {}; w.window = w; vm.runInContext(read('learner-index.js'), vm.createContext(w)); const s = w.BUSTAN_LESSONS.subjects['g5-math']; eq(s.l.length, 48, 'learner index: 48 g5 math lessons'); const ids = s.l.map(x => x[0]); ok(ids.indexOf('U1L5') === ids.indexOf('U1L4') + 1 && ids.indexOf('U5L4') === ids.indexOf('U5L3') + 1, 'learner index keeps book order'); }
-const reg = JSON.parse(read('content/review/registry.json')), auto = JSON.parse(read('content/review/auto/2026-12-23-ai-written-g5-review.json'));
-for (const l of NEW) { const r = reg.lessons.find(x => x.key === 'g5-math/' + l.id), a = auto.records.find(x => x.key === 'g5-math/' + l.id); ok(r && a && a.status === 'ai_flagged' && a.contentHash === r.hash, l.id + ': registry entry and AI-written flag on the current hash'); }
+const reg = JSON.parse(read('content/review/registry.json'));
+for (const l of NEW) ok(reg.lessons.some(x => x.key === 'g5-math/' + l.id), l.id + ': registry entry');
+ok(/أضافها الذكاء الاصطناعي.*لم يراجعها معلّم/.test(read('g5/math/content-review.js')), 'the file says the lessons are AI-written');
 const html = read('g5/math/index.html'), sw = read('g5/math/sw.js'), tok = (html.match(/"content-review\.js\?v=([^"]+)"/) || [])[1];
 ok(tok && html.indexOf('"content.js?v=') < html.indexOf('"content-review.js?v=') && html.indexOf('"content-review.js?v=') < html.indexOf('"les.js?v='), 'index.html loads content-review.js after content.js, before the engine');
 ok(sw.includes('"content-review.js?v=' + tok + '"'), 'sw.js caches content-review.js with the same token');

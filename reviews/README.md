@@ -13,13 +13,4 @@
 
 ## أين تُسجَّل المراجعة الآن
 
-السجلّ الرسمي لحالة كل درس صار في [`../content/review/`](../content/review/):
-
-| المسار | المحتوى |
-|---|---|
-| [`registry.json`](../content/review/registry.json) | كل الدروس (1939 مدخلًا) مع بصمة محتوى كل درس. يولّده `node tools/review-registry.cjs` |
-| [`auto/`](../content/review/auto/) | نتائج المراجعة الآلية بالذكاء الاصطناعي فقط، بالحالتين `ai_reviewed` و`ai_flagged`. مثال: تدقيق 2026-12-16 |
-| [`human/`](../content/review/human/) | المراجعات البشرية الحقيقية فقط، باسم المعلّم ودوره وتاريخ المراجعة. **لا يوجد فيه أي سجل حتى الآن** |
-| [`checklists/`](../content/review/checklists/) | قوائم CSV يملؤها المعلّمون لكل صف ومادة |
-
-صفحة العرض للقراءة فقط هي [`admin/reviews.html`](../admin/reviews.html). يمنع الاختبار `tests/review-registry.cjs` أي حالة بشرية في السجلات الآلية.
+في قاعدة بيانات الموقع، من صفحة «المراجعة» في لوحة الإدارة. لا تُحفظ في المستودع أي مراجعة ولا اسم مدقق ([التفاصيل](../content/review/README.md)).
