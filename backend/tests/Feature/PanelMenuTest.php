@@ -59,7 +59,7 @@ class PanelMenuTest extends TestCase
                 }
             }
         }
-        $this->assertSame(18, $pages);
+        $this->assertSame(19, $pages);
     }
 
     public function test_what_waits_shows_on_the_section_and_its_tab(): void

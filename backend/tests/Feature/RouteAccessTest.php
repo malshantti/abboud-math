@@ -85,7 +85,7 @@ class RouteAccessTest extends TestCase
             'POST admin/manage/media/restore', 'POST admin/manage/media/refresh',
             'GET admin/manage/settings', 'PUT admin/manage/settings', 'GET admin/manage/activity', 'GET admin/manage/export/{type}',
             'GET admin/manage/schools', 'POST admin/manage/schools', 'POST admin/manage/schools/{school}',
-            'GET admin/manage/live', 'GET admin/manage/live/online', 'GET admin/manage/funnel', 'GET admin/manage/funnel/families/{user}',
+            'GET admin/manage/live', 'GET admin/manage/live/online', 'GET admin/manage/answers', 'GET admin/manage/funnel', 'GET admin/manage/funnel/families/{user}',
             'GET admin/manage/problems', 'GET admin/manage/problems/errors', 'POST admin/manage/problems/errors/{group}', 'GET admin/manage/problems/{report}/image',
             'POST admin/manage/problems/{report}', 'DELETE admin/manage/problems/{report}',
             'GET admin/manage/lessons', 'POST admin/manage/lessons/{subject}', 'POST admin/manage/lessons/{subject}/original', 'POST admin/manage/lessons/{subject}/rewrite',

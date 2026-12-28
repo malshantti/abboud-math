@@ -148,6 +148,7 @@ Route::prefix('admin/manage')->middleware(['auth', 'can:access-admin'])->group(f
         Route::post('schools/{school:id}', [App\Http\Controllers\Admin\SchoolAdminController::class, 'update'])->name('manage.schools.update');
         Route::get('live', [App\Http\Controllers\Admin\LiveController::class, 'index'])->name('manage.live');
         Route::get('live/online', [App\Http\Controllers\Admin\LiveController::class, 'online'])->middleware('throttle:60,1')->name('manage.live.online');
+        Route::get('answers', App\Http\Controllers\Admin\AnswersController::class)->name('manage.answers');
         Route::get('funnel', [App\Http\Controllers\Admin\FunnelController::class, 'index'])->name('manage.funnel');
         Route::get('funnel/families/{user}', [App\Http\Controllers\Admin\FunnelController::class, 'family'])->whereNumber('user')->name('manage.funnel.family');
         $p = App\Http\Controllers\Admin\ProblemAdminController::class;

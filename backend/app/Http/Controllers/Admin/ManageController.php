@@ -69,6 +69,7 @@ class ManageController extends Controller
             'audit' => $audit,
             // Charts never block the dashboard: a failure leaves them out.
             'charts' => $charts,
+            'answers' => $request->user()->can('manage-site') ? rescue(fn () => \App\Support\AnswerStats::top(), null, true) : null,
             'requests' => $requests->take(5), 'requestsCount' => $requests->count(),
             'recent' => array_slice(ActivityLog::grouped(ActivityLog::with('user')->latest('id')->take(30)->get()), 0, 8),
         ]);

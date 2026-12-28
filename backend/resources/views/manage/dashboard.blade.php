@@ -82,6 +82,8 @@
 </div>
 @endif
 
+@if ($answers)@include('manage.partials.answers-top')@endif
+
 <div class="grid dash">
   <section class="card"><h2>@include('partials.admin-icon',['name'=>'students'])الطلاب حسب الصف</h2>
     @php($max = max(1, $byGrade->max() ?? 1))
