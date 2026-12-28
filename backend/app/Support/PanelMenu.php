@@ -16,6 +16,7 @@ final class PanelMenu
         'overview' => ['نظرة عامة', 'home', [
             ['manage.dashboard', 'اليوم', ['manage.dashboard'], null],
             ['manage.live', 'المتصلون الآن', ['manage.live'], null],
+            ['manage.answers', 'الإجابات', ['manage.answers'], null],
         ]],
         'content' => ['المحتوى', 'book', [
             ['manage.lessons', 'الدروس', ['manage.lessons'], null],
