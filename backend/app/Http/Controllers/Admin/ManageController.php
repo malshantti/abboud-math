@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
-use App\Models\AuthoringDocument;
 use App\Models\Setting;
 use App\Models\Student;
 use App\Models\StudentProgress;
@@ -17,7 +16,6 @@ use App\Support\Ar;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\View\View;
@@ -47,7 +45,6 @@ class ManageController extends Controller
             'subs_pending' => Subscription::where('status', 'pending')->count(),
             'subs_expiring' => Subscription::where('status', 'active')->whereBetween('ends_at', [now(), now()->addDays(7)])->count(),
             'disabled' => User::whereNotNull('disabled_at')->count(),
-            'drafts' => Schema::hasTable('authoring_documents') ? AuthoringDocument::query()->count() : 0,
         ];
         $byGrade = $real()->selectRaw('grade, count(*) as n')->groupBy('grade')->pluck('n', 'grade');
         $counts = StudentProgress::selectRaw('`key`, count(*) as n')->whereIn('key', array_keys(Ar::KEYS))

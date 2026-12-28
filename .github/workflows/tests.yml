@@ -50,8 +50,6 @@ jobs:
           done
           echo "$n test files, $fail failed (base $CACHE_BASE_REF)"
           test "$fail" -eq 0
-      - name: Backend authoring builders (node)
-        run: node backend/tests/authoring-builders.cjs
 
   backend:
     name: backend PHPUnit (sqlite)

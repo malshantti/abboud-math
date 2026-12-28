@@ -1,5 +1,5 @@
 @extends('layouts.manage')
-@section('title', 'مركز الإعدادات')
+@section('title', 'الأسعار والموقع')
 @php
   $tabs = [
     'prices' => ['الأسعار والمواد', 'tag', 'سعر اشتراك كل صف ومدته وإتاحته'],
@@ -195,7 +195,7 @@ details.tool[open]{padding-bottom:16px}
 </style>
 
 @if (session('status'))<div class="toast" id="toast" role="status">@include('partials.admin-icon',['name'=>'check']){{ $ar::num(session('status')) }}</div>@endif
-<div class="head"><h1>@include('partials.admin-icon',['name'=>'settings'])مركز الإعدادات</h1></div>
+<div class="head"><h1>الأسعار والموقع</h1></div>
 @if ($errors->any())
 <div class="alert err errsum" role="alert"><b>لم تُحفظ الإعدادات. صحّح الحقول الآتية:</b><ul>@foreach ($errors->all() as $e)<li>{{ $ar::num($e) }}</li>@endforeach</ul></div>
 @endif

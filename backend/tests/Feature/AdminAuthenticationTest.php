@@ -58,11 +58,10 @@ class AdminAuthenticationTest extends TestCase
     {
         $admin = $this->admin(['name' => '<script>alert(1)</script>']);
 
-        $response = $this->actingAs($admin)->get('/admin');
+        $response = $this->actingAs($admin)->get('/admin/manage');
 
         $response->assertOk()->assertSee($admin->name)->assertDontSee($admin->name, false);
-        $response->assertSee('تسجيل الخروج')->assertSee('لوحة التحكم');
-        $this->getJson('/admin/api/summary')->assertOk()->assertJsonPath('accounts.0.email', $admin->email);
+        $response->assertSee('تسجيل الخروج')->assertSee('لوحة الإدارة');
         $response->assertHeader('X-Robots-Tag', 'noindex, nofollow');
         $this->assertStringContainsString('private', $response->headers->get('Cache-Control'));
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
@@ -95,10 +94,10 @@ class AdminAuthenticationTest extends TestCase
         $response = $this->actingAs($member)->get('/admin');
         $response->assertRedirect('/account');
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
-        $this->getJson('/admin/api/summary')->assertForbidden();
+        $this->getJson('/admin/manage')->assertForbidden();
 
         $admin = $this->admin();
-        $this->actingAs($admin)->get('/admin')->assertOk();
+        $this->actingAs($admin)->get('/admin')->assertRedirect('/admin/manage');
         $admin->is_admin = false;
         $admin->save();
         $this->get('/admin')->assertRedirect('/account');

@@ -218,12 +218,18 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;min-height:18px;ac
 .side .logo small{font:500 12.5px/1.4 Plex,sans-serif;color:var(--olive-mute)}
 .side .admin-nav .nav-group{color:#86a07f;font:500 12px/1.4 Plex,sans-serif;margin:18px 12px 6px}
 .side .admin-nav .nav-group:first-child{margin-top:2px}
-.side .admin-nav .nav-item{color:#d3dfcb;border-radius:10px;font:500 14.5px/1.4 Plex,sans-serif;min-height:40px}
+.side .admin-nav .nav-item{color:#d3dfcb;border-radius:10px;font:500 15.5px/1.4 Plex,sans-serif;min-height:46px}
 .side .admin-nav .nav-item .ico{color:#8fab86}
 .side .admin-nav .nav-item:hover{background:rgba(255,255,255,.07);color:#fff}.side .admin-nav .nav-item:hover .ico{color:#cfe3b8}
-.side .admin-nav .nav-item[aria-current=page]{background:var(--canvas);color:var(--olive);font-weight:600}
-.side .admin-nav .nav-item[aria-current=page] .ico{color:var(--g)}
-.side .admin-nav .nav-item[aria-current=page]:before{display:none}
+.side .admin-nav .nav-item[aria-current]{background:var(--canvas);color:var(--olive);font-weight:600}
+.side .admin-nav .nav-item[aria-current] .ico{color:var(--g)}
+/* the pages of the open section */
+.sec-tabs{display:flex;flex-wrap:wrap;gap:4px 6px;margin:0 0 22px;border-bottom:1px solid var(--line)}
+.sec-tabs a{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 14px;margin-bottom:-1px;border-bottom:3px solid transparent;color:var(--muted);font:500 15px/1.4 Plex,sans-serif;text-decoration:none}
+.sec-tabs a:hover{color:var(--ink);border-bottom-color:var(--line)}
+.sec-tabs a[aria-current=page]{color:var(--gd);font-weight:600;border-bottom-color:var(--g)}
+.sec-tabs .nav-badge,.side .admin-nav .nav-badge{min-width:22px;height:22px;padding:0 7px;display:inline-grid;place-items:center;border-radius:999px;background:var(--sun);color:#2b2100;font:600 12px/1 Plex,sans-serif;font-variant-numeric:tabular-nums}
+@media (max-width:640px){.sec-tabs{gap:0;margin-bottom:18px}.sec-tabs a{padding-inline:10px}}
 .side .admin-nav .nav-item:focus-visible{outline-color:var(--sun)}
 .me{border:1px solid rgba(255,255,255,.12);border-radius:14px;background:var(--olive2);padding:12px}
 .me b{font:600 14.5px/1.5 Plex,sans-serif;color:#fff}.me span{font-size:13px;color:var(--olive-mute)}
@@ -391,6 +397,7 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;min-height:18px;ac
 <body>
 @php($reviewer = auth()->user()->isReviewer())
 @php($home = route($reviewer ? 'review.home' : 'manage.dashboard'))
+@php($menu = $reviewer ? [] : \App\Support\PanelMenu::for(request()->route()?->getName()))
 <header class="top">
   <a class="brand" href="{{ $home }}"><img src="{{ asset('ui/logo-mascot.webp') }}" alt="" width="30" height="38"><b>{{ \App\Models\Setting::get('site_name') }}</b></a>
   <button class="btn ghost small" type="button" id="nav-toggle" aria-controls="side" aria-expanded="false">@include('partials.admin-icon',['name'=>'menu'])<span>القائمة</span></button>
@@ -403,6 +410,7 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;min-height:18px;ac
   </aside>
   <button class="scrim" type="button" id="nav-scrim" aria-label="إغلاق القائمة" tabindex="-1"></button>
   <main class="main" id="main">
+    @includeUnless($reviewer, 'partials.admin-tabs')
     @include('partials.flash')
     @yield('content')
   </main>

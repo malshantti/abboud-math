@@ -42,7 +42,7 @@ class ManagePanelTest extends TestCase
             $this->actingAs($u)->get($url)->assertRedirect('/account');
         }
         $this->actingAs($admin)->get('/admin/manage/classes')->assertNotFound();
-        $this->get('/admin/manage')->assertOk()->assertDontSee('الصفوف والمعلّمون')->assertSee('المدارس');
+        $this->get('/admin/manage')->assertOk()->assertDontSee('الصفوف والمعلّمون')->assertSee('data-section="people"', false);
         $this->put("/admin/manage/users/{$u->id}", ['name' => 'س', 'email' => $u->email, 'role' => 'teacher'])->assertSessionHasErrors('role');
         $this->actingAs($s->user)->get('/account')->assertOk()->assertSee('سامي')->assertDontSee('الانضمام إلى صف');
     }
