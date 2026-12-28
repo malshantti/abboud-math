@@ -10,7 +10,7 @@ use RuntimeException;
 /** Automatic checks only. A person's review is written by that person in the panel; no command can write one. */
 class ReviewsImport extends Command
 {
-    protected $signature = 'reviews:import {files* : content/review/auto/*.json} {--check : only count, write nothing (exit 1 if something is missing)}';
+    protected $signature = 'reviews:import {files* : JSON files of automatic results} {--check : only count, write nothing (exit 1 if something is missing)}';
 
     protected $description = 'Store the results of automatic lesson checks in the database (safe to run again)';
 

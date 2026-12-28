@@ -3,7 +3,7 @@
 /* سجلّ المراجعة: كل درس في كل صف ومادة، مع بصمة محتواه.
    Run: node tools/review-registry.cjs          → writes content/review/registry.json
         node tools/review-registry.cjs --check  → exit 1 if the committed file is out of date
-   Design: content/review/human/README.md and the backend design (H §4).
+   Reviews themselves live in the server's database (backend/app/Support/Reviews.php), see content/review/README.md.
 
    - Each subject's data files are loaded in the order of its index.html <script> tags
      (subject-local data files only), so content-p2.js, practice.js, foundations.js…
@@ -20,10 +20,9 @@
      A lesson with nothing attached keeps its scheme-1 payload, so its hash is unchanged.
    - codeHash (per subject) = sha256 over the source of every other subject-local script
      the subject's index.html loads (engine, generators' helpers, banks without lesson
-     ids such as ar-banks.js, audio maps, UI). An approval records both hashes; when
-     either changes it becomes stale (content stale or code stale). Shared scripts
+     ids such as ar-banks.js, audio maps, UI). Shared scripts
      outside the subject folder (../../shared/…) are not covered.
-   - The registry holds no human status. `ai` summarises content/review/auto/*.json.
+   - The registry holds no review: no status, no name, no note.
    Output is sorted and has no timestamps: running it twice gives identical bytes. */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -32,9 +31,6 @@ const crypto = require('node:crypto');
 
 const ROOT = path.resolve(__dirname, '..');
 const OUT = 'content/review/registry.json';
-const AUTO_DIR = 'content/review/auto';
-const HISTORY = 'content/review/hash-history.json';
-const HISTORY_SCHEMA = 'bustan-review-hash-history/1';
 const SCHEMA = 'bustan-review-registry/1';
 // Subject-local files that hold or extend lesson data (never UI/engine code).
 const DATA_FILE = /^(content[\w-]*|data|illustrations|foundations|book-activities|book-skills|skill-drills|practice|bank)\.js$/;
@@ -47,8 +43,6 @@ const ATTACH_ONLY = /^(tasks|labdata|bookfig|bookimg|qbank-ai)\.js$/;
 // g3 math.js builds G3X from inside an IIFE that reads window.APP: give it an inert stub.
 const NEEDS_APP_STUB = /^math\.js$/;
 const SECTION_LABEL = { read: 'القراءة', poem: 'النصّ الشعري', grammar: 'القواعد', balagha: 'البلاغة', imla: 'الإملاء', khatt: 'الخطّ', taabir: 'التعبير' };
-const AI_STATUSES = ['ai_reviewed', 'ai_flagged']; // statuses an AI record may carry
-// registry ai.status: not_reviewed, ai_reviewed, ai_flagged (current version), ai_outdated (only records on older versions)
 
 function printedPage(pg) {
   if (pg == null || pg === '') return null;
@@ -219,36 +213,8 @@ function attachments(g, shape, it) {
   return a;
 }
 
-// ---- AI summaries -----------------------------------------------------------
-function readAuto(root) {
-  const dir = path.join(root, AUTO_DIR);
-  if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort().map(f => ({ file: f, data: JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) }));
-}
-// AI records by lesson key. A record is current only while its contentHash is the
-// lesson's hash; after the lesson changes it is "outdated" (shown for re-checking,
-// lower priority, never counted as a flag on the current version).
-function aiSummaries(autoFiles) {
-  const by = new Map();
-  for (const { file, data } of autoFiles) for (const r of data.records || []) {
-    if (!AI_STATUSES.includes(r.status)) continue; // the guard test rejects anything else
-    if (!by.has(r.key)) by.set(r.key, []);
-    by.get(r.key).push({ ref: file.replace(/\.json$/, '') + '#' + r.id, status: r.status, hash: r.contentHash });
-  }
-  return by;
-}
-function aiState(list, hash) {
-  if (!list || !list.length) return { status: 'not_reviewed' };
-  const cur = list.filter(r => r.hash === hash), old = list.filter(r => r.hash !== hash);
-  const status = cur.some(r => r.status === 'ai_flagged') ? 'ai_flagged' : cur.length ? 'ai_reviewed' : 'ai_outdated';
-  const out = { status, refs: cur.map(r => r.ref).sort() };
-  if (old.length) out.outdated = old.map(r => r.ref).sort();
-  return out;
-}
-
 // ---- build ------------------------------------------------------------------
 function build(root = ROOT) {
-  const ai = aiSummaries(readAuto(root));
   const subjects = [], lessons = [], problems = [];
   const entries = catalog(root).sort((a, b) => a.grade - b.grade || a.subject.localeCompare(b.subject));
   for (const e of entries) {
@@ -267,28 +233,24 @@ function build(root = ROOT) {
       seen.add(key);
       const title = String(it.title || '').replace(/\s+/g, ' ').trim();
       if (!title) problems.push(key + ': empty title');
-      const s = ai.get(key);
       const att = attachments(g, shape, it), attKeys = Object.keys(att).sort();
       for (const k of ['gen', 'lab']) if (att[k] && typeof att[k] === 'object')
         for (const [n, v] of Object.entries(att[k])) if (v === null) problems.push(key + ': ' + k + ' "' + n + '" is not defined in the subject files');
       const payload = attKeys.length ? { lesson: it.payload, attached: att } : it.payload;
       lessons.push({
         key, grade: e.grade, subject: e.subject, id: String(it.id), kind: it.kind, title,
-        unit: it.unit, page: it.page === undefined ? null : it.page, hash: hashOf(payload), ...(attKeys.length ? { attached: attKeys } : {}),
-        ai: aiState(s, hashOf(payload))
+        unit: it.unit, page: it.page === undefined ? null : it.page, hash: hashOf(payload), ...(attKeys.length ? { attached: attKeys } : {})
       });
     }
     const counts = {};
     for (const it of items) counts[it.kind] = (counts[it.kind] || 0) + 1;
     subjects.push({ key: prefix, grade: e.grade, subject: e.subject, dir: e.dir + '/', shape, files, attachFiles: attach, codeFiles: code, codeHash: codeHash(root, e.dir, code), counts, total: items.length });
   }
-  const unknownAi = [...ai.keys()].filter(k => !lessons.some(l => l.key === k));
-  for (const k of unknownAi) problems.push('auto record for unknown key ' + k);
   return {
     registry: {
       schema: SCHEMA,
       generated_by: 'tools/review-registry.cjs',
-      note: 'GENERATED — do not edit. Lists every lesson with a content hash. Holds no human review status; AI summaries come from content/review/auto/ (ai.refs: records on the current hash; ai.outdated: records on an older hash, re-check). Human records: content/review/human/.',
+      note: 'GENERATED — do not edit. Lists every lesson with a content hash. Holds no review: reviews live in the database of the server (content/review/README.md).',
       hash: 'scheme 2: sha256 of canonical JSON (sorted keys, NFC, functions by source) of the lesson data plus its attached practice slices (lessons[].attached); subjects[].codeHash covers the subject\'s other local scripts',
       hashScheme: 2,
       totals: { subjects: subjects.length, lessons: lessons.length },
@@ -307,37 +269,15 @@ function serialize(reg) {
   return '{\n' + lines.join(',\n') + '\n}\n';
 }
 
-// ---- hash history (grow-only) -------------------------------------------------
-// Every (lesson key, hash) and (subject key, codeHash) pair the tool has ever written.
-// A human record may name an older hash only if it is listed here; that makes it
-// stale rather than invalid. Lines are sorted, never removed: merge = union of lines.
-function readHistory(root = ROOT, text) {
-  const t = text !== undefined ? text : fs.existsSync(path.join(root, HISTORY)) ? fs.readFileSync(path.join(root, HISTORY), 'utf8') : '';
-  const h = t ? JSON.parse(t) : {};
-  return { lessons: (h.lessons || []).map(p => p[0] + '\t' + p[1]), code: (h.code || []).map(p => p[0] + '\t' + p[1]) };
-}
-function serializeHistory(registry, prev) {
-  const lessons = new Set(prev ? prev.lessons : []), code = new Set(prev ? prev.code : []);
-  for (const l of registry.lessons) lessons.add(l.key + '\t' + l.hash);
-  for (const s of registry.subjects) code.add(s.key + '\t' + s.codeHash);
-  const list = set => [...set].sort().map(x => '    ' + JSON.stringify(x.split('\t'))).join(',\n');
-  return '{\n  "schema": ' + JSON.stringify(HISTORY_SCHEMA) + ',\n' +
-    '  "note": "GENERATED by tools/review-registry.cjs and grow-only: every lesson hash and subject code hash ever written to registry.json. Never remove a line; resolve merge conflicts by keeping both sides.",\n' +
-    '  "lessons": [\n' + list(lessons) + '\n  ],\n  "code": [\n' + list(code) + '\n  ]\n}\n';
-}
-
-module.exports = { aiState, HISTORY, readHistory, serializeHistory, build, serialize, canonical, hashOf, printedPage, catalog, dataFiles, attachFiles, codeFiles, localScripts, loadSubject, enumerate, attachments, OUT, AUTO_DIR, SCHEMA };
+module.exports = { build, serialize, canonical, hashOf, printedPage, catalog, dataFiles, attachFiles, codeFiles, localScripts, loadSubject, enumerate, attachments, OUT, SCHEMA };
 
 if (require.main === module) {
   const { registry, problems } = build(ROOT);
   if (problems.length) { console.error('review-registry: problems:\n  ' + problems.join('\n  ')); process.exit(1); }
   const text = serialize(registry);
-  const file = path.join(ROOT, OUT), histFile = path.join(ROOT, HISTORY);
-  const histText = serializeHistory(registry, readHistory(ROOT));
+  const file = path.join(ROOT, OUT);
   if (process.argv.includes('--check')) {
     const old = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
-    const oldHist = fs.existsSync(histFile) ? fs.readFileSync(histFile, 'utf8') : '';
-    if (old === text && oldHist !== histText) { console.error('review-registry: ' + HISTORY + ' is missing current hashes — run node tools/review-registry.cjs'); process.exit(1); }
     if (old === text) { console.log('review-registry: up to date (' + registry.lessons.length + ' entries)'); process.exit(0); }
     const prev = new Map(); try { for (const l of JSON.parse(old).lessons) prev.set(l.key, l.hash); } catch (e) {}
     const now = new Map(registry.lessons.map(l => [l.key, l.hash]));
@@ -349,7 +289,6 @@ if (require.main === module) {
   }
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, text);
-  fs.writeFileSync(histFile, histText);
   console.log('review-registry: wrote ' + OUT + ' — ' + registry.lessons.length + ' entries in ' + registry.subjects.length + ' subjects');
   for (const s of registry.subjects) console.log('  ' + s.key.padEnd(12) + String(s.total).padStart(5) + '  ' + Object.entries(s.counts).map(([k, v]) => k + ' ' + v).join(', '));
 }
