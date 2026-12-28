@@ -6,9 +6,12 @@ namespace App\Support;
  * What an admin may change in a lesson, for each of the ways the site writes lessons. The same description draws the editor
  * (public/ui/lesson-editor.js), checks what comes back from it, and names the fields when two versions are compared.
  *
- * The editor never sees or sends the rest of a lesson (ids, drawings, generators, recordings): apply() starts from the stored
+ * The editor never sees or sends the rest of a lesson (ids, drawings, generators): apply() starts from the stored
  * lesson and puts only the described fields into it. An item of a list says which stored item it came from («i»), so whatever
  * the form does not show stays with its item when the list is reordered.
+ *
+ * Pictures are fields like any other (LessonMedia). Recordings are kept beside the lesson: voices() lists the texts that are
+ * read aloud, and «@sounds» holds what the admin chose for them.
  */
 class LessonForm
 {
@@ -17,8 +20,11 @@ class LessonForm
     /** Tags that can be typed into a rich text. Any other tag must already be in the lesson, exactly as it is. */
     private const PLAIN_TAGS = ['<p>', '</p>', '<br>', '<b>', '</b>', '<i>', '</i>', '<ul>', '</ul>', '<ol>', '</ol>', '<li>', '</li>'];
 
-    /** Shown in the editor but not changed by it: a drawing, and what is heard with a text. */
-    private const LOCKED = ['scene', 'heard'];
+    /** Shown in the editor but not changed by it: what is heard with a text. */
+    private const LOCKED = ['heard'];
+
+    /** An uploaded picture inside a rich text (grade 3), exactly as the editor writes it. */
+    private const PICTURE = '~^<img class="g3-pic" src="\.\./\.\./(media/u/[a-z0-9-]+\.(?:webp|png|jpg|gif))" alt="[^"<>]+" loading="lazy">$~u';
 
     private const VOID_TAGS = ['br', 'img', 'hr', 'wbr', 'col', 'input'];
 
@@ -62,42 +68,57 @@ class LessonForm
         return ['type' => 'row', 'fields' => $fields];
     }
 
-    private static function pairs(string $label, string $one, string $a, string $b, int $max = 600): array
+    private static function pairs(string $label, string $one, string $a, string $b, int $max = 600, bool $voice = false): array
     {
-        return self::list($label, $one, self::row([[0, self::text($a, $max)], [1, self::text($b, $max)]]), ['', '']);
+        return self::list($label, $one, self::row([[0, self::text($a, $max)], [1, self::text($b, $max)]]) + ($voice ? ['voice' => [0, 1]] : []), ['', '']);
     }
 
-    private static function lines(string $label, string $one, int $max = 500, array $more = []): array
+    private static function lines(string $label, string $one, int $max = 500, array $more = [], array $text = []): array
     {
-        return self::list($label, $one, self::text($one, $max), '', $more);
+        return self::list($label, $one, self::text($one, $max, $text), '', $more);
+    }
+
+    /** A picture. $book: the lesson has only its name in bookimg/. $size: where its width, height and bytes are kept beside it. */
+    private static function image(string $label, string $dir, bool $book = false, array $size = []): array
+    {
+        return ['type' => 'image', 'label' => $label, 'dir' => $dir, 'book' => $book, 'size' => $size];
     }
 
     /** The fields of one lesson: [path in the lesson, field]. A path that the lesson does not have is left out. */
     public static function of(string $shape, string $kind, string $key): array
     {
         $o = fn (array $v): object => (object) $v;
+        $subject = explode('/', $key)[0];
+        $grade = (int) substr($subject, 1);
+        $dir = LessonMedia::dir($subject);
+        // Texts that are read aloud: true: any of them may have a recording. 'known': only a few do, so only those show it.
+        $voice = LessonSound::family($subject);
         if ($shape === 'G1_COURSE') {
+            $g1 = $voice === 'g1';
+            $scene = ['type' => 'scene', 'dir' => $dir];
+            $option = self::choice('choices', 'answer', 'label') + ['voice' => $g1 ? true : ($voice ? 'known' : false)];
+
             return [
                 ['title', self::text('عنوان الدرس', 120)], ['goal', self::text('هدف الدرس', 200)], ['page', self::page()],
-                ['steps', self::list('خطوات الشرح', 'خطوة', self::row([['text', self::text('الشرح', 400, ['voice' => true])], ['say', ['type' => 'heard']], ['scene', ['type' => 'scene']]]), $o(['text' => '', 'scene' => null]))],
-                ['passage', self::lines('النص المقروء', 'سطر', 200)], ['vocabulary', self::lines('كلمات الدرس', 'كلمة', 60)],
-                ['tasks', self::list('الأسئلة', 'سؤال', self::row([['prompt', self::text('السؤال', 300, ['voice' => true])], ['say', ['type' => 'heard']], ['scene', ['type' => 'scene']], ['*', self::choice('choices', 'answer', 'label')],
-                    ['explain', self::text('شرح الجواب', 400)], ['hint', self::text('تلميح', 400)]]), $o(['prompt' => '', 'scene' => null, 'choices' => [$o(['label' => '']), $o(['label' => ''])], 'answer' => 0, 'explain' => '']))],
+                ['steps', self::list('خطوات الشرح', 'خطوة', self::row([['text', self::text('الشرح', 400, ['voice' => $g1])], ['say', ['type' => 'heard']], ['scene', $scene]]), $o(['text' => '', 'scene' => null]))],
+                ['passage', self::lines('النص المقروء', 'سطر', 200)], ['vocabulary', self::lines('كلمات الدرس', 'كلمة', 60, [], ['voice' => $voice === 'en'])],
+                ['tasks', self::list('الأسئلة', 'سؤال', self::row([['prompt', self::text('السؤال', 300, ['voice' => $g1])], ['say', ['type' => 'heard']], ['scene', $scene], ['*', $option],
+                    ['explain', self::text('شرح الجواب', 400, ['voice' => $g1 ? 'known' : false, 'say' => 'sayExplain'])], ['hint', self::text('تلميح', 400)]]), $o(['prompt' => '', 'scene' => null, 'choices' => [$o(['label' => '']), $o(['label' => ''])], 'answer' => 0, 'explain' => '']))],
                 ['hint', self::text('تلميح الدرس', 400)],
-                ['guidedPractice', self::list('مع الكبير', 'نشاط', self::row([['title', self::text('العنوان', 80)], ['text', self::text('النشاط', 400)]]), $o(['title' => '', 'text' => '']))],
-                ['homeActivity', self::row([['title', self::text('نشاط البيت: العنوان', 80)], ['text', self::text('نشاط البيت', 400)]])],
+                ['guidedPractice', self::list('مع الكبير', 'نشاط', self::row([['title', self::text('العنوان', 80)], ['text', self::text('النشاط', 400, ['voice' => $g1 ? 'known' : false])]]), $o(['title' => '', 'text' => '']))],
+                ['homeActivity', self::row([['title', self::text('نشاط البيت: العنوان', 80)], ['text', self::text('نشاط البيت', 400, ['voice' => $g1 ? 'known' : false])]])],
             ];
         }
         if ($shape === 'G3') {
-            $q = self::list('أسئلة الاختبار', 'سؤال', self::row([['q', self::html('السؤال', 2000)], ['*', self::choice('o', 'a')], ['ex', self::text('شرح الجواب', 400)]]), $o(['q' => '', 'o' => ['', '', ''], 'a' => 0, 'ex' => '']));
+            $q = self::list('أسئلة الاختبار', 'سؤال', self::row([['q', self::html('السؤال', 2000) + ['dir' => $dir]], ['*', self::choice('o', 'a')], ['ex', self::text('شرح الجواب', 400)]]), $o(['q' => '', 'o' => ['', '', ''], 'a' => 0, 'ex' => '']));
 
             return $kind === 'basic' ? [
                 ['t', self::text('العنوان', 120)], ['d', self::text('الوصف', 200)], ['ask', self::text('السؤال فوق كل بطاقة', 120)],
                 ['cards', self::list('البطاقات', 'بطاقة', self::row([[0, self::text('وجه البطاقة', 80)], [1, self::text('الجواب', 120)], [2, self::text('شرح الجواب', 300)]]), ['', '', ''], ['min' => 4])],
             ] : [
                 ['t', self::text('عنوان الدرس', 120)], ['pg', self::page()], ['goals', self::lines('أهداف الدرس', 'هدف', 200)],
-                ['steps', self::list('خطوات الشرح', 'خطوة', self::row([['h', self::text('العنوان', 120)], ['b', self::html('الشرح') + ['voice' => true]],
-                    ['ck', self::row([['q', self::html('سؤال سريع بعد الخطوة', 2000)], ['*', self::choice('o', 'a')], ['ex', self::text('شرح الجواب', 400)]])]]), $o(['h' => '', 'b' => '<p></p>']))],
+                ['steps', self::list('خطوات الشرح', 'خطوة', self::row([['h', self::text('العنوان', 120)], ['b', self::html('الشرح') + ['dir' => $dir]],
+                    ['ck', self::row([['q', self::html('سؤال سريع بعد الخطوة', 2000) + ['dir' => $dir]], ['*', self::choice('o', 'a')], ['ex', self::text('شرح الجواب', 400)]])]]) + ['voice' => $voice ? ['h', 'b'] : false], $o(['h' => '', 'b' => '<p></p>']))],
                 ['qs', $q],
             ];
         }
@@ -105,9 +126,9 @@ class LessonForm
             return [
                 ['item.title', self::text('عنوان الدرس', 160)], ['item.page', self::page()],
                 ['item.skills', self::list('مهارات الدرس', 'مهارة', self::row([['text', self::text('المهارة', 200)]]))],
-                ['content.t', self::text('الفكرة', 800)], ['content.r', self::lines('القواعد', 'قاعدة', 500)],
-                ['content.ex', self::pairs('أمثلة محلولة', 'مثال', 'المثال', 'الحل', 800)], ['content.act', self::text('نشاط', 800)],
-                ['content.err', self::pairs('أخطاء شائعة', 'خطأ', 'الحل الخطأ', 'التصحيح')],
+                ['content.t', self::text('الفكرة', 800, ['voice' => true])], ['content.r', self::lines('القواعد', 'قاعدة', 500, [], ['voice' => true])],
+                ['content.ex', self::pairs('أمثلة محلولة', 'مثال', 'المثال', 'الحل', 800, true)], ['content.act', self::text('نشاط', 800, ['voice' => true])],
+                ['content.err', self::pairs('أخطاء شائعة', 'خطأ', 'الحل الخطأ', 'التصحيح', 600, true)],
             ];
         }
         if ($shape === 'ENC') {
@@ -116,38 +137,77 @@ class LessonForm
 
             return $kind !== 'unit' ? [
                 ['title', $en('العنوان', 120)], ['ar', self::text('العنوان بالعربية', 160)], ['desc', self::text('الوصف', 300)],
-                ['items', self::list('الكلمات', 'كلمة', $word)], ['groups', self::list('المجموعات', 'مجموعة', self::row([['title', $en('العنوان', 120)], ['ar', self::text('الشرح', 400)], ['items', self::list('الكلمات', 'كلمة', $word)]]))],
+                ['items', self::list('الكلمات', 'كلمة', $word)], ['groups', self::list('المجموعات', 'مجموعة', self::row([['title', $en('العنوان', 120)], ['ar', self::text('الشرح', 400, ['voice' => true, 'lang' => 'ar'])], ['items', self::list('الكلمات', 'كلمة', $word)]]))],
             ] : [
                 ['unit.title', $en('عنوان الوحدة', 120)], ['unit.page', self::page()],
                 ['unit.vocab', self::list('الكلمات', 'كلمة', self::row([['en', $en('الكلمة', 80, ['voice' => true])], ['ar', self::text('المعنى', 160)], ['ex', $en('مثال', 300, ['voice' => true, 'empty' => true])]]),
                     $o(['en' => '', 'ar' => '', 'ex' => '', 'pos' => '', 'audio' => '']), ['min' => 4])],
                 ['unit.dialogues', self::list('المحادثات', 'محادثة', self::row([['title', $en('العنوان', 120)], ['lines', self::list('الجمل', 'جملة', self::row([['sp', $en('المتحدّث', 40)], ['en', $en('الجملة', 400, ['voice' => true])]]),
                     $o(['sp' => '', 'en' => '', 'g' => 'f']), ['min' => 2])]]))],
-                ['unit.texts', self::list('نصوص القراءة', 'نص', self::row([['title', $en('العنوان', 120)], ['en', $en('النص', 4000, ['voice' => true])]]))],
+                ['unit.texts', self::list('نصوص القراءة', 'نص', self::row([['title', $en('العنوان', 120)], ['en', $en('النص', 4000, ['voice' => 'sentences'])]]))],
                 ['unit.sentences', self::list('جمل الوحدة', 'جملة', self::row([['en', $en('الجملة', 300, ['voice' => true])]]), $o(['en' => '', 'ar' => '']))],
-                ['unit.grammar', self::list('القواعد', 'قاعدة', self::row([['title', self::text('العنوان', 160)], ['ar', self::text('الشرح', 800)], ['examples', self::list('الأمثلة', 'مثال', $en('المثال', 200), '')]]))],
+                ['unit.grammar', self::list('القواعد', 'قاعدة', self::row([['title', self::text('العنوان', 160)], ['ar', self::text('الشرح', 800, ['voice' => true, 'lang' => 'ar'])], ['examples', self::list('الأمثلة', 'مثال', $en('المثال', 200, ['voice' => true]), '')]]))],
             ];
         }
         if ($kind === 'section') {
+            [, $part] = array_pad(explode(':', $key), 2, '');
+
             return [
                 ['section.t', self::text('عنوان القسم', 160)], ['section.pg', self::page()], ['listen', self::text('نص الاستماع', 160)],
-                ['section.paras', self::list('فقرات النص', 'فقرة', self::text('الفقرة', 3500, ['voice' => true]), '')],
-                ['section.verses', self::list('أبيات القصيدة', 'بيت', self::row([[0, self::text('صدر البيت', 160, ['voice' => true])], [1, self::text('عجز البيت', 160, ['voice' => true])]]), ['', ''])],
-                ['section.lines', self::list('أسطر القصيدة', 'سطر', self::text('السطر', 200, ['voice' => true]), '')],
+                ['section.paras', self::list('فقرات النص', 'فقرة', self::text('الفقرة', 3500, ['voice' => $part === 'read']), '')],
+                ['section.verses', self::list('أبيات القصيدة', 'بيت', self::row([[0, self::text('صدر البيت', 160)], [1, self::text('عجز البيت', 160)]]) + ['voice' => $part === 'poem' ? [0, 1] : false], ['', ''])],
+                ['section.lines', self::list('أسطر القصيدة', 'سطر', self::text('السطر', 200, ['voice' => $part === 'poem']), '')],
                 ['section.voc', self::pairs('معاني الكلمات', 'كلمة', 'الكلمة', 'المعنى', 300)],
-                ['section.pts', self::lines('الأفكار والقواعد', 'فكرة', 500)],
+                ['section.pts', self::lines('الأفكار والقواعد', 'فكرة', 500, [], ['voice' => $part === 'grammar'])],
                 ['section.q', self::list('الأسئلة', 'سؤال', self::row([[0, self::text('السؤال', 300)], ['*', self::choice(1, 2)], [3, self::text('شرح الجواب', 300)]]), ['', ['', '', ''], 0, ''])],
+                ['section.img', self::pictures($dir)],
             ];
         }
+        // Grades 6 and 8 have pictures cut out of the book; the others show whole pages of it, by their numbers.
+        $book = $grade === 6 || $grade === 8 ? self::pictures($dir, [2, 3])
+            : self::list('صفحات الدرس من كتاب الطالب', 'صفحة', ['type' => 'leaf', 'label' => 'الصفحة', 'dir' => $dir], 0, ['maybe' => true, 'max' => 40]);
 
         return [
-            ['t', self::text('عنوان الدرس', 160)], ['pg', self::page()], ['pts', self::lines('الأفكار الرئيسة', 'فكرة', 600)],
-            ['terms', self::pairs('المفاهيم', 'مفهوم', 'المفهوم', 'المعنى')],
+            ['t', self::text('عنوان الدرس', 160)], ['pg', self::page()], ['pts', self::lines('الأفكار الرئيسة', 'فكرة', 600, [], ['voice' => $voice !== null])],
+            ['terms', self::list('المفاهيم', 'مفهوم', self::row([[0, self::text('المفهوم', 600, ['voice' => $voice === 'en'])], [1, self::text('المعنى', 600)]]), ['', ''])],
             ['facts', self::list('صواب أم خطأ', 'عبارة', self::row([[0, self::text('العبارة', 300)], [1, self::flag('الجواب', 'صواب', 'خطأ')]]), ['', 1])],
             ['ex', self::pairs('أمثلة محلولة', 'مثال', 'المثال', 'الحل')],
             ['bq', self::list('من تمارين الكتاب', 'تمرين', self::row([[0, self::text('التمرين', 500)], [1, self::text('الإجابة', 500)], [2, self::page()]]), ['', '', 1])],
-            ['bmc', self::list('أسئلة كتاب الطالب', 'سؤال', self::row([[0, self::text('السؤال', 600)], ['*', self::choice(1, 2)], [3, self::page()]]), ['', ['', '', ''], 0, 1])],
+            ['bmc', self::list('أسئلة كتاب الطالب', 'سؤال', self::row([[0, self::text('السؤال', 600)], ['*', self::choice(1, 2)], [3, self::page()], [4, self::image('صورة مع السؤال', $dir) + ['maybe' => true]]]), ['', ['', '', ''], 0, 1])],
+            ['img', $book],
         ];
+    }
+
+    /** Pictures cut out of the book, each with its page. */
+    private static function pictures(string $dir, array $size = []): array
+    {
+        return self::list('صور من كتاب الطالب', 'صورة', self::row([[0, self::image('الصورة', $dir, true, $size)], [1, self::page()]]), ['', 1, ...array_map(fn () => 0, $size)], ['maybe' => true, 'max' => 60]);
+    }
+
+    /** The pictures of English and mathematics of grades 6 and 8 are kept beside the lesson. */
+    private static function beside(object $lesson): ?array
+    {
+        $name = self::picturesOf($lesson);
+        if ($name === null) {
+            return null;
+        }
+        $blank = ['f' => '', 'p' => 1, 'b' => $lesson->pics[0]->b ?? 1, 'w' => 0, 'h' => 0, 'z' => 0];
+        $fields = [['f', self::image('الصورة', LessonMedia::dir(explode('/', $lesson->key)[0]), true, ['w', 'h', 'z'])], ['p', self::page()]];
+        if ($name === 'bookImages') {
+            $blank += ['words' => [], 'role' => []];
+            $fields[] = ['words', ['type' => 'tags', 'label' => 'كلمة الوحدة التي في الصورة (إن وُجدت)', 'max' => 80, 'ltr' => true]];
+        }
+
+        return self::list('صور من كتاب الطالب', 'صورة', self::row($fields), (object) $blank, ['maybe' => true, 'min' => 0, 'max' => 60]);
+    }
+
+    private static function picturesOf(object $lesson): ?string
+    {
+        return match (explode('/', $lesson->key)[0]) {
+            'g6-english', 'g8-english' => $lesson->kind === 'unit' ? 'bookImages' : null,
+            'g6-math', 'g8-math' => 'figures',
+            default => null,
+        };
     }
 
     /** The extra questions kept beside the lesson. */
@@ -196,19 +256,31 @@ class LessonForm
         $tags = self::tags($lesson);
         foreach (self::sections($lesson, $shape) as [$path, $field, $value]) {
             if (! array_key_exists($path, $sent)) {
+                if ($field['maybe'] ?? false) {
+                    continue; // a page that was opened before this field was there
+                }
                 $errors[$path] = 'ينقص هذا القسم. أعد فتح الصفحة.';
 
                 continue;
             }
+            $was = $value;
             $value = self::write($field, $value, $sent[$path], $path, $errors, $tags);
-            $path === '@bank' ? $new->bank = $value : self::put($new, $path, $value);
+            if ($value === $was) {
+                continue;
+            }
+            match ($path) {
+                '@bank' => $new->bank = $value,
+                '@pics' => $new->pics = $value,
+                default => self::put($new, $path, $value),
+            };
         }
         if ($errors) {
             return $new;
         }
-        if ($shape === 'G3' && isset($new->data->cards)) {
+        if ($shape === 'G3' && isset($new->data->cards[0][2])) {
             self::cards($new->data);
         }
+        $new->sounds = self::sounds($lesson, $new, $shape, $sent['@sounds'] ?? null, $errors);
         if ($shape === 'ENC' && isset($new->data->unit)) {
             $new->data->unit->seeds = self::seeds($new->data->unit, $lesson->data->unit, $sent);
             self::mirror($new->data);
@@ -220,12 +292,152 @@ class LessonForm
         return $new;
     }
 
-    /** A stored version as one object: data (the lesson), kind, key, and bank (its extra questions, or null). */
+    /**
+     * The recordings the admin chose, for the texts as they are now. $sent: place in the form => file, or '' for none. Without it
+     * (a page opened before this was there) each text keeps what it had.
+     */
+    private static function sounds(object $lesson, object $new, string $shape, mixed $sent, array &$errors): array
+    {
+        $out = [];
+        if (! is_array($sent)) {
+            $had = [];
+            foreach ($lesson->sounds ? self::voices($lesson, $shape) : [] as $p) {
+                isset($lesson->sounds[$p['path']]) && $had[$p['text']] = $lesson->sounds[$p['path']];
+            }
+            foreach ($had ? self::voices($new, $shape) : [] as $p) {
+                isset($had[$p['text']]) && $out[$p['path']] = $had[$p['text']];
+            }
+
+            return $out;
+        }
+        foreach ($sent ? self::voices($new, $shape) : [] as $p) {
+            $f = $sent[$p['at']] ?? null;
+            unset($sent[$p['at']]);
+            if ($f === '' || (is_string($f) && LessonMedia::exists($f, 'audio'))) {
+                $out[$p['path']] = $f;
+            } elseif ($f !== null) {
+                $errors[$p['at']] = 'لم نجد هذا التسجيل على الموقع. ارفعه من جديد.';
+            }
+        }
+        if ($sent) {
+            $errors[(string) array_key_first($sent)] = 'تغيّر مكان هذا التسجيل. أعد فتح الصفحة.';
+        }
+
+        return $out;
+    }
+
+    /**
+     * The texts of a lesson that are read aloud. at: place in the form. path: place in the stored lesson. text: the words.
+     * list: what it is counted in. owner, say: the part of the lesson that names its recording. lang: the language, if not the lesson's.
+     *
+     * @return list<array{at:string,path:string,text:string,name:string,list:string,owner:mixed,say:string,lang:?string}>
+     */
+    public static function voices(object $lesson, string $shape): array
+    {
+        $out = [];
+        foreach (self::sections($lesson, $shape) as [$path, $field, $value]) {
+            if ($path[0] !== '@') {
+                self::voice($field, $value, $path, $path, $path, $field['label'] ?? '', $lesson->data, $out);
+            }
+        }
+
+        return $out;
+    }
+
+    private static function voice(array $f, mixed $v, string $at, string $path, string $list, string $name, mixed $owner, array &$out): void
+    {
+        $on = $f['voice'] ?? false;
+        $add = function (string $text, string $sub = '', string $deep = '', mixed $who = null) use (&$out, $f, $at, $path, $list, $name, $owner) {
+            // «*» is a line between two parts of a text.
+            if ($text !== '' && $text !== '*') {
+                $out[] = ['at' => $at.$sub, 'path' => $path.$deep, 'text' => $text, 'name' => $name, 'list' => $list, 'owner' => $who ?? $owner, 'say' => $f['say'] ?? 'say', 'lang' => $f['lang'] ?? null];
+            }
+        };
+        switch ($f['type']) {
+            case 'text':
+                if ($on === 'sentences') {
+                    foreach (self::sentences((string) $v) as $n => $s) {
+                        $add($s, '.'.$n, '.'.$n);
+                    }
+                } elseif ($on) {
+                    $add(self::clean((string) $v));
+                }
+                break;
+            case 'row':
+                if ($on) {
+                    $add(self::clean(implode(' ', array_map(fn ($k) => strip_tags((string) preg_replace('/<[^>]*>/', ' ', (string) self::prop($v, $k))), $on))), '', '', $v);
+                }
+                foreach (self::shown($f, $v) as [$k, $sub]) {
+                    if ($k === '*') {
+                        foreach ($sub['voice'] ?? false ? self::prop($v, $sub['options']) : [] as $n => $x) {
+                            $words = self::clean((string) ($sub['text'] ? $x->{$sub['text']} : $x));
+                            $add($words, '.*.'.$n, '.'.$sub['options'].'.'.$n, $x);
+                        }
+                    } else {
+                        self::voice($sub, self::prop($v, $k), $at.'.'.$k, $path.'.'.$k, $list, trim($name.' › '.($sub['label'] ?? ''), ' ›'), $v, $out);
+                    }
+                }
+                break;
+            case 'list':
+                foreach ($v as $i => $x) {
+                    self::voice($f['of'], $x, $at.'.'.$i, $path.'.'.$i, $path, $name.' › '.$f['one'].' '.($i + 1), is_object($x) ? $x : $owner, $out);
+                }
+        }
+    }
+
+    /** English texts are read one sentence at a time (g6/english/app.js). */
+    private static function sentences(string $s): array
+    {
+        $out = [];
+        foreach (preg_split('/\n\s*\n/u', $s) as $p) {
+            array_push($out, ...preg_split('/(?<=[.!?])\s+(?=[A-Z"\'])/u', $p));
+        }
+
+        return array_values(array_filter(array_map(fn ($x) => self::clean(str_replace("\n", ' ', $x)), $out), fn ($x) => $x !== ''));
+    }
+
+    /** What is kept beside the lesson, after a change. Nothing changed: the same text, byte for byte. */
+    public static function attach(?string $attached, object $old, object $new): ?string
+    {
+        $a = json_decode((string) $attached);
+        $a = is_object($a) ? $a : new \stdClass;
+        $was = self::enc($a);
+        if (self::enc($new->bank) !== self::enc($old->bank)) {
+            $a->qbank = $new->bank;
+        }
+        if (self::enc($new->pics) !== self::enc($old->pics)) {
+            $a->{self::picturesOf($new)} = $new->pics;
+        }
+        if ($new->sounds !== $old->sounds) {
+            if ($new->sounds) {
+                $a->sounds = (object) $new->sounds;
+            } else {
+                unset($a->sounds);
+            }
+        }
+
+        return self::enc($a) === $was ? $attached : (get_object_vars($a) ? self::enc($a) : null);
+    }
+
+    /** What the published file needs beside the lesson and its extra questions: pictures and recordings that are not the site's. */
+    public static function extra(object $lesson, object $site, string $shape): array
+    {
+        return array_filter([
+            'pics' => self::enc($lesson->pics) === self::enc($site->pics) ? null : ($lesson->pics ?? []),
+            'sounds' => LessonSound::site(explode('/', $lesson->key)[0], $lesson, $shape) ?: null,
+        ], fn ($x) => $x !== null);
+    }
+
+    /** A stored version as one object: data (the lesson), kind, key, and what is beside it: bank, pics (or null) and sounds. */
     public static function lesson(string $payload, ?string $attached, string $kind, string $key): object
     {
         $a = json_decode((string) $attached);
 
-        return (object) ['data' => json_decode($payload, false, 512, JSON_THROW_ON_ERROR), 'kind' => $kind, 'key' => $key, 'bank' => is_object($a) && is_array($a->qbank ?? null) ? $a->qbank : null];
+        $a = is_object($a) ? $a : new \stdClass;
+        $l = (object) ['data' => json_decode($payload, false, 512, JSON_THROW_ON_ERROR), 'kind' => $kind, 'key' => $key, 'bank' => is_array($a->qbank ?? null) ? $a->qbank : null, 'pics' => null, 'sounds' => (array) ($a->sounds ?? [])];
+        $l->pics = ($name = self::picturesOf($l)) && is_array($a->$name ?? null) ? $a->$name : null;
+
+        return $l;
     }
 
     private static function sections(object $lesson, string $shape): array
@@ -239,9 +451,12 @@ class LessonForm
         }
         foreach (self::of($shape, $lesson->kind, $lesson->key) as [$path, $field]) {
             $v = self::get($data, $path);
-            if ($v !== null && ! ($v === [] && $field['type'] === 'list')) {
-                $out[] = [$path, $field, $v];
+            if (($field['maybe'] ?? false) ? $v === null || is_array($v) : $v !== null && ! ($v === [] && $field['type'] === 'list')) {
+                $out[] = [$path, $field, $v ?? []];
             }
+        }
+        if ($field = self::beside($lesson)) {
+            $out[] = ['@pics', $field, $lesson->pics ?? []];
         }
         if ($lesson->bank) {
             $out[] = ['@bank', self::bank(), $lesson->bank];
@@ -267,7 +482,18 @@ class LessonForm
 
                 return ['o' => array_map(fn ($i, $x) => ['i' => $i, 'v' => $f['text'] ? $x->{$f['text']} : $x] + ($f['text'] && ($s = self::scene($x->scene ?? null)) ? ['scene' => $s] : []), array_keys($o), $o), 'a' => self::prop($v, $f['answer'])];
             case 'scene':
-                return self::scene($v);
+                // A picture, and in words the drawing it was put in place of; or the drawing alone.
+                $photo = ($v->type ?? null) === 'photo';
+
+                return ['d' => self::drawn($photo ? $v->was ?? null : $v), 'f' => $photo ? LessonMedia::full($v->src, $f['dir'], false) : '', 'alt' => $photo ? $v->alt : ''];
+            case 'image':
+                return LessonMedia::full(is_string($v) ? $v : '', $f['dir'], $f['book']);
+            case 'leaf':
+                [$n, $src] = is_array($v) ? $v : [(int) $v, null];
+
+                return ['p' => $n ?: null, 'f' => $src === null ? '' : LessonMedia::full($src, $f['dir'], false)];
+            case 'tags':
+                return implode(', ', (array) $v);
             default:
                 return $v;
         }
@@ -290,7 +516,12 @@ class LessonForm
                 return is_string($p) && trim($p) !== '' && (($v->listen ?? false) || self::words($p) !== self::words($v->prompt ?? $v->text ?? ''));
             }
 
-            return $sub['type'] === 'scene' ? self::scene($p) !== null : $p !== null && ! ($p === [] && $sub['type'] === 'list');
+            if ($sub['type'] === 'scene') {
+                // Where the child moves things in the drawing itself, it stays.
+                return ! isset($v->kind) || self::scene($p) !== null;
+            }
+
+            return ($sub['maybe'] ?? false) || ($p !== null && ! ($p === [] && $sub['type'] === 'list'));
         }));
     }
 
@@ -329,11 +560,68 @@ class LessonForm
                 if (mb_strlen($s) > max($f['max'], mb_strlen((string) $old) + 2000)) {
                     return $bad('النص طويل جدًا.');
                 }
-                if (trim(html_entity_decode(strip_tags($s))) === '' && ! str_contains($s, '<svg')) {
+                if (trim(html_entity_decode(strip_tags($s))) === '' && ! str_contains($s, '<svg') && ! str_contains($s, '<img')) {
                     return $bad('اكتب هنا شيئًا.');
                 }
 
                 return ($why = self::unsafe($s, $tags)) ? $bad($why) : $s;
+            case 'image':
+                if (! is_string($new)) {
+                    return $bad('هذه الصورة ناقصة. أعد فتح الصفحة.');
+                }
+                if ($new === self::read($f, $old)) {
+                    return $new === '' && ! ($f['maybe'] ?? false) ? $bad('اختر الصورة.') : $old;
+                }
+                if ($new === '') {
+                    return ($f['maybe'] ?? false) ? '' : $bad('اختر الصورة.');
+                }
+
+                return LessonMedia::exists($new, 'image') ? LessonMedia::stored($new, $f['dir'], $f['book']) : $bad('لم نجد هذه الصورة على الموقع. ارفعها من جديد.');
+            case 'leaf':
+                $n = is_array($new) ? ($new['p'] ?? null) : null;
+                $src = is_array($new) ? ($new['f'] ?? null) : null;
+                if (['p' => $n, 'f' => $src] === self::read($f, $old) && $n) {
+                    return $old;
+                }
+                if (! is_int($n) || $n % 1000 < 1 || $n % 1000 > 400 || $n < 1 || $n >= 2000 || ! is_string($src)) {
+                    return $bad('رقم الصفحة بين 1 و400.');
+                }
+                if ($src === '') {
+                    return LessonMedia::exists($f['dir'].'bookimg/p'.$n.'.webp', 'image') ? $n : $bad('لا توجد على الموقع صورة لهذه الصفحة. اختر صورة لها.');
+                }
+
+                return LessonMedia::exists($src, 'image') ? [$n, LessonMedia::stored($src, $f['dir'], false)] : $bad('لم نجد هذه الصورة على الموقع. ارفعها من جديد.');
+            case 'scene':
+                $src = is_array($new) ? ($new['f'] ?? null) : null;
+                $alt = is_array($new) && is_string($new['alt'] ?? null) ? self::clean($new['alt']) : null;
+                if (! is_string($src) || $alt === null) {
+                    return $bad('هذه الصورة ناقصة. أعد فتح الصفحة.');
+                }
+                $photo = ($old->type ?? null) === 'photo';
+                if ($src === '') {
+                    return $photo ? $old->was ?? null : $old; // without a picture the lesson's own drawing is back
+                }
+                if (mb_strlen($alt) > 120 || preg_match('/[<>"]/', $alt)) {
+                    return $bad('وصف الصورة كلمات قليلة: الحد 120 حرفًا.');
+                }
+                if ($photo && $alt !== '' && $src === LessonMedia::full($old->src, $f['dir'], false)) {
+                    return $alt === $old->alt ? $old : (object) array_replace(get_object_vars($old), ['alt' => $alt]);
+                }
+                if ($alt === '') {
+                    return $bad('اكتب ما في الصورة بكلمات قليلة: يسمعها الطفل الذي لا يرى.');
+                }
+                if (! LessonMedia::exists($src, 'image')) {
+                    return $bad('لم نجد هذه الصورة على الموقع. ارفعها من جديد.');
+                }
+                [$w, $h] = LessonMedia::size($src);
+
+                return (object) ['type' => 'photo', 'src' => LessonMedia::stored($src, $f['dir'], false), 'alt' => $alt, 'w' => $w, 'h' => $h, 'was' => $photo ? $old->was ?? null : $old];
+            case 'tags':
+                if (! is_string($new) || mb_strlen($new) > $f['max'] || preg_match('/[<>]/', $new)) {
+                    return $bad('اكتب كلمة أو كلمتين، وبينهما فاصلة.');
+                }
+
+                return $new === self::read($f, $old) ? $old : array_values(array_unique(array_filter(array_map(self::clean(...), preg_split('/[,،]/u', $new)), fn ($x) => $x !== '')));
             case 'page':
                 // Pages of the second book are written as 1000 and more; the form shows the printed number.
                 return $new === $old || (is_int($new) && $new % 1000 >= 1 && $new % 1000 <= 400 && $new > 0 && $new < 2000) ? $new : $bad('رقم الصفحة بين 1 و400.');
@@ -345,13 +633,24 @@ class LessonForm
                 }
                 $out = self::copy($old);
                 foreach (self::shown($f, $old) as [$k, $sub]) {
-                    if (in_array($sub['type'], self::LOCKED, true)) {
-                        continue;
+                    if (in_array($sub['type'], self::LOCKED, true) || (in_array($sub['type'], ['image', 'scene', 'tags'], true) && ! array_key_exists($k, $new))) {
+                        continue; // not sent: as it was. A picture that must be there is missed below.
                     }
                     if ($k === '*') {
                         $out = self::choose($sub, $out, $new['*'] ?? null, $at, $errors);
                     } else {
-                        self::set($out, $k, self::write($sub, self::prop($old, $k), $new[$k] ?? null, $at.'.'.$k, $errors, $tags));
+                        $was = self::prop($old, $k);
+                        $now = self::write($sub, $was, $new[$k] ?? null, $at.'.'.$k, $errors, $tags);
+                        if ($now === $was) {
+                            continue; // also a picture or a drawing that is not there: the item stays as it is stored
+                        }
+                        self::set($out, $k, $now);
+                        if ($sub['type'] === 'image') {
+                            self::resize($out, $sub, $was, (string) $now);
+                            if ($now === '' && is_array($out) && $k === count($out) - 1) {
+                                array_pop($out); // a question without a picture has no place for one
+                            }
+                        }
                     }
                 }
 
@@ -361,6 +660,22 @@ class LessonForm
         }
 
         return $old;
+    }
+
+    /** The size kept beside a picture follows it. Where missions of the site ask for the book's picture by name, «was» keeps that name. */
+    private static function resize(mixed &$item, array $f, mixed $was, string $now): void
+    {
+        if ($f['size'] && $now !== '') {
+            foreach (array_combine($f['size'], array_slice(LessonMedia::size(LessonMedia::full($now, $f['dir'], $f['book'])), 0, count($f['size']))) as $k => $n) {
+                self::set($item, $k, $n);
+            }
+        }
+        if (is_object($item) && (string) $was !== '') {
+            $item->was ??= $was;
+            if ($item->was === $now) {
+                unset($item->was);
+            }
+        }
     }
 
     private static function items(array $f, array $old, mixed $new, string $at, array &$errors, array $tags): array
@@ -388,7 +703,7 @@ class LessonForm
             $known && $used[$i] = true;
             $before = count($errors);
             $v = self::write($known ? $f['of'] : self::fresh($f['of']), $known ? $old[$i] : self::copy($f['blank']), $x['v'] ?? null, $at.'.'.$n, $errors, $tags);
-            $same = $f['of']['type'] === 'row' ? self::enc($v) : self::clean((string) $v);
+            $same = is_string($v) ? self::clean($v) : self::enc($v);
             if (isset($seen[$same]) && ! ($known && $seen[$same]) && count($errors) === $before) {
                 $errors[$at.'.'.$n] = 'هذا مكرّر في القائمة نفسها.';
             }
@@ -652,6 +967,9 @@ class LessonForm
         $open = [];
         preg_match_all('/<[^>]*>?/u', $s, $m);
         foreach ($m[0] as $t) {
+            if (preg_match(self::PICTURE, $t, $pic) && LessonMedia::exists($pic[1], 'image')) {
+                continue;
+            }
             if (! isset($known[$t]) && ! in_array($t, self::PLAIN_TAGS, true)) {
                 return 'في النص رمز لا يُقبل: '.mb_substr($t, 0, 40).'. إن أردت إشارة «أصغر من» فاكتبها من لوحة المفاتيح داخل النص.';
             }
@@ -696,13 +1014,44 @@ class LessonForm
         foreach ($names as $path => $f) {
             self::compare($f, $x[$path] ?? null, $y[$path] ?? null, $f['label'] ?? '', $out);
         }
+        self::heard($a, $b, $shape, $out);
 
         return $out;
+    }
+
+    /** Recordings that differ, each beside its text. A text that is new or gone is already in the list. */
+    private static function heard(object $a, object $b, string $shape, array &$out): void
+    {
+        if ($a->sounds === $b->sounds) {
+            return;
+        }
+        $had = $now = [];
+        foreach (self::voices($a, $shape) as $p) {
+            $had[$p['text']][] = $a->sounds[$p['path']] ?? null;
+        }
+        foreach (self::voices($b, $shape) as $p) {
+            $new = $b->sounds[$p['path']] ?? null;
+            // The same words may be in the lesson more than once: the first with the first, the second with the second.
+            $old = $had[$p['text']][$now[$p['text']] = ($now[$p['text']] ?? -1) + 1] ?? null;
+            if ($new === $old) {
+                continue;
+            }
+            $out[] = ['at' => $p['name'].' › التسجيل', 'kind' => 'changed', 'before' => $old, 'after' => $new, 'media' => 'audio', 'text' => mb_strimwidth($p['text'], 0, 90, '…')];
+        }
     }
 
     private static function compare(array $f, mixed $a, mixed $b, string $at, array &$out): void
     {
         if (self::enc($a) === self::enc($b) || in_array($f['type'], self::LOCKED, true)) {
+            return;
+        }
+        if (in_array($f['type'], ['image', 'leaf', 'scene'], true)) {
+            $x = $a === null ? '' : self::picture($f, $a);
+            $y = $b === null ? '' : self::picture($f, $b);
+            if ($x !== $y) {
+                $out[] = ['at' => $at, 'kind' => $x === '' ? 'added' : ($y === '' ? 'removed' : 'changed'), 'before' => $x ?: null, 'after' => $y ?: null, 'media' => 'image'];
+            }
+
             return;
         }
         if ($a === null || $b === null || ! in_array($f['type'], ['row', 'list'], true)) {
@@ -728,9 +1077,27 @@ class LessonForm
             if ($i !== null && $j !== null) {
                 self::compare($f['of'], $a[$i], $b[$j], $name($j), $out);
             } else {
-                $out[] = ['at' => $name($i ?? $j), 'kind' => $i === null ? 'added' : 'removed', 'before' => $i === null ? null : self::say($f['of'], $a[$i]), 'after' => $j === null ? null : self::say($f['of'], $b[$j])];
+                $one = fn (?array $l, ?int $n) => $n === null ? null : self::say($f['of'], $l[$n]);
+                $pic = array_values(array_filter([$f['of'], ...array_map(fn ($x) => $x[1], $f['of']['fields'] ?? [])], fn ($x) => in_array($x['type'], ['image', 'leaf'], true) && ! ($x['maybe'] ?? false)))[0] ?? null;
+                if ($pic) {
+                    // A list of pictures: the picture itself says more than its page.
+                    $one = fn (?array $l, ?int $n) => $n === null ? null : self::picture($pic, $pic['type'] === 'leaf' ? $l[$n] : self::prop($l[$n], $f['of']['fields'][0][0]));
+                }
+                $out[] = ['at' => $name($i ?? $j), 'kind' => $i === null ? 'added' : 'removed', 'before' => $one($a, $i), 'after' => $one($b, $j)] + ($pic ? ['media' => 'image'] : []);
             }
         }
+    }
+
+    /** A picture as its file, or the words of a drawing. */
+    private static function picture(array $f, mixed $v): string
+    {
+        $x = self::read($f, $v);
+
+        return match ($f['type']) {
+            'image' => $x,
+            'scene' => $x['f'] !== '' ? $x['f'] : (string) $x['d'],
+            'leaf' => $x['f'] !== '' ? $x['f'] : ($x['p'] ? $f['dir'].'bookimg/p'.$x['p'].'.webp' : ''),
+        };
     }
 
     /** Pairs the items of two lists: equal ones first (longest common order), and what lies between them in turn. */
@@ -770,11 +1137,17 @@ class LessonForm
     {
         switch ($f['type']) {
             case 'html':
-                return trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) preg_replace(['/<svg.*?<\/svg>/us', '/<\/(p|div|li|tr|td|th|h\d)>|<br>/u'], [' [رسم] ', ' '], $v)))));
+                return trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) preg_replace(['/<svg.*?<\/svg>/us', '/<img[^>]*>/u', '/<\/(p|div|li|tr|td|th|h\d)>|<br>/u'], [' [رسم] ', ' [صورة] ', ' '], $v)))));
             case 'page':
                 return 'ص '.($v >= 1000 ? ($v - 1000).' ج2' : $v);
             case 'flag':
                 return $v ? $f['yes'] : $f['no'];
+            case 'image':
+                return (string) $v === '' ? '' : '[صورة]';
+            case 'scene':
+                return self::picture($f, $v) === '' ? '' : '[صورة]';
+            case 'tags':
+                return implode(', ', (array) $v);
             case 'choice':
                 $right = self::prop($v, $f['answer']);
 
@@ -798,10 +1171,16 @@ class LessonForm
         return 'رسم'.(is_int($s->count ?? null) ? ' ('.$s->count.')' : '');
     }
 
+    /** The same for the picture field, where a drawing that is only words counts too, because a picture would take its place. */
+    private static function drawn(mixed $s): ?string
+    {
+        return self::scene($s) ?? (is_object($s) && ($s->type ?? null) === 'symbol' ? 'رمز «'.self::clean((string) ($s->value ?? '')).'»' : null);
+    }
+
     // ———— Small tools ————
 
     /** The words alone, without diacritics, punctuation or the invisible marks the site adds to questions. */
-    private static function words(string $s): string
+    public static function words(string $s): string
     {
         return trim((string) preg_replace(['/[\x{0610}-\x{061A}\x{0640}\x{064B}-\x{065F}\x{0670}]/u', '/[^\p{L}\p{N}]+/u'], ['', ' '], $s));
     }

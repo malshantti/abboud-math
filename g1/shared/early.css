@@ -148,3 +148,4 @@ dialog.g1-modal{margin-block:max(10px,3dvh) auto}
 .g1-page .g1-method-tip .g1-icon{display:inline-block;width:26px;height:26px;margin-inline-end:6px;vertical-align:middle}
 .g1-page .g1-finish .g1-say-row{justify-content:center}
 @media(max-width:600px){.g1-page .g1-actionbar{padding:10px 12px}.g1-page .g1-actionbar>button{min-height:58px}.g1-page .g1-stars-lg .g1-star{width:46px;height:46px}.g1-page .g1-review-card>.g1-primary{flex:1 1 100%}}
+.g1-page .g1-art-photo{display:block;width:auto;height:auto;max-width:min(100%,520px);max-height:min(46vh,380px);margin:0 auto;border-radius:18px;object-fit:contain}

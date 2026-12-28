@@ -189,6 +189,8 @@
 
   function scene(descriptor) {
     const d = descriptor && typeof descriptor === 'object' ? descriptor : {};
+    /* صورة وُضعت من لوحة الإدارة مكان الرسم أو معه. */
+    if (d.type === 'photo') return `<img class="g1-art-photo" src="${escape(d.src)}" alt="${escape(d.alt || '')}"${d.w && d.h ? ` width="${+d.w}" height="${+d.h}"` : ''} decoding="async">`;
     const educational=mathScene(d);if(educational!==null)return educational;
     if (d.type === 'count') {
       const count = Number.isInteger(d.count) ? Math.max(0,Math.min(20,d.count)) : 0;

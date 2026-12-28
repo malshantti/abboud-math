@@ -78,12 +78,7 @@ class LessonDrafts
             if (! LiveContent::fits(json_decode($payload), json_decode($site->payload))) {
                 throw new RuntimeException('ينقص هذا الدرس شيء موجود في درس الموقع، فلم يُحفظ. تأكّد أنك لم تترك قائمة فارغة.');
             }
-            $attached = $base->attached;
-            if (LessonForm::enc($new->bank) !== LessonForm::enc($old->bank)) {
-                $a = json_decode((string) $attached);
-                $a->qbank = $new->bank;
-                $attached = LessonForm::enc($a);
-            }
+            $attached = LessonForm::attach($base->attached, $old, $new);
             $hash = hash('sha256', $payload."\n".$attached);
             // Nothing new, or exactly what is published or on the site: point to that version instead of storing it again.
             foreach ([$current, (int) $lesson->live_version_id, (int) $lesson->site_version_id] as $id) {

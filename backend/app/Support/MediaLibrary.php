@@ -127,7 +127,7 @@ class MediaLibrary
     /** Store an upload under media/u/ with a unique, cache-safe name. Returns relative path. */
     public static function store(UploadedFile $file, ?string $hint = null): string
     {
-        $ext = strtolower($file->getClientOriginalExtension());
+        $ext = self::kindOf($file->getRealPath()) ?? strtolower($file->guessExtension() ?: 'bin');
         $base = $hint ? pathinfo($hint, PATHINFO_FILENAME) : pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
         $base = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($base)), '-') ?: 'file';
         $base = substr($base, 0, 40);
@@ -139,9 +139,35 @@ class MediaLibrary
         $name = "$base-$hash.$ext";
         $file->move($dir, $name);
         @chmod("$dir/$name", 0644);
-        self::index(true);
+        // Reading the whole site again takes seconds: the list that is kept gets this file added.
+        if (is_array($all = Cache::get('media_index')) && $all) {
+            $all = array_values(array_filter($all, fn ($i) => $i['p'] !== "media/u/$name"));
+            $all[] = ['p' => "media/u/$name", 't' => self::type($name), 's' => filesize("$dir/$name"), 'm' => time()];
+            usort($all, fn ($a, $b) => strcmp($a['p'], $b['p']));
+            Cache::put('media_index', $all, 600);
+        }
 
         return "media/u/$name";
+    }
+
+    /** The type of a picture or a recording by its first bytes, whatever its name says; null if it is neither. */
+    public static function kindOf(string $file): ?string
+    {
+        $b = (string) @file_get_contents($file, false, null, 0, 16);
+        $type = @getimagesize($file)[2] ?? null;
+        if ($ext = [IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg', IMAGETYPE_WEBP => 'webp', IMAGETYPE_GIF => 'gif'][$type] ?? null) {
+            return $ext;
+        }
+
+        return match (true) {
+            str_starts_with($b, 'ID3') => 'mp3',
+            // A frame of MPEG audio, layer 3.
+            strlen($b) > 3 && $b[0] === "\xFF" && (ord($b[1]) & 0xE6) === 0xE2 && (ord($b[2]) & 0xF0) !== 0xF0 => 'mp3',
+            substr($b, 4, 4) === 'ftyp' && ! in_array(substr($b, 8, 4), ['avif', 'avis', 'heic', 'heix', 'mif1', 'qt  '], true) => 'm4a',
+            str_starts_with($b, 'OggS') => 'ogg',
+            str_starts_with($b, 'RIFF') && substr($b, 8, 4) === 'WAVE' => 'wav',
+            default => null,
+        };
     }
 
     /** Text files (js/html/css/json) that mention the file name. */

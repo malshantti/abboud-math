@@ -24,7 +24,7 @@
   if(!root||typeof document==='undefined'){if(root)root.G1_AUDIO=api;return;}
   const AUTO='g1_audio_auto',BASE=(()=>{const s=document.currentScript&&document.currentScript.src;return s?s.replace(/audio\.js(\?.*)?$/,'audio/'):'../shared/audio/';})();
   const index=()=>root.G1_AUDIO_INDEX||{};
-  const file=(text,lang,say)=>{const f=index()[key(text,lang,say)];return f?BASE+f+'.mp3':null;};
+  const file=(text,lang,say)=>{const f=index()[key(text,lang,say)];return f?BASE+f+(/\.\w+$/.test(f)?'':'.mp3'):null;/* اسم بامتداد: تسجيل رُفع من لوحة الإدارة */};
   const has=(text,lang,say)=>!!file(text,lang,say);
   const store=()=>{try{return root.localStorage;}catch(_){return null;}};
   const auto=()=>{const s=store();return !s||s.getItem(AUTO)!=='0';};

@@ -7,7 +7,9 @@ use App\Models\User;
 use App\Support\LessonDrafts;
 use App\Support\LessonForm;
 use App\Support\LiveContent;
+use App\Support\MediaLibrary;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -309,10 +311,179 @@ class LessonEditorTest extends TestCase
         $this->assertNull($this->find($key)->draft_version_id);
     }
 
+    /** A picture or a recording that is on the site. */
+    private function onSite(string $path, int $w = 60, int $h = 40): string
+    {
+        File::ensureDirectoryExists(dirname($this->root.'/'.$path));
+        file_put_contents($this->root.'/'.$path, str_ends_with($path, '.mp3') ? self::MP3 : self::png($w, $h));
+        MediaLibrary::index(true);
+
+        return $path;
+    }
+
+    private const MP3 = "ID3\x04\0\0\0\0\0\0\xff\xfb\x90\x64 a recording";
+
+    private static function png(int $w, int $h): string
+    {
+        $part = fn (string $t, string $d) => pack('N', strlen($d)).$t.$d.pack('N', crc32($t.$d));
+
+        return "\x89PNG\r\n\x1a\n".$part('IHDR', pack('NNC5', $w, $h, 8, 0, 0, 0, 0)).$part('IDAT', gzcompress(str_repeat("\0".str_repeat("\x99", $w), $h))).$part('IEND', '');
+    }
+
+    public static function pictures(): array
+    {
+        $new = 'media/u/new.png';
+
+        return [
+            'a picture with a question, and book pages' => ['g4-science', function (&$f) use ($new) {
+                $f['bmc'][0]['v'][4] = $new;
+                $f['img'] = [['i' => 0, 'v' => ['p' => 1005, 'f' => $new]], ['i' => null, 'v' => ['p' => 1006, 'f' => '']]];
+            }, fn ($t, $p) => $t->assertSame(['../../media/u/new.png', [[1005, '../../media/u/new.png'], 1006]], [$p->bmc[0][4], $p->img])],
+            'a picture in place of a drawing' => ['g1-math', function (&$f) use ($new) {
+                $f['steps'][0]['v']['scene'] = ['f' => $new, 'alt' => 'ثلاث تفاحات'];
+            }, fn ($t, $p) => $t->assertEquals((object) ['type' => 'photo', 'src' => '../../media/u/new.png', 'alt' => 'ثلاث تفاحات', 'w' => 60, 'h' => 40, 'was' => (object) ['type' => 'count', 'count' => 3, 'item' => 'apple']], $p->steps[0]->scene)],
+            'a picture inside a rich text' => ['g3-math', function (&$f) {
+                $f['steps'][0]['v']['b'] .= '<img class="g3-pic" src="../../media/u/new.png" alt="تفاح" loading="lazy">';
+            }, fn ($t, $p) => $t->assertStringEndsWith('<img class="g3-pic" src="../../media/u/new.png" alt="تفاح" loading="lazy">', $p->steps[0]->b)],
+        ];
+    }
+
+    #[DataProvider('pictures')]
+    public function test_a_picture_is_put_in_a_lesson_and_taken_out_again(string $key, callable $change, callable $check): void
+    {
+        $this->onSite('media/u/new.png');
+        array_map($this->onSite(...), ['g4/science/bookimg/p1005.webp', 'g4/science/bookimg/p1006.webp', 'g4/science/img/x.webp']);
+        $site = $this->stored($key);
+        $draft = $this->save($key, $change)->assertOk()->json('version');
+        $check($this, $this->stored($key));
+        $this->save($key, fn () => null)->assertOk()->assertJson(['version' => $draft]);
+        $this->post($this->url($key, '/publish'), ['version' => $draft])->assertSessionHasNoErrors();
+        $check($this, $this->live($key)->data);
+
+        // Out again: the drawing, the page and the text are the site's own once more.
+        $was = $this->form($key, (int) $this->find($key)->site_version_id);
+        $this->save($key, fn (&$f) => $f = $was)->assertOk();
+        $this->assertEquals($site, $this->stored($key));
+    }
+
+    public function test_the_pictures_beside_a_lesson_reach_children(): void
+    {
+        $this->onSite('g6/math/bookimg/a.png', 30, 30);
+        $this->onSite('media/u/new.png');
+        $r = $this->save('g6-math', function (&$f) {
+            $f['@pics'] = [['i' => null, 'v' => ['f' => 'media/u/new.png', 'p' => 5]], ['i' => null, 'v' => ['f' => 'g6/math/bookimg/a.png', 'p' => 6]]];
+        })->assertOk();
+        $this->assertSame(['added', 'added'], array_column($r->json('changes'), 'kind'));
+        $this->post($this->url('g6-math', '/publish'), ['version' => $r->json('version')])->assertSessionHasNoErrors();
+        $pics = $this->live('g6-math')->pics;
+        $this->assertSame([['../../../media/u/new.png', 5, 60, 40], ['a.png', 6, 30, 30]], array_map(fn ($p) => [$p->f, $p->p, $p->w, $p->h], $pics));
+        $this->assertObjectNotHasProperty('pics', (object) ($this->live('g4-science') ?? []));
+    }
+
+    public static function recordings(): array
+    {
+        return [
+            'grades 1 and 2' => ['g1-math', ['tasks.0.prompt' => 'media/u/a.mp3', 'tasks.0.*.1' => ''], [['media/u/a.mp3', 'tasks.0.prompt'], ['', 'tasks.0.choices.1']]],
+            'grade 3' => ['g3-math', ['steps.0' => 'media/u/a.mp3'], [['media/u/a.mp3', 'steps.0']]],
+            'Arabic' => ['g6-arabic', ['section.verses.1' => 'media/u/a.mp3'], [['media/u/a.mp3', 1]]],
+            'math of grades 6 and 8' => ['g6-math', ['content.t' => '', 'content.ex.0' => 'media/u/a.mp3'], [['', 'idea'], ['media/u/a.mp3', 'ex0']]],
+            'English' => ['g6-english', ['unit.vocab.1.en' => 'media/u/a.mp3'], [['media/u/a.mp3', 'pen']]],
+        ];
+    }
+
+    #[DataProvider('recordings')]
+    public function test_a_recording_is_chosen_for_a_text_and_reaches_children(string $key, array $chosen, array $rows): void
+    {
+        $this->onSite('media/u/a.mp3');
+        $data = $this->stored($key);
+        $this->actingAs($this->admin)->get($this->url($key))->assertOk()->assertSee('lesson-media.js', false);
+        $r = $this->save($key, fn (&$f) => $f['@sounds'] = $chosen)->assertOk();
+        $this->assertSame(array_fill(0, count($chosen), 'audio'), array_column($r->json('changes'), 'media'));
+        $this->assertEqualsCanonicalizing(array_values($chosen), array_column($r->json('changes'), 'after'));
+        $this->assertEquals($data, $this->stored($key), 'the words of the lesson did not change');
+
+        // A page that was open before recordings could be chosen does not send them: they stay.
+        $this->save($key, fn () => null)->assertOk()->assertJson(['version' => $r->json('version')]);
+        $this->post($this->url($key, '/publish'), ['version' => $r->json('version')])->assertSessionHasNoErrors();
+        $this->assertEquals($rows, $this->live($key)->sounds);
+
+        // None chosen any more: as on the site.
+        $this->save($key, fn (&$f) => $f['@sounds'] = [])->assertOk();
+        $l = $this->find($key);
+        $this->assertSame(self::LESSONS[$key][5], LessonDrafts::version($l, LessonDrafts::current($l))->attached);
+    }
+
+    public function test_a_recording_goes_with_its_words(): void
+    {
+        $this->onSite('media/u/a.mp3');
+        $this->save('g6-arabic', fn (&$f) => $f['@sounds'] = ['section.verses.1' => 'media/u/a.mp3'])->assertOk();
+        // Moved up, from a page that does not send recordings.
+        $v = $this->save('g6-arabic', fn (&$f) => $f['section.verses'] = array_reverse($f['section.verses']))->assertOk()->json('version');
+        $this->post($this->url('g6-arabic', '/publish'), ['version' => $v])->assertSessionHasNoErrors();
+        $this->assertSame([['media/u/a.mp3', 0]], $this->live('g6-arabic')->sounds);
+        // Other words: that recording is not theirs.
+        $this->save('g6-arabic', fn (&$f) => $f['section.verses'][0]['v'][0] = 'صدر آخر')->assertOk();
+        $l = $this->find('g6-arabic');
+        $this->assertNull(LessonDrafts::version($l, LessonDrafts::current($l))->attached);
+    }
+
+    public static function badMedia(): array
+    {
+        return [
+            'a picture that is not on the site' => ['g4-science', 'bmc.0.4', fn (&$f) => $f['bmc'][0]['v'][4] = 'media/u/none.png'],
+            'a picture from outside' => ['g4-science', 'bmc.0.4', fn (&$f) => $f['bmc'][0]['v'][4] = 'https://x.test/a.png'],
+            'a path that leaves the site' => ['g4-science', 'bmc.0.4', fn (&$f) => $f['bmc'][0]['v'][4] = 'media/u/../../media/u/new.png'],
+            'a recording in place of a picture' => ['g4-science', 'bmc.0.4', fn (&$f) => $f['bmc'][0]['v'][4] = 'media/u/a.mp3'],
+            'a picture without its words' => ['g1-math', 'steps.0.scene', fn (&$f) => $f['steps'][0]['v']['scene'] = ['f' => 'media/u/new.png', 'alt' => ' ']],
+            'another picture tag in a rich text' => ['g3-math', 'steps.0.b', fn (&$f) => $f['steps'][0]['v']['b'] .= '<img class="g3-pic" src="../../media/u/new.png" alt="x" loading="lazy" onload="x()">'],
+            'a picture of a rich text that is not on the site' => ['g3-math', 'steps.0.b', fn (&$f) => $f['steps'][0]['v']['b'] .= '<img class="g3-pic" src="../../media/u/none.png" alt="x" loading="lazy">'],
+            'a recording that is not on the site' => ['g6-math', 'content.t', fn (&$f) => $f['@sounds'] = ['content.t' => 'media/u/none.mp3']],
+            'a picture in place of a recording' => ['g6-math', 'content.t', fn (&$f) => $f['@sounds'] = ['content.t' => 'media/u/new.png']],
+            'a recording for a text that has none' => ['g6-math', 'item.title', fn (&$f) => $f['@sounds'] = ['item.title' => '']],
+        ];
+    }
+
+    #[DataProvider('badMedia')]
+    public function test_a_picture_or_a_recording_that_would_not_work_is_refused(string $key, string $at, callable $change): void
+    {
+        $this->onSite('media/u/new.png');
+        $this->onSite('media/u/a.mp3');
+        $r = $this->save($key, $change)->assertStatus(422);
+        $this->assertSame([$at], array_keys($r->json('errors')));
+        $this->assertNull($this->find($key)->draft_version_id);
+    }
+
+    public function test_files_are_sent_from_the_editor(): void
+    {
+        $url = $this->url('g4-science', '/media');
+        $send = fn (string $kind, string $name, string $bytes) => $this->postJson($url, ['kind' => $kind, 'file' => UploadedFile::fake()->createWithContent($name, $bytes)]);
+        $send('image', 'a.png', self::png(60, 40))->assertUnauthorized();
+        $this->actingAs(User::factory()->create());
+        $this->assertContains($send('image', 'a.png', self::png(60, 40))->status(), [302, 403]);
+        $this->assertDirectoryDoesNotExist($this->root.'/media/u');
+
+        $this->actingAs($this->admin);
+        $r = $send('image', 'g4-science-U1L1.png', self::png(60, 40))->assertOk();
+        $this->assertSame([60, 40], [$r->json('w'), $r->json('h')]);
+        $this->assertStringStartsWith('media/u/', $r->json('path'));
+        $this->assertSame(self::png(60, 40), file_get_contents($this->root.'/'.$r->json('path')));
+        $this->assertSame(1, ActivityLog::where('action', 'media.upload')->count());
+        $this->assertStringEndsWith('.mp3', $send('audio', 'x.mp3', self::MP3)->assertOk()->json('path'));
+        // It can be used at once.
+        $this->save('g4-science', fn (&$f) => $f['bmc'][0]['v'][4] = $r->json('path'))->assertOk();
+
+        foreach ([['image', 'a.png', '<?php echo 1;'], ['image', 'a.png', self::MP3], ['audio', 'a.mp3', self::png(60, 40)], ['image', 'a.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>'],
+            ['image', 'a.png', self::png(10, 10)], ['image', 'a.png', self::png(60, 40).str_repeat("\0", 3 * 1024 * 1024)], ['video', 'a.png', self::png(60, 40)]] as $bad) {
+            $send(...$bad)->assertStatus(422);
+        }
+        $this->postJson($url, ['kind' => 'image'])->assertStatus(422);
+        $this->postJson('/admin/manage/lessons/g4-science/edit/none/media', ['kind' => 'image'])->assertNotFound();
+        $this->assertCount(2, File::files($this->root.'/media/u'));
+    }
+
     public function test_what_the_editor_does_not_show_cannot_be_changed_through_it(): void
     {
         $this->save('g1-math', function (&$f) {
-            $f['tasks'][0]['v']['scene'] = ['type' => 'x'];
             $f['tasks'][0]['v']['say'] = 'x';
             $f['tasks'][0]['v']['kind'] = 'build';
             $f['tasks'][0]['v']['*']['o'][0]['scene'] = 'x';

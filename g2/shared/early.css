@@ -105,3 +105,4 @@
 .g1-page .g1-secondary .g1-act-icon{background:var(--light)}
 .g1-page .g1-act-icon .g1-icon{width:34px;height:34px;stroke:currentColor}
 @media(max-width:600px){.g1-page .g1-actionbar{padding:10px 12px}.g1-page .g1-actionbar>button{min-height:58px}.g1-page .g1-stars-lg .g1-star{width:46px;height:46px}.g1-page .g1-review-card>.g1-primary{flex:1 1 100%}.g1-page .g1-lesson-meta{justify-content:flex-start}}
+.g1-page .g1-art-photo{display:block;width:auto;height:auto;max-width:min(100%,520px);max-height:min(46vh,380px);margin:0 auto;border-radius:18px;object-fit:contain}

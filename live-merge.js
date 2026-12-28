@@ -92,12 +92,15 @@
     } : null;
   }
 
-  /* يعمل على المتغيّر حين يعرّفه ملفه، قبل أن يقرأه الملف الذي بعده؛ وفورًا إن كان معرّفًا. */
+  /* يعمل على المتغيّر حين يعرّفه ملفه، قبل أن يقرأه الملف الذي بعده؛ وفورًا إن كان معرّفًا. ومن ينتظر المتغيّر نفسه يعمل بترتيب طلبه. */
+  const waiting = {};
   function when(name, fn) {
     const run = v => { try { fn(v); } catch (e) {} };
+    if (own(waiting, name)) { waiting[name].push(run); return; }
     if (root[name] !== undefined) { run(root[name]); return; }
+    waiting[name] = [run];
     Object.defineProperty(root, name, { configurable: true, enumerable: true, get: () => undefined,
-      set(v) { Object.defineProperty(root, name, { configurable: true, enumerable: true, writable: true, value: v }); run(v); } });
+      set(v) { Object.defineProperty(root, name, { configurable: true, enumerable: true, writable: true, value: v }); const all = waiting[name]; delete waiting[name]; all.forEach(f => f(v)); } });
   }
 
   /* التسجيلات الصوتية: نص غُيّرت كلماته لا يُقرأ عليه تسجيله القديم. تغيير التشكيل أو علامات الترقيم أو التنسيق لا يضرّ. */
@@ -124,6 +127,63 @@
     };
   }
 
+  /* رياضيات السادس والثامن: لكل جملة في الشرح مقطع باسم مكانها (idea، r0، ex2، …)، فينتقل معها إن تغيّر رقمها، ولا يُقرأ على كلام غيره. */
+  const ORDER = ['goal', 'idea', 'r', 'act', 'ex', 'err'], place = k => ORDER.indexOf(k.replace(/\d+$/, '')) * 1000 + +(/\d+$/.exec(k) || [0])[0];
+  function parts(d) {
+    const c = d.content || {}, i = d.item || {}, out = new Map(), one = t => String(Array.isArray(t) ? t.join(' ') : t == null ? '' : t).replace(/\s+/g, ' ').trim(), add = (k, t) => { if (one(t)) out.set(k, one(t)); };
+    add('goal', c.goal || (Array.isArray(i.skills) ? i.skills.map(s => s.text) : '')); add('idea', c.t); add('act', c.act);
+    for (const k of ['r', 'ex', 'err']) (Array.isArray(c[k]) ? c[k] : []).forEach((t, n) => add(k + n, t));
+    return out;
+  }
+  function narration(id, now, d) {
+    const a = parts(now), b = parts(d);
+    return a.size === b.size && [...a].every(([k, t]) => b.get(k) === t) ? null : N => {
+      if (!Array.isArray(N.L[id])) return;
+      const had = new Map(N.L[id].map(k => [a.get(k), k])), list = []; N.at = N.at || {};
+      for (const [k, t] of b) { const old = N.L[id].includes(k) && a.get(k) === t ? k : had.get(t); if (!old) continue; list.push(k); if (old !== k) N.at[id + '/' + k] = N.base + id + '/' + old + '.mp3'; }
+      N.L[id] = list.sort((x, y) => place(x) - place(y)); if (!list.length) delete N.L[id];
+    };
+  }
+
+  /* تسجيلات اختارها المدير لنصوص الدرس: [الملف، أين] (LessonSound.php). ملف فارغ: لا يُقرأ هذا النص.
+     تُضاف إلى فهرس المادة نفسه، فتشغّلها صفحاتها كما تشغّل تسجيلاتها. */
+  const up = (base, f) => '../'.repeat(String(base || 'audio/').split('/').filter(Boolean).length + 2) + f;
+  const at = (o, path) => String(path).split('.').reduce((x, k) => (x == null ? x : x[k]), o);
+  const flat = t => String(t || '').replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\s+/g, ' ').trim().toLowerCase();
+  function sounds(subject, id, list, d) {
+    if (!Array.isArray(list)) return;
+    const ok = f => f === '' || /^[\w./-]+\.(mp3|m4a)$/.test(f); list = list.filter(x => Array.isArray(x) && ok(x[0])); if (!list.length) return;
+    const g = +subject.slice(1).split('-')[0], s = subject.split('-')[1];
+    if (g === 1) {
+      /* البصمة من النص وما يُنطق (say)، وقد يتكرّر النص في دروس أخرى: علامة في say تجعل التسجيل لهذا المكان وحده. */
+      const mine = [];
+      list.forEach(([f, path], n) => {
+        const v = at(d, path), last = String(path).split('.').pop(), o = isObj(v) ? v : at(d, String(path).split('.').slice(0, -1).join('.')) || (String(path).includes('.') ? null : d); if (!isObj(o)) return;
+        const text = isObj(v) ? v.label : v, k = last === 'explain' ? 'sayExplain' : 'say'; o[k] = (o[k] ? o[k] + ' ' : '') + '#' + id + '.' + n; mine.push([f, text, o[k]]);
+      });
+      when('G1_AUDIO', A => { const I = root.G1_AUDIO_INDEX = root.G1_AUDIO_INDEX || {}; for (const [f, text, say] of mine) if (f) for (const l of ['ar', 'en']) I[A.key(text, l, say)] = '../../../' + f; });
+    } else if (g === 3) {
+      list.forEach(([f, path], n) => { const o = at(d, path); if (!isObj(o)) return; delete o.say; if (!f) return; o.say = 'up-' + id + '-' + n; when('AR_AUDIO', A => { A[o.say] = up('audio/', f); }); });
+    } else if (s === 'english') {
+      const set = (map, base, text, f, value) => {
+        for (const k of Object.keys(map)) if (flat(k) === flat(text)) delete map[k];
+        /* ملف التسجيلات الإضافية (audio-extra.js) يُحمَّل بعد هذا، فلا يكتب فوقه. */
+        Object.defineProperty(map, text, { configurable: true, enumerable: !!f, get: () => (f ? value(up(base, f)) : undefined), set() {} });
+      };
+      const [en, ar] = [list.filter(x => x[2] !== 'ar'), list.filter(x => x[2] === 'ar')];
+      if (en.length) when('EN_AUDIO', A => en.forEach(([f, t]) => set(A.map, A.base, t, f, x => ({ f: x }))));
+      if (ar.length) when('EN_AUDIO_AR', A => ar.forEach(([f, t]) => set(A.map, A.base, t, f, x => x)));
+    } else if (s === 'math') when('MATH_NARR', N => {
+      N.at = N.at || {}; let L = N.L[id] || [];
+      for (const [f, k] of list) { L = L.filter(x => x !== k); delete N.at[id + '/' + k]; if (f) { L.push(k); N.at[id + '/' + k] = '../../' + f; } }
+      if (L.length) N.L[id] = L.sort((x, y) => place(x) - place(y)); else delete N.L[id];
+    });
+    else if (s === 'arabic') {
+      const [unit, sec] = String(id).split(':'), name = subject.replace('-arabic', 'ar') + '-' + unit + '-' + ({ read: 'read', poem: 'poem' }[sec] || 'gr') + '-';
+      when('AR_AUDIO', A => { for (const [f, n] of list) if (f) A[name + n] = up('audio/', f); else delete A[name + n]; });
+    }
+  }
+
   /* فهرس الدروس (learner-index.js) الذي تحسب منه الصفحة الرئيسية الدرس التالي ونسبة الإنجاز. */
   function patchIndex(d, x) {
     if (!d || !Array.isArray(d.l) || !isObj(x)) return;
@@ -139,13 +199,14 @@
     const lessons = isObj(d.lessons) ? d.lessons : {}, order = isObj(d.order) ? d.order : {}, hidden = isObj(d.hidden) ? d.hidden : {};
     const hideU = new Set((hidden.units || []).map(String)), hideL = new Set((hidden.lessons || []).map(String)), byUnit = isObj(order.lessons) ? order.lessons : {};
     /* نحسب النتيجة كلها أولًا، ثم نضعها دفعة واحدة. */
-    const changed = [], bank = {}, titles = {}, spoken = [], title = r => String(r.name() || '').replace(/\s+/g, ' ').trim();
+    const changed = [], bank = {}, pics = {}, titles = {}, spoken = [], told = [], title = r => String(r.name() || '').replace(/\s+/g, ' ').trim();
     for (const r of [...S.units.flatMap(p => p.rows), ...S.extra]) {
       if (!own(lessons, r.id)) continue;
       const x = lessons[r.id];
       if (!isObj(x) || !fits(x.data, r.now)) { state.skipped.push(r.id); continue; }
       changed.push([r, x.data]); state.lessons.push(r.id);
       if (Array.isArray(x.qbank)) bank[r.id] = x.qbank;
+      if (Array.isArray(x.pics)) pics[r.id] = x.pics;
     }
     let plan = slots(S.units, order.units, p => p.id).map(p => {
       const all = S.fixed ? p.rows : slots(p.rows, own(byUnit, p.id) ? byUnit[p.id] : [], r => r.id);
@@ -160,10 +221,17 @@
     for (const p of plan) if (!p.left.length && !own(state.names, p.id)) state.names[p.id] = title({ name: () => p.u.t || p.u.title || p.u.name });
     root.BUSTAN_LIVE_STATE = state;
 
-    for (const [r, data] of changed) { const v = /^g[4-8]-arabic$/.test(subject) ? voices(subject, r.id, r.now, data) : null; if (v) spoken.push(v); r.put(root.G3 || root.G1_COURSE ? hush(r.now, data) : data); if (!S.fixed) titles[r.id] = title(r); }
+    for (const [r, data] of changed) {
+      const v = /^g[4-8]-arabic$/.test(subject) ? voices(subject, r.id, r.now, data) : null, n = root.CURR ? narration(r.id, r.now, data) : null; if (v) spoken.push(v); if (n) told.push(n);
+      const d1 = root.G3 || root.G1_COURSE ? hush(r.now, data) : data; r.put(d1); if (!S.fixed) titles[r.id] = title(r);
+    }
     S.keep(plan.filter(p => p.left.length), off);
 
     if (spoken.length) when('AR_AUDIO', a => { if (isObj(a)) spoken.forEach(f => f(a)); });
+    if (told.length) when('MATH_NARR', N => { if (isObj(N) && isObj(N.L)) told.forEach(f => f(N)); });
+    /* بعد نقل التسجيلات القديمة مع نصوصها: ما اختاره المدير هو الأخير. */
+    for (const [r] of changed) sounds(subject, r.id, lessons[r.id].sounds, r.ref && isObj(r.ref) ? r.ref : r.now);
+    if (Object.keys(pics).length) for (const k of ['EN_IMG', 'MATH_FIG']) if (k === (root.ENC ? 'EN_IMG' : root.CURR ? 'MATH_FIG' : '')) when(k, m => { if (isObj(m)) Object.assign(m, pics); });
     if (Object.keys(bank).length) when('QBANK', q => { if (isObj(q)) Object.assign(q, bank); });
     if (off.size) when('LAB', lab => {
       if (!lab || !Array.isArray(lab.items)) return;

@@ -201,6 +201,7 @@ Route::prefix('admin/manage')->middleware(['auth', 'can:access-admin'])->group(f
         Route::get('lessons/{subject}/edit/{lesson}', [$c, 'edit'])->name('manage.lessons.edit');
         Route::post('lessons/{subject}/edit/{lesson}', [$c, 'save'])->name('manage.lessons.save');
         Route::get('lessons/{subject}/edit/{lesson}/compare', [$c, 'compare'])->name('manage.lessons.compare');
+        Route::post('lessons/{subject}/edit/{lesson}/media', [$c, 'media'])->middleware('throttle:60,1')->name('manage.lessons.media');
         Route::post('lessons/{subject}/edit/{lesson}/take', [$c, 'take'])->name('manage.lessons.take');
         Route::post('lessons/{subject}/edit/{lesson}/publish', [$c, 'publish'])->name('manage.lessons.publish-one');
         Route::get('try/{version}/{path}', [$c, 'try'])->whereNumber('version')->where('path', '.+')->name('manage.lessons.try');

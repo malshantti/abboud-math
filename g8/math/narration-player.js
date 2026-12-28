@@ -18,7 +18,9 @@ function stop(){disarm();if(au){au.pause();au.onended=au.onerror=null}state='idl
 function finish(msg){stop();const s=st();if(s)s.textContent=msg||''}
 function next(){i++;if(i<q.length)play();else finish(fails&&fails===q.length?'التسجيل الصوتي غير متاح الآن، ويمكنك قراءة الشرح.':'')}
 function waitGesture(){state='waiting';label();if(armed||!document.addEventListener)return;armed=()=>{disarm();if(state==='waiting')play()};['pointerdown','keydown','touchstart'].forEach(t=>document.addEventListener(t,armed,true))}
-function play(){const k=q[i];mark(k);if(!au){au=new Audio();au.preload='none'}au.volume=.35;au.onended=next;au.onerror=()=>{fails++;next()};if(!au.src||au.src.indexOf(id+'/'+k+'.mp3')<0)au.src=N().base+id+'/'+k+'.mp3';state='playing';label();
+/* at: مقطع من مكان آخر: سُجّل من لوحة الإدارة، أو انتقل مع جملته إلى رقم آخر. */
+const src=k=>(N().at||{})[id+'/'+k]||N().base+id+'/'+k+'.mp3';
+function play(){const k=q[i],f=src(k);mark(k);if(!au){au=new Audio();au.preload='none'}au.volume=.35;au.onended=next;au.onerror=()=>{fails++;next()};if(!au.src||au.src.indexOf(f.replace(/^[./]+/,''))<0)au.src=f;state='playing';label();
  let p;try{p=au.play()}catch(e){fails++;return next()}if(p&&p.catch)p.catch(err=>{if(state!=='playing')return;if(err&&err.name==='NotAllowedError')waitGesture();else{state='paused';label()}})}
 function start(lesson){id=lesson;q=(N().L[id]||[]).slice();i=0;fails=0;const s=st();if(s)s.textContent='';if(q.length)play()}
 function toggle(b){if(state==='playing'){au.pause();state='paused';label();return}

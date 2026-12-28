@@ -394,12 +394,17 @@ class LiveContent
         $lessons = [];
         foreach ($m['lessons'] as $id => $version) {
             $v = DB::table('content_versions')->where('id', $version)->where('lesson_key', $key.'/'.$id)->first(['payload', 'attached', 'payload_hash']);
-            $site = DB::table('content_versions as v')->join('content_lessons as l', 'l.site_version_id', '=', 'v.id')->where('l.key', $key.'/'.$id)->value('v.payload');
-            if (! $v || ! hash_equals($v->payload_hash, hash('sha256', $v->payload."\n".$v->attached)) || ! self::fits(json_decode($v->payload), json_decode((string) $site))) {
+            $site = DB::table('content_versions as v')->join('content_lessons as l', 'l.site_version_id', '=', 'v.id')->join('content_subjects as s', 's.key', '=', 'l.subject_key')->where('l.key', $key.'/'.$id)->first(['v.payload', 'v.attached', 'l.kind', 's.shape']);
+            if (! $v || ! $site || ! hash_equals($v->payload_hash, hash('sha256', $v->payload."\n".$v->attached)) || ! self::fits(json_decode($v->payload), json_decode($site->payload))) {
                 throw new RuntimeException('الدرس '.$id.' ناقص أو تالف، فلم يُنشر شيء.');
             }
             $bank = is_object($a = json_decode((string) $v->attached)) && isset($a->qbank) ? ',"qbank":'.self::enc($a->qbank) : '';
-            $lessons[] = self::enc((string) $id).':{"data":'.$v->payload.$bank.'}';
+            $of = fn (object $x) => LessonForm::lesson($x->payload, $x->attached, $site->kind, $key.'/'.$id);
+            $more = '';
+            foreach (LessonForm::extra($of($v), $of($site), $site->shape) as $k => $x) {
+                $more .= ',"'.$k.'":'.self::enc($x);
+            }
+            $lessons[] = self::enc((string) $id).':{"data":'.$v->payload.$bank.$more.'}';
         }
         $json = '{"lessons":{'.implode(',', $lessons).'},"order":'.self::enc((object) $m['order']).',"hidden":'.self::enc($m['hidden']).'}';
 

@@ -34,6 +34,15 @@
 #le-conflict{border-color:#f0d98a;box-shadow:0 5px 0 #f0d98a;margin-bottom:16px;scroll-margin-top:12px}.le-acts{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 8px}
 .le-vs{list-style:none;margin:0;padding:0}.le-vs>li{border-top:1px solid var(--line);padding:10px 0;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.le-vs>li:first-child{border-top:0}.le-vs .grow{flex:1;min-width:150px}.le-vs form{margin:0}.le-cmp{flex-basis:100%;background:#fbfcf6;border-radius:12px;padding:4px 14px 10px}
 .savebar p{flex:1;min-width:200px;margin:0}.savebar p.is-bad{color:#8a2a24;font-weight:700}.savebar .le-acts{margin:0;gap:8px}.savebar .le-acts .btn{flex:0 0 auto;width:auto;min-width:0;padding-inline:18px}
+.le-pic{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.le-th{flex:none;width:132px;height:96px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden;color:var(--muted);font-size:13px;text-align:center;text-decoration:none;padding:4px;box-sizing:border-box}.le-th img{max-width:100%;max-height:100%;object-fit:contain;display:block}span.le-th{border-style:dashed}
+.le-pa{flex:1;min-width:180px;display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center}.le-ps{flex-basis:100%;margin:0;font-size:14px;color:var(--muted)}.le-ps:empty{display:none}.le-ps.is-bad{color:#8a2a24;font-weight:700}
+.le-leaf{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.le-leaf>.le-live{flex:1;min-width:220px}.le-ins{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;display:grid;gap:6px}.le-fix img{max-width:min(100%,280px);height:auto;border-radius:10px;display:block}
+.le-vr{display:flex;gap:8px;align-items:center}.le-vr>:first-child{flex:1;min-width:0}.le-lv{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:4px}.le-lv .le-l{margin:0}.le-rv{grid-column:1/-1}.le-rv>.le-lv{justify-content:flex-start;margin:0}
+.le-vb.is-on{color:#3d6410;background:#eef5dc;border-color:#c5dc9a}.le-vb.is-old{color:#7a5200;background:#fff1cc;border-color:#f0d98a}.le-vb.is-off{opacity:.65}
+.le-vp{display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center;margin-top:6px;padding:4px 12px;border-radius:12px;background:#f6f8f3;font-size:14.5px}.le-vp .le-link{font-size:14.5px}.le-vp small{color:var(--muted)}.le-op{flex-wrap:wrap}.le-op>input:not([type=radio]),.le-op>textarea{flex:1;min-width:0}.le-op>.le-vp{flex-basis:100%;margin:0 0 4px}.le-vl{display:grid;gap:6px;margin-top:6px}.le-vl .le-vr{font-size:15px}
+.le-dm{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-start;margin-top:6px}.le-dm small{display:block;margin:0 0 3px}.le-dm img{max-width:200px;max-height:130px;border:1px solid var(--line);border-radius:10px;display:block;background:#fff}.le-dm .is-was img{opacity:.6}.le-dm audio{height:40px;max-width:min(100%,280px);display:block}
+.le-dlg{width:min(860px,94vw);max-height:86vh;border:0;border-radius:18px;padding:18px;box-sizing:border-box}.le-dlg::backdrop{background:rgba(30,40,20,.45)}.le-dh{display:flex;justify-content:space-between;align-items:center;gap:10px}.le-dh h2{margin:0}.le-dlg .btn{width:auto}.le-dlg [aria-pressed=true]{background:#eef5dc;border-color:#a9cf6c}
+.le-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:10px 0}.le-grid button{border:1px solid var(--line);border-radius:12px;background:#fff;padding:6px;cursor:pointer;min-width:0}.le-grid button:hover,.le-grid button:focus-visible{border-color:var(--leaf);outline:3px solid #cfe3a8}.le-grid img{width:100%;height:92px;object-fit:contain;display:block}.le-grid small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11.5px}
 @media (max-width:640px){.le-hd{flex-wrap:wrap}.le-hd>.le-in{flex-basis:calc(100% - 40px)}.le-hd>.le-tools{margin-inline-start:auto}.is-fold>.le-hd .le-open{flex-basis:100%}.savebar{padding:10px 12px;gap:8px}.savebar p{flex-basis:100%;font-size:14px}.savebar .le-acts{width:100%}.savebar .le-acts .btn{flex:1 1 auto;padding-inline:8px}}
 </style>
 <div id="le">
@@ -42,7 +51,7 @@
   <span class="le-badge warn" id="le-state" @if (! $l->draft_version_id) hidden @endif>مسودة لم تُنشر</span>
   @if ($l->live_version_id !== $l->site_version_id)<span class="le-badge">منشور بتعديل</span>@endif
   @if ($l->hidden || $l->unit_hidden)<span class="le-badge grey">مخفي عن الأطفال</span>@endif</p>
-<p class="lead">عدّل النصوص والأسئلة ثم احفظ مسودة، وجرّبها كما يراها الطالب، وانشرها حين تجهز. نص له تسجيل صوتي: إن غيّرته اختفى زر الاستماع إليه. وأسئلة واجبات المدارس نسخة منفصلة لا تتغيّر من هنا.</p>
+<p class="lead">عدّل النصوص والأسئلة والصور ثم احفظ مسودة، وجرّبها كما يراها الطالب، وانشرها حين تجهز. @if ($data['voice'])مكبّر الصوت الأخضر بجانب النص يعني أن له تسجيلًا: إن غيّرت كلماته فارفع تسجيلًا جديدًا، وإلا لا يُسمع شيء. @endifوأسئلة واجبات المدارس نسخة منفصلة لا تتغيّر من هنا.</p>
 <section class="card" id="le-conflict" hidden></section>
 <div id="le-body" @if (! str_ends_with($subject, 'english')) class="is-ar" @endif></div>
 <section class="card" id="le-changes" hidden style="margin-bottom:16px"><h2>ما سيتغيّر عند الأطفال <span class="le-badge grey" id="le-n"></span></h2><div id="le-diff"></div>
@@ -64,7 +73,8 @@
 @endforeach
 </ul></section>
 </div>
-@foreach (['up', 'down', 'trash'] as $i)<template id="le-ic-{{ $i }}">@include('partials.admin-icon',['name'=>$i])</template>@endforeach
+@foreach (['up', 'down', 'trash', 'volume'] as $i)<template id="le-ic-{{ $i }}">@include('partials.admin-icon',['name'=>$i])</template>@endforeach
 <script type="application/json" id="le-data">{!! json_encode($data + ['csrf' => csrf_token()], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR) !!}</script>
-<script src="{{ asset('ui/lesson-editor.js') }}?v={{ substr(hash_file('sha256', public_path('ui/lesson-editor.js')), 0, 10) }}"></script>
+@foreach (['lesson-media', 'lesson-editor'] as $f)<script src="{{ asset('ui/'.$f.'.js') }}?v={{ substr(hash_file('sha256', public_path('ui/'.$f.'.js')), 0, 10) }}"></script>
+@endforeach
 @endsection
