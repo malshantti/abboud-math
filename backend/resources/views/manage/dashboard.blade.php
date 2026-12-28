@@ -1,6 +1,8 @@
 @extends('layouts.manage')
-@section('title', 'لوحة المعلومات')
+@section('title', 'نظرة عامة')
 @section('content')
+{{-- Bookmarks of the old content workspace: /admin#library and the rest arrive here with their # part. --}}
+<script>(function(){var to={!! Illuminate\Support\Js::from(['library' => route('manage.lessons'), 'content-builder' => route('manage.lessons'), 'courses' => route('manage.lessons'), 'quiz-builder' => route('manage.questions'), 'students' => route('manage.students'), 'accounts' => route('manage.users', ['role' => 'admin'])]) !!}[location.hash.slice(1).split('/')[0]];if(to)location.replace(to);})();</script>
 @php($weekdays = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'])
 @php($dayName = fn (string $d) => $weekdays[\Illuminate\Support\Carbon::parse($d)->dayOfWeek].' '.\Illuminate\Support\Carbon::parse($d)->format('d/m'))
 {{-- One week everywhere: the KPI numbers below are sums of the same 7-day series the small charts draw. --}}
@@ -12,8 +14,8 @@
   ['subs_active', 'اشتراكات فعّالة', $charts ? $ar::num($stats['requests_week']).' طلب اشتراك هذا الأسبوع' : null, 'requests'],
 ])
 <div class="head dash-head">
-  <div><h1>لوحة المعلومات</h1><p class="dash-date">{{ $ar::num(now()->timezone(config('app.display_timezone', 'Asia/Gaza'))->format('d/m/Y')) }}</p></div>
-  <div class="row"><a class="btn ghost small" href="{{ route('manage.live') }}">@include('partials.admin-icon',['name'=>'online'])المتصلون الآن</a>@can('manage-site')@include('partials.export-menu')@endcan</div>
+  <div><h1>نظرة عامة</h1><p class="dash-date">{{ $ar::num(now()->timezone(config('app.display_timezone', 'Asia/Gaza'))->format('d/m/Y')) }}</p></div>
+  <div class="row">@can('manage-site')@include('partials.export-menu')@endcan</div>
 </div>
 
 @can('manage-site')

@@ -51,7 +51,7 @@ class Php82CompatibilityTest extends TestCase
         $parent = User::factory()->create();
         $student = $parent->students()->create(['name' => 'سامي', 'grade' => 6]);
         $this->actingAs($admin);
-        foreach (['/admin', '/admin/manage', '/admin/manage/students', "/admin/manage/students/{$student->id}", '/admin/manage/users', "/admin/manage/users/{$parent->id}", '/admin/manage/subscriptions', '/admin/manage/settings', '/admin/manage/activity', '/admin/manage/export/users', '/admin/manage/export/subscriptions'] as $url) {
+        foreach (['/admin/manage', '/admin/manage/students', "/admin/manage/students/{$student->id}", '/admin/manage/users', "/admin/manage/users/{$parent->id}", '/admin/manage/subscriptions', '/admin/manage/settings', '/admin/manage/activity', '/admin/manage/export/users', '/admin/manage/export/subscriptions'] as $url) {
             $this->get($url)->assertOk();
         }
     }

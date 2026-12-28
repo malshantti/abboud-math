@@ -1,5 +1,5 @@
 @extends('layouts.manage')
-@section('title', 'البريد الإلكتروني')
+@section('title', 'البريد')
 @section('content')
 <style>
 .mail-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
@@ -17,7 +17,7 @@
 @media (max-width:640px){.test{grid-template-columns:1fr}.test .btn{width:100%}}
 .st-sent{background:var(--gl);color:var(--gd)}.st-failed{background:var(--red-bg);color:#8a2a24}.st-disabled{background:#efeee5;color:var(--muted)}
 </style>
-<div class="head"><h1>البريد الإلكتروني</h1></div>
+<div class="head"><h1>البريد</h1></div>
 <p class="lead">رسائل التفعيل والترحيب واستعادة كلمة المرور التي تصل إلى أولياء الأمور: نصوصها، وتشغيلها، وسجل إرسالها.</p>
 @if (session('mail_error'))<p class="alert err" role="alert">{{ session('mail_error') }}</p>@endif
 @if ($mailer === 'log' || $mailer === 'array')

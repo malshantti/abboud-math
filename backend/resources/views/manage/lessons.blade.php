@@ -1,5 +1,5 @@
 @extends('layouts.manage')
-@section('title', 'دروس الموقع')
+@section('title', 'الدروس')
 @section('content')
 <style>
 .lv-top{display:grid;gap:10px}.lv-top p{margin:0}.lv-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -17,7 +17,7 @@
 .lv-rel{display:grid;gap:8px;margin:0;padding:0;list-style:none}.lv-rel li{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;border-top:1px solid var(--line);padding:10px 0}.lv-rel li:first-child{border-top:0}.lv-rel .grow{flex:1;min-width:180px}.lv-rel form{margin:0}
 @media (max-width:640px){.lv-unit>header,.lv-les>li{flex-wrap:wrap;padding:9px 11px}.lv-name{flex-basis:100%}}
 </style>
-<div class="head"><h1>دروس الموقع</h1></div>
+<div class="head"><h1>الدروس</h1></div>
 @if ($key === null)
 <p class="empty card">لم تُستورد دروس الموقع إلى قاعدة البيانات بعد.</p>
 @else

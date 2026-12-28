@@ -1,7 +1,7 @@
 @extends('layouts.manage')
-@section('title', 'المستخدمون')
+@section('title', 'الحسابات')
 @section('content')
-<div class="head"><h1>المستخدمون</h1><a class="btn ghost small" href="{{ route('manage.export','users') }}">@include('partials.admin-icon',['name'=>'download'])تصدير CSV</a></div>
+<div class="head"><h1>الحسابات</h1><a class="btn ghost small" href="{{ route('manage.export','users') }}">@include('partials.admin-icon',['name'=>'download'])تصدير CSV</a></div>
 <form class="filters" method="get">
   <div><label for="q">بحث</label><input id="q" name="q" value="{{ request('q') }}" placeholder="الاسم أو البريد"></div>
   <div><label for="role">الدور</label><select id="role" name="role"><option value="">الكل</option>@foreach (\App\Models\User::ROLES as $k => $v)<option value="{{ $k }}" @selected(request('role')===$k)>{{ $v }}</option>@endforeach</select></div>

@@ -29,7 +29,7 @@
 <div class="field"><label>صورة السؤال (اختيارية)</label>
   @if ($question->image)<p><img src="{{ $site.$question->image }}" alt="" style="max-width:260px;max-height:180px;border-radius:10px;border:1px solid #e2e7d9"><br><label><input type="checkbox" name="remove_image" value="1"> إزالة الصورة</label></p>@endif
   <input type="file" name="image_file" accept="image/png,image/jpeg,image/webp,image/gif">
-  <p class="hint">أو اكتب مسار صورة من <a href="{{ route('manage.media') }}" target="_blank">مكتبة الوسائط</a>:</p>
+  <p class="hint">أو اكتب مسار صورة من <a href="{{ route('manage.media') }}" target="_blank">الصور والأصوات</a>:</p>
   <input name="image" value="{{ old('image', $question->image) }}" dir="ltr" placeholder="media/u/shape-1a2b3c.webp" maxlength="300">
 </div>
 <div class="field"><label><input type="checkbox" name="active" value="1" @checked(old('active', $question->active))> مفعّل — يظهر للطلاب</label></div>

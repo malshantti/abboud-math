@@ -1,5 +1,5 @@
 @extends('layouts.manage')
-@section('title', 'مكتبة الوسائط')
+@section('title', 'الصور والأصوات')
 @section('content')
 <style>
 .md-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}.md-bar>div{display:flex;flex-direction:column;gap:4px}
@@ -15,7 +15,7 @@
 .md-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:640px){.md-cmp{grid-template-columns:1fr}}
 .md-url{direction:ltr;font-size:12px;width:100%}
 </style>
-<div class="head"><h1>مكتبة الوسائط</h1></div>
+<div class="head"><h1>الصور والأصوات</h1></div>
 <p class="lead">كل صور الموقع وأصواته ({{ number_format($total) }} ملفًا) في مكان واحد: ابحث واستمع، وارفع ملفات جديدة، واستبدل أي صورة أو صوت. عند الاستبدال يبقى الملف الأصلي محفوظًا، ويرى الطلاب البديل في كل مكان يُستخدم فيه الملف، ويمكنك إرجاع الأصل بضغطة.</p>
 @if (session('status'))<p class="alert ok" role="status">{{ session('status') }}</p>@endif
 @if (session('mail_error'))<p class="alert err" role="alert">{{ session('mail_error') }}</p>@endif
@@ -27,7 +27,7 @@
   <div><label for="up">صورة (PNG/JPG/WebP/GIF) أو صوت (MP3/OGG/WAV/M4A)، حتى 16 ميغابايت</label><input id="up" type="file" name="file" required accept="image/png,image/jpeg,image/webp,image/gif,audio/mpeg,audio/ogg,audio/wav,audio/mp4,.m4a"></div>
   <button class="btn" type="submit">رفع</button>
 </form>
-<p class="hint" style="margin:0">تُحفظ الملفات المرفوعة في <code dir="ltr">media/u/</code>. انسخ رابطها لاستخدامه، أو اخترها مباشرة من زر «من مكتبة الوسائط» في منشئ المحتوى ومصمم الاختبارات.</p>
+<p class="hint" style="margin:0">تُحفظ الملفات المرفوعة في <code dir="ltr">media/u/</code>. انسخ رابطها لاستخدامه في بنك الأسئلة، أو اختر الصورة من داخل محرّر الدرس.</p>
 </section>
 <div class="md-bar" role="search">
   <div><label for="q">بحث باسم الملف</label><input id="q" type="search" placeholder="مثل: zaytoun أو rank" dir="ltr"></div>

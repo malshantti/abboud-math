@@ -1,5 +1,5 @@
 @extends('layouts.manage')
-@section('title', 'المتصلون الآن واليوم')
+@section('title', 'المتصلون الآن')
 @section('content')
 <style>
 .live-dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;background:#2fa84f;box-shadow:0 0 0 4px #2fa84f33;animation:lv 1.6s infinite}
@@ -50,7 +50,7 @@
 </style>
 @php($onlineIds = array_column($online['people'], 'id'))
 @php($people = array_merge($online['people'], array_values(array_filter($today, fn ($p) => ! in_array($p['id'], $onlineIds, true)))))
-<div class="head"><h1>المتصلون الآن واليوم</h1></div>
+<div class="head"><h1>المتصلون الآن</h1></div>
 <p class="live-sub">يتحدّث «متصل الآن» تلقائيًا كل 30 ثانية · آخر تحديث <span id="live-checked">{{ $online['checked'] }}</span></p>
 
 <div class="live-top">

@@ -3,8 +3,6 @@
 namespace Tests\Feature;
 
 use App\Http\Middleware\SingleDevice;
-use App\Models\AuthoringDocument;
-use App\Models\ContentPublication;
 use App\Models\KafalaPledge;
 use App\Models\Question;
 use App\Models\School;
@@ -72,11 +70,8 @@ class RouteAccessTest extends TestCase
             'POST api/students/{student}/pin', 'POST api/students/{student}/pin/verify',
         ],
         'admin' => [
-            'GET admin', 'GET admin/assets/{asset}', 'GET admin/api/session', 'GET admin/api/summary', 'GET admin/api/documents', 'POST admin/api/documents',
-            'GET admin/api/documents/{document}', 'PUT admin/api/documents/{document}', 'DELETE admin/api/documents/{document}',
-            'POST admin/api/documents/{document}/restore', 'GET admin/api/documents/{document}/publications',
+            'GET admin',
             'GET admin/manage', 'GET admin/manage/students', 'GET admin/manage/students/{student}', 'GET admin/manage/students/{student}/report',
-            'POST admin/api/documents/{document}/publish', 'POST admin/api/documents/{document}/unpublish', 'POST admin/api/publications/{publication}/activate',
             'PUT admin/manage/students/{student}', 'DELETE admin/manage/students/{student}',
             'GET admin/manage/users', 'POST admin/manage/users/bulk', 'GET admin/manage/users/{user}', 'PUT admin/manage/users/{user}', 'DELETE admin/manage/users/{user}',
             'POST admin/manage/users/{user}/devices/revoke', 'POST admin/manage/users/{user}/toggle', 'POST admin/manage/users/{user}/password',
@@ -195,14 +190,12 @@ class RouteAccessTest extends TestCase
         $version = DB::table('content_versions')->insertGetId(['lesson_key' => 'g4-math/U1L1', 'no' => 1, 'origin' => 'site', 'state' => 'published', 'payload' => '{"id":"U1L1","t":"درس"}', 'payload_hash' => hash('sha256', '{"id":"U1L1","t":"درس"}'."\n"), 'review_hash' => 'x'] + $now);
         DB::table('content_lessons')->update(['site_version_id' => $version, 'live_version_id' => $version]);
         \App\Support\Reviews::assign($reviewer, ['g4-math'], $admin->id);
-        $doc = AuthoringDocument::create(['kind' => 'content', 'title' => 'حزمة', 'document' => ['version' => 'bustan-content-draft-v1', 'items' => []], 'counts' => [], 'revision' => 1, 'updated_by' => $admin->id]);
-        $pub = ContentPublication::create(['document_id' => $doc->id, 'kind' => 'content', 'version' => 1, 'revision' => 1, 'title' => 'حزمة', 'payload' => ['items' => []], 'scope' => [], 'active' => false, 'published_by' => $admin->id]);
 
         return [
             ['guest' => null, 'disabled' => $off, 'parent' => $parent, 'student' => $kid->user, 'school-teacher' => $st, 'school-manager' => $mgr, 'other-school' => $otherMgr, 'reviewer' => $reviewer, 'admin' => $admin],
             [
                 'main' => ['student' => $child->id, 'user' => $parent->id, 'subscription' => $sub->id, 'question' => $q->id, 'pledge' => $pledge->id, 'report' => $report->id, 'group' => $error->id,
-                    'document' => $doc->id, 'publication' => $pub->id, 'school' => $s->id, 'type' => 'users', 'asset' => 'admin.css', 'subject' => 'g4-math', 'release' => 1, 'comment' => 1, 'lesson' => 'U1L1', 'unit' => 'Ux1', 'version' => $version, 'path' => 'g4/math/core.js'],
+                    'school' => $s->id, 'type' => 'users', 'asset' => 'admin.css', 'subject' => 'g4-math', 'release' => 1, 'comment' => 1, 'lesson' => 'U1L1', 'unit' => 'Ux1', 'version' => $version, 'path' => 'g4/math/core.js'],
                 'school' => ['school' => 'demo', 'section' => $sec->id, 'student' => $kid->id, 'hw' => $hw->id, 'quiz' => $quiz->id, 'attempt' => $attempt->id, 'challenge' => $challenge->id,
                     'code' => 'g4-math', 'name' => str_repeat('a', 32).'.webp'],
             ],

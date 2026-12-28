@@ -40,7 +40,7 @@ class MediaLibraryTest extends TestCase
     public function test_admin_browses_filters_and_sees_usage(): void
     {
         $a = $this->user('admin');
-        $this->actingAs($a)->get('/admin/manage/media')->assertOk()->assertSee('مكتبة الوسائط')->assertSee('g6/math');
+        $this->actingAs($a)->get('/admin/manage/media')->assertOk()->assertSee('الصور والأصوات')->assertSee('g6/math');
         $this->getJson('/admin/manage/media/list')->assertOk()->assertJsonPath('total', 2);
         $this->getJson('/admin/manage/media/list?type=audio')->assertJsonPath('total', 1)->assertJsonPath('items.0.p', 'g1/math/audio/one.mp3');
         $this->getJson('/admin/manage/media/list?q=rank&folder=g6/math')->assertJsonPath('total', 1);

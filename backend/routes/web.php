@@ -1,7 +1,5 @@
 <?php
 
-use App\Http\Controllers\Admin\WorkspaceAssetController;
-use App\Http\Controllers\Admin\WorkspaceController;
 use App\Http\Controllers\Account\AuthController as AccountAuth;
 use App\Http\Controllers\Account\HomeController as AccountHome;
 use App\Http\Controllers\Admin\ManageController as Manage;
@@ -21,27 +19,8 @@ Route::middleware('guest')->group(function () {
     Route::post('/teacher/login', [AuthenticatedSessionController::class, 'store']);
 });
 
-Route::view('/admin', 'admin.index')
-    ->middleware(['auth', 'can:access-admin'])
-    ->name('admin.index');
-
-Route::prefix('admin')->middleware(['auth', 'can:access-admin'])->group(function () {
-    Route::get('api/session', fn () => response()->json(['token' => csrf_token()]));
-    Route::get('assets/{asset}', WorkspaceAssetController::class)->where('asset', '.*')->name('admin.assets');
-    Route::get('api/summary', [WorkspaceController::class, 'summary']);
-    Route::get('api/documents', [WorkspaceController::class, 'index']);
-    Route::post('api/documents', [WorkspaceController::class, 'store']);
-    Route::get('api/documents/{document}', [WorkspaceController::class, 'show'])->whereNumber('document');
-    Route::put('api/documents/{document}', [WorkspaceController::class, 'update'])->whereNumber('document');
-    Route::delete('api/documents/{document}', [WorkspaceController::class, 'trash'])->whereNumber('document');
-    Route::post('api/documents/{document}/restore', [WorkspaceController::class, 'restore'])->whereNumber('document');
-    Route::get('api/documents/{document}/publications', [App\Http\Controllers\Admin\PublishController::class, 'index'])->whereNumber('document');
-    Route::middleware('can:manage-site')->group(function () {
-        Route::post('api/documents/{document}/publish', [App\Http\Controllers\Admin\PublishController::class, 'publish'])->whereNumber('document');
-        Route::post('api/documents/{document}/unpublish', [App\Http\Controllers\Admin\PublishController::class, 'unpublish'])->whereNumber('document');
-        Route::post('api/publications/{publication}/activate', [App\Http\Controllers\Admin\PublishController::class, 'activate'])->whereNumber('publication');
-    });
-});
+// The old content workspace lived here. The browser keeps the part after #, and the dashboard sends each old page to its new place.
+Route::get('/admin', fn () => redirect()->route('manage.dashboard'))->middleware(['auth', 'can:access-admin'])->name('admin.index');
 
 // ---- Parents and students (public accounts) ----
 Route::get('/brand/{asset}', App\Http\Controllers\PublicAssetController::class)->where('asset', '[a-z0-9./-]+')->name('brand.asset');
@@ -93,7 +72,7 @@ Route::post('/api/err', [App\Http\Controllers\Api\ProblemController::class, 'err
 Route::prefix('api')->middleware('throttle:api-sync')->group(function () {
     Route::get('site', [SyncController::class, 'site']);
     Route::get('public/prices', [SyncController::class, 'prices']);
-    Route::get('public/content', [App\Http\Controllers\Admin\PublishController::class, 'public']);
+    Route::get('public/content', App\Http\Controllers\Api\PublicContentController::class);
     Route::get('questions/{grade}/{subject}', [App\Http\Controllers\Admin\QuestionController::class, 'feed'])->whereNumber('grade');
     Route::get('session', [SyncController::class, 'session']);
     Route::get('push/key', [App\Http\Controllers\Api\PushController::class, 'key']);

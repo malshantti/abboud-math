@@ -1,5 +1,5 @@
 @extends('layouts.manage')
-@section('title', 'عناوين جوجل (SEO)')
+@section('title', 'صفحات جوجل')
 @section('content')
 <style>
 .seo-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
@@ -9,7 +9,7 @@
 .serp .d{color:#4d5156;font-size:14px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cnt{font-size:12px;color:var(--muted)}.cnt.over{color:#b3261e;font-weight:700}
 </style>
-<div class="head"><h1>عناوين جوجل (SEO)</h1></div>
+<div class="head"><h1>صفحات جوجل</h1></div>
 <p class="lead">العنوان والوصف اللذان يظهران في نتائج جوجل وعند مشاركة الرابط، لكل صفحة رئيسية. اترك الحقل فارغًا لاستخدام النص الأصلي. تُكتب القيم مباشرة في ملفات الصفحات فيراها جوجل دون انتظار.</p>
 @if (session('mail_error'))<p class="alert err" role="alert">{{ session('mail_error') }}</p>@endif
 @unless ($writable)
