@@ -53,11 +53,11 @@ final class AnswerStats
     {
         $test = Student::where(fn ($q) => $q->whereHas('user', fn ($u) => $u->test())
             ->orWhereHas('user', fn ($u) => $u->where('role', '!=', 'school')->where(fn ($w) => $w->where('role', '!=', 'parent')->orWhere('is_admin', true)))
-            ->orWhereIn('school_section_id', DB::table('school_sections')->join('schools', 'schools.id', '=', 'school_sections.school_id')->where('schools.is_test', true)->select('school_sections.id')))->pluck('id');
+            ->orWhereIn('school_section_id', DB::table('school_sections')->join('schools', 'schools.id', '=', 'school_sections.school_id')->where('schools.is_test', true)->select('school_sections.id')))->select('students.id');
 
         return DB::table('answer_events')->where('kind', 'answer')->where('day', '>=', now((string) config('app.display_timezone', 'Asia/Gaza'))->subDays($days - 1)->format('Y-m-d'))
             ->when($codes !== null, fn ($q) => $q->whereIn('subject_key', $codes))->when($lesson !== null, fn ($q) => $q->where('lesson', $lesson))
-            ->when($test->isNotEmpty(), fn ($q) => $q->whereNotIn('student_id', $test));
+            ->whereNotIn('student_id', $test);
     }
 
     /** One row for each lesson or question, the most wrong first. Per child first and then together, which is quicker than count(distinct). */
