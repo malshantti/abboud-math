@@ -18,7 +18,7 @@ class User extends Authenticatable
         'role' => 'parent',
     ];
 
-    public const ROLES = ['parent' => 'الأهل', 'teacher' => 'معلّم', 'reviewer' => 'مدقق', 'admin' => 'مشرف'];
+    public const ROLES = ['parent' => 'الأهل', 'reviewer' => 'مدقق', 'admin' => 'مشرف'];
 
     /** School accounts (manager, teacher, student holder): role «school», never offered in the admin role picker. */
     public const SCHOOL_ROLE_LABELS = ['manager' => 'مدير مدرسة', 'teacher' => 'معلّم مدرسة', 'student' => 'طالب مدرسة'];
@@ -31,12 +31,6 @@ class User extends Authenticatable
     public function pushSubscriptions(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(PushSubscription::class);
-    }
-
-    /** Classes this teacher is assigned to. */
-    public function classrooms(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
-    {
-        return $this->belongsToMany(Classroom::class, 'classroom_teacher');
     }
 
     public function subscriptions(): \Illuminate\Database\Eloquent\Relations\HasMany
@@ -127,10 +121,10 @@ class User extends Authenticatable
 
     public function isStaff(): bool
     {
-        return $this->isAdminRole() || $this->role === 'teacher';
+        return $this->isAdminRole();
     }
 
-    /** Reviews the lessons of the subjects given to them (App\Support\Reviews). Not staff: no students, no classes, no panel. */
+    /** Reviews the lessons of the subjects given to them (App\Support\Reviews). Not staff: no students, no panel. */
     public function isReviewer(): bool
     {
         return ! $this->isAdminRole() && $this->role === 'reviewer';

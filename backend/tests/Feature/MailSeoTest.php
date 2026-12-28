@@ -68,11 +68,11 @@ class MailSeoTest extends TestCase
         $this->assertSame($html, file_get_contents($root.'/index.html'));
     }
 
-    public function test_teacher_cannot_edit_seo(): void
+    public function test_reviewer_cannot_edit_seo(): void
     {
         $t = User::factory()->create();
-        $t->setRole('teacher');
+        $t->setRole('reviewer');
         $t->save();
-        $this->actingAs($t)->get('/admin/manage/seo')->assertForbidden();
+        $this->actingAs($t)->put('/admin/manage/seo', ['seo' => []])->assertForbidden();
     }
 }

@@ -65,7 +65,7 @@ class QuestionBankTest extends TestCase
     public function test_non_admins_blocked(): void
     {
         Setting::put(['single_device' => '0']);
-        $this->actingAs($this->user('teacher'))->get('/admin/manage/questions')->assertForbidden();
+        $this->actingAs($this->user('reviewer'))->get('/admin/manage/questions')->assertRedirect(route('review.home'));
         $this->actingAs($this->user('parent'))->getJson('/api/questions/6/math')->assertOk();
         $this->get('/admin/manage/questions')->assertRedirect();
     }

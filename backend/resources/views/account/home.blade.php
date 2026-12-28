@@ -114,11 +114,7 @@
           @php($away = \App\Support\SchoolMotivation::idleDays($s))
           @if ($away !== null && $away >= 3)<p class="away" role="status" style="margin:8px 0 0;background:#fff8e6;border:2px solid #f0c36d;border-radius:12px;padding:8px 10px;font-weight:700">🌱 اشتقنا لـ{{ $s->name }}! آخر تعلّم كان قبل {{ $ar::num($away) }} {{ $away <= 10 ? 'أيام' : 'يومًا' }}. درس قصير اليوم يكفي ليعود إلى عادته.</p>@endif
           <p style="margin:6px 0 0"><a class="btn small" href="{{ route('account.report', $s) }}" @if($loop->first) data-tour="report" @endif>تقرير التقدّم</a></p>
-          @foreach ($s->classrooms as $cl)<p class="sync" style="margin:6px 0 0">في صف: <b>{{ $cl->name }}</b> <form method="post" action="{{ route('account.students.leave', [$s, $cl]) }}" style="display:inline" onsubmit="return confirm('مغادرة الصف؟ لن يرى المعلّم تقدّم الطالب بعدها.')">@csrf @method('delete')<button class="btn ghost small" type="submit">مغادرة</button></form></p>@endforeach
-          <details style="margin:6px 0 0"@if($errors->has('code'.$s->id)) open @endif><summary style="cursor:pointer;font-weight:700">الانضمام إلى صف معلّم</summary>
-            <form method="post" action="{{ route('account.students.join', $s) }}" style="display:flex;gap:8px;align-items:end;margin-top:6px">@csrf<div><label for="cc{{ $s->id }}">رمز الصف</label><input id="cc{{ $s->id }}" name="code" maxlength="12" dir="ltr" autocomplete="off" placeholder="مثل: K7QH2M" required></div><button class="btn small" type="submit">انضمام</button></form>
-            @error('code'.$s->id)<p class="err" role="alert" style="margin:4px 0 0">{{ $message }}</p>@enderror
-            <p class="sync" style="margin:4px 0 0">يرى معلّم الصف تقدّم الطالب وتقريره فقط، ولا يرى بريدك أو اشتراكاتك.</p></details></div>
+        </div>
         <form method="post" action="{{ route('account.students.update', $s) }}" class="fields{{ $pinOn ? '' : ' nopin' }}">@csrf @method('put')
           <div class="f-name"><label for="n{{ $s->id }}">اسم الطالب</label><input id="n{{ $s->id }}" name="name" value="{{ $s->name }}" maxlength="24" required></div>
           <div class="f-grade"><label for="g{{ $s->id }}">الصف</label><select id="g{{ $s->id }}" name="grade">@foreach ($grades as $g => $label)<option value="{{ $g }}" @selected($s->grade === $g)>{{ $label }}</option>@endforeach</select></div>

@@ -10,7 +10,6 @@
   @php($problemsNew = array_sum(\App\Support\Problems::counts()))
   <a class="nav-item" href="{{ route('manage.problems') }}" @if(str_starts_with($r,'manage.problems')) aria-current="page" @endif>@include('partials.admin-icon',['name'=>'megaphone'])<span>البلاغات</span>@if ($problemsNew)<span class="nav-badge" title="بلاغات وأخطاء جديدة">{{ \App\Support\Ar::num($problemsNew) }}</span>@endif</a>
   @endcan
-  <a class="nav-item" href="{{ route('manage.classes') }}" @if(str_starts_with($r,'manage.class')) aria-current="page" @endif>@include('partials.admin-icon',['name'=>'book'])<span>@can('manage-site')الصفوف والمعلّمون@else صفوفي@endcan</span></a>
   <a class="nav-item" href="{{ route('manage.students') }}" @if(str_starts_with($r,'manage.student')) aria-current="page" @endif>@include('partials.admin-icon',['name'=>'students'])<span>الطلاب والتقدّم</span></a>
   @can('manage-site')
   <a class="nav-item" href="{{ route('manage.schools') }}" @if(str_starts_with($r,'manage.schools')) aria-current="page" @endif>@include('partials.admin-icon',['name'=>'school'])<span>المدارس</span></a>

@@ -198,10 +198,10 @@ class KafalaTest extends TestCase
         $this->assertSame('pending', $p->fresh()->status);
         $this->actingAs($this->user('parent'))->post('/admin/manage/kafala/'.$p->id.'/confirm');
         $this->assertSame('pending', $p->fresh()->status);
-        $this->actingAs($this->user('teacher'))->post('/admin/manage/kafala/'.$p->id.'/confirm')->assertForbidden();
+        $this->actingAs($this->user('reviewer'))->post('/admin/manage/kafala/'.$p->id.'/confirm')->assertForbidden();
         $this->assertSame('pending', $p->fresh()->status);
-        $this->actingAs($this->user('teacher'))->get('/admin/manage/kafala')->assertForbidden();
-        $this->actingAs($this->user('teacher'))->get('/admin/manage/kafala/export')->assertForbidden();
+        $this->actingAs($this->user('reviewer'))->get('/admin/manage/kafala')->assertRedirect(route('review.home'));
+        $this->actingAs($this->user('reviewer'))->get('/admin/manage/kafala/export')->assertRedirect(route('review.home'));
 
         $admin = $this->user('admin');
         $this->actingAs($admin)->get('/admin/manage/kafala')->assertOk()->assertSee($p->code)->assertSee('970599111222')->assertSee('الكفالات');
@@ -298,7 +298,7 @@ class KafalaTest extends TestCase
         $admin = $this->user('admin');
 
         // Non-admins cannot allocate at all.
-        $this->actingAs($this->user('teacher'))->post('/admin/manage/kafala/'.$p->id.'/allocate', ['student_id' => $first->id])->assertForbidden();
+        $this->actingAs($this->user('reviewer'))->post('/admin/manage/kafala/'.$p->id.'/allocate', ['student_id' => $first->id])->assertForbidden();
         $this->assertSame(0, $p->fresh()->allocated_seats);
 
         $this->actingAs($admin)->post('/admin/manage/kafala/'.$p->id.'/allocate', ['student_id' => $first->id])->assertRedirect();

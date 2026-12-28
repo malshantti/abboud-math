@@ -47,7 +47,6 @@
   $tab = fn ($o) => route('manage.students', array_filter(['q' => request('q'), 'grade' => request('grade'), 'owner' => $o]));
 @endphp
 <div class="head"><h1>الطلاب والتقدّم</h1>@can('manage-site')<a class="btn ghost small" href="{{ route('manage.export','students') }}">@include('partials.admin-icon',['name'=>'download'])تصدير CSV</a>@endcan</div>
-@cannot('manage-site')<p class="lead">تظهر هنا طلاب صفوفك فقط.</p>@endcannot
 
 <form class="st-tools" method="get" id="st-filter">
   @if ($owner)<input type="hidden" name="owner" value="{{ $owner }}">@endif

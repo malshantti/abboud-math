@@ -21,15 +21,6 @@ class ManagePanelTest extends TestCase
         return $u;
     }
 
-    private function teacher(): User
-    {
-        $u = User::factory()->create(['email' => 'teacher@example.test', 'password' => 'An-example-passphrase-123']);
-        $u->setRole('teacher');
-        $u->save();
-
-        return $u;
-    }
-
     public function test_guests_and_parents_cannot_open_management(): void
     {
         $this->get('/admin/manage')->assertRedirect('/login');
@@ -40,25 +31,20 @@ class ManagePanelTest extends TestCase
         }
     }
 
-    public function test_teacher_can_log_in_and_see_students_but_not_admin_sections(): void
+    public function test_the_old_teacher_role_and_classes_are_gone(): void
     {
-        $t = $this->teacher();
-        $this->post('/login', ['email' => 'teacher@example.test', 'password' => 'An-example-passphrase-123'])->assertRedirect('/admin/manage');
-        $this->get('/admin')->assertOk();
-        $this->get('/admin/manage')->assertRedirect('/admin/manage/classes');
-        $this->get('/admin/manage/classes')->assertOk()->assertSee('صفوفي')->assertDontSee('سجل النشاط');
+        $admin = $this->admin();
+        $u = User::factory()->create(['role' => 'teacher']); // a row from before: signed in like a family, nothing more
         $s = User::factory()->create()->students()->create(['name' => 'سامي', 'grade' => 6]);
-        // Privacy: a teacher only sees students in their own classes.
-        $this->get('/admin/manage/students')->assertOk()->assertDontSee('سامي');
-        $c = \App\Models\Classroom::create(['name' => 'ص', 'code' => 'ABCDEF']);
-        $c->teachers()->attach($t->id);
-        $c->students()->attach($s->id);
-        $this->get('/admin/manage/students')->assertOk()->assertSee('سامي');
-        $this->get("/admin/manage/students/{$s->id}")->assertOk();
-        foreach (['/admin/manage/users', '/admin/manage/settings', '/admin/manage/activity', '/admin/manage/subscriptions', '/admin/manage/export/users'] as $url) {
-            $this->get($url)->assertForbidden();
+        $this->assertFalse($u->isStaff());
+        $this->assertFalse($s->isVisibleTo($u));
+        foreach (['/admin', '/admin/manage', '/admin/manage/students', "/admin/manage/students/{$s->id}", '/admin/manage/users'] as $url) {
+            $this->actingAs($u)->get($url)->assertRedirect('/account');
         }
-        $this->delete("/admin/manage/students/{$s->id}", ['confirm' => 1])->assertForbidden();
+        $this->actingAs($admin)->get('/admin/manage/classes')->assertNotFound();
+        $this->get('/admin/manage')->assertOk()->assertDontSee('الصفوف والمعلّمون')->assertSee('المدارس');
+        $this->put("/admin/manage/users/{$u->id}", ['name' => 'س', 'email' => $u->email, 'role' => 'teacher'])->assertSessionHasErrors('role');
+        $this->actingAs($s->user)->get('/account')->assertOk()->assertSee('سامي')->assertDontSee('الانضمام إلى صف');
     }
 
     public function test_parent_cannot_use_admin_login(): void
@@ -83,8 +69,8 @@ class ManagePanelTest extends TestCase
         $u = User::factory()->create(['name' => 'سعاد', 'email' => 's@example.test']);
         $this->actingAs($admin)->get('/admin/manage/users?q=سعاد')->assertOk()->assertSee('s@example.test');
         $this->get('/admin/manage/users?q=zzz')->assertDontSee('s@example.test');
-        $this->put("/admin/manage/users/{$u->id}", ['name' => 'سعاد م', 'email' => 's@example.test', 'role' => 'teacher'])->assertSessionHas('status');
-        $this->assertSame('teacher', $u->fresh()->role);
+        $this->put("/admin/manage/users/{$u->id}", ['name' => 'سعاد م', 'email' => 's@example.test', 'role' => 'reviewer'])->assertSessionHas('status');
+        $this->assertSame('reviewer', $u->fresh()->role);
         $this->post("/admin/manage/users/{$u->id}/toggle");
         $this->assertNotNull($u->fresh()->disabled_at);
         $this->post("/admin/manage/users/{$u->id}/password", ['password' => 'brand-new-99']);

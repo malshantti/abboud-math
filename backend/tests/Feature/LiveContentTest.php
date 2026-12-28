@@ -248,8 +248,8 @@ class LiveContentTest extends TestCase
     {
         $this->publish(['hidden_lessons' => ['U1L2']]);
         $this->actingAs($this->user())->get('/admin/manage/lessons')->assertOk()->assertSee('درس U1L2')->assertSee('الجزء الثاني')->assertSee('المنشور الآن')->assertDontSee('ملف الدروس المنشور غير موجود');
-        $this->actingAs($this->user('teacher'))->get('/admin/manage/lessons')->assertForbidden();
-        $this->actingAs($this->user('teacher'))->post('/admin/manage/lessons/g4-math', $this->form(['hidden_lessons' => []]))->assertForbidden();
+        $this->actingAs($this->user('reviewer'))->get('/admin/manage/lessons')->assertRedirect(route('review.home'));
+        $this->actingAs($this->user('reviewer'))->post('/admin/manage/lessons/g4-math', $this->form(['hidden_lessons' => []]))->assertForbidden();
         $this->assertSame(['U1L2'], LiveContent::off('g4-math'));
     }
 
@@ -386,7 +386,7 @@ class LiveContentTest extends TestCase
         $page = fn (string $k) => $this->actingAs($this->user())->get('/admin/manage/lessons?subject='.$k)->assertOk();
         $school = School::create(['name' => 'مدرسة', 'slug' => 'demo', 'color' => '#336699', 'color2' => '#ffcc00']);
         $section = $school->sections()->create(['grade' => 6, 'name' => 'أ', 'code' => SchoolSection::newCode()]);
-        SchoolHomework::create(['school_id' => $school->id, 'school_section_id' => $section->id, 'teacher_id' => $this->user('teacher')->id, 'subject' => 'g6-arabic', 'title' => 'واجب', 'items' => ['P1U1L1', 'T:P1U2'], 'due_at' => null]);
+        SchoolHomework::create(['school_id' => $school->id, 'school_section_id' => $section->id, 'teacher_id' => $this->user('reviewer')->id, 'subject' => 'g6-arabic', 'title' => 'واجب', 'items' => ['P1U1L1', 'T:P1U2'], 'due_at' => null]);
         $html = $page('g6-arabic')->assertSee('<optgroup label="الصف السادس">', false)->getContent();
         $this->assertSame(2, substr_count($html, 'واجبات مدرسية مفتوحة'));
         $this->assertStringNotContainsString('قدّم درس', $html);
