@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\SingleDevice;
 use App\Models\AuthoringDocument;
-use App\Models\Classroom;
 use App\Models\ContentPublication;
 use App\Models\KafalaPledge;
 use App\Models\Question;
@@ -33,14 +32,13 @@ class RouteAccessTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const ROLES = ['guest', 'disabled', 'parent', 'student', 'school-teacher', 'school-manager', 'other-school', 'teacher', 'reviewer', 'admin'];
+    private const ROLES = ['guest', 'disabled', 'parent', 'student', 'school-teacher', 'school-manager', 'other-school', 'reviewer', 'admin'];
 
     /** Kind of access => the roles it lets in. */
     private const ALLOWED = [
-        'signed' => ['parent', 'student', 'school-teacher', 'school-manager', 'other-school', 'teacher', 'reviewer', 'admin'],
-        'family' => ['parent', 'school-teacher', 'school-manager', 'other-school', 'teacher', 'reviewer', 'admin'], // everyone signed in except a school student
+        'signed' => ['parent', 'student', 'school-teacher', 'school-manager', 'other-school', 'reviewer', 'admin'],
+        'family' => ['parent', 'school-teacher', 'school-manager', 'other-school', 'reviewer', 'admin'], // everyone signed in except a school student
         'child' => ['parent'], // only the account that holds this child
-        'team' => ['teacher', 'admin'],
         'admin' => ['admin'],
         'review' => ['reviewer', 'admin'], // a reviewer has this subject here; what is not theirs is in ReviewTest
         'school-staff' => ['school-teacher', 'school-manager'],
@@ -68,24 +66,17 @@ class RouteAccessTest extends TestCase
             'POST account/phone', 'POST account/reminders', 'POST account/verify/resend',
         ],
         'child' => [
-            'PUT account/students/{student}', 'DELETE account/students/{student}', 'POST account/students/{student}/join',
-            'DELETE account/students/{student}/classes/{classroom}', 'GET account/students/{student}/report',
+            'PUT account/students/{student}', 'DELETE account/students/{student}', 'GET account/students/{student}/report',
             'POST account/students/{student}/report/share', 'DELETE account/students/{student}/report/share',
             'GET api/students/{student}/progress', 'PUT api/students/{student}/progress', 'POST api/students/{student}/import', 'POST api/students/{student}/answers',
             'POST api/students/{student}/pin', 'POST api/students/{student}/pin/verify',
         ],
-        'team' => [
+        'admin' => [
             'GET admin', 'GET admin/assets/{asset}', 'GET admin/api/session', 'GET admin/api/summary', 'GET admin/api/documents', 'POST admin/api/documents',
             'GET admin/api/documents/{document}', 'PUT admin/api/documents/{document}', 'DELETE admin/api/documents/{document}',
             'POST admin/api/documents/{document}/restore', 'GET admin/api/documents/{document}/publications',
             'GET admin/manage', 'GET admin/manage/students', 'GET admin/manage/students/{student}', 'GET admin/manage/students/{student}/report',
-            'GET admin/manage/classes', 'GET admin/manage/classes/{classroom}', 'GET admin/manage/classes/{classroom}/report',
-        ],
-        'admin' => [
             'POST admin/api/documents/{document}/publish', 'POST admin/api/documents/{document}/unpublish', 'POST admin/api/publications/{publication}/activate',
-            'POST admin/manage/classes', 'PUT admin/manage/classes/{classroom}', 'DELETE admin/manage/classes/{classroom}', 'POST admin/manage/classes/{classroom}/code',
-            'POST admin/manage/classes/{classroom}/teachers', 'DELETE admin/manage/classes/{classroom}/teachers/{user}',
-            'POST admin/manage/classes/{classroom}/students', 'DELETE admin/manage/classes/{classroom}/students/{student}',
             'PUT admin/manage/students/{student}', 'DELETE admin/manage/students/{student}',
             'GET admin/manage/users', 'POST admin/manage/users/bulk', 'GET admin/manage/users/{user}', 'PUT admin/manage/users/{user}', 'DELETE admin/manage/users/{user}',
             'POST admin/manage/users/{user}/devices/revoke', 'POST admin/manage/users/{user}/toggle', 'POST admin/manage/users/{user}/password',
@@ -171,7 +162,7 @@ class RouteAccessTest extends TestCase
 
             return $u;
         };
-        [$parent, $teacher, $admin, $off, $reviewer] = [$make('parent'), $make('teacher'), $make('admin'), $make('admin'), $make('reviewer')];
+        [$parent, $admin, $off, $reviewer] = [$make('parent'), $make('admin'), $make('admin'), $make('reviewer')];
         $off->forceFill(['disabled_at' => now()])->save(); // a disabled admin: the strongest account that must not get in
 
         $s = School::create(['name' => 'مدرسة', 'slug' => 'demo', 'color' => '#336699', 'color2' => '#ffcc00', 'is_test' => true]);
@@ -192,9 +183,6 @@ class RouteAccessTest extends TestCase
             'starts_on' => now()->subDay(), 'ends_on' => now()->addDays(5), 'is_test' => true]);
 
         $child = $parent->students()->create(['name' => 'سامي', 'grade' => 6]);
-        $class = Classroom::create(['name' => 'صف', 'code' => 'ABCDEF']);
-        $class->teachers()->attach($teacher->id);
-        $class->students()->attach($child->id);
         $sub = $parent->subscriptions()->save(new Subscription(['code' => 'T-1000', 'plan' => 'g6', 'plan_name' => 'السادس', 'price' => 1, 'currency' => 'شيكل', 'days' => 30, 'scope' => 'grade', 'gateway' => 'whatsapp', 'status' => 'pending']));
         $q = Question::create(['grade' => 6, 'subject' => 'math', 'lesson' => 'S1-1-1', 'lesson_title' => 'درس', 'q' => 'سؤال', 'choices' => [['t' => '1', 'ok' => true], ['t' => '2']], 'origin' => 'admin']);
         $report = \App\Models\ProblemReport::create(['client_id' => 'route-access-test-1', 'source' => 'child', 'category' => 'answer', 'body' => 'الجواب خطأ']);
@@ -211,9 +199,9 @@ class RouteAccessTest extends TestCase
         $pub = ContentPublication::create(['document_id' => $doc->id, 'kind' => 'content', 'version' => 1, 'revision' => 1, 'title' => 'حزمة', 'payload' => ['items' => []], 'scope' => [], 'active' => false, 'published_by' => $admin->id]);
 
         return [
-            ['guest' => null, 'disabled' => $off, 'parent' => $parent, 'student' => $kid->user, 'school-teacher' => $st, 'school-manager' => $mgr, 'other-school' => $otherMgr, 'teacher' => $teacher, 'reviewer' => $reviewer, 'admin' => $admin],
+            ['guest' => null, 'disabled' => $off, 'parent' => $parent, 'student' => $kid->user, 'school-teacher' => $st, 'school-manager' => $mgr, 'other-school' => $otherMgr, 'reviewer' => $reviewer, 'admin' => $admin],
             [
-                'main' => ['student' => $child->id, 'classroom' => $class->id, 'user' => $parent->id, 'subscription' => $sub->id, 'question' => $q->id, 'pledge' => $pledge->id, 'report' => $report->id, 'group' => $error->id,
+                'main' => ['student' => $child->id, 'user' => $parent->id, 'subscription' => $sub->id, 'question' => $q->id, 'pledge' => $pledge->id, 'report' => $report->id, 'group' => $error->id,
                     'document' => $doc->id, 'publication' => $pub->id, 'school' => $s->id, 'type' => 'users', 'asset' => 'admin.css', 'subject' => 'g4-math', 'release' => 1, 'comment' => 1, 'lesson' => 'U1L1', 'unit' => 'Ux1', 'version' => $version, 'path' => 'g4/math/core.js'],
                 'school' => ['school' => 'demo', 'section' => $sec->id, 'student' => $kid->id, 'hw' => $hw->id, 'quiz' => $quiz->id, 'attempt' => $attempt->id, 'challenge' => $challenge->id,
                     'code' => 'g4-math', 'name' => str_repeat('a', 32).'.webp'],

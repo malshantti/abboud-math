@@ -27,10 +27,6 @@ class ManageController extends Controller
 {
     public function dashboard(Request $request): View|RedirectResponse
     {
-        // Teachers get their classes, never the site-wide numbers, users or payments.
-        if (! $request->user()->isAdminRole()) {
-            return redirect()->route('manage.classes');
-        }
         Subscription::sweep();
         $since = now()->subDays(7);
         $audit = \App\Support\StudentAudit::cachedSummary();
@@ -40,7 +36,7 @@ class ManageController extends Controller
         $stats = [
             'parents' => User::parents()->real()->count(),
             'test_accounts' => User::parents()->test()->count(),
-            'staff' => User::whereIn('role', ['admin', 'teacher'])->orWhere('is_admin', true)->count(),
+            'staff' => User::where('role', 'admin')->orWhere('is_admin', true)->count(),
             'students' => $real()->count(),
             'families' => User::parents()->real()->whereHas('students', fn ($q) => $q->whereNotIn('id', $audit['ids']))->count(),
             'students_all' => Student::count(),

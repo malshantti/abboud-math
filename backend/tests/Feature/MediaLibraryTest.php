@@ -72,7 +72,7 @@ class MediaLibraryTest extends TestCase
     public function test_teacher_and_parent_are_blocked(): void
     {
         Setting::put(['single_device' => '0']);
-        $this->actingAs($this->user('teacher'))->get('/admin/manage/media')->assertForbidden();
+        $this->actingAs($this->user('reviewer'))->get('/admin/manage/media')->assertRedirect(route('review.home'));
         $this->actingAs($this->user('parent'))->getJson('/admin/manage/media/list')->assertForbidden();
     }
 }

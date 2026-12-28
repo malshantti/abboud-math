@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\SingleDevice;
 use App\Mail\BrandMail;
-use App\Models\Classroom;
 use App\Models\User;
 use App\Support\LessonDrafts;
 use App\Support\LessonForm;
@@ -91,9 +90,6 @@ class ReviewTest extends TestCase
     public function test_a_reviewer_sees_their_subjects_and_nothing_else(): void
     {
         $child = $this->user('parent', 'أم سامي')->students()->create(['name' => 'سامي', 'grade' => 4]);
-        $class = Classroom::create(['name' => 'صف', 'code' => 'ABCDEF']);
-        $class->teachers()->attach($this->reviewer->id); // even with an old class of theirs
-        $class->students()->attach($child->id);
         $this->actingAs($this->reviewer);
         $this->get('/admin/review')->assertOk()->assertSee('الكسور')->assertDontSee('الخامس')->assertDontSee(route('manage.students'), false);
         $this->get('/admin/review?subject=g5-math')->assertOk()->assertDontSee('الخامس');
@@ -102,7 +98,7 @@ class ReviewTest extends TestCase
         $this->post('/admin/review/g5-math/U1L1', $this->decision('approved', key: 'g5-math/U1L1'))->assertNotFound();
         $this->get('/admin/review/try/'.$this->lesson('g5-math/U1L1')->version.'/g5/math/index.html')->assertNotFound();
         // Every page with a student in it, and every other page of the panel.
-        foreach (['/admin/manage/students/'.$child->id, '/admin/manage/students', '/admin/manage/classes/'.$class->id, '/admin/manage/users', '/admin/manage/reviews', '/admin/manage/lessons', '/admin'] as $url) {
+        foreach (['/admin/manage/students/'.$child->id, '/admin/manage/students', '/admin/manage/users', '/admin/manage/reviews', '/admin/manage/lessons', '/admin'] as $url) {
             $this->get($url)->assertRedirect(route('review.home'));
         }
         $this->getJson('/api/students/'.$child->id.'/progress')->assertNotFound();
@@ -277,7 +273,7 @@ class ReviewTest extends TestCase
                 $this->assertContains('can:review-lessons', $r->gatherMiddleware(), $r->uri());
             }
         }
-        $other = $this->user('teacher', 'معلّم');
+        $other = $this->user('parent', 'أم');
         $this->expectException(\RuntimeException::class);
         Reviews::decide($other, 'g4-math', 'U1L1', $this->lesson()->version, $this->lesson()->hash, 'approved', array_keys(Reviews::CHECKS), null, []);
     }

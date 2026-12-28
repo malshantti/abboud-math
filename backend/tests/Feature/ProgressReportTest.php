@@ -66,14 +66,10 @@ class ProgressReportTest extends TestCase
         $this->assertArrayNotHasKey('report_token', $s->fresh()->toArray());
     }
 
-    public function test_teacher_can_open_report_from_manage_panel(): void
+    public function test_admin_can_open_report_from_manage_panel(): void
     {
         $s = $this->studentWithProgress(User::factory()->create());
-        $t = User::factory()->create(['role' => 'teacher']);
-        $this->actingAs($t)->get("/admin/manage/students/{$s->id}/report")->assertNotFound();
-        $c = \App\Models\Classroom::create(['name' => 'ص', 'code' => 'ABCDEF']);
-        $c->teachers()->attach($t->id);
-        $c->students()->attach($s->id);
+        $t = User::factory()->create(['role' => 'admin']);
         $this->actingAs($t)->get("/admin/manage/students/{$s->id}")->assertOk()->assertSee("/admin/manage/students/{$s->id}/report", false);
         $this->actingAs($t)->get("/admin/manage/students/{$s->id}/report")->assertOk()->assertSee('ما قيمة ٢ أس ٣؟');
         $this->actingAs(User::factory()->create())->get("/admin/manage/students/{$s->id}/report")->assertRedirect();

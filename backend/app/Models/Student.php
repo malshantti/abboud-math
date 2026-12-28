@@ -74,22 +74,10 @@ class Student extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function classrooms(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
-    {
-        return $this->belongsToMany(Classroom::class, 'classroom_student')->withPivot('joined_at');
-    }
-
-    /** Privacy: admins see every student, teachers only students in their own classes, nobody else any. */
+    /** Privacy: the panel shows students to admins only. A school teacher sees their own in the school panel (Schools::sectionsFor). */
     public function scopeVisibleTo($q, User $u)
     {
-        if ($u->isAdminRole()) {
-            return $q;
-        }
-        if ($u->role !== 'teacher') {
-            return $q->whereRaw('1 = 0');
-        }
-
-        return $q->whereHas('classrooms.teachers', fn ($t) => $t->whereKey($u->id));
+        return $u->isAdminRole() ? $q : $q->whereRaw('1 = 0');
     }
 
     public function isVisibleTo(User $u): bool
