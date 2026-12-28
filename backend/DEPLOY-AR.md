@@ -52,7 +52,7 @@ cPanel ← **MySQL® Databases**:
 
 - cPanel ← **MultiPHP Manager**: اختر bustankids.com ← PHP **8.2 أو أحدث**.
 - **Select PHP Version / PHP Extensions** (إن وُجد): فعّل `mbstring` و`xml`/`dom` و`pdo_mysql` و`curl` و`zip` و`bcmath` و`intl` و`fileinfo` و`gd` و`openssl` و`tokenizer` و`ctype`.
-- **MultiPHP INI Editor**: `post_max_size = 16M` و`upload_max_filesize = 16M`.
+- حجم الملف المرفوع (12M للملف و14M للطلب) مضبوط في `admin-api/.htaccess`. الخادم LiteSpeed، ولم يأخذ القيم من `.user.ini` عند التجربة.
 - المجلدان `bustankids-app/storage` و`bustankids-app/bootstrap/cache` يجب أن يكونا قابلين للكتابة (755 للمجلدات تكفي عادةً في cPanel لأن PHP يعمل باسم صاحب الحساب؛ لا تستخدم 777).
 
 ## ٦. الترحيلات وإنشاء المشرف
