@@ -36,6 +36,12 @@ Artisan::command('problems:prune', function () {
 })->purpose('Delete old problem reports, screenshots and error events');
 \Illuminate\Support\Facades\Schedule::command('problems:prune')->daily();
 
+// إجابات الطلاب: أرقام كل يوم، ثم حذف ما مضى عليه 90 يومًا (App\Support\Answers).
+Artisan::command('answers:roll', function () {
+    $this->info(json_encode(\App\Support\Answers::roll()));
+})->purpose('Make the daily numbers of the answers and delete old answers');
+\Illuminate\Support\Facades\Schedule::command('answers:roll')->dailyAt('00:40');
+
 // استيراد عيّنات بنك الأسئلة (تُضاف غير مفعّلة، ولا تتكرر): php artisan questions:import database/data/questions-g6-math.json
 Artisan::command('questions:import {file} {--active}', function (string $file) {
     $path = str_starts_with($file, '/') ? $file : base_path($file);

@@ -65,6 +65,7 @@ class Setting extends Model
         'badges_enabled' => '1',
         // «أبلغ عن مشكلة» in the lessons and the automatic errors of the site (problem.js). Off = nothing is shown or sent.
         'problem_reports_enabled' => '1',
+        'answers_enabled' => '1',
         'points_multiplier' => '1',
         // Payment
         'whatsapp_template' => "السلام عليكم، أرغب في الاشتراك في {site}.\nالاسم: {parent}\nالبريد الإلكتروني: {email}\nالطالب: {student}\nالمواد المطلوبة:\n{subjects}\nالمجموع: {total}\nرمز الطلب: {code}",
@@ -558,12 +559,12 @@ class Setting extends Model
         return array_values(array_filter(array_unique(array_map('trim', preg_split('/\R/', static::get('subjects_hidden'), -1, PREG_SPLIT_NO_EMPTY))), fn ($c) => isset($cat[$c])));
     }
 
-    /** Rules the static subject pages apply (sync.js): hidden subjects, badges switch, «أبلغ عن مشكلة» and points multiplier. */
+    /** Rules the static subject pages apply (sync.js): hidden subjects, badges switch, «أبلغ عن مشكلة», recording of answers and points multiplier. */
     public static function learningRules(): array
     {
         $m = static::get('points_multiplier');
 
-        return ['hidden' => static::hiddenSubjects(), 'badges' => static::flag('badges_enabled'), 'report' => static::flag('problem_reports_enabled'), 'points' => in_array($m, self::POINT_STEPS, true) ? (float) $m : 1.0];
+        return ['hidden' => static::hiddenSubjects(), 'badges' => static::flag('badges_enabled'), 'report' => static::flag('problem_reports_enabled'), 'answers' => static::flag('answers_enabled'), 'points' => in_array($m, self::POINT_STEPS, true) ? (float) $m : 1.0];
     }
 
     /** Free-month promo info for the public site (null when off): until (Y-m-d), until_ar («٢٨/١١»), banner text. */

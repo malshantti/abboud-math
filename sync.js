@@ -444,6 +444,9 @@ setTimeout(early,400);
 function pills(){try{const lab=()=>{for(const p of document.querySelectorAll('header .pill[title]')){const v=p.textContent.trim();const l=p.getAttribute('title')+': '+v;if(p.getAttribute('aria-label')!==l){p.setAttribute('aria-label',l);p.setAttribute('role','img')}if(!p.dataset.tip){p.dataset.tip='1';p.addEventListener('click',()=>{let t=document.getElementById('bustan-tip');if(!t){t=document.createElement('div');t.id='bustan-tip';t.setAttribute('role','status');t.style.cssText='position:fixed;top:64px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;z-index:10003;background:#29392b;color:#fff;font:800 15px Cairo,sans-serif;padding:8px 14px;border-radius:12px';document.body.appendChild(t)}t.textContent=p.getAttribute('aria-label');t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,2200)})}}};
  lab();let pend=0;new MutationObserver(()=>{if(pend)return;pend=1;setTimeout(()=>{pend=0;lab()},400)}).observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}}
 setTimeout(pills,500);
-window.BUSTAN_SYNC={run,enabled,daysText,pushPin,disable(){set(K.on,null);set(K.roster,null);set(K.state,null);set(K.access,null);set(K.account,null)}};
+// للملفات الصغيرة التي ترسل باسم الحساب (answers.js): بجلسته ورمز الحماية أنفسهما.
+async function send(path,body,leaving){if(!enabled())throw Error('off');if(!session||!csrf){session=await api('session',{timeout:10000});csrf=session.csrf||''}
+ if(!session.authenticated)throw Error('auth');return api(path,{body,keepalive:!!leaving,timeout:20000})}
+window.BUSTAN_SYNC={run,send,enabled,daysText,pushPin,disable(){set(K.on,null);set(K.roster,null);set(K.state,null);set(K.access,null);set(K.account,null)}};
 document.readyState==='loading'?addEventListener('DOMContentLoaded',start):start();
 })();

@@ -213,6 +213,6 @@ function blank(){const a=$('#app');if(!a||D.documentElement.dataset.gate==='chec
 let bt=0;const look=ms=>{clearTimeout(bt);bt=setTimeout(()=>{if(blank())note('open','لم تظهر الصفحة'+(firstError?': '+firstError:''))},ms)};
 if(CODE){const go=()=>look(9000);D.readyState==='complete'?go():addEventListener('load',go);addEventListener('hashchange',()=>look(5000))}
 if(waiting.length)timer=setTimeout(sendErrors,3000);
-window.BUSTAN_PROBLEM={open,context,flush};
+window.BUSTAN_PROBLEM={open,context,flush,question};
 }catch(e){}
 })();

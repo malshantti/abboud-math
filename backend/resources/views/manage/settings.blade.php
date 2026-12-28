@@ -422,6 +422,9 @@ details.tool[open]{padding-bottom:16px}
   <div class="card"><h3>البلاغات</h3>
     <label class="sw"><span><b>زر «أبلغ عن مشكلة»</b><small>يظهر في كل الدروس والمختبرات والتحديات، ومعه تسجيل أخطاء الصفحات وحدها. عند الإيقاف يختفي الزر، ويتوقف التسجيل عند أول اتصال لكل جهاز، دون رفع ملفات.</small></span><span class="tg"><input type="checkbox" name="problem_reports_enabled" value="1" @checked($on('problem_reports_enabled'))><i></i></span></label>
   </div>
+  <div class="card"><h3>إجابات الطلاب</h3>
+    <label class="sw"><span><b>تسجيل الإجابات</b><small>إجابات الطلاب المسجّلين في الدروس تصل إلى الخادم على دفعات، ومنها يعرف المعلم المهارة الضعيفة وأصعب الأسئلة. تُحذف بعد ٩٠ يومًا وتبقى الأرقام المجموعة. عند الإيقاف يتوقف الإرسال عند أول اتصال لكل جهاز، ولا يتأثر حفظ التقدّم.</small></span><span class="tg"><input type="checkbox" name="answers_enabled" value="1" @checked($on('answers_enabled'))><i></i></span></label>
+  </div>
   <div class="card"><h3>الشارات والنقاط</h3>
     <label class="sw"><span><b>إظهار الشارات والإنجازات</b><small>عند الإيقاف تختفي لوحة الشارات من صفحات المواد، ويبقى ما جمعه الطالب محفوظًا.</small></span><span class="tg"><input type="checkbox" name="badges_enabled" value="1" @checked($on('badges_enabled'))><i></i></span></label>
     <div class="field"><label for="points_multiplier">قيمة النقاط</label>
