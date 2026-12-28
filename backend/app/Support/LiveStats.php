@@ -117,8 +117,8 @@ class LiveStats
             ])->values()->all();
             $rows[] = [
                 'id' => $u->id, 'name' => $u->name,
-                'excluded' => in_array($u->id, self::EXCLUDED, true) || $u->isStaff(),
-                'staff' => $u->isStaff(),
+                'excluded' => in_array($u->id, self::EXCLUDED, true) || $u->isTeam(),
+                'staff' => $u->isTeam(),
                 'students' => $kids,
                 'at' => $users[$id]->toIso8601String(),
                 'time' => Ar::num($users[$id]->copy()->timezone(self::tz())->format('h:i')).' '.($users[$id]->copy()->timezone(self::tz())->format('A') === 'AM' ? 'ص' : 'م'),

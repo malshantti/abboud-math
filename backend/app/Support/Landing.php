@@ -22,7 +22,19 @@ class Landing
         if ($user && $user->role === 'school') {
             return MailCenter::siteUrl().'login.html?sync=1'; // a school student goes straight to the lessons
         }
-        return self::isStaff($user) ? route('manage.dashboard', absolute: false) : route('account.home', absolute: false);
+        if ($user && $user->isReviewer()) {
+            return self::panel('review.home');
+        }
+
+        return self::isStaff($user) ? self::panel('manage.dashboard') : route('account.home', absolute: false);
+    }
+
+    /** The panel stays under /admin-api, and a sign-in form answers from an address without it (/account/login, /teacher/login). */
+    private static function panel(string $name): string
+    {
+        $path = route($name, absolute: false);
+
+        return PublicUrls::enabled() ? PublicUrls::siteRoot().PublicUrls::MOUNT.\Illuminate\Support\Str::after($path, PublicUrls::MOUNT) : $path;
     }
 
     /** True when a URL points at the admin area or the admin login, relative to the app base (e.g. /admin-api). */
@@ -42,7 +54,8 @@ class Landing
     public static function scrubIntended(Request $request): void
     {
         $intended = $request->session()->get('url.intended');
-        if (is_string($intended) && ! self::isStaff($request->user()) && self::isAdminUrl($request, $intended)) {
+        $u = $request->user();
+        if (is_string($intended) && ! self::isStaff($u) && self::isAdminUrl($request, $intended) && ! ($u?->isReviewer() && str_contains((string) parse_url($intended, PHP_URL_PATH), '/admin/review'))) {
             $request->session()->forget('url.intended');
         }
     }

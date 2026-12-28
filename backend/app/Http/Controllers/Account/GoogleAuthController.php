@@ -170,7 +170,7 @@ class GoogleAuthController extends Controller
         if ($created) {
             ActivityLog::record('register', $user->email, null, $user);
             AuthController::funnelSignup($user, 'google');
-        } else {
+        } elseif (! $user->isTeam()) {
             Funnel::link($user);
             Funnel::log('login', ['user_id' => $user->id, 'meta' => ['method' => 'google']]);
         }

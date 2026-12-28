@@ -389,14 +389,16 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;min-height:18px;ac
 </style>
 </head>
 <body>
+@php($reviewer = auth()->user()->isReviewer())
+@php($home = route($reviewer ? 'review.home' : 'manage.dashboard'))
 <header class="top">
-  <a class="brand" href="{{ route('manage.dashboard') }}"><img src="{{ asset('ui/logo-mascot.webp') }}" alt="" width="30" height="38"><b>{{ \App\Models\Setting::get('site_name') }}</b></a>
+  <a class="brand" href="{{ $home }}"><img src="{{ asset('ui/logo-mascot.webp') }}" alt="" width="30" height="38"><b>{{ \App\Models\Setting::get('site_name') }}</b></a>
   <button class="btn ghost small" type="button" id="nav-toggle" aria-controls="side" aria-expanded="false">@include('partials.admin-icon',['name'=>'menu'])<span>القائمة</span></button>
 </header>
 <div class="shell">
   <aside class="side" id="side">
-    <a class="logo" href="{{ route('manage.dashboard') }}"><span class="brand"><img src="{{ asset('ui/logo-mascot.webp') }}" alt="" width="34" height="44"><b>{{ \App\Models\Setting::get('site_name') }}</b></span><small>لوحة الإدارة</small></a>
-    @include('partials.admin-nav')
+    <a class="logo" href="{{ $home }}"><span class="brand"><img src="{{ asset('ui/logo-mascot.webp') }}" alt="" width="34" height="44"><b>{{ \App\Models\Setting::get('site_name') }}</b></span><small>{{ $reviewer ? 'مراجعة الدروس' : 'لوحة الإدارة' }}</small></a>
+    @include($reviewer ? 'partials.review-nav' : 'partials.admin-nav')
     <form class="me" method="post" action="{{ route('logout') }}">@csrf<b>{{ auth()->user()->name }}</b><span>{{ \App\Models\User::ROLES[auth()->user()->isAdminRole() ? 'admin' : auth()->user()->role] }}</span><button class="btn ghost small" type="submit">@include('partials.admin-icon',['name'=>'logout'])تسجيل الخروج</button></form>
   </aside>
   <button class="scrim" type="button" id="nav-scrim" aria-label="إغلاق القائمة" tabindex="-1"></button>

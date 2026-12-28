@@ -52,6 +52,7 @@
   @if ($play = \App\Support\MadeLessons::isPlay($l->kind))<span class="le-badge">{{ str_starts_with($l->kind, 'lab') ? 'مختبر مضاف' : 'مغامرة مضافة' }}</span>@elseif ($l->made)<span class="le-badge">درس مضاف</span>@elseif ($l->live_version_id !== $l->site_version_id)<span class="le-badge">منشور بتعديل</span>@endif
   @if ($l->hidden || $l->unit_hidden)<span class="le-badge grey">مخفي عن الأطفال</span>@endif</p>
 <p class="lead">عدّل النصوص والأسئلة والصور ثم احفظ مسودة، وجرّبها كما يراها الطالب، وانشرها حين تجهز. @if ($data['voice'] && ! $play)مكبّر الصوت الأخضر بجانب النص يعني أن له تسجيلًا: إن غيّرت كلماته فارفع تسجيلًا جديدًا، وإلا لا يُسمع شيء. @endif @unless ($play) وأسئلة واجبات المدارس نسخة منفصلة لا تتغيّر من هنا.@endunless</p>
+@include('manage.partials.lesson-review')
 <section class="card" id="le-conflict" hidden></section>
 @if ($data['new'])<section class="card" id="le-need" style="margin-bottom:16px" aria-live="polite"><h2>قبل النشر</h2><p class="hint" style="margin:0" id="le-need-ok" @if ($missing) hidden @endif>{{ $play ? 'مكتمل' : 'الدرس مكتمل' }}. جرّبه كطالب ثم انشره.</p><div @if (! $missing) hidden @endif><p style="margin:0">يحتاج إلى:</p><ul style="margin:6px 0 0">@foreach ($missing as $m)<li>{{ $m }}</li>@endforeach</ul></div></section>@endif
 <div id="le-body" @if (! str_ends_with($subject, 'english')) class="is-ar" @endif></div>

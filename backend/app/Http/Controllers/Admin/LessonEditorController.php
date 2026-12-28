@@ -12,6 +12,7 @@ use App\Support\LessonPreview;
 use App\Support\LessonSound;
 use App\Support\LiveContent;
 use App\Support\MadeLessons;
+use App\Support\Reviews;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,9 +36,9 @@ class LessonEditorController extends Controller
         $site = LessonDrafts::content($l, LessonDrafts::version($l, (int) $l->site_version_id));
 
         return view('manage.lesson-edit', [
-            'l' => $l, 'v' => $v, 'subject' => $subject, 'title' => LiveContent::title($now) ?? $l->title,
+            'l' => $l, 'v' => $v, 'review' => Reviews::about($v, $l->key), 'subject' => $subject, 'title' => LiveContent::title($now) ?? $l->title,
             'missing' => $l->made && ! $l->live_version_id ? MadeLessons::missing($content, $l->shape) : [],
-            'data' => ['version' => $now, 'new' => $l->live_version_id === null, 'draft' => (int) $l->draft_version_id, 'live' => (int) $l->live_version_id, 'sections' => LessonForm::model($content, $l->shape), 'changes' => $this->changes($l),
+            'data' => ['version' => $now, 'sent' => $v->submitted_at && (int) $l->draft_version_id === $now ? $now : null, 'new' => $l->live_version_id === null, 'draft' => (int) $l->draft_version_id, 'live' => (int) $l->live_version_id, 'sections' => LessonForm::model($content, $l->shape), 'changes' => $this->changes($l),
                 'dir' => LessonMedia::dir($subject), 'name' => str_replace(['/', ':'], '-', $l->key), 'voice' => ($family = LessonSound::family($subject)) ? ['family' => $family, 'scripts' => LessonSound::scripts($subject), 'at' => (object) LessonSound::of($subject, $content, $site, $l->shape)] : null,
                 'urls' => ['save' => route('manage.lessons.save', [$subject, $lesson]), 'compare' => route('manage.lessons.compare', [$subject, $lesson]), 'media' => route('manage.lessons.media', [$subject, $lesson]), 'library' => route('manage.media.list'),
                     'try' => route('manage.lessons.try', ['version' => 0, 'path' => LessonPreview::dir($subject).LessonPreview::PAGE]), 'hash' => LessonDrafts::hash($l)]],
@@ -135,30 +136,8 @@ class LessonEditorController extends Controller
     {
         $key = (string) DB::table('content_versions')->where('id', $version)->value('lesson_key');
         [$subject, $id] = array_pad(explode('/', $key, 2), 2, '');
-        $l = $this->lesson($subject, $id);
-        $dir = LessonPreview::dir($subject);
-        $path = LessonPreview::resolve($path);
-        if ($path === rtrim($dir, '/')) {
-            return redirect()->route('manage.lessons.try', ['version' => $version, 'path' => $dir.LessonPreview::PAGE]);
-        }
-        if ($path === LiveContent::path($subject)) {
-            try {
-                return response(LiveContent::preview($subject, $id, $version), 200, ['Content-Type' => 'text/javascript; charset=utf-8']);
-            } catch (RuntimeException $e) {
-                abort(404);
-            }
-        }
-        if ($path === $dir.LessonPreview::PAGE) {
-            $html = LessonPreview::html($l, trim((LiveContent::title($version) ?? $l->title).' (النسخة '.Ar::num(LessonDrafts::version($l, $version)->no).')'));
 
-            return $html === null ? abort(404) : response($html, 200, ['Content-Type' => 'text/html; charset=utf-8']);
-        }
-        // Pictures, sounds and scripts that the page asks for by itself are the site's own files.
-        if (preg_match('/\.(?!html$)[a-z0-9]{2,12}$/i', $path) && ! str_starts_with($path, 'admin-api/')) {
-            return redirect()->away('/'.implode('/', array_map(rawurlencode(...), explode('/', $path))));
-        }
-
-        return response()->view('manage.lesson-left', ['l' => $l, 'subject' => $subject, 'version' => $version, 'to' => route('manage.lessons.try', ['version' => $version, 'path' => $dir.LessonPreview::PAGE]).LessonDrafts::hash($l)], 404);
+        return LessonPreview::answer($this->lesson($subject, $id), $version, $path, 'manage.lessons.try');
     }
 
     private function lesson(string $subject, string $id): object

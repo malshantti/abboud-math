@@ -27,7 +27,7 @@ class FunnelController extends Controller
             }
             $vid = Funnel::cleanVid(is_string($d['v'] ?? null) ? $d['v'] : null) ?? Funnel::visitorId($request);
             $user = $request->user();
-            if ($user && $user->isStaff()) {
+            if ($user && $user->isTeam()) {
                 return response()->noContent(); // staff browsing the site is not a family
             }
             $src = is_array($d['src'] ?? null) ? $d['src'] : null;

@@ -212,6 +212,13 @@ Route::prefix('admin/manage')->middleware(['auth', 'can:access-admin'])->group(f
         Route::post('lessons/{subject}/edit/{lesson}/take', [$c, 'take'])->name('manage.lessons.take');
         Route::post('lessons/{subject}/edit/{lesson}/publish', [$c, 'publish'])->name('manage.lessons.publish-one');
         Route::get('try/{version}/{path}', [$c, 'try'])->whereNumber('version')->where('path', '.+')->name('manage.lessons.try');
+        $c = App\Http\Controllers\Admin\ReviewAdminController::class;
+        Route::post('lessons/{subject}/edit/{lesson}/submit', [$c, 'submit'])->name('manage.lessons.submit');
+        Route::get('reviews', [$c, 'index'])->name('manage.reviews');
+        Route::post('reviews/invite', [$c, 'invite'])->middleware('throttle:20,1')->name('manage.reviews.invite');
+        Route::post('reviews/reviewers/{user}', [$c, 'assign'])->whereNumber('user')->name('manage.reviews.assign');
+        Route::post('reviews/reviewers/{user}/link', [$c, 'link'])->whereNumber('user')->middleware('throttle:20,1')->name('manage.reviews.link');
+        Route::post('reviews/notes/{comment}', [$c, 'resolve'])->whereNumber('comment')->name('manage.reviews.resolve');
         $k = App\Http\Controllers\Admin\KafalaAdminController::class;
         Route::get('kafala', [$k, 'index'])->name('manage.kafala');
         Route::get('kafala/export', [$k, 'export'])->name('manage.kafala.export');
@@ -221,6 +228,15 @@ Route::prefix('admin/manage')->middleware(['auth', 'can:access-admin'])->group(f
         Route::post('kafala/{pledge}/message', [$k, 'message'])->whereNumber('pledge')->name('manage.kafala.message');
         Route::get('export/{type}', [Manage::class, 'export'])->name('manage.export');
     });
+});
+
+// ---- Review of the lessons (reviewers in their own subjects, admins in all). No students here. ----
+Route::prefix('admin/review')->middleware(['auth', 'can:review-lessons'])->group(function () {
+    $c = App\Http\Controllers\Review\ReviewController::class;
+    Route::get('/', [$c, 'index'])->name('review.home');
+    Route::get('try/{version}/{path}', [$c, 'try'])->whereNumber('version')->where('path', '.+')->name('review.try');
+    Route::get('{subject}/{lesson}', [$c, 'show'])->name('review.lesson');
+    Route::post('{subject}/{lesson}', [$c, 'store'])->middleware('throttle:60,1')->name('review.store');
 });
 
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])

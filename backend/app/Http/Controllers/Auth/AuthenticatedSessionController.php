@@ -22,7 +22,9 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
         \App\Support\Devices::claim($request, $request->user());
 
-        return redirect()->intended(route('manage.dashboard', absolute: false));
+        \App\Support\Landing::scrubIntended($request);
+
+        return redirect()->intended(\App\Support\Landing::home($request->user()));
     }
 
     public function destroy(Request $request): RedirectResponse

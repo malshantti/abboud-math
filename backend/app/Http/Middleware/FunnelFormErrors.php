@@ -24,7 +24,7 @@ class FunnelFormErrors
                 $errors = $request->session()->get('errors');
                 if ($errors instanceof \Illuminate\Support\ViewErrorBag && $errors->any()) {
                     $user = $request->user();
-                    if (! $user || ! $user->isStaff()) {
+                    if (! $user || ! $user->isTeam()) {
                         Funnel::log('form_error', ['page' => self::FORMS[$name], 'meta' => ['fields' => implode(',', array_slice($errors->getBag('default')->keys(), 0, 6))]]);
                     }
                 }

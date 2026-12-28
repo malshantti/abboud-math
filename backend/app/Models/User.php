@@ -18,7 +18,7 @@ class User extends Authenticatable
         'role' => 'parent',
     ];
 
-    public const ROLES = ['parent' => 'الأهل', 'teacher' => 'معلّم', 'admin' => 'مشرف'];
+    public const ROLES = ['parent' => 'الأهل', 'teacher' => 'معلّم', 'reviewer' => 'مدقق', 'admin' => 'مشرف'];
 
     /** School accounts (manager, teacher, student holder): role «school», never offered in the admin role picker. */
     public const SCHOOL_ROLE_LABELS = ['manager' => 'مدير مدرسة', 'teacher' => 'معلّم مدرسة', 'student' => 'طالب مدرسة'];
@@ -128,6 +128,18 @@ class User extends Authenticatable
     public function isStaff(): bool
     {
         return $this->isAdminRole() || $this->role === 'teacher';
+    }
+
+    /** Reviews the lessons of the subjects given to them (App\Support\Reviews). Not staff: no students, no classes, no panel. */
+    public function isReviewer(): bool
+    {
+        return ! $this->isAdminRole() && $this->role === 'reviewer';
+    }
+
+    /** Works for the site, so what they do is not counted among the families. */
+    public function isTeam(): bool
+    {
+        return $this->isStaff() || $this->isReviewer();
     }
 
     public function isVerified(): bool

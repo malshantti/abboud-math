@@ -25,6 +25,8 @@
   <a class="nav-item" href="{{ route('manage.seo') }}" @if($r==='manage.seo') aria-current="page" @endif>@include('partials.admin-icon',['name'=>'search'])<span>عناوين جوجل (SEO)</span></a>
   <a class="nav-item" href="{{ route('manage.media') }}" @if($r==='manage.media') aria-current="page" @endif>@include('partials.admin-icon',['name'=>'image'])<span>مكتبة الوسائط</span></a>
   <a class="nav-item" href="{{ route('manage.lessons') }}" @if(str_starts_with($r,'manage.lessons')) aria-current="page" @endif>@include('partials.admin-icon',['name'=>'layers'])<span>دروس الموقع</span></a>
+  @php($reviewNotes = \App\Support\Reviews::open())
+  <a class="nav-item" href="{{ route('manage.reviews') }}" @if(str_starts_with($r,'manage.reviews') || str_starts_with($r,'review.')) aria-current="page" @endif>@include('partials.admin-icon',['name'=>'check'])<span>المراجعة</span>@if ($reviewNotes)<span class="nav-badge" title="دروس طلب المدققون تعديلها">{{ \App\Support\Ar::num($reviewNotes) }}<span class="sr"> درس طُلب تعديله</span></span>@endif</a>
   <a class="nav-item" href="{{ route('manage.questions') }}" @if($r==='manage.questions') aria-current="page" @endif>@include('partials.admin-icon',['name'=>'quiz'])<span>بنك الأسئلة</span></a>
   <a class="nav-item" href="{{ route('manage.funnel') }}" @if(str_starts_with($r,'manage.funnel')) aria-current="page" @endif>@include('partials.admin-icon',['name'=>'funnel'])<span>رحلة العائلات</span></a>
   <a class="nav-item" href="{{ route('manage.activity') }}" @if($r==='manage.activity') aria-current="page" @endif>@include('partials.admin-icon',['name'=>'list'])<span>سجل النشاط</span></a>

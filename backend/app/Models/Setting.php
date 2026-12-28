@@ -127,6 +127,10 @@ class Setting extends Model
         'mail_problem_alert_on' => '1',
         'mail_problem_alert_subject' => 'تنبيه: صفحة لا تفتح في {site}',
         'mail_problem_alert_body' => "مرحبًا {name}،\n\nخلال ساعة واحدة لم تفتح هذه الصفحة على {count} أجهزة:\n{lesson}\n\nافتح «البلاغات» في لوحة الإدارة لترى التفاصيل. حين تُصلَح المشكلة، غيّر حالتها إلى «أُصلح».",
+        // To a teacher who was made a reviewer of lessons (Invites.php).
+        'mail_invite_on' => '1',
+        'mail_invite_subject' => 'دعوة لمراجعة الدروس في {site}',
+        'mail_invite_body' => "مرحبًا {name}،\n\nندعوك لمراجعة دروس هذه المواد في {site}:\n{subjects}\n\nاضغط الزر لتختار كلمة المرور، ثم سجّل الدخول ببريدك هذا. ستجد الدروس المسندة إليك، تقرأ كل درس وتجرّبه كما يراه الطالب، ثم تعتمده أو تكتب ما يحتاج تعديلًا.\n\nشكرًا لوقتك وخبرتك.",
         // Gift month on-site notice (static site modal). Off until the campaign is launched.
         'gift_notice_on' => '0',
         // «بستان الكفلاء» (/kafala/). Tiers: one per line key|name|price|currency|seats|what it funds. Seats = children whose subscription it gifts.

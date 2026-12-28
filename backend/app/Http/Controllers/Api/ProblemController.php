@@ -99,7 +99,7 @@ class ProblemController extends Controller
     private static function source(?User $user, mixed $from): string
     {
         return match (true) {
-            ! $user => 'visitor', $user->isStaff(), $user->role === 'school' && ! $user->isSchoolStudent() => 'teacher',
+            ! $user => 'visitor', $user->isTeam(), $user->role === 'school' && ! $user->isSchoolStudent() => 'teacher',
             $user->isSchoolStudent(), $from === 'child' => 'child', default => 'parent',
         };
     }

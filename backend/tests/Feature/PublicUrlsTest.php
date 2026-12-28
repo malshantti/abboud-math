@@ -94,6 +94,21 @@ class PublicUrlsTest extends TestCase
         $this->get('/teacher/login')->assertOk();
     }
 
+    /** The panel is under /admin-api; both sign-in pages answer from an address without it. */
+    public function test_signing_in_goes_to_the_panels_full_address(): void
+    {
+        $this->enableProductionUrls();
+        foreach (['admin' => '/admin/manage', 'reviewer' => '/admin/review'] as $role => $home) {
+            $user = User::factory()->create(['password' => 'secret-1234']);
+            $user->setRole($role);
+            $user->save();
+            foreach (['/account/login', '/teacher/login'] as $form) {
+                $this->post('https://bustankids.com'.$form, ['email' => $user->email, 'password' => 'secret-1234'])->assertRedirect('https://bustankids.com/admin-api'.$home);
+                \Illuminate\Support\Facades\Auth::logout();
+            }
+        }
+    }
+
     public function test_signed_verify_link_works_on_the_clean_url(): void
     {
         $this->enableProductionUrls();

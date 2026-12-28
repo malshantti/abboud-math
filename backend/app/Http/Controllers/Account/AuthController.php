@@ -229,7 +229,7 @@ class AuthController extends Controller
         $user->forceFill(['last_login_at' => now()])->save();
         \App\Support\Devices::claim($request, $user);
         ActivityLog::record('login', $user->email);
-        if (! $user->isStaff()) {
+        if (! $user->isTeam()) {
             \App\Support\Funnel::link($user);
             \App\Support\Funnel::log('login', ['user_id' => $user->id, 'meta' => ['method' => 'email']]);
         }
@@ -251,7 +251,7 @@ class AuthController extends Controller
     public function logout(Request $request): RedirectResponse
     {
         ActivityLog::record('logout');
-        if (($u = $request->user()) && ! $u->isStaff()) {
+        if (($u = $request->user()) && ! $u->isTeam()) {
             \App\Support\Funnel::log('logout', ['user_id' => $u->id]);
         }
         Auth::logout();
@@ -291,8 +291,10 @@ class AuthController extends Controller
     {
         // Links in our emails are signed and expire with the token (60 minutes).
         $expired = $request->has('signature') && ! $request->hasValidSignature();
+        // An invitation to a reviewer is the same page with a token of its own kind (Invites.php).
+        $invite = $request->boolean('invite');
 
-        return view('account.reset', ['token' => $token, 'email' => (string) $request->query('email', ''), 'expired' => $expired]);
+        return view('account.reset', ['token' => $token, 'email' => (string) $request->query('email', ''), 'expired' => $expired, 'invite' => $invite]);
     }
 
     /** Activation link from the email. Works without being logged in (another device is fine). */
@@ -331,12 +333,13 @@ class AuthController extends Controller
     {
         $this->lower($request);
         $request->validate(['token' => ['required'], 'email' => ['required', 'email'], 'password' => $this->passwordRules()], self::MESSAGES);
-        $status = Password::reset($request->only('email', 'password', 'password_confirmation', 'token'), function (User $user, string $password) {
+        $invite = $request->boolean('invite');
+        $status = Password::broker($invite ? 'invites' : null)->reset($request->only('email', 'password', 'password_confirmation', 'token'), function (User $user, string $password) {
             $user->forceFill(['password' => Hash::make($password), 'remember_token' => Str::random(60)])->save();
             ActivityLog::record('password.reset', $user->email, null, $user);
         });
         if ($status !== Password::PASSWORD_RESET) {
-            throw ValidationException::withMessages(['email' => 'رابط إعادة التعيين غير صالح أو انتهت صلاحيته. اطلب رابطًا جديدًا.']);
+            throw ValidationException::withMessages(['email' => $invite ? 'رابط الدعوة غير صالح أو استُعمل من قبل. اطلب رابطًا جديدًا من إدارة الموقع.' : 'رابط إعادة التعيين غير صالح أو انتهت صلاحيته. اطلب رابطًا جديدًا.']);
         }
 
         return redirect()->route('account.login')->with('status', 'تم تعيين كلمة المرور الجديدة. سجّل الدخول الآن.');

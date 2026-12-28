@@ -23,7 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: ['api/t', 'api/kafala', 'api/report', 'api/err']);
         $middleware->encryptCookies(except: ['bk_vid', 'bk_src']);
         $middleware->redirectGuestsTo(fn (Request $r) => $r->is('api/*') ? null : ($r->is('admin', 'admin/*') ? route('login') : route('account.login')));
-        $middleware->redirectUsersTo(fn (Request $r) => \App\Support\Landing::isStaff($r->user()) ? route('manage.dashboard') : route('account.home'));
+        $middleware->redirectUsersTo(fn (Request $r) => \App\Support\Landing::isStaff($r->user()) ? route('manage.dashboard') : ($r->user()?->isReviewer() ? route('review.home') : route('account.home')));
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // Server errors also appear in «البلاغات»; the normal log is unchanged.
@@ -34,7 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException $e, Request $r) {
             $user = $r->user();
             if ($user && ! $r->expectsJson() && $r->isMethod('GET') && $r->is('admin', 'admin/*') && ! $r->is('admin/api/*', 'admin/assets/*') && ! App\Support\Landing::isStaff($user)) {
-                return redirect()->route('account.home');
+                return redirect()->route($user->isReviewer() && ! $user->isDisabled() && ! $r->is('admin/review*') ? 'review.home' : 'account.home');
             }
         });
     })->create();
