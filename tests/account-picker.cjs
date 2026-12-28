@@ -23,4 +23,15 @@ assert.equal(P.entitlement('px',2,'math'),'none','not an account student');
 roster({allowed:true,kind:'paid',subjects:['g2-arabic']});
 assert.equal(P.entitlement('ps1',2,'arabic'),'ok');assert.equal(P.entitlement('ps1',2,'math'),'locked');
 roster({allowed:false,kind:'expired',subjects:[]});assert.equal(P.entitlement('ps1',2,'arabic'),'locked');
+// A homework link of a school (sync=1) on a new device waits for the student's name; only a plain lesson link starts as a guest.
+const startSrc=/async function start\(\)\{[\s\S]*?\n\}(?=start\(\);)/.exec(login.replace(/\r/g,''))[0];
+const begin=async(search,{account=false,current=null}={})=>{const did=[],store=new Map();const q=new URLSearchParams(search),next=q.get('next')||'./?hub=1';let cur=current;
+ const P={ready:Promise.resolve(true),find:()=>null,restore:async()=>{did.push('guest profile')},login:async id=>{cur={id};return true},logout:async()=>{cur=null;did.push('logout');return true},current:()=>cur,roster:()=>null,accountStudent:()=>null};
+ const x={P,q,next,signedIn:()=>account,pick:()=>did.push('names'),saveError(){},localStorage:{setItem:(k,v)=>store.set(k,v)},location:{replace:u=>did.push('go '+u)},Date};vm.createContext(x);await vm.runInContext('('+startSrc+')',x)();return did.join(', ')+(store.has('bustan_guest')?' as guest':'')};
+(async()=>{
+assert.equal(await begin('sync=1&next=g4/math/'),'names','a school student on a new device picks the name');
+assert.equal(await begin('sync=1&next=g4/math/',{current:{id:'pguest'}}),'logout, names','also when someone played as a guest there before');
+assert.equal(await begin('next=g4/math/'),'guest profile, go g4/math/ as guest','a visitor still tries the free lessons');
+assert.equal(await begin('sync=1&next=g4/math/',{account:true,current:{id:'ps1'}}),'go g4/math/','a known device opens the homework at once');
 console.log('PASS: picker shows account students only, grade fixed by the parent, subjects gated by grade and trial/subscription');
+})();

@@ -170,7 +170,7 @@ class SchoolOverview
         $r = SchoolStats::student($student, (int) $section->grade, $student->progress->keyBy('key'));
         $e = self::monthEffort($r, $from, $to);
         $rows = collect([$r]);
-        $hw = SchoolHomework::where('school_section_id', $section->id)->whereBetween('due_at', [$from->copy()->utc(), $to->copy()->utc()])->orderBy('due_at')->get()
+        $hw = SchoolHomework::where('school_section_id', $section->id)->whereBetween('due_at', [$from->copy()->utc(), $to->copy()->utc()])->orderBy('due_at')->get()->filter(fn ($h) => $h->isFor($student->id))->values()
             ->map(fn ($h) => ['hw' => $h, 'row' => SchoolTasks::homeworkRows($h, $rows)[0]]);
         $qz = SchoolQuiz::where('school_section_id', $section->id)->whereBetween('ends_at', [$from->copy()->utc(), $to->copy()->utc()])->orderBy('ends_at')->get();
         $atts = SchoolQuizAttempt::whereIn('school_quiz_id', $qz->pluck('id'))->where('student_id', $student->id)->get();

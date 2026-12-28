@@ -119,6 +119,11 @@ class Answers
             DB::table('answer_events')->insert(array_values($rows));
             self::questions($questions);
             self::skills($student->id, $rows);
+            foreach ($student->school_section_id ? $rows : [] as $r) {
+                if ($r['kind'] === 'finish') {
+                    SchoolTasks::practised($student, $r['subject_key'], $r['lesson'], $r['score'], Carbon::parse($r['at'], 'UTC'));
+                }
+            }
 
             return count($rows);
         }, 3);

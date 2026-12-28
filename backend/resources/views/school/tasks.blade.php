@@ -20,16 +20,8 @@
 @endif
 
 <details class="card" id="new-hw" @if($errors->has('items')) open @endif style="margin:0 0 18px"><summary style="font-weight:800;cursor:pointer;font-size:19px">واجب جديد: دروس من الكتاب</summary>
-<form method="post" action="{{ route('school.homework.store', [$school, $section]) }}" style="margin-top:10px">@csrf
-<div class="f2">
-<label>المادة<select name="subject" id="hw-subj" required>@foreach ($courses as $c => $n)<option value="{{ $c }}">{{ $n }}</option>@endforeach</select></label>
-<label>موعد التسليم (بتوقيت فلسطين)<input type="datetime-local" name="due" required value="{{ now(\App\Support\SchoolStats::tz())->addDays(3)->setTime(20, 0)->format('Y-m-d\TH:i') }}"></label>
-<label>العنوان (اختياري)<input name="title" maxlength="120" placeholder="مثل: واجب الأسبوع"></label>
-</div>
-<p class="sub" style="margin-top:10px">اختر الدروس أو اختبار الوحدة. يُحسب الواجب منجزًا عندما يُنهي الطالب اختبار الدرس في الموقع.</p>
-<div id="hw-list" class="muted">جارٍ تحميل الدروس…</div>
-<button class="btn" style="margin-top:10px">إرسال الواجب للشعبة</button>
-</form></details>
+@include('school._hw-form')
+</details>
 
 <section class="card"><h2>الاختبارات</h2>
 <table><thead><tr><th>الاختبار</th><th>الحالة</th><th class="hm">يفتح</th><th>يغلق</th><th>أدّوه</th><th>المتوسط</th></tr></thead><tbody>
@@ -43,18 +35,13 @@
 <section class="card"><h2>الواجبات</h2>
 <table><thead><tr><th>الواجب</th><th>التسليم</th><th>أنجزوه</th><th>متأخرون</th><th class="hm">المتوسط</th></tr></thead><tbody>
 @forelse ($homework as $x)@php($h = $x['hw'])
-<tr><td><a class="nm" href="{{ route('school.homework', [$school, $section, $h->id]) }}">{{ $h->title }}</a><br><small class="muted">{{ \App\Support\SchoolStats::subjectName($h->subject) }} · {{ $ar::num(count($h->items)) }} {{ count($h->items) == 1 ? 'درس' : 'دروس' }}</small></td>
+<tr><td><a class="nm" href="{{ route('school.homework', [$school, $section, $h->id]) }}">{{ $h->title }}</a><br><small class="muted">{{ \App\Support\SchoolStats::subjectName($h->subject) }} · {{ $ar::num(count($h->items)) }} {{ count($h->items) == 1 ? 'درس' : 'دروس' }}@if($h->practice) · تدريب لـ{{ $ar::count(count($h->student_ids ?? []), 'طالب') }}@endif</small></td>
 <td class="muted">{{ $dt($h->due_at) }}</td>
 <td><div class="cell"><div class="bar"><i style="width:{{ $x['sum']['pct'] }}%"></i></div><small>{{ $ar::num($x['sum']['done']) }} / {{ $ar::num($x['sum']['n']) }}</small></div></td>
 <td class="{{ $x['sum']['late'] ? 'no' : '' }}">{{ $ar::num($x['sum']['late']) }}</td><td class="hm">{{ $pc($x['sum']['score']) }}</td></tr>
 @empty<tr><td colspan="5" class="muted">لا واجبات بعد.</td></tr>@endforelse</tbody></table></section>
 @endsection
 @section('js')
-<script>
-(()=>{const sel=document.getElementById('hw-subj'),box=document.getElementById('hw-list');if(!sel)return;const base={!! json_encode(route('school.bank', [$school, $section, 'CODE'])) !!};const cache={};
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-async function load(){const c=sel.value;box.textContent='جارٍ تحميل الدروس…';try{cache[c]=cache[c]||(await (await fetch(base.replace('CODE',c)+'?v=2',{headers:{Accept:'application/json'}})).json());const ut=cache[c].unit_test!==false;
-box.innerHTML=cache[c].units.map(u=>`<details class="u"><summary>${esc(u.t)}</summary>${ut?`<label class="chk"><input type="checkbox" name="items[]" value="T:${esc(u.id)}"> <span><b>اختبار الوحدة</b></span></label>`:''}${u.les.map(l=>`<label class="chk"><input type="checkbox" name="items[]" value="${esc(l.id)}"> <span>${esc(l.t)}</span></label>`).join('')}</details>`).join('')}catch(e){box.textContent='تعذّر التحميل. حدّث الصفحة.'}}
-sel.addEventListener('change',load);document.getElementById('new-hw').addEventListener('toggle',function(){if(this.open&&!box.dataset.l){box.dataset.l=1;load()}},{once:false});if(document.getElementById('new-hw').open){box.dataset.l=1;load()}})();
-</script>
+@include('school._hw-js')
+<script>(()=>{const d=document.getElementById('new-hw');d.addEventListener('toggle',()=>d.open&&window.hwOpen&&hwOpen());if(d.open&&window.hwOpen)hwOpen()})()</script>
 @endsection

@@ -40,10 +40,10 @@ class SchoolMotivation
         $t = $to->format('Y-m-d');
         $weeks = max(1, (int) ceil(($from->diffInDays($to) + 1) / 7));
         $hwDone = [];
-        $hwN = 0;
+        $hwN = [];
         foreach (SchoolHomework::where('school_section_id', $section->id)->whereBetween('due_at', [$from->copy()->utc(), $to->copy()->utc()])->get() as $hw) {
-            $hwN++;
             foreach (SchoolTasks::homeworkRows($hw, $rows) as $r) {
+                $hwN[$r['id']] = ($hwN[$r['id']] ?? 0) + 1;
                 if ($r['done'] === $r['total'] && $r['total'] > 0) {
                     $hwDone[$r['id']] = ($hwDone[$r['id']] ?? 0) + 1;
                 }
@@ -61,7 +61,7 @@ class SchoolMotivation
             $hw = $hwDone[$r['id']] ?? 0;
             $qz = (int) ($quiz[$r['id']] ?? 0);
             $stars = $nd + min(8 * $weeks, intdiv($min, self::MIN_PER_STAR)) + 2 * $hw + $qz;
-            $out[$r['id']] = ['id' => $r['id'], 'name' => $r['name'], 'days' => $nd, 'min' => $min, 'hw' => $hw, 'hw_n' => $hwN, 'quiz' => $qz, 'stars' => $stars];
+            $out[$r['id']] = ['id' => $r['id'], 'name' => $r['name'], 'days' => $nd, 'min' => $min, 'hw' => $hw, 'hw_n' => $hwN[$r['id']] ?? 0, 'quiz' => $qz, 'stars' => $stars];
         }
 
         return $out;
@@ -114,7 +114,7 @@ class SchoolMotivation
             $val = match ($c->metric) {
                 'days' => round($e->sum('days') / $n, 1),
                 'minutes' => (int) round($e->sum('min') / $n),
-                'homework' => ($hn = $e->first()['hw_n'] ?? 0) ? (int) round(100 * $e->sum('hw') / ($hn * $n)) : 0,
+                'homework' => ($hn = $e->sum('hw_n')) ? (int) round(100 * $e->sum('hw') / $hn) : 0,
                 default => round($e->sum('stars') / $n, 1),
             };
             $out[] = ['sec' => $sec, 'n' => $e->count(), 'active' => $e->where('days', '>', 0)->count(), 'val' => $val];

@@ -74,7 +74,9 @@ class SchoolStats
         }
         $days = [];
         $subjects = [];
+        $weekFrom = now(self::tz())->subDays(6)->format('Y-m-d');
         foreach (self::codes($grade) as $code => $key) {
+            $weekMs = 0;
             $blob = $rows->has($key) ? json_decode((string) $rows[$key]->value, true) : null;
             $blob = is_array($blob) ? $blob : [];
             // Finished lessons and unit tests in every engine family (done{}, ui7 skills{}/units{}, early completed{}).
@@ -103,6 +105,7 @@ class SchoolStats
             foreach ((array) ($l['days'] ?? []) as $d => $ms) {
                 if (is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && $int($ms) > 0) {
                     $days[$d] = ($days[$d] ?? 0) + $int($ms);
+                    $weekMs += $d >= $weekFrom ? $int($ms) : 0;
                 }
             }
             if (($t = $int($l['lastT'] ?? 0)) || $lessons) {
@@ -117,14 +120,13 @@ class SchoolStats
                 'score' => $done ? (int) round(array_sum($done) / count($done)) : null,
                 'quiz_avg' => $p['quiz_avg'] ?? null, 'quiz_count' => $p['quiz_count'] ?? 0,
                 'answered' => $n, 'correct' => $ok, 'acc' => $n ? (int) round(100 * $ok / $n) : null,
-                'min' => (int) round($int($l['ms'] ?? 0) / 60000), 'lessons' => $lessons, 'wrong' => array_reverse($wrong),
+                'min' => (int) round($int($l['ms'] ?? 0) / 60000), 'week_min' => (int) round($weekMs / 60000), 'lessons' => $lessons, 'wrong' => array_reverse($wrong),
                 'ids' => $done,
             ];
         }
         $lastSeen = $last->filter()->map(fn ($d) => Carbon::parse($d))->max();
         $tz = self::tz();
         $today = now($tz)->startOfDay();
-        $weekFrom = $today->copy()->subDays(6)->format('Y-m-d');
         $activeDays = count(array_filter(array_keys($days), fn ($d) => $d >= $weekFrom));
         if ($lastSeen && $lastSeen->copy()->timezone($tz)->format('Y-m-d') >= $weekFrom) {
             $activeDays = max($activeDays, 1);

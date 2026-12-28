@@ -9,6 +9,7 @@ use App\Models\SchoolSection;
 use App\Models\Student;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Schools phase 3: homework completion (from the progress the site already syncs), the textbook
@@ -178,6 +179,19 @@ class SchoolTasks
     {
         $out = [];
         $late = $hw->due_at && $hw->due_at->isPast();
+        if ($hw->practice) {
+            // The lesson was finished before the practice was given, so only finishing it since then counts (practised()).
+            $since = DB::table('school_homework_done')->where('school_homework_id', $hw->id)->get()->keyBy('student_id');
+            foreach ($statsRows as $r) {
+                if ($hw->isFor($r['id'])) {
+                    $x = $since[$r['id']] ?? null;
+                    $out[] = ['id' => $r['id'], 'name' => $r['name'], 'items' => [$hw->items[0] => $x ? (int) $x->score : null], 'done' => $x ? 1 : 0, 'total' => 1,
+                        'score' => $x?->score, 'state' => $x ? 'done' : ($late ? 'late' : 'todo')];
+                }
+            }
+
+            return $out;
+        }
         $units = self::unitTest($hw->subject) ? [] : self::unitLessons($hw->subject);
         $arLesson = function (array $ids, string $it): ?int {
             if (! preg_match('/^(P\d+U\d+)(L[123])$/', $it, $m)) {
@@ -188,6 +202,9 @@ class SchoolTasks
             return $got ? (int) max($got) : null;
         };
         foreach ($statsRows as $r) {
+            if (! $hw->isFor($r['id'])) {
+                continue;
+            }
             $ids = $r['subjects'][$hw->subject]['ids'] ?? [];
             $items = [];
             foreach ($hw->items as $it) {
@@ -214,6 +231,20 @@ class SchoolTasks
         }
 
         return $out;
+    }
+
+    /** Lessons a student finished just now (site id → score): a practice given for one of them before that is done. */
+    public static function practised(Student $s, string $subject, string $lesson, ?int $score, Carbon $at): void
+    {
+        $open = SchoolHomework::where('school_section_id', $s->school_section_id)->where('practice', true)->where('subject', $subject)->where('created_at', '<=', $at)->where('created_at', '>=', now()->subDays(90))->get();
+        foreach ($open as $h) {
+            if ($h->isFor($s->id) && self::siteLesson($subject, (string) $h->items[0]) === $lesson) {
+                $key = ['school_homework_id' => $h->id, 'student_id' => $s->id];
+                if (! DB::table('school_homework_done')->insertOrIgnore($key + ['score' => $score, 'done_at' => $at->copy()->utc()->format('Y-m-d H:i:s')])) {
+                    DB::table('school_homework_done')->where($key)->where(fn ($q) => $q->whereNull('score')->orWhere('score', '<', $score ?? 0))->update(['score' => $score]);
+                }
+            }
+        }
     }
 
     public static function homeworkSummary(array $rows): array
@@ -680,7 +711,7 @@ class SchoolTasks
         }
         $rows = collect([SchoolStats::student($s, (int) $sec->grade, $s->progress()->get()->keyBy('key'))]);
         $hw = SchoolHomework::where('school_section_id', $sec->id)->where(fn ($q) => $q->whereNull('due_at')->orWhere('due_at', '>=', now()->subDays(14)))
-            ->orderByRaw('due_at is null')->orderBy('due_at')->take(20)->get()
+            ->orderByRaw('due_at is null')->orderBy('due_at')->take(60)->get()->filter(fn ($h) => $h->isFor($s->id))->take(20)->values()
             ->map(function ($h) use ($rows) {
                 $r = self::homeworkRows($h, $rows)[0];
                 $done = array_map('strval', array_keys($rows[0]['subjects'][$h->subject]['ids'] ?? []));

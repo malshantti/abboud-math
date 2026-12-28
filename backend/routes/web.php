@@ -273,6 +273,7 @@ Route::prefix('s/{school}')->where(['school' => '[a-z0-9-]+'])->group(function (
     Route::get('panel/sections/{section}', [$c, 'section'])->whereNumber('section')->name('school.section');
     Route::post('panel/sections/{section}/students', [$c, 'storeStudents'])->whereNumber('section')->middleware('throttle:30,1')->name('school.students.store');
     Route::get('panel/sections/{section}/cards', [$c, 'cards'])->whereNumber('section')->name('school.cards');
+    Route::get('panel/sections/{section}/class', [$c, 'board'])->whereNumber('section')->name('school.class');
     Route::get('panel/sections/{section}/report', [$c, 'report'])->whereNumber('section')->name('school.report');
     Route::get('panel/students/{student}', [$c, 'student'])->whereNumber('student')->name('school.student');
     Route::post('panel/sections/{section}/code', [$c, 'rotateCode'])->whereNumber('section')->name('school.code');
@@ -286,6 +287,7 @@ Route::prefix('s/{school}')->where(['school' => '[a-z0-9-]+'])->group(function (
     Route::get('panel/sections/{section}/tasks', [$t, 'tasks'])->whereNumber('section')->name('school.tasks');
     Route::get('panel/sections/{section}/bank/{code}', [$t, 'bank'])->whereNumber('section')->where('code', 'g[1-8]-[a-z]+')->name('school.bank');
     Route::post('panel/sections/{section}/homework', [$t, 'storeHomework'])->whereNumber('section')->middleware('throttle:30,1')->name('school.homework.store');
+    Route::post('panel/sections/{section}/practice', [$t, 'storePractice'])->whereNumber('section')->middleware('throttle:30,1')->name('school.practice.store');
     Route::get('panel/sections/{section}/homework/{hw}', [$t, 'homework'])->whereNumber(['section', 'hw'])->name('school.homework');
     Route::post('panel/sections/{section}/homework/{hw}/delete', [$t, 'deleteHomework'])->whereNumber(['section', 'hw'])->name('school.homework.delete');
     Route::get('panel/sections/{section}/quizzes/new', [$t, 'newQuiz'])->whereNumber('section')->name('school.quiz.new');
