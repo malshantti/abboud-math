@@ -104,6 +104,7 @@ class RouteAccessTest extends TestCase
             'GET admin/manage/lessons', 'POST admin/manage/lessons/{subject}', 'POST admin/manage/lessons/{subject}/original', 'POST admin/manage/lessons/{subject}/rewrite',
             'POST admin/manage/lessons/{subject}/releases/{release}',
             'GET admin/manage/lessons/{subject}/add', 'POST admin/manage/lessons/{subject}/add', 'POST admin/manage/lessons/{subject}/units/{unit}', 'POST admin/manage/lessons/{subject}/discard/{lesson}',
+            'GET admin/manage/lessons/{subject}/play', 'POST admin/manage/lessons/{subject}/play', 'POST admin/manage/lessons/{subject}/play/{lesson}',
             'GET admin/manage/lessons/{subject}/edit/{lesson}', 'POST admin/manage/lessons/{subject}/edit/{lesson}', 'GET admin/manage/lessons/{subject}/edit/{lesson}/compare',
             'POST admin/manage/lessons/{subject}/edit/{lesson}/media',
             'POST admin/manage/lessons/{subject}/edit/{lesson}/take', 'POST admin/manage/lessons/{subject}/edit/{lesson}/publish', 'GET admin/manage/try/{version}/{path}',

@@ -767,4 +767,89 @@ class LessonEditorTest extends TestCase
         $this->assertSame([], \App\Support\MadeLessons::missing($poem(array_fill(0, 6, 'سطر طويل من الشعر الحر')), 'UNITS'));
         $this->assertCount(1, \App\Support\MadeLessons::missing($poem(array_fill(0, 6, 'قصير')), 'UNITS'));
     }
+
+    // ———— Labs and adventures that the admin adds ————
+
+    public static function plays(): array
+    {
+        $o = fn (string ...$x) => ['o' => array_map(fn ($v) => ['i' => null, 'v' => $v], $x), 'a' => 1];
+        $quiz = self::rows(...array_map(fn ($i) => ['q' => "سؤال $i", '*' => $o('خطأ', "صحيح $i"), 'ex' => '', 'img' => ''], [1, 2, 3]));
+
+        return [
+            'cards, grades 1 and 2' => ['g1-math', 'lab', 'cards', self::rows(['أ', 'ب'], ['ج', 'د'], ['هـ', 'و']), [], ['أ', 'ب']],
+            'match, grade 3' => ['g3-math', 'adv', 'match', self::rows(['أ', 'ب'], ['ج', 'د'], ['هـ', 'و'], ['ز', 'ح']), [], ['أ', 'ب']],
+            'order, grades 4, 5 and 7' => ['g4-science', 'adv', 'order', self::rows(['يلعب الطفل هنا'], ['The boy runs.']), [], 'يلعب الطفل هنا'],
+            'quiz, Arabic of grades 6 and 8' => ['g6-arabic', 'adv', 'quiz', $quiz, [], (object) ['q' => 'سؤال 1', 'o' => ['خطأ', 'صحيح 1'], 'a' => 1, 'ex' => '', 'img' => '']],
+            'steps, math of grades 6 and 8' => ['g6-math', 'lab', 'steps', self::rows(['h' => 'أولًا', 'b' => 'نقيس.', 'img' => ''], ['h' => '', 'b' => 'نكتب.', 'img' => '']), self::rows(['عبارة', 0, 'لأن']), (object) ['h' => 'أولًا', 'b' => 'نقيس.', 'img' => '']],
+            'quiz, English of grades 6 and 8' => ['g6-english', 'lab', 'quiz', $quiz, [], (object) ['q' => 'سؤال 1', 'o' => ['خطأ', 'صحيح 1'], 'a' => 1, 'ex' => '', 'img' => '']],
+        ];
+    }
+
+    #[DataProvider('plays')]
+    public function test_a_lab_or_adventure_is_added_published_hidden_and_taken_back(string $key, string $place, string $play, array $items, array $facts, mixed $first): void
+    {
+        $page = '/admin/manage/lessons?subject='.$key;
+        $total = LiveContent::total('bustan_'.str_replace('-', '_', $key).'_v1');
+        $this->actingAs($this->admin)->get("/admin/manage/lessons/$key/play")->assertOk()->assertSee('name="play"', false);
+        $r = $this->post("/admin/manage/lessons/$key/play", ['place' => $place, 'play' => $play, 'title' => ' نشاط  جديد '])->assertSessionHasNoErrors();
+        $this->added[$key] = $id = substr((string) strrchr((string) $r->headers->get('Location'), '/'), 1);
+        $this->assertSame($place.'-x1', $id);
+        $this->get($page)->assertOk()->assertSee('نشاط جديد')->assertDontSee('الأساسيات</h2>', false)->assertDontSee('جديد لم يُنشر');
+        $this->get($this->url($key))->assertOk()->assertSee($place === 'lab' ? 'مختبر مضاف' : 'مغامرة مضافة')->assertSee('قبل النشر');
+        $this->post($this->url($key, '/publish'), ['version' => LessonDrafts::current($this->find($key))])->assertSessionHasErrors();
+        $this->assertFileDoesNotExist($this->root.'/'.LiveContent::path($key));
+
+        $v = $this->save($key, function (&$f) use ($items, $facts) {
+            $f['items'] = $items;
+            $facts && $f['facts'] = $facts;
+        })->assertOk()->assertJson(['missing' => []])->json('version');
+        File::makeDirectory($this->root.'/'.str_replace('-', '/', $key), 0755, true, true);
+        file_put_contents($this->root.'/'.str_replace('-', '/', $key).'/index.html', '<!doctype html><html><head></head><body></body></html>');
+        $this->assertStringContainsString('\"open\":\"'.$id, $this->get("/admin/manage/try/$v/content-live/$key/current.js")->assertOk()->getContent());
+
+        // Published: beside the lessons, and never one of them.
+        $this->post($this->url($key, '/publish'), ['version' => $v])->assertSessionHasNoErrors();
+        $d = $this->published($key);
+        $this->assertSame([[$id], false, false], [$d->play, isset($d->open), isset($d->added)]);
+        $this->assertEquals([$id, $play, 'نشاط جديد', $first], [$d->lessons->$id->data->id, $d->lessons->$id->data->play, $d->lessons->$id->data->t, $d->lessons->$id->data->items[0]]);
+        $this->assertSame([null, $total, 2], [$this->home($key), LiveContent::total('bustan_'.str_replace('-', '_', $key).'_v1'), count(LiveContent::tree($key))]);
+        $this->assertSame('مختبرات ومغامرات مضافة: 1', LiveContent::active($key)->note);
+        $this->post("/admin/manage/lessons/$key/discard/$id")->assertSessionHasErrors('lessons');
+        $shown = LiveContent::active($key)->id;
+
+        // Hidden: it leaves the file, and publishing the lessons does not bring it back.
+        $this->post("/admin/manage/lessons/$key/play/$id", ['hide' => 1])->assertSessionHasNoErrors();
+        $this->assertSame([false, false], [isset($this->published($key)->play), isset($this->published($key)->lessons->$id)]);
+        $tree = LiveContent::tree($key);
+        $hide = array_key_last($tree[array_key_first($tree)]['lessons']);
+        $this->post("/admin/manage/lessons/$key", ['seen' => LiveContent::active($key)->id, 'units' => array_keys($tree), 'lessons' => array_map(fn ($u) => array_keys($u['lessons']), $tree), 'hidden_lessons' => count($tree) > 1 || count($tree[array_key_first($tree)]['lessons']) > 1 ? [$hide] : []]);
+        $this->assertFalse(isset($this->published($key)->play));
+        $this->assertTrue((bool) $this->find($key)->hidden);
+        $this->post("/admin/manage/lessons/$key/play/$id", ['hide' => 0])->assertSessionHasNoErrors();
+        $this->assertSame([$id], $this->published($key)->play);
+
+        // Back to the site's own lessons, and back to the release that had it.
+        $this->post("/admin/manage/lessons/$key/original", ['seen' => LiveContent::active($key)->id])->assertSessionHasNoErrors();
+        $this->assertNull($this->find($key)->live_version_id);
+        $this->post("/admin/manage/lessons/$key/play/$id", ['hide' => 1])->assertSessionHasErrors('lessons');
+        $this->post("/admin/manage/lessons/$key/releases/$shown", ['seen' => LiveContent::active($key)->id])->assertSessionHasNoErrors();
+        $this->assertSame([[$id], $v], [$this->published($key)->play, (int) $this->find($key)->live_version_id]);
+    }
+
+    public function test_an_unfinished_activity_says_what_it_needs_and_a_wrong_one_is_not_made(): void
+    {
+        $this->actingAs($this->admin);
+        foreach ([['title' => ''], ['place' => 'home'], ['play' => 'x'], ['title' => '<b>'], ['title' => str_repeat('ا', 81)]] as $bad) {
+            $this->post('/admin/manage/lessons/g4-science/play', $bad + ['place' => 'lab', 'play' => 'quiz', 'title' => 'نشاط'])->assertSessionHasErrors();
+        }
+        $this->post('/admin/manage/lessons/g9-x/play', ['place' => 'lab', 'play' => 'quiz', 'title' => 'نشاط'])->assertSessionHasErrors();
+        $this->assertSame(0, DB::table('content_lessons')->where('made', true)->count());
+        $need = fn (string $play, array $items, array $more = []) => \App\Support\MadeLessons::missing((object) ['key' => 'g4-science/lab-x1', 'kind' => 'lab-'.$play, 'bank' => null, 'data' => (object) (['t' => 'نشاط', 'items' => $items] + $more)], 'UNITS');
+        $q = fn (string ...$o) => (object) ['q' => 'س', 'o' => $o, 'a' => 0];
+        $this->assertSame([], $need('quiz', [$q('أ', 'ب'), $q('ج', 'د'), $q('هـ', 'و')]));
+        $this->assertSame(['ثلاثة أسئلة', 'إكمال السؤال رقم 1'], $need('quiz', [$q('أ', '')]));
+        $this->assertSame(['إكمال الزوج رقم 4', 'ألّا تتكرّر كلمة في العمود الثاني'], $need('match', [['أ', 'ب'], ['ج', 'ب'], ['د', 'هـ'], ['و', ' ']]));
+        $this->assertSame(['إكمال الجملة (ثلاث كلمات على الأقل) رقم 2'], $need('order', ['واحد اثنان ثلاثة', 'كلمة  واحدة ']));
+        $this->assertSame(['إكمال العبارة رقم 1'], $need('steps', [(object) ['b' => 'أ'], (object) ['b' => 'ب']], ['facts' => [['', 1, '']]]));
+    }
 }

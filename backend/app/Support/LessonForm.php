@@ -89,7 +89,7 @@ class LessonForm
     {
         $fields = self::fields($shape, $kind, $key);
 
-        return MadeLessons::is($key) ? self::open($fields, MadeLessons::base($key)) : $fields;
+        return MadeLessons::is($key) ? self::open($fields, MadeLessons::isPlay($kind) ? 0 : MadeLessons::base($key)) : $fields;
     }
 
     /**
@@ -128,6 +128,9 @@ class LessonForm
         $subject = explode('/', $key)[0];
         $grade = (int) substr($subject, 1);
         $dir = LessonMedia::dir($subject);
+        if (MadeLessons::isPlay($kind)) {
+            return self::play(substr($kind, 4), $dir);
+        }
         // Texts that are read aloud: true: any of them may have a recording. 'known': only a few do, so only those show it.
         $voice = LessonSound::family($subject);
         if ($shape === 'G1_COURSE') {
@@ -218,6 +221,23 @@ class LessonForm
         ];
     }
 
+    /** A lab or an adventure that was added in the panel. live-play.js draws it. */
+    private static function play(string $play, string $dir): array
+    {
+        $o = fn (array $v): object => (object) $v;
+        $image = ['maybe' => true] + self::image('صورة (إن أردت)', $dir);
+        $of = match ($play) {
+            'quiz' => self::list('الأسئلة', 'سؤال', self::row([['q', self::text('السؤال', 400)], ['*', self::choice('o', 'a')], ['ex', self::text('شرح الجواب (إن أردت)', 400, ['empty' => true])], ['img', $image]]), $o(['q' => '', 'o' => ['', '', ''], 'a' => 0, 'ex' => '', 'img' => ''])),
+            'match' => self::pairs('الأزواج', 'زوج', 'العمود الأول', 'ما يناسبه في العمود الثاني', 120),
+            'order' => self::lines('الجمل', 'جملة', 200),
+            'cards' => self::pairs('البطاقات', 'بطاقة', 'وجه البطاقة', 'ظهر البطاقة', 200),
+            'steps' => self::list('خطوات التجربة', 'خطوة', self::row([['h', self::text('عنوان الخطوة (إن أردت)', 80, ['empty' => true])], ['b', self::text('ماذا نفعل؟', 600)], ['img', $image]]), $o(['h' => '', 'b' => '', 'img' => ''])),
+        };
+        $facts = self::list('أتوقّع ثم أتحقّق', 'عبارة', self::row([[0, self::text('العبارة', 300)], [1, self::flag('الجواب', 'صواب', 'خطأ')], [2, self::text('لماذا؟ (إن أردت)', 300, ['empty' => true])]]), ['', 1, '']);
+
+        return [['t', self::text('العنوان', 80)], ['s', self::text('وصف قصير يظهر تحت العنوان', 120)], ['items', ['max' => 40] + $of], ...($play === 'steps' ? [['facts', ['max' => 20] + $facts]] : [])];
+    }
+
     /** Pictures cut out of the book, each with its page. */
     private static function pictures(string $dir, array $size = []): array
     {
@@ -245,7 +265,7 @@ class LessonForm
 
     private static function picturesOf(object $lesson): ?string
     {
-        return match (explode('/', $lesson->key)[0]) {
+        return MadeLessons::isPlay($lesson->kind) ? null : match (explode('/', $lesson->key)[0]) {
             'g6-english', 'g8-english' => $lesson->kind === 'unit' ? 'bookImages' : null,
             'g6-math', 'g8-math' => 'figures',
             default => null,

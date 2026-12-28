@@ -16,6 +16,9 @@ use RuntimeException;
  * - Until they are published for the first time live_version_id is null, and only the admin knows of them.
  *
  * The site's pages know nothing about this: live-merge.js puts the lesson where the subject keeps its lessons.
+ *
+ * Labs and adventures (PLACES) are added in the same way, but belong to no unit and are not lessons: they are never counted,
+ * and live-play.js draws them under the subject's own labs and adventures. Their kind says where and what: lab-cards, adv-quiz.
  */
 class MadeLessons
 {
@@ -24,6 +27,12 @@ class MadeLessons
     /** Kinds of sections in a unit of Arabic of grades 6 and 8, in the order of the page. */
     public const SECTIONS = ['read' => 'القراءة', 'poem' => 'النص الشعري', 'grammar' => 'القواعد', 'balagha' => 'البلاغة', 'imla' => 'الإملاء', 'khatt' => 'الخط', 'taabir' => 'التعبير'];
 
+    /** Where an activity is shown. */
+    public const PLACES = ['lab' => 'مختبر', 'adv' => 'مغامرة'];
+
+    /** What a child does in an activity. live-play.js draws each of these. */
+    public const PLAYS = ['quiz' => 'جولة أسئلة', 'match' => 'مطابقة: كل كلمة ومعناها', 'order' => 'ترتيب كلمات الجملة', 'cards' => 'بطاقات تنقلب', 'steps' => 'تجربة بخطوات وصور'];
+
     /** A lesson of this many questions at least can be tested. */
     private const QUESTIONS = 5;
 
@@ -31,6 +40,12 @@ class MadeLessons
     public static function is(string $id): bool
     {
         return preg_match(self::ID, substr($id, (int) strrpos('/'.$id, '/'))) === 1;
+    }
+
+    /** $kind: of a lesson, or of a lab or adventure. */
+    public static function isPlay(?string $kind): bool
+    {
+        return preg_match('/^(lab|adv)-/', (string) $kind) === 1;
     }
 
     /** Subjects that keep questions beside the lesson and ask them in its test. */
@@ -126,6 +141,40 @@ class MadeLessons
 
             return $id;
         });
+    }
+
+    /** Adds an empty lab or adventure and returns its id. */
+    public static function createPlay(string $key, string $place, string $play, string $title, ?int $user): string
+    {
+        return DB::transaction(function () use ($key, $place, $play, $title, $user) {
+            if (! in_array($key, LiveContent::READY, true) || ! DB::table('content_subjects')->where('key', $key)->whereNull('removed_at')->lockForUpdate()->exists()) {
+                throw new RuntimeException('هذه المادة غير جاهزة للنشر من اللوحة بعد.');
+            }
+            if (! isset(self::PLACES[$place], self::PLAYS[$play])) {
+                throw new RuntimeException('اختر المكان والنوع.');
+            }
+            $id = $place.'-x'.self::next('content_lessons', $key);
+            $title = self::words($title);
+            $now = ['created_at' => now(), 'updated_at' => now()];
+            $payload = LessonForm::enc(['id' => $id, 'play' => $play, 't' => $title, 's' => '', 'items' => []] + ($play === 'steps' ? ['facts' => []] : []));
+            $hash = hash('sha256', $payload."\n");
+            DB::table('content_lessons')->insert(['key' => "$key/$id", 'subject_key' => $key, 'local_id' => $id, 'kind' => $place.'-'.$play, 'title' => $title, 'made' => true,
+                'sort' => 1 + (int) DB::table('content_lessons')->where('subject_key', $key)->max('sort')] + $now);
+            $v = DB::table('content_versions')->insertGetId(['lesson_key' => "$key/$id", 'no' => 1, 'origin' => 'admin', 'state' => 'draft', 'payload' => $payload, 'attached' => null,
+                'payload_hash' => $hash, 'review_hash' => 'admin:'.$hash, 'author_id' => $user] + $now);
+            DB::table('content_lessons')->where('key', "$key/$id")->update(['site_version_id' => $v, 'draft_version_id' => $v]);
+
+            return $id;
+        });
+    }
+
+    /** Labs and adventures of a subject, for the panel. was: children saw it once, so it is hidden and not deleted. */
+    public static function plays(string $key): array
+    {
+        return DB::table('content_lessons')->where('subject_key', $key)->where('made', true)->whereNull('unit_id')->whereNull('removed_at')->orderBy('sort')
+            ->get(['key', 'local_id', 'kind', 'title', 'hidden', 'live_version_id', 'draft_version_id'])->filter(fn ($l) => self::isPlay($l->kind))
+            ->map(fn ($l) => ['id' => $l->local_id, 'title' => LiveContent::title((int) ($l->draft_version_id ?: $l->live_version_id)) ?? $l->title, 'place' => self::PLACES[strtok($l->kind, '-')],
+                'play' => self::PLAYS[substr($l->kind, 4)], 'hidden' => (bool) $l->hidden, 'live' => $l->live_version_id !== null, 'draft' => $l->draft_version_id !== null, 'was' => self::published($l->key)])->values()->all();
     }
 
     /** Lessons that were added and children do not see: never published, or taken back with an earlier release. */
@@ -226,6 +275,9 @@ class MadeLessons
     {
         $d = $lesson->data;
         $n = fn ($v) => is_array($v) ? count($v) : 0;
+        if (self::isPlay($lesson->kind)) {
+            return self::missingPlay($d, substr($lesson->kind, 4));
+        }
         $need = [];
         $text = function (mixed $v, string $name) use (&$need) {
             trim((string) $v) === '' && $need[] = $name;
@@ -300,6 +352,35 @@ class MadeLessons
         return $need;
     }
 
+    /** The same for a lab or an adventure: enough to play with, and nothing half written. */
+    private static function missingPlay(object $d, string $play): array
+    {
+        $full = fn (string ...$x) => ! in_array('', array_map('trim', $x), true);
+        $count = fn (string $s) => count(preg_split('/\s+/u', trim($s)));
+        [$min, $many, $one, $ok] = match ($play) {
+            'quiz' => [3, 'ثلاثة أسئلة', 'السؤال', fn ($x) => $full($x->q, ...$x->o)],
+            'match' => [4, 'أربعة أزواج', 'الزوج', fn ($x) => $full(...$x)],
+            'order' => [2, 'جملتان', 'الجملة (ثلاث كلمات على الأقل)', fn ($x) => $count($x) >= 3],
+            'cards' => [3, 'ثلاث بطاقات', 'البطاقة', fn ($x) => $full(...$x)],
+            'steps' => [2, 'خطوتان', 'الخطوة', fn ($x) => $full($x->b)],
+        };
+        $need = trim($d->t) === '' ? ['العنوان'] : [];
+        count($d->items) < $min && $need[] = $many;
+        foreach ($d->items as $i => $x) {
+            $ok($x) || $need[] = 'إكمال '.$one.' رقم '.($i + 1);
+        }
+        foreach ($d->facts ?? [] as $i => $x) {
+            $full($x[0]) || $need[] = 'إكمال العبارة رقم '.($i + 1);
+        }
+        // Two pairs with the same word on one side have two right answers.
+        foreach ($play === 'match' ? [0, 1] : [] as $side) {
+            $words = array_filter(array_map(fn ($x) => self::words($x[$side]), $d->items), fn ($w) => $w !== '');
+            count(array_unique($words)) < count($words) && $need[] = 'ألّا تتكرّر كلمة في '.($side ? 'العمود الثاني' : 'العمود الأول');
+        }
+
+        return $need;
+    }
+
     /** What the published file gets: fields that were left empty are taken out where the subject's own lessons do without them. */
     public static function lean(string $payload, string $shape): string
     {
@@ -346,6 +427,9 @@ class MadeLessons
     /** Fields of an added lesson that are made out of the others, after every save. */
     public static function finish(object $lesson, string $shape): void
     {
+        if (self::isPlay($lesson->kind)) {
+            return;
+        }
         $d = $lesson->data;
         if ($shape === 'CURR') {
             $d->content->pg = $d->item->page ? (string) ($d->item->page % 1000) : '';

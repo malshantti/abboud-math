@@ -30,7 +30,7 @@
     @if (! $active)<span class="lv-badge">دروس الموقع كما هي</span>
     @else<span class="lv-badge">الإصدار {{ $ar::num($active->no) }}</span><span class="hint">{{ $active->note }}، منذ {{ $ar::when($active->activated_at) }}</span>@endif
   </div>
-  <div class="lv-row"><a class="btn small" href="{{ route('manage.lessons.add', $key) }}">@include('partials.admin-icon',['name'=>'plus'])أضف درسًا أو وحدة</a></div>
+  <div class="lv-row"><a class="btn small" href="{{ route('manage.lessons.add', $key) }}">@include('partials.admin-icon',['name'=>'plus'])أضف درسًا أو وحدة</a><a class="btn ghost small" href="{{ route('manage.lessons.play-add', $key) }}">@include('partials.admin-icon',['name'=>'plus'])أضف مختبرًا أو مغامرة</a></div>
   @if ($status === 'missing' || $status === 'changed')
   <div class="lv-row" role="alert"><span class="lv-badge bad">{{ $status === 'missing' ? 'ملف الدروس المنشور غير موجود' : 'ملف الدروس على الموقع ليس الإصدار المنشور' }}</span>
     <span>{{ $status === 'missing' ? 'الأطفال يرون الآن دروس الموقع الأصلية.' : 'غيّره شيء من خارج هذه الصفحة.' }}</span>
@@ -93,6 +93,15 @@
 @endforeach
 <div class="savebar"><p id="lv-msg" role="status">يصل التعديل إلى الأطفال عند فتح المادة من جديد.</p><button class="btn" type="submit">@include('partials.admin-icon',['name'=>'globe'])انشر التعديل</button></div>
 </form>
+
+@if ($plays)
+<section class="card" style="margin-top:20px" id="lv-play"><h2>مختبرات ومغامرات مضافة</h2><p class="hint" style="margin-top:0">تظهر للأطفال تحت مختبرات المادة ومغامراتها، ولا تُحسب من دروسها. ما نُشر مرة يُخفى ولا يُحذف.</p>
+<ul class="lv-rel">@foreach ($plays as $p)<li><span class="grow"><b>{{ $p['title'] }}</b> <span class="hint">{{ $p['place'] }}، {{ $p['play'] }}</span>
+  @if ($p['hidden'])<span class="lv-badge warn">مخفي</span>@elseif ($p['live'])<span class="lv-badge">منشور</span>@endif @if ($p['draft'])<span class="lv-badge warn">مسودة</span>@endif</span>
+  <a class="lv-ed" href="{{ route('manage.lessons.edit', [$key, $p['id']]) }}" aria-label="{{ $p['live'] ? 'عدّل' : 'أكمل' }} {{ $p['title'] }}">{{ $p['live'] ? 'عدّل' : 'أكمل' }}</a>
+  @if ($p['live'])<form method="post" action="{{ route('manage.lessons.play-hide', [$key, $p['id']]) }}">@csrf<input type="hidden" name="hide" value="{{ $p['hidden'] ? 0 : 1 }}"><button class="btn ghost small" type="submit" aria-label="{{ $p['hidden'] ? 'أظهر' : 'أخفِ' }} {{ $p['title'] }}">{{ $p['hidden'] ? 'أظهر' : 'أخفِ' }}</button></form>
+  @elseif (! $p['was'])<form method="post" action="{{ route('manage.lessons.discard', [$key, $p['id']]) }}" onsubmit="return confirm('حذف هذه المسودة وكل ما كتبته فيها؟')">@csrf<button class="btn ghost small" type="submit" aria-label="احذف مسودة {{ $p['title'] }}">احذف</button></form>@endif</li>@endforeach</ul></section>
+@endif
 
 @if ($basics->count())
 <section class="card" style="margin-top:20px"><h2>الأساسيات</h2><p class="hint" style="margin-top:0">دروس تمهيدية خارج الوحدات. تُعدَّل ولا تُخفى.</p>

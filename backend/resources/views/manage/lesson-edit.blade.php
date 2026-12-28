@@ -49,18 +49,18 @@
 <div class="head"><h1><a class="back" href="{{ route('manage.lessons', ['subject' => $subject]) }}" aria-label="رجوع إلى دروس الموقع">@include('partials.admin-icon',['name'=>'back'])</a><span id="le-title" dir="auto">{{ $title }}</span></h1></div>
 <p class="le-meta"><span>{{ $ar::subject($subject) }}@if ($l->unit)، {{ $l->unit }}@endif</span><bdi dir="ltr" class="hint">{{ $l->local_id }}</bdi>
   <span class="le-badge warn" id="le-state" @if (! $l->draft_version_id) hidden @endif>مسودة لم تُنشر</span>
-  @if ($l->made)<span class="le-badge">درس مضاف</span>@elseif ($l->live_version_id !== $l->site_version_id)<span class="le-badge">منشور بتعديل</span>@endif
+  @if ($play = \App\Support\MadeLessons::isPlay($l->kind))<span class="le-badge">{{ str_starts_with($l->kind, 'lab') ? 'مختبر مضاف' : 'مغامرة مضافة' }}</span>@elseif ($l->made)<span class="le-badge">درس مضاف</span>@elseif ($l->live_version_id !== $l->site_version_id)<span class="le-badge">منشور بتعديل</span>@endif
   @if ($l->hidden || $l->unit_hidden)<span class="le-badge grey">مخفي عن الأطفال</span>@endif</p>
-<p class="lead">عدّل النصوص والأسئلة والصور ثم احفظ مسودة، وجرّبها كما يراها الطالب، وانشرها حين تجهز. @if ($data['voice'])مكبّر الصوت الأخضر بجانب النص يعني أن له تسجيلًا: إن غيّرت كلماته فارفع تسجيلًا جديدًا، وإلا لا يُسمع شيء. @endifوأسئلة واجبات المدارس نسخة منفصلة لا تتغيّر من هنا.</p>
+<p class="lead">عدّل النصوص والأسئلة والصور ثم احفظ مسودة، وجرّبها كما يراها الطالب، وانشرها حين تجهز. @if ($data['voice'] && ! $play)مكبّر الصوت الأخضر بجانب النص يعني أن له تسجيلًا: إن غيّرت كلماته فارفع تسجيلًا جديدًا، وإلا لا يُسمع شيء. @endif @unless ($play) وأسئلة واجبات المدارس نسخة منفصلة لا تتغيّر من هنا.@endunless</p>
 <section class="card" id="le-conflict" hidden></section>
-@if ($data['new'])<section class="card" id="le-need" style="margin-bottom:16px" aria-live="polite"><h2>قبل النشر</h2><p class="hint" style="margin:0" id="le-need-ok" @if ($missing) hidden @endif>الدرس مكتمل. جرّبه كطالب ثم انشره.</p><div @if (! $missing) hidden @endif><p style="margin:0">يحتاج هذا الدرس إلى:</p><ul style="margin:6px 0 0">@foreach ($missing as $m)<li>{{ $m }}</li>@endforeach</ul></div></section>@endif
+@if ($data['new'])<section class="card" id="le-need" style="margin-bottom:16px" aria-live="polite"><h2>قبل النشر</h2><p class="hint" style="margin:0" id="le-need-ok" @if ($missing) hidden @endif>{{ $play ? 'مكتمل' : 'الدرس مكتمل' }}. جرّبه كطالب ثم انشره.</p><div @if (! $missing) hidden @endif><p style="margin:0">يحتاج إلى:</p><ul style="margin:6px 0 0">@foreach ($missing as $m)<li>{{ $m }}</li>@endforeach</ul></div></section>@endif
 <div id="le-body" @if (! str_ends_with($subject, 'english')) class="is-ar" @endif></div>
 <section class="card" id="le-changes" hidden style="margin-bottom:16px"><h2>ما سيتغيّر عند الأطفال <span class="le-badge grey" id="le-n"></span></h2><div id="le-diff"></div>
   <form method="post" action="{{ route('manage.lessons.take', [$subject, $l->local_id]) }}" data-lose style="margin-top:10px" onsubmit="return confirm('ترك المسودة والرجوع إلى الدرس المنشور؟')">@csrf<input type="hidden" name="seen" value="{{ $data['version'] }}"><button class="btn ghost small" type="submit">اترك المسودة</button></form></section>
 <div class="savebar"><p id="le-msg" role="status">@if ($l->draft_version_id)تعمل على مسودة لم تُنشر.@else لا يصل شيء إلى الأطفال حتى تنشر.@endif</p>
   <div class="le-acts"><button class="btn ghost" type="button" id="le-try">جرّب كطالب</button><button class="btn ghost" type="button" id="le-save">احفظ المسودة</button>
-  <form method="post" action="{{ route('manage.lessons.publish-one', [$subject, $l->local_id]) }}" style="margin:0;display:contents">@csrf<input type="hidden" name="version" value=""><button class="btn" type="submit" id="le-publish">انشر الدرس</button></form></div></div>
-<section class="card" style="margin-top:22px"><h2>@include('partials.admin-icon',['name'=>'clock'])نسخ الدرس</h2>
+  <form method="post" action="{{ route('manage.lessons.publish-one', [$subject, $l->local_id]) }}" style="margin:0;display:contents">@csrf<input type="hidden" name="version" value=""><button class="btn" type="submit" id="le-publish">{{ $play ? 'انشر' : 'انشر الدرس' }}</button></form></div></div>
+<section class="card" style="margin-top:22px"><h2>@include('partials.admin-icon',['name'=>'clock']){{ $play ? 'النسخ السابقة' : 'نسخ الدرس' }}</h2>
 <ul class="le-vs" id="le-versions">
 @foreach ($versions as $x)
   <li><b>النسخة {{ $ar::num($x->no) }}</b>
