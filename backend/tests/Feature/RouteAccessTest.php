@@ -104,6 +104,7 @@ class RouteAccessTest extends TestCase
             'GET admin/manage/lessons', 'POST admin/manage/lessons/{subject}', 'POST admin/manage/lessons/{subject}/original', 'POST admin/manage/lessons/{subject}/rewrite',
             'POST admin/manage/lessons/{subject}/releases/{release}',
             'GET admin/manage/lessons/{subject}/edit/{lesson}', 'POST admin/manage/lessons/{subject}/edit/{lesson}', 'GET admin/manage/lessons/{subject}/edit/{lesson}/compare',
+            'POST admin/manage/lessons/{subject}/edit/{lesson}/media',
             'POST admin/manage/lessons/{subject}/edit/{lesson}/take', 'POST admin/manage/lessons/{subject}/edit/{lesson}/publish', 'GET admin/manage/try/{version}/{path}',
             'GET admin/manage/kafala', 'GET admin/manage/kafala/export', 'POST admin/manage/kafala/{pledge}/confirm', 'POST admin/manage/kafala/{pledge}/allocate',
             'POST admin/manage/kafala/{pledge}/reject', 'POST admin/manage/kafala/{pledge}/message',

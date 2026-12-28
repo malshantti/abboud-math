@@ -1,4 +1,5 @@
 /* محرّر الدرس في لوحة الإدارة. الخادم (LessonForm.php) يصف الحقول وقيمها، وهذا الملف يرسمها ويعيد القيم إليه.
+   الصور والتسجيلات في lesson-media.js.
    كل عنصر في قائمة يحمل i: رقمه في النسخة المحفوظة، أو null إن كان جديدًا، فيبقى معه ما لا يظهر هنا (رسمه مثلًا) أينما نُقل. */
 (function () {
   'use strict';
@@ -19,6 +20,10 @@
   var icon = function (n) { return $('le-ic-' + n).content.firstElementChild.cloneNode(true); };
   var btn = function (ic, label, fn) { return h('button', { type: 'button', class: 'le-ib', 'aria-label': label, title: label, onclick: fn }, icon(ic)); };
 
+  /* حقل لا يُحسب تعديلًا على الدرس. */
+  function quiet(o, k, max) { var e = h('input', { type: 'text', maxlength: max, autocomplete: 'off', dir: 'auto' }); e.addEventListener('input', function (x) { x.stopPropagation(); o[k] = e.value; }); return e; }
+  var M = window.LE_MEDIA(D, { h: h, icon: icon, touch: touch, words: words, headers: headers, quiet: quiet });
+
   // ———— الحفظ والحالة ————
   function say(text, action, bad) { msg.textContent = text; msg.classList.toggle('is-bad', !!bad); if (action) msg.append(' ', action); }
   function touch(el) {
@@ -36,10 +41,14 @@
   }
   /* الاسم فوق الحقل، إلا إن كان الحقل وحده في عنصر قائمة: رقمه يكفي. */
   function field(f, o, k, name, bare) {
-    var make = { text: words, html: rich, page: page, flag: flag, choice: choice, list: list, row: row, scene: scene, heard: heard }[f.type], full = f.label && name ? name + '، ' + f.label : f.label || name;
-    var e = make(f, o, k, full);
+    var make = { text: words, html: rich, page: page, flag: flag, choice: choice, list: list, row: row, image: M.image, scene: M.scene, leaf: leaf, tags: words, heard: heard }[f.type], full = f.label && name ? name + '، ' + f.label : f.label || name;
+    var e = make(f, o, k, full), own = f.type === 'text', c = own && f.voice !== 'sentences' ? M.voice(f, o, k, function () { return o[k]; }, function () { return full; }) : null, s = own && f.voice === 'sentences' ? M.lines(f, o, k, full) : null;
+    if (c || s) {
+      e.addEventListener('input', (c || s).refresh);
+      return bare ? h('div', { class: 'le-f' }, h('div', { class: 'le-vr' }, e, c && c.b), c ? c.p : s.el) : h('div', { class: 'le-f' }, h('div', { class: 'le-lv' }, h('span', { class: 'le-l' }, f.label), c && c.b), e, c ? c.p : s.el);
+    }
     if (bare || /^(row|scene|heard)$/.test(f.type)) return wrap(e);
-    var tag = /^(text|page)$/.test(f.type) ? 'label' : 'div', w = h(tag, { class: 'le-f le-' + f.type }, h('span', { class: 'le-l' }, f.label), e);
+    var tag = /^(text|page|tags)$/.test(f.type) ? 'label' : 'div', w = h(tag, { class: 'le-f le-' + f.type }, h('span', { class: 'le-l' }, f.label), e);
     w.child = e.child; return w;
   }
   function wrap(e) { if (/^(INPUT|TEXTAREA)$/.test(e.tagName)) { var w = h('div', { class: 'le-f' }, e); return w; } return e; }
@@ -56,12 +65,14 @@
     });
     return w;
   }
-  function heard(f, o, k) { return h('p', { class: 'le-scene' }, 'يسمع الطفل هنا: «', h('bdi', {}, o[k]), '». الصوت لا يتغيّر من هنا.'); }
-  function scene(f, o, k) { return h('p', { class: 'le-scene' }, 'مع هذا النص ' + o[k] + ' ثابت لا يتغيّر من هنا.'); }
+  function heard(f, o, k) { return h('p', { class: 'le-scene' }, 'يسمع الطفل هنا: «', h('bdi', {}, o[k]), '».'); }
+  function leaf(f, o, k, name) { return M.leaf(f, o, k, name, part2); }
 
   function row(f, o, k, name) {
     var v = o[k], w = h('div', { class: 'le-row' }), at = {};
     f.fields.forEach(function (x) { if (Object.prototype.hasOwnProperty.call(v, x[0])) w.append(at[x[0]] = field(x[1], v, x[0], name)); });
+    /* العنوان والشرح معًا، أو المثال وحلّه: تسجيل واحد. */
+    var c = M.voice(f, o, '$', function () { return M.whole(f, v); }, function () { return name; }); if (c) { w.append(h('div', { class: 'le-rv' }, h('div', { class: 'le-lv' }, h('span', { class: 'le-l' }, 'تسجيله'), c.b), c.p)); w.addEventListener('input', c.refresh); }
     w.child = function (s) { return at[s]; };
     return w;
   }
@@ -72,9 +83,10 @@
       w.textContent = ''; rows = v.o.map(function (x, i) {
         var r = h('input', { type: 'radio', name: n, 'aria-label': 'الجواب الصحيح: الخيار ' + num(i + 1), onchange: function () { v.a = i; paint(); touch(r); } }), e = words({ max: 200 }, x, 'v', name + ' ' + num(i + 1));
         r.checked = v.a === i; if (!x.v && x.scene) e.placeholder = x.scene;
-        var l = h('div', { class: 'le-op' }, r, e, x.scene && x.v ? h('small', {}, x.scene) : null, v.o.length > f.min ? btn('trash', 'احذف الخيار ' + num(i + 1), function () {
+        var c = M.voice(f, x, 'v', function () { return x.v; }, function () { return name + ' ' + num(i + 1); }); if (c) e.addEventListener('input', c.refresh);
+        var l = h('div', { class: 'le-op' }, r, e, x.scene && x.v ? h('small', {}, x.scene) : null, c && c.b, v.o.length > f.min ? btn('trash', 'احذف الخيار ' + num(i + 1), function () {
           v.o.splice(i, 1); v.a = v.a === i ? -1 : v.a > i ? v.a - 1 : v.a; draw(); touch(w);
-        }) : null);
+        }) : null, c && c.p);
         w.append(l); return l;
       });
       paint(); w.append(h('div', { class: 'le-add' }, v.o.length < f.max ? h('button', { type: 'button', class: 'le-link', onclick: function () { v.o.push({ i: null, v: '' }); draw(true); touch(w); } }, 'أضف خيارًا') : null, h('small', {}, 'الدائرة بجانب الجواب الصحيح.')));
@@ -86,7 +98,7 @@
   }
 
   /* عناصر كثيرة الحقول تُطوى تحت سطر واحد، وتُرسم حين تُفتح. */
-  var big = function (f) { return f.type === 'row' && (f.fields.length > 2 || f.fields.some(function (x) { return /list|choice|html/.test(x[1].type); })); };
+  var big = function (f) { return f.type === 'row' && f.fields[0][1].type !== 'image' && (f.fields.length > 2 || f.fields.some(function (x) { return /list|choice|html/.test(x[1].type); })); };
   var plain = function (s) { var d = new DOMParser().parseFromString(String(s).replace(/<(\/(p|div|li|tr)|br)>/g, ' '), 'text/html'); return d.body.textContent.replace(/\s+/g, ' ').trim(); };
   function gist(f, v) {
     for (var i = 0; i < f.fields.length; i++) { var x = f.fields[i], t = v[x[0]]; if (/^(text|html)$/.test(x[1].type) && t) return plain(t).slice(0, 110); }
@@ -120,7 +132,7 @@
     }
     var add = can ? h('button', { type: 'button', class: 'btn ghost small', onclick: function () {
       var x = { i: null, v: JSON.parse(JSON.stringify(f.new)) }; if (part2) shift(f.of, x); v.push(x); order(); var li = at.get(x); if (li.show) li.show(true); touch(ol);
-      var e = li.querySelector('.le-in input:not([type=radio]),.le-in textarea,.le-in [contenteditable=true]'); if (e) e.focus(); li.scrollIntoView({ block: 'center' });
+      var e = li.querySelector('.le-in input:not([type=radio]):not([type=file]),.le-in textarea,.le-in [contenteditable=true]'); if (e) e.focus(); li.scrollIntoView({ block: 'center' });
     } }, 'أضف ' + f.one + (/[ةى]$/.test(f.one) ? '' : /أ$/.test(f.one) ? 'ً' : 'ًا')) : null;
     if (add) foot.append(add);
     w.append(ol, foot); w.child = function (s) { var li = ol.children[s]; if (li && li.show) li.show(true); return li; }; order(); return w;
@@ -133,13 +145,15 @@
   /* الرسوم والأزرار قطع ثابتة، ولكل وسم آخر رقم وسمه الأصلي، فيعود كما كان حرفًا بحرف. ما لم يُلمس يُعاد كما وصل. */
   var FIX = /^(svg|button|figure|img|math|video|audio|canvas)$/, VOID = /^(br|img|hr|wbr)$/;
   function rich(f, o, k, name) {
+    /* صور الدرس مكتوبة نسبةً إلى صفحة المادة. */
+    var shown = function (s) { return s.replace(/(<img\b[^>]*\ssrc=")(?!\/|[a-z]+:)([^"]*)/gi, function (_, a, u) { return a + new URL(u, location.origin + '/' + (f.dir || '')).pathname; }); };
     var src = String(o[k]), parts = [], out = '', re = /<(\/?)([a-z][a-z0-9]*)\b[^>]*>/gi, at = 0, m;
     while ((m = re.exec(src))) {
       out += src.slice(at, m.index); at = re.lastIndex; var tag = m[2].toLowerCase();
       if (m[1]) { out += m[0]; continue; }
       if (FIX.test(tag)) {
         var end = at; if (!VOID.test(tag) && !/\/>$/.test(m[0])) { var deep = 1, r2 = new RegExp('<(/?)' + tag + '\\b[^>]*?(/?)>', 'gi'), y; r2.lastIndex = at; while (deep && (y = r2.exec(src))) { deep += y[1] ? -1 : y[2] ? 0 : 1; end = r2.lastIndex; } }
-        out += '<span class="le-fix" contenteditable="false" data-le="' + parts.length + '">' + src.slice(m.index, end) + '</span>'; parts.push(src.slice(m.index, end)); at = re.lastIndex = end; continue;
+        out += '<span class="le-fix" contenteditable="false" data-le="' + parts.length + '">' + shown(src.slice(m.index, end)) + '</span>'; parts.push(src.slice(m.index, end)); at = re.lastIndex = end; continue;
       }
       out += m[0].replace(/^<[a-z0-9]+/i, '$& data-le="' + parts.length + '"'); parts.push(m[0]);
     }
@@ -161,7 +175,12 @@
     e.addEventListener('click', function (x) { if (x.target.closest('.le-fix')) x.preventDefault(); }, true);
     e.addEventListener('keydown', function (x) { if (f.max <= 2000 && x.key === 'Enter' && !x.isComposing) { x.preventDefault(); document.execCommand('insertLineBreak'); } });
     var bold = h('button', { type: 'button', class: 'le-link', onmousedown: function (x) { x.preventDefault(); }, onclick: function () { e.focus(); document.execCommand('bold'); } }, 'عريض');
-    return h('div', { class: 'le-rw' }, e, h('div', { class: 'le-add' }, bold, parts.some(function (p) { return /^<(svg|button|figure|img)/.test(p); }) ? h('small', {}, 'الرسوم والأزرار داخل النص ثابتة، ويمكن حذفها فقط.') : null));
+    /* الصورة سطر وحدها، بعد الفقرة التي فيها المؤشّر أو في آخر النص. */
+    var pic = f.dir ? M.insert(function (path, alt) {
+      var t = '<img class="g3-pic" src="../../' + path + '" alt="' + alt + '" loading="lazy">', s = h('span', { class: 'le-fix', contenteditable: 'false', 'data-le': parts.length }), g = getSelection(), n = g.rangeCount && e.contains(g.anchorNode) && g.anchorNode !== e ? g.anchorNode : null;
+      parts.push(t); s.innerHTML = shown(t); while (n && n.parentNode !== e) n = n.parentNode; if (n) n.after(s); else e.append(s); e.dispatchEvent(new Event('input', { bubbles: true })); s.scrollIntoView({ block: 'nearest' });
+    }) : [];
+    return h('div', { class: 'le-rw' }, e, h('div', { class: 'le-add' }, bold, pic[0], parts.some(function (p) { return /^<(svg|button|figure|img)/.test(p); }) ? h('small', {}, 'الرسوم والأزرار داخل النص ثابتة، ويمكن حذفها فقط.') : null), pic[1]);
   }
 
   // ———— الرسم ————
@@ -189,7 +208,9 @@
   function diff(rows) {
     var ul = h('ul', { class: 'le-diff' });
     rows.forEach(function (r) {
-      var body = h('p', { dir: 'auto' }); if (r.kind === 'changed') mix(r.before, r.after).forEach(function (e) { body.append(e); }); else body.append(h(r.kind === 'added' ? 'ins' : 'del', {}, r.after || r.before || ''));
+      var body = h('p', { dir: 'auto' });
+      if (r.media) body = h('div', {}, r.text ? h('p', { dir: /[\u0600-\u06ff]/.test(r.text) || !/[a-z]/i.test(r.text) ? 'rtl' : 'ltr' }, '«' + r.text + '»') : null, h('div', { class: 'le-dm' }, r.kind === 'added' ? null : h('div', { class: 'is-was' }, h('small', {}, 'قبل'), M.show(r.media, r.before)), r.kind === 'removed' ? null : h('div', {}, h('small', {}, r.kind === 'added' ? 'الجديد' : 'بعد'), M.show(r.media, r.after))));
+      else if (r.kind === 'changed') mix(r.before, r.after).forEach(function (e) { body.append(e); }); else body.append(h(r.kind === 'added' ? 'ins' : 'del', {}, r.after || r.before || ''));
       ul.append(h('li', {}, h('b', {}, r.at, ' ', h('small', { class: 'is-' + r.kind }, { changed: 'تغيّر', added: 'جديد', removed: 'حُذف' }[r.kind])), body));
     });
     return ul;
@@ -216,8 +237,9 @@
   /* تعيد وعدًا: true إن صار المكتوب على الشاشة محفوظًا. */
   function save() {
     if (busy) return Promise.resolve(false); if (rev === saved) { say(draft ? 'المسودة محفوظة.' : 'لا تعديل لتحفظه.'); return Promise.resolve(true); }
+    if (M.busy()) { say('نرفع ملفًا الآن. احفظ بعد أن ينتهي.', null, true); return Promise.resolve(false); }
     busy = true; clean(); $('le-conflict').hidden = true; say('نحفظ المسودة…'); var mine = rev, data = {};
-    D.sections.forEach(function (s) { data[s.path] = s.value; });
+    D.sections.forEach(function (s) { data[s.path] = s.value; }); var sounds = M.sounds(); if (sounds) data['@sounds'] = sounds;
     return fetch(D.urls.save, { method: 'POST', headers: headers(), credentials: 'same-origin', body: JSON.stringify({ from: from, seen: seen, data: JSON.stringify(data) }) }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
         busy = false;
@@ -228,7 +250,7 @@
         if (r.status === 409 && d.conflict) { clash(d.conflict); return false; }
         if (d.errors) {
           var first = null; Object.keys(d.errors).forEach(function (p) { var e = mark(p, d.errors[p]); first = first || e; });
-          if (first) { first.scrollIntoView({ block: 'center' }); var i = first.matches('input,textarea') ? first : first.querySelector('input:not([type=radio]),textarea,[contenteditable=true]'); if (i) i.focus({ preventScroll: true }); } else if (d.errors['']) d.message = d.errors[''];
+          if (first) { first.scrollIntoView({ block: 'center' }); var i = first.matches('input,textarea') ? first : first.querySelector('input:not([type=radio]):not([type=file]),textarea,[contenteditable=true]'); if (i) i.focus({ preventScroll: true }); } else if (d.errors['']) d.message = d.errors[''];
         }
         say(r.status === 419 || r.status === 401 ? 'انتهت جلستك، والتعديل ما زال هنا. سجّل الدخول في تبويب آخر ثم احفظ من جديد.' : r.status < 500 && d.message ? d.message : 'تعذّر الحفظ، والتعديل ما زال هنا. جرّب بعد قليل.', null, true); return false;
       });

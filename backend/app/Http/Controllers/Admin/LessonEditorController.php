@@ -7,7 +7,9 @@ use App\Models\ActivityLog;
 use App\Support\Ar;
 use App\Support\LessonDrafts;
 use App\Support\LessonForm;
+use App\Support\LessonMedia;
 use App\Support\LessonPreview;
+use App\Support\LessonSound;
 use App\Support\LiveContent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -29,11 +31,13 @@ class LessonEditorController extends Controller
         $now = LessonDrafts::current($l);
         $v = LessonDrafts::version($l, $now);
         $content = LessonDrafts::content($l, $v);
+        $site = LessonDrafts::content($l, LessonDrafts::version($l, (int) $l->site_version_id));
 
         return view('manage.lesson-edit', [
             'l' => $l, 'v' => $v, 'subject' => $subject, 'title' => LiveContent::title($now) ?? $l->title,
             'data' => ['version' => $now, 'draft' => (int) $l->draft_version_id, 'live' => (int) $l->live_version_id, 'sections' => LessonForm::model($content, $l->shape), 'changes' => $this->changes($l),
-                'urls' => ['save' => route('manage.lessons.save', [$subject, $lesson]), 'compare' => route('manage.lessons.compare', [$subject, $lesson]),
+                'dir' => LessonMedia::dir($subject), 'name' => str_replace(['/', ':'], '-', $l->key), 'voice' => ($family = LessonSound::family($subject)) ? ['family' => $family, 'scripts' => LessonSound::scripts($subject), 'at' => (object) LessonSound::of($subject, $content, $site, $l->shape)] : null,
+                'urls' => ['save' => route('manage.lessons.save', [$subject, $lesson]), 'compare' => route('manage.lessons.compare', [$subject, $lesson]), 'media' => route('manage.lessons.media', [$subject, $lesson]), 'library' => route('manage.media.list'),
                     'try' => route('manage.lessons.try', ['version' => 0, 'path' => LessonPreview::dir($subject).LessonPreview::PAGE]), 'hash' => LessonDrafts::hash($l)]],
             'versions' => DB::table('content_versions as v')->leftJoin('users as u', 'u.id', '=', 'v.author_id')->where('v.lesson_key', $l->key)->orderByDesc('v.no')
                 ->limit(40)->get(['v.id', 'v.no', 'v.origin', 'v.created_at', 'v.published_at', 'u.name']),
@@ -66,6 +70,22 @@ class LessonEditorController extends Controller
         }
 
         return response()->json(['version' => $r['version'], 'no' => Ar::num(LessonDrafts::version($l, $r['version'])->no), 'draft' => (int) $l->draft_version_id, 'title' => LiveContent::title($r['version']), 'changes' => $this->changes($l)]);
+    }
+
+    /** Keeps a picture or a recording for this lesson. It is in the lesson only after the lesson is saved with it. */
+    public function media(Request $request, string $subject, string $lesson): JsonResponse
+    {
+        $this->lesson($subject, $lesson);
+        $d = $request->validate(['kind' => ['required', 'in:image,audio'], 'file' => ['required', 'file', 'max:16384']],
+            ['file.required' => 'لم يصل الملف. جرّب مرة أخرى.', 'file.uploaded' => 'لم يصل الملف، أو أنه كبير جدًا.', 'file.max' => 'الملف كبير جدًا.']);
+        try {
+            $f = LessonMedia::take($d['file'], $d['kind']);
+        } catch (RuntimeException $e) {
+            return $this->sorry($e);
+        }
+        ActivityLog::record('media.upload', $f['path'], $subject.' '.$lesson);
+
+        return response()->json($f);
     }
 
     /** Differences between a version and the one after it in time, or any two. */
@@ -126,7 +146,7 @@ class LessonEditorController extends Controller
             }
         }
         if ($path === $dir.LessonPreview::PAGE) {
-            $html = LessonPreview::html($l, trim(LiveContent::title($version).' (النسخة '.Ar::num(LessonDrafts::version($l, $version)->no).')'));
+            $html = LessonPreview::html($l, trim((LiveContent::title($version) ?? $l->title).' (النسخة '.Ar::num(LessonDrafts::version($l, $version)->no).')'));
 
             return $html === null ? abort(404) : response($html, 200, ['Content-Type' => 'text/html; charset=utf-8']);
         }

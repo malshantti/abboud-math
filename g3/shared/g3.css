@@ -295,3 +295,4 @@ h2{font-size:25px}h3{font-size:21px}
 @media(max-width:600px){.garden-hero::before{background:linear-gradient(to left,#f1f2e5 0%,#f1f2e5f5 60%,#f1f2e5d9 82%,#f1f2e566 100%)}}
 [data-theme=dark] .garden-copy .hero-footnote,[data-theme=dark] .garden-copy a:not(.btn):not(.garden-cta){color:#55623a}[data-theme=dark] .g3-grp-box>b{color:#b9d58f}
 [data-theme=dark] .g3-div-parts>.q b{background:#4a3a1e}
+.g3-pic{display:block;width:auto;height:auto;max-width:min(100%,560px);max-height:min(52vh,440px);margin:12px auto;border-radius:16px;object-fit:contain}
