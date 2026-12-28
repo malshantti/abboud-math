@@ -33,15 +33,16 @@ class RouteAccessTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const ROLES = ['guest', 'disabled', 'parent', 'student', 'school-teacher', 'school-manager', 'other-school', 'teacher', 'admin'];
+    private const ROLES = ['guest', 'disabled', 'parent', 'student', 'school-teacher', 'school-manager', 'other-school', 'teacher', 'reviewer', 'admin'];
 
     /** Kind of access => the roles it lets in. */
     private const ALLOWED = [
-        'signed' => ['parent', 'student', 'school-teacher', 'school-manager', 'other-school', 'teacher', 'admin'],
-        'family' => ['parent', 'school-teacher', 'school-manager', 'other-school', 'teacher', 'admin'], // everyone signed in except a school student
+        'signed' => ['parent', 'student', 'school-teacher', 'school-manager', 'other-school', 'teacher', 'reviewer', 'admin'],
+        'family' => ['parent', 'school-teacher', 'school-manager', 'other-school', 'teacher', 'reviewer', 'admin'], // everyone signed in except a school student
         'child' => ['parent'], // only the account that holds this child
         'team' => ['teacher', 'admin'],
         'admin' => ['admin'],
+        'review' => ['reviewer', 'admin'], // a reviewer has this subject here; what is not theirs is in ReviewTest
         'school-staff' => ['school-teacher', 'school-manager'],
         'school-manager' => ['school-manager'],
         'school-student' => ['student'],
@@ -108,9 +109,12 @@ class RouteAccessTest extends TestCase
             'GET admin/manage/lessons/{subject}/edit/{lesson}', 'POST admin/manage/lessons/{subject}/edit/{lesson}', 'GET admin/manage/lessons/{subject}/edit/{lesson}/compare',
             'POST admin/manage/lessons/{subject}/edit/{lesson}/media',
             'POST admin/manage/lessons/{subject}/edit/{lesson}/take', 'POST admin/manage/lessons/{subject}/edit/{lesson}/publish', 'GET admin/manage/try/{version}/{path}',
+            'POST admin/manage/lessons/{subject}/edit/{lesson}/submit', 'GET admin/manage/reviews', 'POST admin/manage/reviews/invite', 'POST admin/manage/reviews/reviewers/{user}',
+            'POST admin/manage/reviews/reviewers/{user}/link', 'POST admin/manage/reviews/notes/{comment}',
             'GET admin/manage/kafala', 'GET admin/manage/kafala/export', 'POST admin/manage/kafala/{pledge}/confirm', 'POST admin/manage/kafala/{pledge}/allocate',
             'POST admin/manage/kafala/{pledge}/reject', 'POST admin/manage/kafala/{pledge}/message',
         ],
+        'review' => ['GET admin/review', 'GET admin/review/{subject}/{lesson}', 'POST admin/review/{subject}/{lesson}', 'GET admin/review/try/{version}/{path}'],
         'school-staff' => [
             'GET s/{school}/panel', 'GET s/{school}/panel/challenges', 'GET s/{school}/panel/monthly', 'GET s/{school}/panel/sections/{section}',
             'GET s/{school}/panel/sections/{section}/bank/{code}', 'GET s/{school}/panel/sections/{section}/cards', 'GET s/{school}/panel/sections/{section}/certificates',
@@ -166,7 +170,7 @@ class RouteAccessTest extends TestCase
 
             return $u;
         };
-        [$parent, $teacher, $admin, $off] = [$make('parent'), $make('teacher'), $make('admin'), $make('admin')];
+        [$parent, $teacher, $admin, $off, $reviewer] = [$make('parent'), $make('teacher'), $make('admin'), $make('admin'), $make('reviewer')];
         $off->forceFill(['disabled_at' => now()])->save(); // a disabled admin: the strongest account that must not get in
 
         $s = School::create(['name' => 'مدرسة', 'slug' => 'demo', 'color' => '#336699', 'color2' => '#ffcc00', 'is_test' => true]);
@@ -201,14 +205,15 @@ class RouteAccessTest extends TestCase
         DB::table('content_lessons')->insert(['key' => 'g4-math/U1L1', 'subject_key' => 'g4-math', 'local_id' => 'U1L1', 'kind' => 'lesson', 'title' => 'درس', 'sort' => 0] + $now);
         $version = DB::table('content_versions')->insertGetId(['lesson_key' => 'g4-math/U1L1', 'no' => 1, 'origin' => 'site', 'state' => 'published', 'payload' => '{"id":"U1L1","t":"درس"}', 'payload_hash' => hash('sha256', '{"id":"U1L1","t":"درس"}'."\n"), 'review_hash' => 'x'] + $now);
         DB::table('content_lessons')->update(['site_version_id' => $version, 'live_version_id' => $version]);
+        \App\Support\Reviews::assign($reviewer, ['g4-math'], $admin->id);
         $doc = AuthoringDocument::create(['kind' => 'content', 'title' => 'حزمة', 'document' => ['version' => 'bustan-content-draft-v1', 'items' => []], 'counts' => [], 'revision' => 1, 'updated_by' => $admin->id]);
         $pub = ContentPublication::create(['document_id' => $doc->id, 'kind' => 'content', 'version' => 1, 'revision' => 1, 'title' => 'حزمة', 'payload' => ['items' => []], 'scope' => [], 'active' => false, 'published_by' => $admin->id]);
 
         return [
-            ['guest' => null, 'disabled' => $off, 'parent' => $parent, 'student' => $kid->user, 'school-teacher' => $st, 'school-manager' => $mgr, 'other-school' => $otherMgr, 'teacher' => $teacher, 'admin' => $admin],
+            ['guest' => null, 'disabled' => $off, 'parent' => $parent, 'student' => $kid->user, 'school-teacher' => $st, 'school-manager' => $mgr, 'other-school' => $otherMgr, 'teacher' => $teacher, 'reviewer' => $reviewer, 'admin' => $admin],
             [
                 'main' => ['student' => $child->id, 'classroom' => $class->id, 'user' => $parent->id, 'subscription' => $sub->id, 'question' => $q->id, 'pledge' => $pledge->id, 'report' => $report->id, 'group' => $error->id,
-                    'document' => $doc->id, 'publication' => $pub->id, 'school' => $s->id, 'type' => 'users', 'asset' => 'admin.css', 'subject' => 'g4-math', 'release' => 1, 'lesson' => 'U1L1', 'unit' => 'Ux1', 'version' => $version, 'path' => 'g4/math/core.js'],
+                    'document' => $doc->id, 'publication' => $pub->id, 'school' => $s->id, 'type' => 'users', 'asset' => 'admin.css', 'subject' => 'g4-math', 'release' => 1, 'comment' => 1, 'lesson' => 'U1L1', 'unit' => 'Ux1', 'version' => $version, 'path' => 'g4/math/core.js'],
                 'school' => ['school' => 'demo', 'section' => $sec->id, 'student' => $kid->id, 'hw' => $hw->id, 'quiz' => $quiz->id, 'attempt' => $attempt->id, 'challenge' => $challenge->id,
                     'code' => 'g4-math', 'name' => str_repeat('a', 32).'.webp'],
             ],
@@ -252,7 +257,7 @@ class RouteAccessTest extends TestCase
                 $to = (string) $res->headers->get('Location');
                 // Refused: 401/403, 404 where the page hides that the thing exists, or sent back to a sign-in page or to the user's own page.
                 $refused = in_array($res->getStatusCode(), [401, 403], true) || (in_array($kind, ['child', 'school-staff', 'school-manager'], true) && $res->getStatusCode() === 404)
-                    || ($res->isRedirect() && preg_match('#/(account/login|login|account|s/[a-z]+|s/[a-z]+/me)(\?.*)?$#', $to) && ! str_ends_with($to, $url));
+                    || ($res->isRedirect() && preg_match('#/(account/login|login|account|s/[a-z]+|s/[a-z]+/me|admin/review)(\?.*)?$#', $to) && ! str_ends_with($to, $url));
                 // Three pages answer 404 to the right role here: the file they are asked for does not exist in the test.
                 $ok = $in ? ! $refused && ($res->getStatusCode() < 400 || in_array($uri, ['s/{school}/media/{name}', 'admin/manage/media/usage', 'admin/manage/problems/{report}/image'], true)) : $refused;
                 if (! $ok) {

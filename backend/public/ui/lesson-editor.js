@@ -223,7 +223,7 @@
     box.querySelector('ul').replaceChildren.apply(box.querySelector('ul'), list.map(function (t) { return h('li', {}, t); }));
   }
   function changes() {
-    var c = $('le-changes'), list = D.changes; c.hidden = !draft || !!D.new; $('le-state').hidden = !draft; if (!draft || D.new) return;
+    review(); var c = $('le-changes'), list = D.changes; c.hidden = !draft || !!D.new; $('le-state').hidden = !draft; if (!draft || D.new) return;
     var at = $('le-diff'); at.textContent = ''; at.append(list && list.length ? diff(list) : h('p', { class: 'hint' }, 'لا فرق في النصوص بين المسودة والمنشور.')); $('le-n').textContent = list && list.length ? num(list.length) : '';
   }
 
@@ -283,6 +283,15 @@
       if (!ok) return; if (!draft) { say('لا تعديل لتنشره.'); return; }
       if (!confirm('نشر هذا الدرس؟ يراه الأطفال عند فتح المادة من جديد.')) return; leaving = true; publish.form.version.value = draft; publish.form.submit();
     });
+  });
+  // ———— المراجعة ————
+  /* ما في الصفحة عن المراجعة هو عن النسخة التي فُتحت بها: بعد حفظ نسخة أخرى لا يصح قول «معتمد». */
+  function review() {
+    var f = $('le-submit'), at = $('le-sent'); if (!f) return; f.hidden = !draft || draft === D.sent; at.hidden = !draft || draft !== D.sent;
+    if (from !== D.version) { var b = $('le-rv-state'); b.className = 'rv-badge'; b.textContent = 'نسخة جديدة لم تُراجع'; }
+  }
+  $('le-submit').addEventListener('submit', function (e) {
+    var f = e.target; e.preventDefault(); save().then(function (ok) { if (!ok) return; if (!draft) { say('لا مسودة لترسلها.'); return; } leaving = true; f.version.value = draft; f.submit(); });
   });
   addEventListener('beforeunload', function (e) { if (rev !== saved && !leaving) { e.preventDefault(); e.returnValue = ''; } });
 

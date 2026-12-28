@@ -3,15 +3,20 @@
 @section('body')
 <main class="auth">
   <section class="card">
-    <h1>كلمة مرور جديدة</h1>
-    <p class="lead">٨ محارف على الأقل، ويُستحسن أن تمزج بين الحروف والأرقام.</p>
+    <h1>{{ ($invite ?? false) ? 'أهلًا بك في فريق المراجعة' : 'كلمة مرور جديدة' }}</h1>
+    <p class="lead">{{ ($invite ?? false) ? 'اختر كلمة مرور لحسابك: ' : '' }}٨ محارف على الأقل، ويُستحسن أن تمزج بين الحروف والأرقام.</p>
     @include('partials.flash')
     @if ($expired ?? false)
+    @if ($invite ?? false)
+    <p class="alert err" role="alert">انتهت صلاحية رابط الدعوة (٧ أيام). اطلب رابطًا جديدًا من إدارة الموقع.</p>
+    @else
     <p class="alert err" role="alert">انتهت صلاحية هذا الرابط (صالح مدة ٦٠ دقيقة). اطلب رابطًا جديدًا.</p>
     <a class="btn wide" href="{{ route('account.password.request') }}">اطلب رابطًا جديدًا</a>
+    @endif
     @else
     <form method="post" action="{{ route('account.password.update') }}">@csrf
       <input type="hidden" name="token" value="{{ $token }}">
+      @if (old('invite', $invite ?? false))<input type="hidden" name="invite" value="1">@endif
       @if (\App\Models\User::isPlaceholderEmail(old('email', $email)))
       <input type="hidden" name="email" value="{{ old('email', $email) }}">
       @else

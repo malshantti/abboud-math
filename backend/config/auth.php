@@ -97,6 +97,13 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+        // The link a new reviewer gets to choose a password (App\Support\Invites): a week, and in a table of its own.
+        'invites' => [
+            'provider' => 'users',
+            'table' => 'invite_tokens',
+            'expire' => 7 * 24 * 60,
+            'throttle' => 0,
+        ],
     ],
 
     /*

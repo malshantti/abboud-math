@@ -48,6 +48,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('access-admin', fn (User $user): bool => ! $user->isDisabled() && $user->isStaff());
         Gate::define('manage-site', fn (User $user): bool => ! $user->isDisabled() && $user->isAdminRole());
+        Gate::define('review-lessons', fn (User $user): bool => ! $user->isDisabled() && ($user->isAdminRole() || $user->isReviewer()));
 
         $key = fn (Request $r) => (string) $r->ip();
         RateLimiter::for('register', fn (Request $r) => [Limit::perMinute(5)->by($key($r)), Limit::perDay(30)->by($key($r))]);

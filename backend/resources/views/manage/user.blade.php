@@ -7,7 +7,7 @@
   <form method="post" action="{{ route('manage.user.update', $user) }}">@csrf @method('put')
     <div class="field"><label for="name">الاسم</label><input id="name" name="name" value="{{ old('name', $user->name) }}" required maxlength="80"></div>
     <div class="field"><label for="email">البريد</label><input id="email" name="email" type="email" dir="ltr" value="{{ old('email', $user->email) }}" required></div>
-    <div class="field"><label for="role">الدور</label><select id="role" name="role">@foreach (\App\Models\User::ROLES as $k => $v)<option value="{{ $k }}" @selected(($user->isAdminRole() ? 'admin' : $user->role) === $k)>{{ $v }}</option>@endforeach</select><p class="hint">المعلّم يرى صفوفه وطلابها، ويكتب مسودات المحتوى. النشر للطلاب للمشرف فقط.</p></div>
+    <div class="field"><label for="role">الدور</label><select id="role" name="role">@foreach (\App\Models\User::ROLES as $k => $v)<option value="{{ $k }}" @selected(($user->isAdminRole() ? 'admin' : $user->role) === $k)>{{ $v }}</option>@endforeach</select><p class="hint">المعلّم يرى صفوفه وطلابها، ويكتب مسودات المحتوى. المدقق يراجع الدروس التي تسندها إليه من صفحة «المراجعة»، ولا يرى أي طالب. النشر للطلاب للمشرف فقط.</p></div>
     <button class="btn" type="submit">حفظ</button>
   </form>
   <p class="hint">التسجيل: {{ $ar::when($user->created_at) }} — آخر دخول: {{ $ar::when($user->last_login_at) }}</p>

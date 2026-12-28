@@ -33,7 +33,7 @@ class LessonDrafts
     public static function version(object $lesson, int $id): ?object
     {
         return DB::table('content_versions as v')->leftJoin('users as u', 'u.id', '=', 'v.author_id')->where('v.id', $id)->where('v.lesson_key', $lesson->key)
-            ->first(['v.id', 'v.no', 'v.origin', 'v.state', 'v.payload', 'v.attached', 'v.payload_hash', 'v.created_at', 'v.published_at', 'u.name']);
+            ->first(['v.id', 'v.no', 'v.origin', 'v.state', 'v.payload', 'v.attached', 'v.payload_hash', 'v.review_hash', 'v.submitted_at', 'v.created_at', 'v.published_at', 'u.name']);
     }
 
     public static function content(object $lesson, object $version): object

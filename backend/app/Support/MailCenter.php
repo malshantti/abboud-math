@@ -12,9 +12,9 @@ use Illuminate\Support\Facades\URL;
 /** One place that renders, sends and logs every account email (verify, reset, welcome). */
 class MailCenter
 {
-    public const TYPES = ['verify' => 'تفعيل الحساب', 'reset' => 'إعادة تعيين كلمة المرور', 'welcome' => 'رسالة الترحيب', 'trial_reminder' => 'تذكير قبل نهاية التجربة', 'free_month_ending' => 'تذكير قبل نهاية الشهر المجاني', 'activated' => 'تفعيل الاشتراك', 'gift' => 'هدية الشهر المجاني', 'problem_alert' => 'تنبيه المدير: صفحة لا تفتح'];
+    public const TYPES = ['verify' => 'تفعيل الحساب', 'reset' => 'إعادة تعيين كلمة المرور', 'welcome' => 'رسالة الترحيب', 'trial_reminder' => 'تذكير قبل نهاية التجربة', 'free_month_ending' => 'تذكير قبل نهاية الشهر المجاني', 'activated' => 'تفعيل الاشتراك', 'gift' => 'هدية الشهر المجاني', 'problem_alert' => 'تنبيه المدير: صفحة لا تفتح', 'invite' => 'دعوة مدقق'];
 
-    public const BUTTONS = ['verify' => 'تفعيل الحساب', 'reset' => 'تعيين كلمة مرور جديدة', 'welcome' => 'ادخل إلى الموقع', 'trial_reminder' => 'اختر المواد واشترك', 'free_month_ending' => 'اختر المواد واشترك', 'activated' => 'ابدأ التعلّم', 'gift' => 'ابدأ التعلّم الآن', 'problem_alert' => 'افتح البلاغات'];
+    public const BUTTONS = ['verify' => 'تفعيل الحساب', 'reset' => 'تعيين كلمة مرور جديدة', 'welcome' => 'ادخل إلى الموقع', 'trial_reminder' => 'اختر المواد واشترك', 'free_month_ending' => 'اختر المواد واشترك', 'activated' => 'ابدأ التعلّم', 'gift' => 'ابدأ التعلّم الآن', 'problem_alert' => 'افتح البلاغات', 'invite' => 'اختر كلمة المرور'];
 
     public const PLACEHOLDERS = ['{name}' => 'اسم صاحب الحساب', '{site}' => 'اسم الموقع', '{trial_days}' => 'أيام التجربة', '{whatsapp}' => 'رقم واتساب', '{minutes}' => 'صلاحية رابط الاستعادة بالدقائق', '{days}' => 'صلاحية رابط التفعيل بالأيام', '{until}' => 'تاريخ نهاية التجربة أو الاشتراك', '{subjects}' => 'المواد المفعّلة', '{student}' => 'اسم الطالب', '{gift_intro}' => 'جملة الهدية (طفل/أطفال، مشترك أو لا)', '{to_kids}' => 'لطفلكم / لأطفالكم', '{kid}' => 'طفلكم / أطفالكم', '{lesson}' => 'المادة والدرس (تنبيه المدير)', '{count}' => 'عدد الأجهزة (تنبيه المدير)'];
 
@@ -108,6 +108,7 @@ class MailCenter
                 'reset' => 'لحمايتك، لا يُستخدم الرابط إلا مرة واحدة، وينتهي بعد '.$vars['{minutes}'].' دقيقة.',
                 'verify' => 'إن لم يعمل الزر، فانسخ الرابط التالي وألصقه في المتصفح.',
                 'problem_alert' => 'تصل هذه الرسالة إلى مدير الموقع فقط، مرة واحدة كل ٦ ساعات للصفحة نفسها على الأكثر.',
+                'invite' => 'الرابط لك وحدك: يُستخدم مرة واحدة، وينتهي بعد ٧ أيام. لا ترسله إلى أحد.',
                 'gift' => 'للدعم الفني عبر واتساب: '.$vars['{whatsapp_local}'],
                 default => 'لأي استفسار، راسلنا عبر واتساب على الرقم '.$vars['{whatsapp}'].'.',
             },

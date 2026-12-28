@@ -57,7 +57,7 @@ class LoginRequest extends FormRequest
         }
 
         $ok = Auth::attempt(['email' => $this->validated('email'), 'password' => $this->validated('password')], true);
-        if ($ok && ! \Illuminate\Support\Facades\Gate::allows('access-admin')) {
+        if ($ok && ! \Illuminate\Support\Facades\Gate::any(['access-admin', 'review-lessons'])) {
             Auth::logout();
             $ok = false;
         }
@@ -66,12 +66,12 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($ipKey, 60);
 
             throw ValidationException::withMessages([
-                'email' => 'بيانات الدخول غير صحيحة أو لا يملك الحساب صلاحية المشرف.',
+                'email' => 'بيانات الدخول غير صحيحة أو لا يملك الحساب صلاحية الدخول من هنا.',
             ]);
         }
 
         RateLimiter::clear($identityKey);
         Auth::user()->forceFill(['last_login_at' => now()])->save();
-        \App\Models\ActivityLog::record('login', Auth::user()->email, 'لوحة الإدارة');
+        \App\Models\ActivityLog::record('login', Auth::user()->email, Auth::user()->isReviewer() ? 'لوحة المراجعة' : 'لوحة الإدارة');
     }
 }
