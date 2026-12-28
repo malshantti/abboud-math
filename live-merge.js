@@ -5,6 +5,7 @@
    - لا يغيّر معرّف أي درس، ولا يلمس تقدّم الطفل المحفوظ: الدرس المخفي لا يُعرض ولا يُعدّ، وتقدّمه يعود معه إن عاد. */
 (function (root) {
   'use strict';
+  const SELF = root.document && document.currentScript ? document.currentScript.src : '';
   const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v), own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
   /* كما في LiveContent::hash: مجموعا FNV-1a وطول النص. */
@@ -259,7 +260,7 @@
     const gone = plan.flatMap(p => p.all.filter(r => !p.left.includes(r))), off = new Set(gone.filter(r => !r.free).map(r => String(r.id)));
     state.off = [...off]; for (const r of gone) state.names[r.id] = title(r);
     for (const p of plan) if (!p.left.length && !own(state.names, p.id)) state.names[p.id] = title({ name: () => p.u.t || p.u.title || p.u.name });
-    root.BUSTAN_LIVE_STATE = state;
+    root.BUSTAN_LIVE_STATE = state; plays(subject, d, lessons);
 
     for (const [r, data] of changed) {
       const v = /^g[4-8]-arabic$/.test(subject) ? voices(subject, r.id, r.now, data) : null, n = root.CURR ? narration(r.id, r.now, data) : null; if (v) spoken.push(v); if (n) told.push(n);
@@ -285,6 +286,13 @@
       for (const r of p.all) if (!r.free) { if (r.made) add.push([r.id, r.home || title(r), before, own1 ? own1.id : null, title({ name: () => p.u.t || p.u.title || p.u.name })]); before = r.id; }
     }
     when('BUSTAN_LESSONS', b => patchIndex(b && b.subjects && b.subjects[subject], { off: state.off, order: now, titles, add }));
+  }
+
+  /* مختبرات ومغامرات أُضيفت من اللوحة: ليست دروسًا ولا تُعدّ. يعرضها live-play.js، ولا يُحمَّل إلا إن وُجدت. */
+  function plays(subject, d, lessons) {
+    const items = (Array.isArray(d.play) ? d.play : []).map(id => (own(lessons, id) && isObj(lessons[id]) ? lessons[id].data : null)).filter((x, i) => isObj(x) && x.id === d.play[i] && Array.isArray(x.items) && x.items.length); if (!items.length) return;
+    root.BUSTAN_PLAY = { subject, items, open: d.open || null }; if (!SELF || !document.head) return;
+    const s = document.createElement('script'), u = new URL('live-play.js', SELF); u.search = new URL(SELF).search; s.src = u.href; document.head.appendChild(s);
   }
 
   root.BUSTAN_LIVE = (...a) => { try { apply(...a); } catch (e) {} };

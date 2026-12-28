@@ -226,6 +226,9 @@ class LiveContent
                 }
             }
             $before = self::signature($tree);
+            // Labs and adventures are not in this list, and are hidden on their own (hidePlay).
+            $ids = DB::table('content_lessons')->where('subject_key', $key)->where('hidden', true)->get(['local_id', 'kind'])->filter(fn ($l) => MadeLessons::isPlay($l->kind))->pluck('local_id')->all();
+            $want['hidden_lessons'] = array_merge($want['hidden_lessons'], $ids);
             $hide = fn (string $table, array $ids) => [
                 DB::table($table)->where('subject_key', $key)->where('hidden', true)->whereNotIn('local_id', $ids)->update(['hidden' => false, 'updated_at' => now()]),
                 DB::table($table)->where('subject_key', $key)->where('hidden', false)->whereIn('local_id', $ids)->update(['hidden' => true, 'updated_at' => now()]),
@@ -284,7 +287,7 @@ class LiveContent
                 $v = DB::table('content_versions')->where('id', $version)->first(['payload', 'attached']);
                 $need = MadeLessons::missing(LessonForm::lesson($v->payload, $v->attached, $l->kind, $l->key), (string) DB::table('content_subjects')->where('key', $key)->value('shape'));
                 if ($need) {
-                    throw new RuntimeException('لم يُنشر الدرس بعد. ينقصه: '.implode('، ', $need).'.');
+                    throw new RuntimeException('لم يُنشر بعد. ينقصه: '.implode('، ', $need).'.');
                 }
             }
             DB::table('content_versions')->where('id', $l->live_version_id)->update(['state' => 'archived', 'updated_at' => now()]);
@@ -312,15 +315,35 @@ class LiveContent
         });
     }
 
+    /** Takes a published lab or adventure away from the children, or gives it back. */
+    public static function hidePlay(string $key, string $id, bool $hidden, ?int $user = null): ?int
+    {
+        return self::change($key, null, function () use ($key, $id, $hidden, $user) {
+            $l = DB::table('content_lessons')->where('key', $key.'/'.$id)->whereNull('removed_at')->first(['key', 'kind', 'hidden', 'live_version_id']);
+            if (! $l || ! MadeLessons::isPlay($l->kind) || $l->live_version_id === null) {
+                throw new RuntimeException('هذا النشاط غير منشور الآن. أعد فتح الصفحة.');
+            }
+            if ((bool) $l->hidden === $hidden) {
+                return null;
+            }
+            DB::table('content_lessons')->where('key', $l->key)->update(['hidden' => $hidden, 'updated_at' => now()]);
+
+            return self::release($key, $user);
+        });
+    }
+
     /** The published file as it would be with this version of the lesson, which is shown even if it is hidden. Nothing is saved. */
     public static function preview(string $key, string $lesson, int $version): string
     {
-        $l = DB::table('content_lessons as l')->leftJoin('content_units as u', 'u.id', '=', 'l.unit_id')->where('l.key', $key.'/'.$lesson)->first(['l.site_version_id', 'l.made', 'u.local_id as unit', 'u.title', 'u.part', 'u.made as unit_made']);
+        $l = DB::table('content_lessons as l')->leftJoin('content_units as u', 'u.id', '=', 'l.unit_id')->where('l.key', $key.'/'.$lesson)->first(['l.site_version_id', 'l.made', 'l.kind', 'u.local_id as unit', 'u.title', 'u.part', 'u.made as unit_made']);
         $r = self::active($key);
         $m = $r ? self::json($r->manifest) : ['hidden' => ['units' => [], 'lessons' => []], 'order' => [], 'lessons' => []];
         $m['hidden'] = ['units' => array_values(array_diff($m['hidden']['units'], [$l->unit])), 'lessons' => array_values(array_diff($m['hidden']['lessons'], [$lesson]))];
         $m['lessons'] = array_filter([$lesson => $version === (int) $l->site_version_id && ! $l->made ? null : $version] + $m['lessons']);
-        if ($l->made) {
+        if (MadeLessons::isPlay($l->kind)) {
+            $m['play'] = array_values(array_unique([...$m['play'] ?? [], $lesson]));
+            $m['open'] = $lesson;
+        } elseif ($l->made) {
             $m['made'] = ($m['made'] ?? []) + [$lesson => $l->unit];
             $m['units'] = ($m['units'] ?? []) + ($l->unit_made ? [$l->unit => ['title' => $l->title, 'part' => (string) $l->part]] : []);
         }
@@ -443,12 +466,19 @@ class LiveContent
                 array_push($m['free'], ...$u['free']);
             }
         }
+        foreach (DB::table('content_lessons')->where('subject_key', $key)->where('made', true)->whereNull('removed_at')->whereNotNull('live_version_id')->orderBy('sort')->get(['local_id', 'kind', 'hidden']) as $l) {
+            if (MadeLessons::isPlay($l->kind)) {
+                $m['play'][] = $l->local_id;
+                $l->hidden && $m['hidden']['lessons'][] = $l->local_id;
+            }
+        }
         if (! $seen || min($seen) < 1) {
             throw new RuntimeException('لا يمكن إخفاء كل دروس جزء كامل. أبقِ درسًا واحدًا ظاهرًا على الأقل في كل جزء.');
         }
         $no = 1 + (int) DB::table('content_releases')->where('subject_key', $key)->max('no');
         $body = self::body($key, $no, $m);
-        $bits = array_filter(['وحدات مخفية: ' => count($m['hidden']['units']), 'دروس مخفية: ' => count($m['off']), 'دروس مضافة: ' => count($m['made']), 'دروس معدّلة: ' => count($m['lessons']) - count($m['made'])]);
+        $bits = array_filter(['وحدات مخفية: ' => count($m['hidden']['units']), 'دروس مخفية: ' => count($m['off']), 'دروس مضافة: ' => count($m['made']), 'دروس معدّلة: ' => count($m['lessons']) - count($m['made']) - count($m['play'] ?? []),
+            'مختبرات ومغامرات مضافة: ' => count(array_diff($m['play'] ?? [], $m['hidden']['lessons']))]);
         $note = implode('، ', [...array_map(fn ($t, $n) => $t.$n, array_keys($bits), $bits), ...($m['order'] ? ['ترتيب معدّل'] : [])]) ?: 'دروس الموقع كما هي';
         $id = DB::table('content_releases')->insertGetId(['subject_key' => $key, 'no' => $no, 'manifest' => json_encode($m, JSON_UNESCAPED_UNICODE), 'body' => $body,
             'file_hash' => hash('sha256', $body), 'note' => $note, 'created_by' => $user, 'created_at' => now(), 'updated_at' => now()]);
@@ -467,7 +497,8 @@ class LiveContent
     private static function body(string $key, int $no, array $m): string
     {
         $lessons = [];
-        foreach ($m['lessons'] as $id => $version) {
+        $play = array_values(array_diff($m['play'] ?? [], $m['hidden']['lessons']));
+        foreach (array_diff_key($m['lessons'], array_flip(array_diff($m['play'] ?? [], $play))) as $id => $version) {
             $v = DB::table('content_versions')->where('id', $version)->where('lesson_key', $key.'/'.$id)->first(['payload', 'attached', 'payload_hash']);
             $site = DB::table('content_versions as v')->join('content_lessons as l', 'l.site_version_id', '=', 'v.id')->join('content_subjects as s', 's.key', '=', 'l.subject_key')->where('l.key', $key.'/'.$id)->first(['v.payload', 'v.attached', 'l.kind', 'l.made', 's.shape']);
             if (! $v || ! $site || ! hash_equals($v->payload_hash, hash('sha256', $v->payload."\n".$v->attached)) || ! self::fits(json_decode($v->payload), json_decode($site->payload))) {
@@ -482,7 +513,7 @@ class LiveContent
             $lessons[] = self::enc((string) $id).':{"data":'.($site->made ? MadeLessons::lean($v->payload, $site->shape) : $v->payload).$bank.$more.'}';
         }
         $made = empty($m['made']) ? '' : ',"added":'.self::enc(['units' => array_map(fn ($id, $u) => ['id' => (string) $id] + $u, array_keys($m['units'] ?? []), $m['units'] ?? []), 'lessons' => $m['made']]);
-        $json = '{"lessons":{'.implode(',', $lessons).'},"order":'.self::enc((object) $m['order']).',"hidden":'.self::enc($m['hidden']).$made.'}';
+        $json = '{"lessons":{'.implode(',', $lessons).'},"order":'.self::enc((object) $m['order']).',"hidden":'.self::enc($m['hidden']).$made.($play ? ',"play":'.self::enc($play) : '').(isset($m['open']) ? ',"open":'.self::enc($m['open']) : '').'}';
 
         return "/* Written by the admin panel (LiveContent.php). Deleting this file brings the site's own lessons back. */\n"
             .'window.BUSTAN_LIVE&&BUSTAN_LIVE('.self::enc($key).','.$no.',"'.self::hash($json).'",'.json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR).");\n";
@@ -496,7 +527,7 @@ class LiveContent
             $m = self::json($r->manifest);
             $tree = empty($m['order']) && empty($m['made']) ? [] : self::tree($r->subject_key);
             $row = array_filter(['off' => $m['off'] ?? [], 'add' => empty($m['made']) ? [] : self::additions($tree), 'order' => empty($m['order']) ? [] : array_map('strval', array_merge(...array_values(array_map(fn ($u) => array_keys($u['lessons']), $tree)))),
-                'titles' => array_filter(array_map(fn ($v) => self::title($v), array_diff_key($m['lessons'] ?? [], $m['made'] ?? [])))]);
+                'titles' => array_filter(array_map(fn ($v) => self::title($v), array_diff_key($m['lessons'] ?? [], $m['made'] ?? [], array_flip($m['play'] ?? []))))]);
             if ($row) {
                 $all[$r->subject_key] = $row;
             }

@@ -149,6 +149,7 @@ class LessonDrafts
         $id = $lesson->local_id;
 
         return match (true) {
+            MadeLessons::isPlay($lesson->kind) => str_starts_with($lesson->kind, 'lab') ? '#/lab' : '#/play',
             $lesson->shape === 'G1_COURSE' => '#/home?l='.rawurlencode($id),
             $lesson->shape === 'G3' && $lesson->kind === 'basic' => '#/b/'.$id,
             $lesson->shape === 'CURR' => '#/lesson/'.$id,

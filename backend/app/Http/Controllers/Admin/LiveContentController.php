@@ -12,6 +12,7 @@ use App\Support\SchoolTasks;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -29,8 +30,8 @@ class LiveContentController extends Controller
 
         return view('manage.lessons', [
             'key' => $key, 'ready' => $ready, 'tree' => LiveContent::tree($key), 'active' => $active, 'status' => LiveContent::status($key), 'homework' => $this->homework($key),
-            'pending' => MadeLessons::pending($key), 'made' => MadeLessons::units($key),
-            'basics' => DB::table('content_lessons')->where('subject_key', $key)->whereNull('unit_id')->whereNull('removed_at')->orderBy('sort')->get(['local_id', 'title', 'site_version_id', 'live_version_id', 'draft_version_id']),
+            'pending' => MadeLessons::pending($key), 'made' => MadeLessons::units($key), 'plays' => MadeLessons::plays($key),
+            'basics' => DB::table('content_lessons')->where('subject_key', $key)->where('made', false)->whereNull('unit_id')->whereNull('removed_at')->orderBy('sort')->get(['local_id', 'title', 'site_version_id', 'live_version_id', 'draft_version_id']),
             'releases' => DB::table('content_releases as r')->leftJoin('users as u', 'u.id', '=', 'r.created_by')->where('r.subject_key', $key)->orderByDesc('r.no')
                 ->limit(30)->get(['r.id', 'r.no', 'r.note', 'r.active', 'r.created_at', 'r.activated_at', 'u.name']),
         ]);
@@ -57,6 +58,36 @@ class LiveContentController extends Controller
         ActivityLog::record('content.create', $subject, 'الدرس '.$id);
 
         return redirect()->route('manage.lessons.edit', [$subject, $id])->with('status', 'أُضيف الدرس مسودةً فارغة. املأه واحفظه وجرّبه، ولا يراه الأطفال حتى تنشره.');
+    }
+
+    /** The form for a new lab or adventure. */
+    public function addPlay(string $subject): View
+    {
+        abort_unless(in_array($subject, LiveContent::READY, true) && DB::table('content_subjects')->where('key', $subject)->whereNull('removed_at')->exists(), 404);
+
+        return view('manage.play-add', ['key' => $subject]);
+    }
+
+    public function createPlay(Request $request, string $subject): RedirectResponse
+    {
+        $d = $request->validate(['place' => ['required', Rule::in(array_keys(MadeLessons::PLACES))], 'play' => ['required', Rule::in(array_keys(MadeLessons::PLAYS))], 'title' => ['required', 'string', 'max:80', 'not_regex:/[<>]/']],
+            ['title.required' => 'اكتب العنوان.', 'title.max' => 'العنوان طويل: الحد 80 حرفًا.', 'not_regex' => 'اكتب العنوان بلا إشارتي < و>.', 'place.*' => 'اختر أين يظهر.', 'play.*' => 'اختر النوع.']);
+        try {
+            $id = MadeLessons::createPlay($subject, $d['place'], $d['play'], $d['title'], $request->user()->id);
+        } catch (RuntimeException $e) {
+            return $this->sorry($e, redirect()->route('manage.lessons.play-add', $subject)->withInput());
+        }
+        ActivityLog::record('content.create', $subject, MadeLessons::PLACES[$d['place']].' '.$id);
+
+        return redirect()->route('manage.lessons.edit', [$subject, $id])->with('status', 'أُضيف مسودةً فارغة. املأه واحفظه وجرّبه، ولا يراه الأطفال حتى تنشره.');
+    }
+
+    public function hidePlay(Request $request, string $subject, string $lesson): RedirectResponse
+    {
+        $hide = $request->validate(['hide' => ['required', 'boolean']])['hide'];
+
+        return $this->run($subject, 'content.publish', fn () => LiveContent::hidePlay($subject, $lesson, (bool) $hide, $request->user()->id),
+            fn ($no) => ($hide ? 'اختفى عن الأطفال' : 'عاد ظاهرًا للأطفال').' في الإصدار '.Ar::num($no).'.', 'لم يتغيّر شيء.');
     }
 
     public function rename(Request $request, string $subject, string $unit): RedirectResponse

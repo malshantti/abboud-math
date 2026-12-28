@@ -127,7 +127,7 @@ class LessonEditorController extends Controller
         }
         ActivityLog::record('content.publish', $subject, 'الدرس '.$lesson.'، الإصدار '.$no);
 
-        return $to->with('status', 'نُشر الدرس في الإصدار '.Ar::num($no).($l->hidden || $l->unit_hidden ? '. لكنه مخفي الآن، فلا يراه الأطفال حتى تظهره.' : '. يظهر عند الأطفال عند فتح المادة من جديد.'));
+        return $to->with('status', (MadeLessons::isPlay($l->kind) ? 'نُشر في الإصدار ' : 'نُشر الدرس في الإصدار ').Ar::num($no).($l->hidden || $l->unit_hidden ? '. لكنه مخفي الآن، فلا يراه الأطفال حتى تظهره.' : '. يظهر عند الأطفال عند فتح المادة من جديد.'));
     }
 
     /** «جرّب كطالب»: the subject's page with this version in it. */
