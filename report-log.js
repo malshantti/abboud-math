@@ -58,9 +58,12 @@ let pressed=null,pressedAt=0;const seen=new WeakSet();
 // زر «تحقّق/متابعة» (اختر ثم تحقّق): لا يصير هو المضغوط؛ الاختيار السابق يبقى، ويُمدَّد وقته حتى يأخذ الصنف ok أو bad.
 const isCheck=b=>b.id==='chk'||b.id==='check'||!!(b.closest&&b.closest('.checkbar,.check-bar,.actions-check'))||/^\s*(تحقّق|تحقق|تأكّد)\s*$/.test(b.textContent||'');
 addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('button,[role=button]');if(!b)return;if(isCheck(b)){if(pressed)pressedAt=Date.now();return}pressed=b;pressedAt=Date.now()},true);
+// يخبر answers.js بكل إجابة، ومنها المحاولة الأولى الخاطئة في اختبارات «فكّر مرة أخرى» (الصنف tried) التي لا تدخل عدّادات هذا السجلّ.
+const told=new WeakSet();
+function tell(b,ok,o){if(told.has(b))return;told.add(b);try{dispatchEvent(new CustomEvent('bustan:answer',{detail:{ok,l:o.l||lesson(),q:o.q||'',seen:o.q?'':question(b),a:o.a||label(b),c:o.c||''}}))}catch(e){}}
 // o (اختياري): {l: الدرس, q: السؤال, c: الإجابة الصحيحة} لمحرّكات تمرّر بياناتها مباشرة (مثل محرّك الصفين ١ و٢).
 function record(b,ok,o){
- o=o||{};if(seen.has(b))return;seen.add(b);
+ o=o||{};if(seen.has(b))return;seen.add(b);tell(b,ok,o);
  const l=o.l?clip(o.l,60):lesson(),q=o.q?clip(o.q):question(b),a=o.a?clip(o.a,80):label(b),now=Date.now();
  const d=day();edit(s=>{s.n++;if(ok)s.ok++;const dn=s.dn||(s.dn={}),y=dn[d]||(dn[d]=[0,0]);y[0]++;if(ok)y[1]++;const x=s.lessons[l]||(s.lessons[l]={ms:0,n:0,ok:0});x.n++;if(ok)x.ok++;x.last=now;
   if(!ok){const w={l,q,a,t:now};if(o.c)w.c=clip(o.c,80);s.wrong.push(w)}});
@@ -70,7 +73,8 @@ function record(b,ok,o){
 }
 new MutationObserver(list=>{
  for(const r of list){const b=r.target;if(b!==pressed||Date.now()-pressedAt>2000)continue;
-  if(b.classList.contains('ok'))record(b,true);else if(b.classList.contains('bad'))record(b,false)}
+  if(b.classList.contains('ok'))record(b,true);else if(b.classList.contains('bad'))record(b,false);
+  else if(b.classList.contains('tried'))tell(b,false,{})}
 }).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['class']});
 window.BUSTAN_REPORT={KEY,subject:subj,flush,record};
 })();

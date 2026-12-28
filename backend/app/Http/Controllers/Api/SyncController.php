@@ -8,6 +8,7 @@ use App\Models\Setting;
 use App\Models\Student;
 use App\Models\StudentProgressHistory;
 use App\Support\Access;
+use App\Support\Answers;
 use App\Support\Ar;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -188,6 +189,22 @@ class SyncController extends Controller
         ActivityLog::record('progress.import', $student->name, Ar::num(count($request->input('items', []))).' مفتاح');
 
         return response()->json(['student' => $student->toApi(), 'items' => $items, 'rejected' => $rejected, 'imported' => true]);
+    }
+
+    /** POST students/{student}/answers — a batch of answers.js. Sending the same batch again counts nothing twice. */
+    public function answers(Request $request, Student $student): JsonResponse
+    {
+        $this->own($request, $student);
+        if (! Answers::on()) {
+            return response()->json(['ok' => true, 'off' => true, 'saved' => 0]);
+        }
+        $items = $request->validate(['items' => ['present', 'array', 'max:'.Answers::BATCH]])['items'];
+        $codes = []; // one page sends one subject: the subscription is looked up once
+        $items = array_filter($items, fn ($i) => is_array($i) && is_string($c = $i['g'] ?? null) && preg_match('/^g\d+-[a-z]+$/', $c) && ($codes[$c] ??= $this->entitled($student, $c)));
+        $saved = $items ? Answers::store($student, $items) : 0;
+        Answers::rollIfLate();
+
+        return response()->json(['ok' => true, 'saved' => $saved]);
     }
 
     /** Subject code (e.g. g6-math) a progress key belongs to, or null for shared settings keys. */
