@@ -71,9 +71,17 @@ class LessonEditorTest extends TestCase
         DB::table('content_lessons')->where('key', "$key/$id")->update(['site_version_id' => $v, 'live_version_id' => $v]);
     }
 
+    /** Lessons that were added in the test, by subject: the helpers below then speak of them. */
+    private array $added = [];
+
+    private function id(string $key): string
+    {
+        return $this->added[$key] ?? self::LESSONS[$key][2];
+    }
+
     private function find(string $key): object
     {
-        return LessonDrafts::find($key, self::LESSONS[$key][2]);
+        return LessonDrafts::find($key, $this->id($key));
     }
 
     /** The form as the page has it now. */
@@ -90,7 +98,7 @@ class LessonEditorTest extends TestCase
 
     private function url(string $key, string $more = ''): string
     {
-        return "/admin/manage/lessons/$key/edit/".self::LESSONS[$key][2].$more;
+        return "/admin/manage/lessons/$key/edit/".$this->id($key).$more;
     }
 
     /** Saves the form after $change. */
@@ -123,7 +131,7 @@ class LessonEditorTest extends TestCase
         $this->assertSame(1, preg_match('/^window\.BUSTAN_LIVE&&BUSTAN_LIVE\("[^"]+",\d+,"([^"]+)",(".*")\);$/mu', file_get_contents($f), $m));
         $this->assertSame($m[1], LiveContent::hash(json_decode($m[2])));
 
-        return json_decode(json_decode($m[2]))->lessons->{self::LESSONS[$key][2]} ?? null;
+        return json_decode(json_decode($m[2]))->lessons->{$this->id($key)} ?? null;
     }
 
     public static function edits(): array
@@ -551,5 +559,212 @@ class LessonEditorTest extends TestCase
         $first = DB::table('content_releases')->where('subject_key', 'g4-science')->where('no', 1)->value('id');
         $this->post("/admin/manage/lessons/g4-science/releases/$first", ['seen' => LiveContent::active('g4-science')->id])->assertSessionHasNoErrors();
         $this->assertSame([$draft, null], [(int) $this->find('g4-science')->draft_version_id, $this->live('g4-science')]);
+    }
+
+    // ———— Lessons and units that the admin adds (MadeLessons.php) ————
+
+    /** Adds a lesson; the helpers speak of it from then on. */
+    private function add(string $key, array $want): string
+    {
+        $r = $this->actingAs($this->admin)->post("/admin/manage/lessons/$key/add", $want + ['title' => 'درس جديد'])->assertSessionHasNoErrors();
+
+        return $this->added[$key] = substr((string) strrchr((string) $r->headers->get('Location'), '/'), 1);
+    }
+
+    /** Items of a list as the editor sends new ones. */
+    private static function rows(array ...$v): array
+    {
+        return array_map(fn ($x) => ['i' => null, 'v' => count($x) === 1 && isset($x[0]) ? $x[0] : $x], $v);
+    }
+
+    private static function asks(int $n, string $q = 'q', string $ex = 'ex'): array
+    {
+        return self::rows(...array_map(fn ($i) => [$q => "كم $i + ١؟", '*' => ['o' => [['i' => null, 'v' => "جواب $i"], ['i' => null, 'v' => 'غيره']], 'a' => 0], $ex => "شرح $i"], range(1, $n)));
+    }
+
+    public static function additions(): array
+    {
+        return [
+            'grades 1 and 2' => ['g1-math', ['unit' => 'U1'], 'x1', 'ثلاثة أسئلة', function (&$f) {
+                $f['goal'] = 'أعدّ';
+                $f['steps'] = self::rows(['text' => 'نعدّ معًا.', 'scene' => ['d' => null, 'f' => '', 'alt' => '']]);
+                $f['tasks'] = self::asks(3, 'prompt', 'explain');
+            }, fn ($t, $p) => $t->assertSame(['x1', 'نعدّ معًا.', 3, 'جواب 1', false, false], [$p->id, $p->steps[0]->text, count($p->tasks), $p->tasks[0]->choices[0]->label, isset($p->hint), isset($p->homeActivity)])],
+            'grade 3, a new unit' => ['g3-math', ['unit' => '', 'part' => '1', 'unit_title' => 'وحدة  جديدة '], 'x1', 'خمسة أسئلة', function (&$f) {
+                $f['goals'] = self::rows(['أجمع']);
+                $f['steps'] = self::rows(['h' => 'نجمع', 'b' => '<p>شرح <b>جديد</b></p>', 'ck' => null]);
+                unset($f['steps'][0]['v']['ck']);
+                $f['qs'] = self::asks(5);
+            }, fn ($t, $p) => $t->assertSame(['x1', '<p>شرح <b>جديد</b></p>', 5, false], [$p->id, $p->steps[0]->b, count($p->qs), isset($p->pg)])],
+            'grades 4, 5 and 7' => ['g4-science', ['unit' => 'U1'], 'U1Lx1', 'خمسة أسئلة', function (&$f) {
+                $f['pg'] = 1012;
+                $f['pts'] = self::rows(['فكرة']);
+                $f['@bank'] = self::asks(5);
+            }, fn ($t, $p) => $t->assertSame(['U1Lx1', 1012, ['فكرة'], false], [$p->id, $p->pg, $p->pts, isset($p->bmc)])],
+            'a section of Arabic' => ['g6-arabic', ['unit' => '', 'part' => '1', 'unit_title' => 'وحدة جديدة', 'section' => 'poem'], 'P1Ux1:poem', 'أربعة أبيات', function (&$f) {
+                $f['section.verses'] = self::rows(['ص1', 'ع1'], ['ص2', 'ع2'], ['ص3', 'ع3'], ['ص4', 'ع4']);
+            }, fn ($t, $p) => $t->assertSame(['درس جديد', ['ص1', 'ع1'], false], [$p->section->t, $p->section->verses[0], isset($p->section->lines)])],
+            'math of grades 6 and 8' => ['g6-math', ['unit' => '', 'part' => '1', 'unit_title' => 'وحدة جديدة'], '1-x1-x1', 'خمسة أسئلة', function (&$f) {
+                $f['item.page'] = 40;
+                $f['item.skills'] = self::rows(['text' => 'أقسم']);
+                $f['content.t'] = 'الفكرة';
+                $f['content.ex'] = self::rows(['٦ ÷ ٢', '٣']);
+                $f['@bank'] = self::asks(5);
+            }, fn ($t, $p) => $t->assertSame(['1-x1-x1', '1-x1-x1-k1', '40', ['٦ ÷ ٢', '٣'], false], [$p->item->id, $p->item->skills[0]->id, $p->content->pg, $p->content->ex[0], isset($p->content->act)])],
+            'English of grades 6 and 8' => ['g6-english', ['part' => '1', 'title' => 'At the market'], 'Ux1', 'ست كلمات', function (&$f) {
+                $f['unit.vocab'] = self::rows(...array_map(fn ($i) => ['en' => "word$i", 'ar' => "كلمة $i", 'ex' => $i === 1 ? 'I see word1.' : ''], range(1, 6)));
+                $f['unit.sentences'] = self::rows(['en' => 'One is here.'], ['en' => 'Two is here.'], ['en' => 'Three is here.']);
+                $f['unit.grammar'] = self::rows(['title' => 'Is', 'ar' => 'شرح', 'examples' => self::rows(['This is a book.'])]);
+            }, function ($t, $p) {
+                $t->assertSame(['Ux1', 2, 'word1', 'كلمة 1', 'One is here.', ['Is']], [$p->unit->id, $p->unit->n, $p->content->vocabulary[0]->word, $p->content->vocabulary[0]->arabic, $p->content->sentences[0], $p->content->grammar_en]);
+                $t->assertSame(['meaning_mcq' => 6, 'gap_fill' => 1, 'grammar_reorder' => 1], array_count_values(array_column($p->content->seeds, 'type')));
+                $t->assertCount(3, array_unique($p->content->seeds[0]->distractors));
+            }],
+        ];
+    }
+
+    /** What the page gets for the whole subject. */
+    private function published(string $key): ?object
+    {
+        preg_match('/,"[^"]+",(".*")\);$/mu', (string) @file_get_contents($this->root.'/'.LiveContent::path($key)), $m);
+
+        return $m ? json_decode(json_decode($m[1])) : null;
+    }
+
+    private function home(string $key): ?object
+    {
+        preg_match('/,(".*")\);$/mu', (string) @file_get_contents($this->root.'/'.LiveContent::INDEX), $m);
+
+        return $m ? (json_decode(json_decode($m[1]))->$key ?? null) : null;
+    }
+
+    #[DataProvider('additions')]
+    public function test_a_lesson_is_added_to_every_shape_and_taken_back(string $key, array $want, string $id, string $missing, callable $fill, callable $check): void
+    {
+        $this->actingAs($this->admin)->get("/admin/manage/lessons/$key/add")->assertOk()->assertSee('name="title"', false);
+        $this->assertSame($id, $this->add($key, $want));
+        $page = '/admin/manage/lessons?subject='.$key;
+        $total = LiveContent::total('bustan_'.str_replace('-', '_', $key).'_v1', 10);
+
+        // Children see nothing of it, and neither do the totals; the admin sees what it still needs.
+        $this->assertFileDoesNotExist($this->root.'/'.LiveContent::path($key));
+        $this->assertCount(2, LiveContent::tree($key));
+        $this->get($page)->assertOk()->assertSee('جديد لم يُنشر')->assertSee(route('manage.lessons.edit', [$key, $id]));
+        $this->get($this->url($key))->assertOk()->assertSee('درس مضاف')->assertSee('قبل النشر')->assertSee($missing);
+        $empty = LessonDrafts::current($this->find($key));
+        $this->post($this->url($key, '/publish'), ['version' => $empty])->assertSessionHasErrors();
+        $this->assertStringContainsString($missing, session('errors')->first());
+        $this->assertNull($this->find($key)->live_version_id);
+
+        // Half of it can be saved and finished later.
+        $r = $this->save($key, $fill)->assertOk()->assertJson(['missing' => [], 'changes' => null]);
+        $check($this, json_decode(\App\Support\MadeLessons::lean(json_encode($this->stored($key), JSON_UNESCAPED_UNICODE), $this->find($key)->shape)));
+        $this->save($key, fn () => null)->assertOk()->assertJson(['version' => $r->json('version')]);
+        $this->assertFileDoesNotExist($this->root.'/'.LiveContent::path($key));
+
+        // Tried as a student before it is published.
+        File::makeDirectory($this->root.'/'.str_replace('-', '/', $key), 0755, true, true);
+        file_put_contents($this->root.'/'.str_replace('-', '/', $key).'/index.html', '<!doctype html><html><head></head><body></body></html>');
+        $js = $this->get('/admin/manage/try/'.$r->json('version').'/content-live/'.$key.'/current.js')->assertOk()->getContent();
+        $this->assertStringContainsString('added', $js);
+        $this->assertFileDoesNotExist($this->root.'/'.LiveContent::path($key));
+
+        $this->post($this->url($key, '/publish'), ['version' => $r->json('version')])->assertRedirect()->assertSessionHasNoErrors();
+        $check($this, $this->live($key)->data);
+        $new = ($want['unit'] ?? '') === '';
+        $unit = DB::table('content_units as u')->join('content_lessons as l', 'l.unit_id', '=', 'u.id')->where('l.key', "$key/$id")->first(['u.local_id', 'u.title']);
+        $made = $this->published($key)->added;
+        $this->assertSame([$id => $unit->local_id], (array) $made->lessons);
+        $name = $key === 'g6-english' ? 'At the market' : 'وحدة جديدة';
+        $this->assertEquals($new ? [(object) ['id' => $unit->local_id, 'title' => $name, 'part' => '1']] : [], $made->units);
+        $order = array_merge(...array_values(array_map(fn ($u) => array_keys($u['lessons']), LiveContent::tree($key))));
+        $before = $new ? 'other' : self::LESSONS[$key][2];
+        $this->assertSame($new ? [self::LESSONS[$key][2], 'other', $id] : [self::LESSONS[$key][2], $id, 'other'], array_map('strval', $order));
+        $title = $want['title'] ?? ($key === 'g6-arabic' ? 'النص الشعري' : 'درس جديد');
+        $this->assertEquals([[$id, $title, $before, $new ? null : self::LESSONS[$key][2], $new ? $name : 'الوحدة']], $this->home($key)->add);
+        $total === null || $this->assertSame($total + 1, LiveContent::total('bustan_'.str_replace('-', '_', $key).'_v1', 10));
+        $this->get($page)->assertOk()->assertDontSee('جديد لم يُنشر')->assertSee($new ? 'مضافة' : 'مضاف');
+        $this->post("/admin/manage/lessons/$key/discard/$id")->assertSessionHasErrors('lessons');
+        $this->assertNotNull($this->find($key)->live_version_id);
+
+        // Hidden and shown again like any other lesson.
+        $draft = $this->save($key, fn (&$f) => $f[array_key_first($f)] = 'New title')->assertOk()->json('version');
+        $this->post($this->url($key, '/publish'), ['version' => $draft])->assertSessionHasNoErrors();
+        $this->assertSame($key === 'g6-arabic' ? 'النص الشعري' : 'New title', $this->home($key)->add[0][1]);
+        $this->get($page)->assertSee(($key === 'g6-arabic' ? 'النص الشعري: ' : '').'New title');
+
+        // The first release of it, then the site's own lessons: children stop seeing it, and it stays with the admin.
+        $first = DB::table('content_releases')->where('subject_key', $key)->orderBy('id')->value('id');
+        $this->post("/admin/manage/lessons/$key/releases/$first", ['seen' => LiveContent::active($key)->id])->assertSessionHasNoErrors();
+        $check($this, $this->live($key)->data);
+        $this->post("/admin/manage/lessons/$key/original", ['seen' => LiveContent::active($key)->id])->assertSessionHasNoErrors();
+        $this->assertNull($this->live($key));
+        $this->assertCount(2, LiveContent::tree($key));
+        $this->get($page)->assertOk()->assertSee('جديد لم يُنشر');
+        $this->assertNotNull($this->find($key)->draft_version_id);
+        $this->post("/admin/manage/lessons/$key/discard/$id")->assertSessionHasErrors('lessons');
+        $this->post($this->url($key, '/publish'), ['version' => LessonDrafts::current($this->find($key))])->assertSessionHasNoErrors();
+        $this->assertNotNull($this->live($key));
+    }
+
+    public function test_an_added_lesson_that_was_never_published_can_be_thrown_away_and_its_id_is_not_used_again(): void
+    {
+        $this->assertSame('Ux1Lx1', $this->add('g4-science', ['unit' => '', 'part' => '1', 'unit_title' => 'وحدة']));
+        $this->assertSame('Ux1Lx2', $this->add('g4-science', ['unit' => 'Ux1']));
+        foreach (['Ux1Lx1', 'Ux1Lx2'] as $id) {
+            $this->post("/admin/manage/lessons/g4-science/discard/$id")->assertSessionHasNoErrors();
+        }
+        $this->assertSame([], \App\Support\MadeLessons::units('g4-science'));
+        $this->get('/admin/manage/lessons/g4-science/edit/Ux1Lx1')->assertNotFound();
+        $this->post('/admin/manage/lessons/g4-science/discard/U1L1')->assertSessionHasErrors('lessons');
+        $this->assertSame('Ux2Lx3', $this->add('g4-science', ['unit' => '', 'part' => '1', 'unit_title' => 'وحدة']));
+        $this->assertSame(['content.create' => 3, 'content.discard' => 2], ActivityLog::whereIn('action', ['content.create', 'content.discard'])->pluck('action')->countBy()->all());
+    }
+
+    public function test_what_cannot_be_added(): void
+    {
+        $this->actingAs($this->admin);
+        foreach ([['title' => ''], ['title' => 'x<b>'], ['title' => 'درس', 'unit' => 'U9'], ['title' => 'درس', 'unit' => '', 'part' => '7', 'unit_title' => 'و'], ['title' => 'درس', 'unit' => '', 'part' => '1', 'unit_title' => ' ']] as $want) {
+            $this->post('/admin/manage/lessons/g4-science/add', $want)->assertSessionHasErrors();
+        }
+        // The sections of a unit of the book are the book's; a section is there once.
+        $this->post('/admin/manage/lessons/g6-arabic/add', ['title' => 'درس', 'unit' => 'P1U1', 'section' => 'poem'])->assertSessionHasErrors();
+        $this->post('/admin/manage/lessons/g6-arabic/add', ['title' => 'درس', 'unit' => '', 'part' => '1', 'unit_title' => 'و', 'section' => 'zz'])->assertSessionHasErrors();
+        $this->add('g6-arabic', ['unit' => '', 'part' => '1', 'unit_title' => 'و', 'section' => 'poem']);
+        $this->post('/admin/manage/lessons/g6-arabic/add', ['title' => 'درس', 'unit' => 'P1Ux1', 'section' => 'poem'])->assertSessionHasErrors();
+        $this->post('/admin/manage/lessons/g9-x/add', ['title' => 'درس'])->assertSessionHasErrors();
+        $this->assertSame(1, DB::table('content_lessons')->where('made', true)->count());
+    }
+
+    public function test_an_added_unit_gets_another_name_and_progress_counts_only_while_its_lesson_is_published(): void
+    {
+        $id = $this->add('g4-science', ['unit' => '', 'part' => '1', 'unit_title' => 'وحدة']);
+        $this->post('/admin/manage/lessons/g4-science/units/Ux1', ['title' => 'قبل النشر'])->assertSessionHasNoErrors();
+        $this->assertSame(0, DB::table('content_releases')->count(), 'nothing to tell children yet');
+        $done = ['done' => ['U1L1' => 90, $id => 80, 'T:Ux1' => 70]];
+        $this->assertSame(['U1L1' => 90], LiveContent::visible('bustan_g4_science_v1', $done)['done'] ?? null);
+        $r = $this->save('g4-science', function (&$f) {
+            $f['pts'] = self::rows(['فكرة']);
+            $f['@bank'] = self::asks(5);
+        })->assertOk();
+        $this->post($this->url('g4-science', '/publish'), ['version' => $r->json('version')])->assertSessionHasNoErrors();
+        $this->assertSame('قبل النشر', $this->published('g4-science')->added->units[0]->title);
+        $this->assertEquals($done, LiveContent::visible('bustan_g4_science_v1', $done));
+        $this->post('/admin/manage/lessons/g4-science/units/Ux1', ['title' => 'بعد النشر'])->assertSessionHasNoErrors();
+        $this->assertSame(['بعد النشر', 'بعد النشر'], [$this->published('g4-science')->added->units[0]->title, $this->home('g4-science')->add[0][4]]);
+        $this->post('/admin/manage/lessons/g4-science/units/U1', ['title' => 'وحدة الكتاب'])->assertSessionHasErrors('lessons');
+    }
+
+    public function test_a_reading_section_needs_words_that_the_page_can_ask_about(): void
+    {
+        $lesson = fn (array $voc) => (object) ['key' => 'g6-arabic/P1Ux1:read', 'kind' => 'section', 'bank' => null, 'data' => (object) ['section' => (object) ['t' => 'نص', 'paras' => ['فقرة'], 'voc' => $voc]]];
+        $good = [['حقل', 'أرض مزروعة'], ['نهر', 'مجرى ماء'], ['قمر', 'جرم في السماء'], ['بيت', 'مكان السكن']];
+        $this->assertSame([], \App\Support\MadeLessons::missing($lesson($good), 'UNITS'));
+        foreach ([['بيت٢', 'مكان السكن'], ['بيت', '(مكان)'], ['بيت', 'م'], ['حقل', 'معنى آخر'], ['بيت', str_repeat('مكان ', 20)]] as $bad) {
+            $this->assertCount(1, \App\Support\MadeLessons::missing($lesson([...array_slice($good, 0, 3), $bad]), 'UNITS'), $bad[0].' '.$bad[1]);
+        }
+        $poem = fn (array $lines) => (object) ['key' => 'g6-arabic/P1Ux1:poem', 'kind' => 'section', 'bank' => null, 'data' => (object) ['section' => (object) ['t' => 'نص', 'verses' => [], 'lines' => $lines, 'voc' => []]]];
+        $this->assertSame([], \App\Support\MadeLessons::missing($poem(array_fill(0, 6, 'سطر طويل من الشعر الحر')), 'UNITS'));
+        $this->assertCount(1, \App\Support\MadeLessons::missing($poem(array_fill(0, 6, 'قصير')), 'UNITS'));
     }
 }

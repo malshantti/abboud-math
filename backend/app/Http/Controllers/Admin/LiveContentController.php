@@ -7,6 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\SchoolHomework;
 use App\Support\Ar;
 use App\Support\LiveContent;
+use App\Support\MadeLessons;
 use App\Support\SchoolTasks;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use RuntimeException;
 
-/** «دروس الموقع» in the management panel (admins only): hide and order lessons, publish, and put an earlier release back. */
+/** «دروس الموقع» in the management panel (admins only): add, hide and order lessons, publish, and put an earlier release back. */
 class LiveContentController extends Controller
 {
     public function index(Request $request): View
@@ -28,10 +29,55 @@ class LiveContentController extends Controller
 
         return view('manage.lessons', [
             'key' => $key, 'ready' => $ready, 'tree' => LiveContent::tree($key), 'active' => $active, 'status' => LiveContent::status($key), 'homework' => $this->homework($key),
+            'pending' => MadeLessons::pending($key), 'made' => MadeLessons::units($key),
             'basics' => DB::table('content_lessons')->where('subject_key', $key)->whereNull('unit_id')->whereNull('removed_at')->orderBy('sort')->get(['local_id', 'title', 'site_version_id', 'live_version_id', 'draft_version_id']),
             'releases' => DB::table('content_releases as r')->leftJoin('users as u', 'u.id', '=', 'r.created_by')->where('r.subject_key', $key)->orderByDesc('r.no')
                 ->limit(30)->get(['r.id', 'r.no', 'r.note', 'r.active', 'r.created_at', 'r.activated_at', 'u.name']),
         ]);
+    }
+
+    /** The form for a new lesson. Nothing is made until it is sent. */
+    public function add(string $subject): View
+    {
+        abort_unless(in_array($subject, LiveContent::READY, true) && DB::table('content_subjects')->where('key', $subject)->whereNull('removed_at')->exists(), 404);
+
+        return view('manage.lesson-add', ['key' => $subject] + MadeLessons::places($subject));
+    }
+
+    public function create(Request $request, string $subject): RedirectResponse
+    {
+        $d = $request->validate(['title' => ['required', 'string', 'max:120', 'not_regex:/[<>]/'], 'unit' => ['nullable', 'string', 'max:80'], 'part' => ['nullable', 'string', 'max:120'],
+            'unit_title' => ['nullable', 'string', 'max:120', 'not_regex:/[<>]/'], 'section' => ['nullable', 'string', 'max:20']],
+            ['title.required' => 'اكتب العنوان.', 'title.max' => 'العنوان طويل: الحد 120 حرفًا.', 'unit_title.max' => 'اسم الوحدة طويل: الحد 120 حرفًا.', 'not_regex' => 'اكتب الاسم بلا الإشارتين < و>.']);
+        try {
+            $id = MadeLessons::create($subject, $d, $request->user()->id);
+        } catch (RuntimeException $e) {
+            return $this->sorry($e, redirect()->route('manage.lessons.add', $subject)->withInput());
+        }
+        ActivityLog::record('content.create', $subject, 'الدرس '.$id);
+
+        return redirect()->route('manage.lessons.edit', [$subject, $id])->with('status', 'أُضيف الدرس مسودةً فارغة. املأه واحفظه وجرّبه، ولا يراه الأطفال حتى تنشره.');
+    }
+
+    public function rename(Request $request, string $subject, string $unit): RedirectResponse
+    {
+        $title = MadeLessons::words($request->validate(['title' => ['required', 'string', 'max:120', 'not_regex:/[<>]/']], ['title.required' => 'اكتب اسم الوحدة.', 'title.max' => 'اسم الوحدة طويل: الحد 120 حرفًا.', 'not_regex' => 'اكتب الاسم بلا الإشارتين < و>.'])['title']);
+
+        return $this->run($subject, 'content.rename', fn () => LiveContent::rename($subject, $unit, $title, $request->user()->id),
+            fn ($no) => 'تغيّر اسم الوحدة في الإصدار '.Ar::num($no).'.', 'حُفظ اسم الوحدة.');
+    }
+
+    public function discard(string $subject, string $lesson): RedirectResponse
+    {
+        $to = redirect()->route('manage.lessons', ['subject' => $subject]);
+        try {
+            MadeLessons::discard($subject, $lesson);
+        } catch (RuntimeException $e) {
+            return $this->sorry($e, $to);
+        }
+        ActivityLog::record('content.discard', $subject, 'الدرس '.$lesson);
+
+        return $to->with('status', 'حُذفت المسودة. لم يرها أي طفل.');
     }
 
     public function publish(Request $request, string $subject): RedirectResponse
@@ -80,12 +126,7 @@ class LiveContentController extends Controller
         try {
             $no = $do();
         } catch (RuntimeException $e) {
-            // Our own messages are written for the admin; anything else is a fault and goes to the error page and the log.
-            if (get_class($e) !== RuntimeException::class) {
-                throw $e;
-            }
-
-            return $to->withErrors(['lessons' => $e->getMessage()]);
+            return $this->sorry($e, $to);
         }
         if ($no === null) {
             return $to->with('status', $nothing);
@@ -93,6 +134,16 @@ class LiveContentController extends Controller
         ActivityLog::record($action, $subject, 'الإصدار '.$no);
 
         return $to->with('status', $done($no));
+    }
+
+    /** Our own messages are written for the admin; anything else is a fault and goes to the error page and the log. */
+    private function sorry(RuntimeException $e, RedirectResponse $to): RedirectResponse
+    {
+        if (get_class($e) !== RuntimeException::class) {
+            throw $e;
+        }
+
+        return $to->withErrors(['lessons' => $e->getMessage()]);
     }
 
     /** Lesson id (or unit id, for a unit test) => homework still open on it, so that nobody hides a lesson a class is working on without knowing. */

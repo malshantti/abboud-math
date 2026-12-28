@@ -11,6 +11,7 @@ use App\Support\LessonMedia;
 use App\Support\LessonPreview;
 use App\Support\LessonSound;
 use App\Support\LiveContent;
+use App\Support\MadeLessons;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,7 +36,8 @@ class LessonEditorController extends Controller
 
         return view('manage.lesson-edit', [
             'l' => $l, 'v' => $v, 'subject' => $subject, 'title' => LiveContent::title($now) ?? $l->title,
-            'data' => ['version' => $now, 'draft' => (int) $l->draft_version_id, 'live' => (int) $l->live_version_id, 'sections' => LessonForm::model($content, $l->shape), 'changes' => $this->changes($l),
+            'missing' => $l->made && ! $l->live_version_id ? MadeLessons::missing($content, $l->shape) : [],
+            'data' => ['version' => $now, 'new' => $l->live_version_id === null, 'draft' => (int) $l->draft_version_id, 'live' => (int) $l->live_version_id, 'sections' => LessonForm::model($content, $l->shape), 'changes' => $this->changes($l),
                 'dir' => LessonMedia::dir($subject), 'name' => str_replace(['/', ':'], '-', $l->key), 'voice' => ($family = LessonSound::family($subject)) ? ['family' => $family, 'scripts' => LessonSound::scripts($subject), 'at' => (object) LessonSound::of($subject, $content, $site, $l->shape)] : null,
                 'urls' => ['save' => route('manage.lessons.save', [$subject, $lesson]), 'compare' => route('manage.lessons.compare', [$subject, $lesson]), 'media' => route('manage.lessons.media', [$subject, $lesson]), 'library' => route('manage.media.list'),
                     'try' => route('manage.lessons.try', ['version' => 0, 'path' => LessonPreview::dir($subject).LessonPreview::PAGE]), 'hash' => LessonDrafts::hash($l)]],
@@ -69,7 +71,8 @@ class LessonEditorController extends Controller
                 'changes' => LessonDrafts::diff($l, (int) $d['from'], $r['conflict'])]], 409);
         }
 
-        return response()->json(['version' => $r['version'], 'no' => Ar::num(LessonDrafts::version($l, $r['version'])->no), 'draft' => (int) $l->draft_version_id, 'title' => LiveContent::title($r['version']), 'changes' => $this->changes($l)]);
+        return response()->json(['version' => $r['version'], 'no' => Ar::num(LessonDrafts::version($l, $r['version'])->no), 'draft' => (int) $l->draft_version_id, 'title' => LiveContent::title($r['version']), 'changes' => $this->changes($l),
+            'missing' => $l->made && ! $l->live_version_id ? MadeLessons::missing(LessonDrafts::content($l, LessonDrafts::version($l, $r['version'])), $l->shape) : []]);
     }
 
     /** Keeps a picture or a recording for this lesson. It is in the lesson only after the lesson is saved with it. */
@@ -166,7 +169,7 @@ class LessonEditorController extends Controller
     /** What children will see change when the draft is published; null without a draft. */
     private function changes(object $l): ?array
     {
-        return $l->draft_version_id ? LessonDrafts::diff($l, (int) $l->live_version_id, (int) $l->draft_version_id) : null;
+        return $l->draft_version_id && $l->live_version_id ? LessonDrafts::diff($l, (int) $l->live_version_id, (int) $l->draft_version_id) : null;
     }
 
     /** Our own messages are written for the admin; anything else is a fault and goes to the error page and the log. */

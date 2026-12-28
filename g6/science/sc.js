@@ -4,9 +4,10 @@
 const A=window.APP,U=window.UNITS,C=window.CFG,G=C.grade,SG=window.SCG;
 const {esc,ic,pick,shuffle,rnd,S,R,quiz,fig}=A;
 const ORDN=['الأولى','الثّانية','الثّالثة','الرّابعة','الخامسة','السّادسة','السّابعة','الثّامنة'];
+const UNM=u=>u.made?'وحدة إضافية':'الوحدة '+ORDN[+u.id.slice(1)-1];
 const LES=[];U.forEach(u=>u.les.forEach((l,i)=>LES.push(Object.assign({u,i},l))));
 const les=id=>LES.find(l=>l.u.id+l.id.slice(2)===id||l.id===id);
-C.sections=()=>LES.map(l=>({key:l.id,name:'الوحدة '+ORDN[+l.u.id.slice(1)-1]+': '+l.t,href:'#/u/'+l.id}));
+C.sections=()=>LES.map(l=>({key:l.id,name:UNM(l.u)+': '+l.t,href:'#/u/'+l.id}));
 const strip=s=>String(s).replace(/[\u064B-\u0652\u0640]/g,'').trim();
 const conceptKey=s=>strip(s)==='الكورونا'?'الإكليل':strip(s);
 const terms=l=>[...new Map(l.terms.map(t=>[conceptKey(t[0]),t])).values()];
@@ -21,20 +22,20 @@ A.gen={termQs,factQs,numQs,lesQs,LES,terms,NUM};
 // ———— الرّحلة ————
 R.home=function(){let h='<div class="card hero"><img src="img/zaytoun-discovery-v2.webp" alt="زيتون يستكشف" width="92"><div><h1>'+C.title+'</h1><div class="mut">دروس كتاب «العلوم والحياة» بجزأيه، بأنشطته وأشكاله، مع محاكاة تفاعليّة لكلّ فكرة.</div></div></div>';
  [1,2].forEach(p=>{h+='<div class="part-h">الجزء '+(p===1?'الأوّل':'الثّاني')+'</div>';U.filter(u=>u.part===p).forEach((u,ui)=>{const d=u.les.filter(l=>(S.done[l.id]||0)>=70).length;
- h+='<div class="unit-band b'+(+u.id.slice(1)%4)+'"><div><small>الوحدة '+ORDN[+u.id.slice(1)-1]+' · '+d+'/'+u.les.length+'</small><b>'+esc(u.t)+'</b></div><a href="#/u/'+u.les[0].id+'">افتح</a></div><div class="path">';
+ h+='<div class="unit-band b'+((+u.id.slice(1)||0)%4)+'"><div><small>'+UNM(u)+' · '+d+'/'+u.les.length+'</small><b>'+esc(u.t)+'</b></div><a href="#/u/'+u.les[0].id+'">افتح</a></div><div class="path">';
  u.les.forEach(l=>{const sc=S.done[l.id];h+='<div class="node-w"><a class="node '+(sc>=70?'done':'')+'" href="#/u/'+l.id+'" aria-label="'+esc(l.t)+'">'+ic(sc>=70?'check':l.sim?'flask':'book')+'</a>'+esc(l.t)+'</div>'});
  h+='<div class="node-w"><a class="node '+((S.done['T:'+u.id]||0)>=70?'done':'')+'" href="#/test/'+u.id+'" style="border-radius:18px">'+ic('trophy')+'</a>اختبار الوحدة</div></div>'})});return h};
 R.u=function(id){const l=LES.find(x=>x.id===id);if(!l)return R.home();S.seen[id]=1;A.save();const u=l.u;
- let h='<div class="mut small"><a href="#/home">رحلتي</a> / الوحدة '+ORDN[+u.id.slice(1)-1]+': '+esc(u.t)+'</div><h2>'+esc(l.t)+'</h2><nav class="tabsec">'+u.les.map(x=>'<a href="#/u/'+x.id+'" class="'+(x.id===id?'on':'')+'">'+esc(x.t)+'</a>').join('')+'</nav>';
+ let h='<div class="mut small"><a href="#/home">رحلتي</a> / '+UNM(u)+': '+esc(u.t)+'</div><h2>'+esc(l.t)+'</h2><nav class="tabsec">'+u.les.map(x=>'<a href="#/u/'+x.id+'" class="'+(x.id===id?'on':'')+'">'+esc(x.t)+'</a>').join('')+'</nav>';
  h+='<div class="split"><div><div class="card"><b>الأفكار الرّئيسة</b><ul class="pts">'+l.pts.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul></div>'+
  '<div class="card"><b>المفاهيم</b><div class="voc">'+l.terms.map(t=>'<div><b style="font-family:Cairo;font-size:17px">'+esc(t[0])+'</b>'+esc(t[1])+'</div>').join('')+'</div></div>'+
  (linkedSim(l)?'<a class="tile c2" href="#/l/'+l.sim+'" style="margin:12px 0"><span class="ti">'+ic('lab')+'</span><b>جرّب في المختبر: '+(SIMN[linkedSim(l)]||'')+'</b><small>محاكاة تفاعليّة مرتبطة بهذا الدّرس</small></a>':'')+'</div>';
  // أنشطة الكتاب مع أشكالها
- h+='<div><b>أنشطة الكتاب وأشكاله</b>';const acts=l.acts.slice().sort((a,b)=>a[1]-b[1]);
+ h+='<div>'+(l.acts.length?'<b>أنشطة الكتاب وأشكاله</b>':'');const acts=l.acts.slice().sort((a,b)=>a[1]-b[1]);
  acts.forEach((a,i)=>{const nx=acts[i+1]?acts[i+1][1]:999;const ims=l.img.filter(m=>m[1]>=a[1]&&m[1]<nx&&(i===0||m[1]>=a[1]));h+='<div class="card"><div class="row" style="justify-content:space-between"><b>'+esc(a[0])+'</b><span class="tag">ص '+a[1]+'</span></div>'+(ims.length?'<div class="bookrow">'+ims.map((m,k)=>fig(m[0],m[1],'',i===0&&k===0)).join('')+'</div>':'')+'</div>'});
  h+='</div></div><button class="btn big" id="go">'+ic('play')+' تمرّن على الدّرس</button>';return h};
 R.after_u=id=>{const l=LES.find(x=>x.id===id);const g=A.$('#go');if(g)g.onclick=()=>quiz(lesQs(l),{key:id,title:l.t,back:'#/u/'+id})};
-R.test=uid=>{const u=U.find(x=>x.id===uid);if(!u)return R.home();setTimeout(()=>{let q=[];u.les.forEach(l=>q=q.concat(lesQs(l).slice(0,4)));quiz(shuffle(q).slice(0,12),{key:'T:'+uid,title:'اختبار الوحدة: '+u.t,back:'#/home'})},0);return '<p class="mut">جارٍ تحضير تدريب إضافي. أسئلة الكتاب الأصلية في نهاية الوحدة ص '+u.qpg+')</p>'};
+R.test=uid=>{const u=U.find(x=>x.id===uid);if(!u)return R.home();setTimeout(()=>{let q=[];u.les.forEach(l=>q=q.concat(lesQs(l).slice(0,4)));quiz(shuffle(q).slice(0,12),{key:'T:'+uid,title:'اختبار الوحدة: '+u.t,back:'#/home'})},0);return '<p class="mut">جارٍ تحضير تدريب إضافي.'+(u.qpg?' أسئلة الكتاب الأصلية في نهاية الوحدة ص '+u.qpg+')':'')+'</p>'};
 // ———— الأساسيّات ————
 const BAS=[['safety','السّلامة في المختبر','قواعد نلتزم بها قبل أيّ تجربة.',[['لا نتذوّق المواد في المختبر.',1],['نلبس النّظّارات الواقية عند التّسخين.',1],['نشمّ الموادّ بتقريب الأنف مباشرة من الأنبوب.',0],['نوجّه فوهة أنبوب الاختبار بعيدًا عن وجوهنا عند التّسخين.',1],['نعيد الأدوات إلى أماكنها بعد التّجربة.',1],['نلمس الأسلاك الكهربائيّة بأيدٍ مبلّلة.',0]]],
  ['units','الوحدات والقياس','وحدات النّظام الدّوليّ الّتي نستخدمها في الكتاب.',null],['method','خطوات الطّريقة العلميّة','الملاحظة، ثمّ السّؤال، ثمّ الفرضيّة، ثمّ التّجربة، ثمّ الاستنتاج.',null],['glossary','بطاقات المفاهيم','كلّ مفاهيم الكتاب في مكان واحد للمراجعة.',null]];

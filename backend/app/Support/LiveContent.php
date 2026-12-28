@@ -48,33 +48,47 @@ class LiveContent
     /**
      * Units and their lessons in the order children see, hidden ones included. Lessons that are not lessons of their own
      * (merged into another one, or general exercises) are under «free»: they are not counted and leave only with their unit.
+     * What the admin added (MadeLessons.php) comes after the site's own, in the same unit and the same part, as in live-merge.js.
+     *
+     * @param  bool  $all  with the added lessons that children do not see yet
+     * @param  bool  $arranged  false: before the order the admin chose
      */
-    public static function tree(string $key): array
+    public static function tree(string $key, bool $all = false, bool $arranged = true): array
     {
         $subject = DB::table('content_subjects')->where('key', $key)->first(['arrange', 'shape']);
-        $arrange = self::json($subject->arrange ?? null);
+        $arrange = $arranged ? self::json($subject->arrange ?? null) : [];
         $merged = self::merged($key);
         $part = null;
-        $lessons = DB::table('content_lessons')->where('subject_key', $key)->whereNull('removed_at')->orderBy('sort')
-            ->get(['key', 'local_id', 'unit_id', 'title', 'book_page', 'hidden', 'kind', 'site_version_id', 'live_version_id', 'draft_version_id'])->groupBy('unit_id');
+        $lessons = DB::table('content_lessons')->where('subject_key', $key)->whereNull('removed_at')->when(! $all, fn ($q) => $q->whereNotNull('live_version_id'))->orderBy('made')->orderBy('sort')
+            ->get(['key', 'local_id', 'unit_id', 'title', 'book_page', 'hidden', 'kind', 'made', 'site_version_id', 'live_version_id', 'draft_version_id'])->groupBy('unit_id');
         $units = [];
-        foreach (DB::table('content_units')->where('subject_key', $key)->whereNull('removed_at')->orderBy('sort')->get(['id', 'local_id', 'title', 'part', 'hidden']) as $u) {
+        foreach (DB::table('content_units')->where('subject_key', $key)->whereNull('removed_at')->orderBy('made')->orderBy('sort')->get(['id', 'local_id', 'title', 'part', 'hidden', 'made']) as $u) {
+            if ($u->made && ! isset($lessons[$u->id])) {
+                continue;
+            }
             $rows = $free = [];
             // Grade 3 writes the name of the part on its first unit only.
-            $part = ($subject->shape ?? '') === 'G3' ? ($u->part ?: $part) : $u->part;
+            $part = ($subject->shape ?? '') === 'G3' && ! $u->made ? ($u->part ?: $part) : $u->part;
             foreach ($lessons[$u->id] ?? [] as $l) {
                 if (isset($merged[$l->local_id]) || (($subject->shape ?? '') === 'CURR' && str_contains($l->title, self::REVIEW))) {
                     $free[] = (string) $l->local_id;
 
                     continue;
                 }
-                $version = (int) $l->live_version_id === (int) $l->site_version_id ? null : (int) $l->live_version_id;
-                $rows[$l->local_id] = ['id' => $l->local_id, 'title' => ($version ? self::title($version) : null) ?? $l->title, 'page' => $l->book_page, 'hidden' => (bool) $l->hidden,
+                $version = (int) $l->live_version_id === (int) $l->site_version_id ? null : (int) ($l->live_version_id ?? $l->draft_version_id);
+                $rows[$l->local_id] = ['made' => (bool) $l->made, 'id' => $l->local_id, 'title' => ($version ? self::title($version) : null) ?? $l->title, 'page' => $l->book_page, 'hidden' => (bool) $l->hidden,
                     'version' => $version, 'draft' => $l->draft_version_id !== null];
             }
             $kind = $lessons[$u->id][0]->kind ?? 'lesson'; // unit: the unit is one lesson. section: the page has a fixed order for them.
-            $units[$u->local_id] = ['id' => $u->local_id, 'title' => $u->title, 'part' => $part, 'hidden' => (bool) $u->hidden, 'kind' => $kind, 'free' => $free,
+            if ($u->made && $kind === 'section') {
+                $rows = array_merge(array_intersect_key(array_fill_keys(array_map(fn ($k) => $u->local_id.':'.$k, array_keys(MadeLessons::SECTIONS)), null), $rows), $rows);
+            }
+            $unit = ['id' => $u->local_id, 'title' => $u->made && $kind === 'unit' ? current($rows)['title'] : $u->title, 'part' => $part, 'hidden' => (bool) $u->hidden, 'made' => (bool) $u->made, 'kind' => $kind, 'free' => $free,
                 'site' => array_map('strval', array_keys($rows)), 'lessons' => self::slots($rows, $arrange['lessons'][$u->local_id] ?? [])];
+            // An added unit goes after the last one of its part.
+            $last = $u->made ? array_keys(array_filter(array_column($units, 'part'), fn ($p) => (string) $p === (string) $part)) : [];
+            $at = $last ? end($last) + 1 : count($units);
+            $units = array_slice($units, 0, $at, true) + [$u->local_id => $unit] + array_slice($units, $at, null, true);
         }
 
         return self::slots($units, $arrange['units'] ?? []);
@@ -96,6 +110,13 @@ class LiveContent
         }
 
         return $out;
+    }
+
+    /** What the panel calls a part of a subject. */
+    public static function partName(string $part, bool $many): string
+    {
+        return ['1' => 'الجزء الأول', '2' => 'الجزء الثاني', 'p1' => 'الفصل الدراسي الأول', 'p2' => 'الفصل الدراسي الثاني', 'S1' => 'الفصل الأول', 'S2' => 'الفصل الثاني',
+            '' => $many ? 'الفصل الدراسيّ الأول' : 'الدروس'][$part] ?? $part;
     }
 
     /** Lessons whose content was moved into another one: id => that one. */
@@ -127,7 +148,7 @@ class LiveContent
     {
         $app = app();
         if (! $app->bound(self::MEMO)) {
-            $all = rescue(fn () => DB::table('content_releases')->where('active', true)->pluck('manifest', 'subject_key')->map(fn ($m) => array_intersect_key(self::json($m), ['off' => 1, 'free' => 1]))->all(), [], false);
+            $all = rescue(fn () => DB::table('content_releases')->where('active', true)->pluck('manifest', 'subject_key')->map(fn ($m) => array_intersect_key(self::json($m), ['off' => 1, 'free' => 1, 'made' => 1]))->all(), [], false);
             $app->instance(self::MEMO, $all);
         }
 
@@ -137,11 +158,15 @@ class LiveContent
     /** A child's saved progress without the hidden lessons, for counting only: what is saved never changes. */
     public static function visible(string $progressKey, array $data): array
     {
-        $off = array_flip(self::gone((string) SyncController::subjectOf($progressKey)));
+        $key = (string) SyncController::subjectOf($progressKey);
+        $off = array_flip(self::gone($key));
         $off += array_filter(Ar::MERGED_LESSONS[$progressKey] ?? [], fn ($into) => isset($off[$into]));
-        foreach ($off ? ['done', 'skills', 'seen', 'completed', 'units'] : [] as $k) {
+        $made = self::published($key)['made'] ?? [];
+        $made += array_flip(array_map(fn ($unit) => 'T:'.$unit, $made)); // and the test of its unit
+        foreach (['done', 'skills', 'seen', 'completed', 'units'] as $k) {
             if (isset($data[$k]) && is_array($data[$k])) {
-                $data[$k] = array_diff_key($data[$k], $off);
+                // An added lesson counts only while it is published.
+                $data[$k] = array_filter($data[$k], fn ($id) => ! isset($off[$id]) && (isset($made[$id]) || ! MadeLessons::is((string) $id)), ARRAY_FILTER_USE_KEY);
             }
         }
 
@@ -153,7 +178,9 @@ class LiveContent
     {
         $n = Ar::LESSON_TOTALS[$progressKey] ?? null;
 
-        return $n === null ? null : max(0, $n - count(self::off((string) SyncController::subjectOf($progressKey))));
+        $key = (string) SyncController::subjectOf($progressKey);
+
+        return $n === null ? null : max(0, $n + count(self::published($key)['made'] ?? []) - count(self::off($key)));
     }
 
     /** none: nothing was published. ok: the file is the active release. missing or changed: it is not. */
@@ -249,9 +276,16 @@ class LiveContent
     public static function publishDraft(string $key, string $lesson, int $version, ?int $user = null): ?int
     {
         return self::change($key, null, function () use ($key, $lesson, $version, $user) {
-            $l = DB::table('content_lessons')->where('key', $key.'/'.$lesson)->whereNull('removed_at')->lockForUpdate()->first(['key', 'site_version_id', 'live_version_id', 'draft_version_id']);
+            $l = DB::table('content_lessons')->where('key', $key.'/'.$lesson)->whereNull('removed_at')->lockForUpdate()->first(['key', 'kind', 'made', 'site_version_id', 'live_version_id', 'draft_version_id']);
             if (! $l || (int) $l->draft_version_id !== $version) {
                 throw new RuntimeException('حُفظ تعديل آخر على هذا الدرس منذ فتحت الصفحة. راجعه ثم انشر.');
+            }
+            if ($l->made) {
+                $v = DB::table('content_versions')->where('id', $version)->first(['payload', 'attached']);
+                $need = MadeLessons::missing(LessonForm::lesson($v->payload, $v->attached, $l->kind, $l->key), (string) DB::table('content_subjects')->where('key', $key)->value('shape'));
+                if ($need) {
+                    throw new RuntimeException('لم يُنشر الدرس بعد. ينقصه: '.implode('، ', $need).'.');
+                }
             }
             DB::table('content_versions')->where('id', $l->live_version_id)->update(['state' => 'archived', 'updated_at' => now()]);
             DB::table('content_versions')->where('id', $version)->update(['state' => 'published', 'published_at' => now(), 'published_by' => $user, 'updated_at' => now()]);
@@ -261,14 +295,35 @@ class LiveContent
         });
     }
 
+    /** The name of a unit that the admin added. Children see it at once if the unit has a published lesson; else it is only kept. */
+    public static function rename(string $key, string $unit, string $title, ?int $user = null): ?int
+    {
+        return self::change($key, null, function () use ($key, $unit, $title, $user) {
+            $u = DB::table('content_units')->where('subject_key', $key)->where('local_id', $unit)->where('made', true)->whereNull('removed_at')->first(['id', 'title']);
+            if (! $u || $title === '') {
+                throw new RuntimeException($u ? 'اكتب اسم الوحدة.' : 'هذه الوحدة لم تعد في المادة. أعد فتح الصفحة ثم جرّب.');
+            }
+            if ($u->title === $title) {
+                return null;
+            }
+            DB::table('content_units')->where('id', $u->id)->update(['title' => $title, 'updated_at' => now()]);
+
+            return isset(self::tree($key)[$unit]) ? self::release($key, $user) : null;
+        });
+    }
+
     /** The published file as it would be with this version of the lesson, which is shown even if it is hidden. Nothing is saved. */
     public static function preview(string $key, string $lesson, int $version): string
     {
-        $l = DB::table('content_lessons as l')->leftJoin('content_units as u', 'u.id', '=', 'l.unit_id')->where('l.key', $key.'/'.$lesson)->first(['l.site_version_id', 'u.local_id as unit']);
+        $l = DB::table('content_lessons as l')->leftJoin('content_units as u', 'u.id', '=', 'l.unit_id')->where('l.key', $key.'/'.$lesson)->first(['l.site_version_id', 'l.made', 'u.local_id as unit', 'u.title', 'u.part', 'u.made as unit_made']);
         $r = self::active($key);
         $m = $r ? self::json($r->manifest) : ['hidden' => ['units' => [], 'lessons' => []], 'order' => [], 'lessons' => []];
         $m['hidden'] = ['units' => array_values(array_diff($m['hidden']['units'], [$l->unit])), 'lessons' => array_values(array_diff($m['hidden']['lessons'], [$lesson]))];
-        $m['lessons'] = array_filter([$lesson => $version === (int) $l->site_version_id ? null : $version] + $m['lessons']);
+        $m['lessons'] = array_filter([$lesson => $version === (int) $l->site_version_id && ! $l->made ? null : $version] + $m['lessons']);
+        if ($l->made) {
+            $m['made'] = ($m['made'] ?? []) + [$lesson => $l->unit];
+            $m['units'] = ($m['units'] ?? []) + ($l->unit_made ? [$l->unit => ['title' => $l->title, 'part' => (string) $l->part]] : []);
+        }
 
         return self::body($key, 0, $m);
     }
@@ -308,8 +363,8 @@ class LiveContent
     /** Keeps an order only where it differs from the site's. */
     private static function arrange(string $key, array $units, array $lessons): void
     {
-        $site = DB::table('content_units')->where('subject_key', $key)->whereNull('removed_at')->orderBy('sort')->pluck('local_id')->all();
-        $tree = self::tree($key);
+        $tree = self::tree($key, arranged: false);
+        $site = array_map('strval', array_keys($tree));
         $keep = array_filter(['units' => $units === $site ? null : $units,
             'lessons' => array_filter($lessons, fn ($ids, $u) => isset($tree[$u]) && $ids !== $tree[$u]['site'], ARRAY_FILTER_USE_BOTH) ?: null]);
         DB::table('content_subjects')->where('key', $key)->update(['arrange' => $keep ? json_encode($keep) : null, 'updated_at' => now()]);
@@ -324,13 +379,25 @@ class LiveContent
         }
         DB::table('content_subjects')->where('key', $key)->update(['arrange' => empty($m['order']) ? null : json_encode($m['order']), 'updated_at' => now()]);
         $versions = $m['lessons'] ?? [];
-        foreach (DB::table('content_lessons')->where('subject_key', $key)->get(['key', 'local_id', 'site_version_id', 'live_version_id']) as $l) {
+        foreach (DB::table('content_lessons')->where('subject_key', $key)->get(['key', 'local_id', 'made', 'site_version_id', 'live_version_id', 'draft_version_id']) as $l) {
+            if ($l->made && ! isset($versions[$l->local_id])) {
+                // It was not there then: children stop seeing it, and the admin keeps it as a draft.
+                if ($l->live_version_id !== null) {
+                    DB::table('content_versions')->where('id', $l->live_version_id)->update(['state' => $l->draft_version_id ? 'archived' : 'draft', 'updated_at' => now()]);
+                    DB::table('content_lessons')->where('key', $l->key)->update(['live_version_id' => null, 'draft_version_id' => $l->draft_version_id ?? $l->live_version_id, 'updated_at' => now()]);
+                }
+
+                continue;
+            }
             $v = (int) ($versions[$l->local_id] ?? $l->site_version_id);
             if ($v !== (int) $l->live_version_id && DB::table('content_versions')->where('id', $v)->where('lesson_key', $l->key)->exists()) {
                 DB::table('content_versions')->where('id', $l->live_version_id)->update(['state' => 'archived', 'updated_at' => now()]);
                 DB::table('content_versions')->where('id', $v)->update(['state' => 'published', 'updated_at' => now()]);
                 DB::table('content_lessons')->where('key', $l->key)->update(['live_version_id' => $v, 'updated_at' => now()]);
             }
+        }
+        foreach ($m['units'] ?? [] as $id => $u) {
+            DB::table('content_units')->where('subject_key', $key)->where('local_id', $id)->where('made', true)->update(['title' => $u['title']]);
         }
         // What is published is no draft.
         DB::table('content_lessons')->where('subject_key', $key)->whereColumn('draft_version_id', 'live_version_id')->update(['draft_version_id' => null]);
@@ -343,6 +410,8 @@ class LiveContent
         $tree = self::tree($key);
         $seen = [];
         $m = ['hidden' => ['units' => [], 'lessons' => []], 'order' => self::json(DB::table('content_subjects')->where('key', $key)->value('arrange')), 'off' => [], 'free' => [],
+            // Added lessons with their units, and added units with their names.
+            'made' => [], 'units' => [],
             // Every lesson that is not the site's version, also the foundations and the general exercises, which are not in the tree.
             'lessons' => DB::table('content_lessons')->where('subject_key', $key)->whereNull('removed_at')->whereColumn('live_version_id', '!=', 'site_version_id')->orderBy('sort')
                 ->pluck('live_version_id', 'local_id')->map(fn ($v) => (int) $v)->all()];
@@ -353,7 +422,13 @@ class LiveContent
             if ($u['hidden']) {
                 $m['hidden']['units'][] = (string) $id;
             }
+            if ($u['made']) {
+                $m['units'][$id] = ['title' => $u['title'], 'part' => (string) $u['part']];
+            }
             foreach ($u['lessons'] as $lid => $l) {
+                if ($l['made']) {
+                    $m['made'][$lid] = (string) $id;
+                }
                 if ($l['hidden']) {
                     $m['hidden']['lessons'][] = (string) $lid;
                 }
@@ -373,7 +448,7 @@ class LiveContent
         }
         $no = 1 + (int) DB::table('content_releases')->where('subject_key', $key)->max('no');
         $body = self::body($key, $no, $m);
-        $bits = array_filter(['وحدات مخفية: ' => count($m['hidden']['units']), 'دروس مخفية: ' => count($m['off']), 'دروس معدّلة: ' => count($m['lessons'])]);
+        $bits = array_filter(['وحدات مخفية: ' => count($m['hidden']['units']), 'دروس مخفية: ' => count($m['off']), 'دروس مضافة: ' => count($m['made']), 'دروس معدّلة: ' => count($m['lessons']) - count($m['made'])]);
         $note = implode('، ', [...array_map(fn ($t, $n) => $t.$n, array_keys($bits), $bits), ...($m['order'] ? ['ترتيب معدّل'] : [])]) ?: 'دروس الموقع كما هي';
         $id = DB::table('content_releases')->insertGetId(['subject_key' => $key, 'no' => $no, 'manifest' => json_encode($m, JSON_UNESCAPED_UNICODE), 'body' => $body,
             'file_hash' => hash('sha256', $body), 'note' => $note, 'created_by' => $user, 'created_at' => now(), 'updated_at' => now()]);
@@ -394,7 +469,7 @@ class LiveContent
         $lessons = [];
         foreach ($m['lessons'] as $id => $version) {
             $v = DB::table('content_versions')->where('id', $version)->where('lesson_key', $key.'/'.$id)->first(['payload', 'attached', 'payload_hash']);
-            $site = DB::table('content_versions as v')->join('content_lessons as l', 'l.site_version_id', '=', 'v.id')->join('content_subjects as s', 's.key', '=', 'l.subject_key')->where('l.key', $key.'/'.$id)->first(['v.payload', 'v.attached', 'l.kind', 's.shape']);
+            $site = DB::table('content_versions as v')->join('content_lessons as l', 'l.site_version_id', '=', 'v.id')->join('content_subjects as s', 's.key', '=', 'l.subject_key')->where('l.key', $key.'/'.$id)->first(['v.payload', 'v.attached', 'l.kind', 'l.made', 's.shape']);
             if (! $v || ! $site || ! hash_equals($v->payload_hash, hash('sha256', $v->payload."\n".$v->attached)) || ! self::fits(json_decode($v->payload), json_decode($site->payload))) {
                 throw new RuntimeException('الدرس '.$id.' ناقص أو تالف، فلم يُنشر شيء.');
             }
@@ -404,22 +479,24 @@ class LiveContent
             foreach (LessonForm::extra($of($v), $of($site), $site->shape) as $k => $x) {
                 $more .= ',"'.$k.'":'.self::enc($x);
             }
-            $lessons[] = self::enc((string) $id).':{"data":'.$v->payload.$bank.$more.'}';
+            $lessons[] = self::enc((string) $id).':{"data":'.($site->made ? MadeLessons::lean($v->payload, $site->shape) : $v->payload).$bank.$more.'}';
         }
-        $json = '{"lessons":{'.implode(',', $lessons).'},"order":'.self::enc((object) $m['order']).',"hidden":'.self::enc($m['hidden']).'}';
+        $made = empty($m['made']) ? '' : ',"added":'.self::enc(['units' => array_map(fn ($id, $u) => ['id' => (string) $id] + $u, array_keys($m['units'] ?? []), $m['units'] ?? []), 'lessons' => $m['made']]);
+        $json = '{"lessons":{'.implode(',', $lessons).'},"order":'.self::enc((object) $m['order']).',"hidden":'.self::enc($m['hidden']).$made.'}';
 
         return "/* Written by the admin panel (LiveContent.php). Deleting this file brings the site's own lessons back. */\n"
             .'window.BUSTAN_LIVE&&BUSTAN_LIVE('.self::enc($key).','.$no.',"'.self::hash($json).'",'.json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR).");\n";
     }
 
-    /** The home page only needs which lessons are hidden, their order and changed titles. */
+    /** The home page only needs which lessons are hidden, added ones, their order and changed titles. */
     private static function index(): string
     {
         $all = [];
         foreach (DB::table('content_releases')->where('active', true)->orderBy('subject_key')->get(['subject_key', 'manifest']) as $r) {
             $m = self::json($r->manifest);
-            $row = array_filter(['off' => $m['off'] ?? [], 'order' => empty($m['order']) ? [] : array_map('strval', array_merge(...array_values(array_map(fn ($u) => array_keys($u['lessons']), self::tree($r->subject_key))))),
-                'titles' => array_filter(array_map(fn ($v) => self::title($v), $m['lessons'] ?? []))]);
+            $tree = empty($m['order']) && empty($m['made']) ? [] : self::tree($r->subject_key);
+            $row = array_filter(['off' => $m['off'] ?? [], 'add' => empty($m['made']) ? [] : self::additions($tree), 'order' => empty($m['order']) ? [] : array_map('strval', array_merge(...array_values(array_map(fn ($u) => array_keys($u['lessons']), $tree)))),
+                'titles' => array_filter(array_map(fn ($v) => self::title($v), array_diff_key($m['lessons'] ?? [], $m['made'] ?? [])))]);
             if ($row) {
                 $all[$r->subject_key] = $row;
             }
@@ -428,6 +505,24 @@ class LiveContent
 
         return "/* Written by the admin panel (LiveContent.php). */\n"
             .'window.BUSTAN_LIVE_INDEX&&BUSTAN_LIVE_INDEX("'.self::hash($json).'",'.json_encode($json, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR).");\n";
+    }
+
+    /** Added lessons for the home page: [id, title, the lesson before it, a lesson of the site in the same unit or null, the unit's name]. */
+    private static function additions(array $tree): array
+    {
+        $out = [];
+        $before = null;
+        foreach ($tree as $u) {
+            $own = array_filter($u['lessons'], fn ($l) => ! $l['made']);
+            foreach ($u['lessons'] as $id => $l) {
+                if ($l['made']) {
+                    $out[] = [(string) $id, $u['kind'] === 'section' ? MadeLessons::SECTIONS[explode(':', (string) $id)[1]] : $l['title'], $before, $own ? (string) array_key_first($own) : null, $u['title']];
+                }
+                $before = (string) $id;
+            }
+        }
+
+        return $out;
     }
 
     public static function title(int $version): ?string

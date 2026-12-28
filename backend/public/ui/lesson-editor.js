@@ -54,8 +54,9 @@
   function wrap(e) { if (/^(INPUT|TEXTAREA)$/.test(e.tagName)) { var w = h('div', { class: 'le-f' }, e); return w; } return e; }
 
   function page(f, o, k, name) {
-    var base = o[k] >= 1000 ? 1000 : 0, e = h('input', { type: 'number', min: 1, max: 400, inputmode: 'numeric', class: 'le-pg', 'aria-label': name });
-    e.value = o[k] - base; e.addEventListener('input', function () { o[k] = e.value === '' ? null : +e.value + base; touch(e); });
+    // f.none: may stay empty. f.base: the lesson is in the second book (see part2).
+    var base = o[k] >= 1000 || (!o[k] && f.base) ? 1000 : 0, e = h('input', { type: 'number', min: 1, max: 400, inputmode: 'numeric', class: 'le-pg', 'aria-label': name });
+    e.value = o[k] ? o[k] - base : ''; e.addEventListener('input', function () { o[k] = e.value === '' ? (f.none ? 0 : null) : +e.value + base; touch(e); });
     return e;
   }
   function flag(f, o, k, name) {
@@ -138,7 +139,7 @@
     w.append(ol, foot); w.child = function (s) { var li = ol.children[s]; if (li && li.show) li.show(true); return li; }; order(); return w;
   }
   /* صفحات كتاب الجزء الثاني محفوظة 1000 فأكثر: سؤال جديد في درس منه يأخذ صفحته من الجزء نفسه. */
-  var part2 = D.sections.some(function (s) { return s.field.type === 'page' && s.value >= 1000; });
+  var part2 = D.sections.some(function (s) { return s.field.type === 'page' && (s.value >= 1000 || s.field.base); });
   function shift(f, o) { if (f.type === 'row') f.fields.forEach(function (x) { if (x[1].type === 'page') o.v[x[0]] += 1000; }); }
 
   // ———— نص فيه تنسيق (الصف الثالث) ————
@@ -215,8 +216,14 @@
     });
     return ul;
   }
+  // A lesson that was added and never published: what it still needs.
+  function need(list) {
+    var c = $('le-need'); if (!c) return; list = list || [];
+    $('le-need-ok').hidden = !!list.length; var box = c.querySelector('div'); box.hidden = !list.length;
+    box.querySelector('ul').replaceChildren.apply(box.querySelector('ul'), list.map(function (t) { return h('li', {}, t); }));
+  }
   function changes() {
-    var c = $('le-changes'), list = D.changes; c.hidden = !draft; $('le-state').hidden = !draft; if (!draft) return;
+    var c = $('le-changes'), list = D.changes; c.hidden = !draft || !!D.new; $('le-state').hidden = !draft; if (!draft || D.new) return;
     var at = $('le-diff'); at.textContent = ''; at.append(list && list.length ? diff(list) : h('p', { class: 'hint' }, 'لا فرق في النصوص بين المسودة والمنشور.')); $('le-n').textContent = list && list.length ? num(list.length) : '';
   }
 
@@ -244,7 +251,7 @@
       return r.json().catch(function () { return {}; }).then(function (d) {
         busy = false;
         if (r.ok) {
-          from = seen = d.version; draft = d.draft; D.changes = d.changes; saved = mine; D.sections.forEach(function (s) { reindex(s.field, s.value); });
+          from = seen = d.version; draft = d.draft; D.changes = d.changes; need(d.missing); saved = mine; D.sections.forEach(function (s) { reindex(s.field, s.value); });
           if (d.title) { $('le-title').textContent = d.title; } changes(); if (rev === saved) say(draft ? 'حُفظت المسودة (النسخة ' + d.no + '). لا يراها الأطفال حتى تنشرها.' : 'رجع الدرس كما هو منشور الآن.'); return rev === saved;
         }
         if (r.status === 409 && d.conflict) { clash(d.conflict); return false; }

@@ -21,6 +21,7 @@ class ActivityLog extends Model
         'email.verify' => 'تفعيل البريد', 'user.verify' => 'تفعيل بريد يدويًا', 'mail.settings' => 'تعديل إعدادات البريد', 'mail.test' => 'رسالة تجريبية',
         'problem.update' => 'تعديل بلاغ', 'problem.delete' => 'حذف بلاغ',
         'content.publish' => 'نشر تعديل على الدروس', 'content.restore' => 'استرجاع إصدار من الدروس', 'content.rewrite' => 'إعادة كتابة ملف الدروس',
+        'content.create' => 'إضافة درس', 'content.rename' => 'تغيير اسم وحدة مضافة', 'content.discard' => 'حذف درس مضاف لم يُنشر',
         'class.create' => 'إنشاء صف', 'class.update' => 'تعديل صف', 'class.delete' => 'حذف صف', 'class.code' => 'رمز صف جديد', 'class.teacher' => 'معلّمو الصف', 'class.students' => 'طلاب الصف', 'class.join' => 'انضمام إلى صف', 'class.leave' => 'مغادرة صف', 'seo.settings' => 'تعديل عناوين جوجل', 'media.upload' => 'رفع وسائط', 'media.replace' => 'استبدال وسائط', 'media.restore' => 'إعادة وسائط أصلية', 'question.create' => 'إضافة سؤال', 'question.update' => 'تعديل سؤال', 'question.delete' => 'حذف سؤال',
     ];
 

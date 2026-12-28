@@ -27,3 +27,10 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# The size of a picture or a recording sent from the lesson editor.
+<IfModule lsapi_module>
+    php_value upload_max_filesize 12M
+    php_value post_max_size 14M
+    php_value memory_limit 256M
+</IfModule>

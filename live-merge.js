@@ -1,4 +1,4 @@
-/* يضع ما نُشر من لوحة الإدارة فوق دروس الموقع: دروس معدّلة، وترتيب، ودروس مخفية.
+/* يضع ما نُشر من لوحة الإدارة فوق دروس الموقع: دروس معدّلة، ودروس ووحدات مضافة، وترتيب، ودروس مخفية.
    الملف المنشور content-live/<المادة>/current.js يستدعي BUSTAN_LIVE، ويكتبه الخادم (backend/app/Support/LiveContent.php).
    - يُحمَّل بعد آخر ملف محتوى في المادة وقبل بقية ملفاتها، فتقرأ كل الملفات الدروس بعد الدمج ولا تعرف به.
    - إن غاب الملف أو كان ناقصًا أو لم تطابق بصمته، بقيت دروس الموقع كما هي. ودرس معدّل ينقصه شيء يبقى أصله.
@@ -36,7 +36,8 @@
   /* للمواد خمسة أشكال، وshape() يصفها كلها وصفًا واحدًا:
      units: الوحدات، ولكل وحدة جزؤها ودروسها. والدرس: now محتواه بالشكل المحفوظ في قاعدة البيانات، وput يضع المعدّل في مكانه نفسه.
      free: درس لا يُعدّ ولا يُدار من اللوحة (درس مدموج في غيره، أو «تمارين عامة»)، فيبقى ما بقي في وحدته درس غيره.
-     extra: الأساسيات: قد تُعدَّل ولا تُخفى. keep: يضع الترتيب الجديد وما بقي من الدروس في كائنات المادة. */
+     extra: الأساسيات: قد تُعدَّل ولا تُخفى. keep: يضع الترتيب الجديد وما بقي من الدروس في كائنات المادة.
+     fits: هل يصلح المكان لدرس مضاف، حيث للوحدة شكل ثابت. unit وlesson: يصنعان وحدة أو درسًا أُضيف من اللوحة بشكل المادة نفسه (MadeLessons.php). u.made: وحدة بلا رقم في الكتاب. */
   const put = (o, d) => { for (const k of Object.keys(o)) delete o[k]; Object.assign(o, d); };
   const fill = (list, x) => { list.splice(0, list.length, ...x); };
   const row = (l, free) => ({ id: l.id, ref: l, free: !!free, now: l, name: () => l.t || l.title, put: d => put(l, d) });
@@ -45,12 +46,13 @@
     const G1 = root.G1_COURSE, G3 = root.G3, C = root.CURR, E = root.ENC, U = root.UNITS;
     if (G1 && G1.units) return {
       units: G1.units.map(u => ({ u, id: u.id, part: u.book || u.term, rows: u.lessons.map(l => row(l, l.mergedInto)) })), extra: (G1.foundations || []).map(l => row(l)),
-      keep(plan) { for (const p of plan) fill(p.u.lessons, p.left.map(r => r.ref)); fill(G1.units, plan.map(p => p.u)); }
+      keep(plan) { for (const p of plan) fill(p.u.lessons, p.left.map(r => r.ref)); fill(G1.units, plan.map(p => p.u)); },
+      unit: (x, by) => ({ id: x.id, title: x.title, term: by.u.term, book: by.u.book, made: true, lessons: [] }), lesson: (p, id, d) => row(d)
     };
     if (G3 && G3.units) {
       /* الجزء هنا عنوان مكتوب على أول وحدة فيه فقط. */
       let part = null; const units = G3.units.map(u => ({ u, id: u.id, part: part = u.part || part, rows: u.les.map(l => row(l)) }));
-      return { units, extra: (G3.basics || []).map(l => row(l)),
+      return { units, extra: (G3.basics || []).map(l => row(l)), unit: x => ({ id: x.id, t: x.title, made: true, les: [] }), lesson: (p, id, d) => row(d),
         keep(plan) {
           for (const p of plan) fill(p.u.les, p.left.map(r => r.ref));
           plan.forEach((p, i) => { const title = i && plan[i - 1].part === p.part ? null : p.part; if (title) p.u.part = title; else if (p.u.part) delete p.u.part; });
@@ -59,7 +61,8 @@
     }
     if (C && C.semesters) {
       const K = root.CONTENT || {}, two = (l, free) => pair(l.id, { item: l, content: K[l.id] || null }, () => l.title, free);
-      return { units: C.semesters.flatMap(s => s.units.map(u => ({ u, id: u.id, part: s.id, rows: u.lessons.map(l => two(l, /تمارين عامة/.test(l.title))) }))), extra: (C.prerequisites || []).map(l => two(l)),
+      return { unit: x => ({ id: x.id, title: x.title, unit_objectives_verified: [], misconceptions: [], made: true, lessons: [] }), lesson: (p, id, d) => { K[id] = d.content; return two(d.item); },
+        units: C.semesters.flatMap(s => s.units.map(u => ({ u, id: u.id, part: s.id, rows: u.lessons.map(l => two(l, /تمارين عامة/.test(l.title))) }))), extra: (C.prerequisites || []).map(l => two(l)),
         keep(plan, off) {
           for (const p of plan) fill(p.u.lessons, p.left.map(r => r.ref));
           for (const s of C.semesters) fill(s.units, plan.filter(p => p.part === s.id).map(p => p.u));
@@ -70,13 +73,16 @@
     }
     if (E && E.units) {
       const twin = n => ((root.EN_CONTENT || {}).units || []).find(x => (x.number || x.n) === n) || null;
-      return { units: E.units.map(u => ({ u, id: u.id, part: u.sem, rows: [pair(u.id, { unit: u, content: twin(u.n) }, () => u.title)] })), extra: (E.found || []).map(l => row(l)),
+      return { fits: (p, id) => p.made && p.id === id, unit: x => ({ id: x.id }), lesson: (p, id, d) => { Object.assign(p.u, d.unit); E.byId[id] = p.u; root.EN_CONTENT.units.push(d.content); return pair(id, { unit: p.u, content: d.content }, () => p.u.title); },
+        units: E.units.map(u => ({ u, id: u.id, part: u.sem, rows: [pair(u.id, { unit: u, content: twin(u.n) }, () => u.title)] })), extra: (E.found || []).map(l => row(l)),
         keep(plan, off) { fill(E.units, plan.map(p => p.u)); for (const id of off) delete E.byId[id]; } };
     }
     if (!Array.isArray(U) || !U.length) return null;
     /* أقسام الوحدة في عربية السادس والثامن: ترتيبها ثابت في الصفحة، واسم الوحدة اسم درس القراءة، فيبقى لها إن أُخفي. */
+    const PARTS = { read: 'القراءة', poem: 'النص الشعري', grammar: 'القواعد', balagha: 'البلاغة', imla: 'الإملاء', khatt: 'الخط', taabir: 'التعبير' }; // كما في learner-index.js
     if (U.every(u => isObj(u.sec))) return {
-      fixed: true, extra: [],
+      fixed: true, extra: [], fits: (p, id) => { const [u, k] = id.split(':'); return u === p.id && own(PARTS, k) && !own(p.u.sec, k); }, unit: (x, by) => ({ id: x.id, part: by.part, n: 0, name: x.title, made: true, sec: {} }),
+      lesson: (p, id, d) => { const k = id.split(':')[1]; p.u.sec[k] = d.section; return { id, ref: k, now: d, home: PARTS[k], name: () => d.section.t }; },
       units: U.map(u => ({ u, id: u.id, part: u.part, rows: Object.keys(u.sec).map(k => {
         const s = u.sec[k], listen = k === 'read' && u.listen !== undefined;
         return { id: u.id + ':' + k, ref: k, now: listen ? { section: s, listen: u.listen } : { section: s }, name: () => s.t, put: d => { put(s, d.section); if (listen) u.listen = d.listen; } };
@@ -87,19 +93,42 @@
       }
     };
     return U.every(u => Array.isArray(u.les)) ? {
-      units: U.map(u => ({ u, id: u.id, part: u.part, rows: u.les.map(l => row(l)) })), extra: [],
+      units: U.map(u => ({ u, id: u.id, part: u.part, rows: u.les.map(l => row(l)) })), extra: [], unit: (x, by) => ({ id: x.id, part: by.part, t: x.title, made: true, les: [] }), lesson: (p, id, d) => row(d),
       keep(plan) { for (const p of plan) fill(p.u.les, p.left.map(r => r.ref)); fill(U, plan.map(p => p.u)); }
     } : null;
   }
 
-  /* يعمل على المتغيّر حين يعرّفه ملفه، قبل أن يقرأه الملف الذي بعده؛ وفورًا إن كان معرّفًا. ومن ينتظر المتغيّر نفسه يعمل بترتيب طلبه. */
+  /* الوحدة المضافة بعد آخر وحدة في جزئها، والدرس المضاف بعد آخر درس في وحدته (وقبل «تمارين عامة»)، كما في LiveContent::tree. */
+  function extend(S, added, lessons) {
+    const out = [], same = p => String(p.id);
+    for (const x of Array.isArray(added.units) ? added.units : []) {
+      const n = S.units.map(p => String(p.part == null ? '' : p.part)).lastIndexOf(String(x.part == null ? '' : x.part)); if (n < 0 || S.units.some(p => same(p) === x.id)) continue;
+      S.units.splice(n + 1, 0, { u: S.unit(x, S.units[n]), id: x.id, part: S.units[n].part, rows: [], made: true });
+    }
+    for (const [id, unit] of Object.entries(isObj(added.lessons) ? added.lessons : {})) {
+      const p = S.units.find(p => same(p) === String(unit)), x = own(lessons, id) ? lessons[id] : null, d = x && x.data;
+      if (!p || !isObj(d) || (own(d, 'id') ? d.id !== id : !Object.values(d).some(isObj)) || p.rows.some(r => String(r.id) === id) || (S.fits && !S.fits(p, id))) continue;
+      const r = Object.assign(S.lesson(p, id, d), { made: true }); p.rows.splice(p.rows.map(r => r.free).lastIndexOf(false) + 1, 0, r); out.push(r);
+    }
+    S.units = S.units.filter(p => !p.made || p.rows.length);
+    return out;
+  }
+  /* رياضيات السادس والثامن تصنع أسئلتها بمولّد لكل درس. الدرس المضاف: أسئلته المكتوبة، ولا يعود سؤال حتى تمرّ كلها. */
+  const generator = list => {
+    const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    let bag = [];
+    return () => { if (!bag.length) bag = mix(list.slice()); const x = bag.pop(); return { steps: [{ q: x.q, a: x.o[x.a], choices: mix(x.o.map((t, i) => (i === x.a ? { t, ok: true } : { t, m: x.ex || '' }))), hint: '' }], explain: x.ex || '' }; };
+  };
+
+  /* يعمل على المتغيّر حين يعرّفه ملفه، قبل أن يقرأه الملف الذي بعده؛ وفورًا إن كان معرّفًا. ومن ينتظر المتغيّر نفسه يعمل بترتيب طلبه.
+     until: ما يُقرأ إن لم يعرّفه أي ملف في هذه المادة. */
   const waiting = {};
-  function when(name, fn) {
+  function when(name, fn, until) {
     const run = v => { try { fn(v); } catch (e) {} };
     if (own(waiting, name)) { waiting[name].push(run); return; }
     if (root[name] !== undefined) { run(root[name]); return; }
     waiting[name] = [run];
-    Object.defineProperty(root, name, { configurable: true, enumerable: true, get: () => undefined,
+    Object.defineProperty(root, name, { configurable: true, enumerable: true, get: () => until,
       set(v) { Object.defineProperty(root, name, { configurable: true, enumerable: true, writable: true, value: v }); const all = waiting[name]; delete waiting[name]; all.forEach(f => f(v)); } });
   }
 
@@ -187,25 +216,36 @@
   /* فهرس الدروس (learner-index.js) الذي تحسب منه الصفحة الرئيسية الدرس التالي ونسبة الإنجاز. */
   function patchIndex(d, x) {
     if (!d || !Array.isArray(d.l) || !isObj(x)) return;
-    const off = new Set((x.off || []).map(String)), titles = isObj(x.titles) ? x.titles : {}, left = slots(d.l, x.order, r => r[0]).filter(r => !off.has(String(r[0])));
+    /* المضاف: [المعرّف، العنوان، الدرس قبله، درس من الموقع في وحدته أو null، اسم الوحدة]. */
+    const all = d.l.slice(), names = Array.isArray(d.u) ? d.u.slice() : [], fresh = {}, find = id => all.findIndex(r => String(r[0]) === String(id));
+    for (const [id, title, before, near, unit] of Array.isArray(x.add) ? x.add : []) {
+      if (find(id) >= 0) continue;
+      const by = near == null ? -1 : find(near), at = before == null ? 0 : find(before) + 1 || all.length;
+      all.splice(at, 0, [id, String(title), by >= 0 ? all[by][2] : own(fresh, unit) ? fresh[unit] : (fresh[unit] = names.push(String(unit)) - 1)]);
+    }
+    const off = new Set((x.off || []).map(String)), titles = isObj(x.titles) ? x.titles : {}, left = slots(all, x.order, r => r[0]).filter(r => !off.has(String(r[0])));
+    if (left.length && names.length) d.u = names;
     if (left.length) d.l = left.map(r => own(titles, r[0]) && titles[r[0]] ? [r[0], String(titles[r[0]]), ...r.slice(2)] : r);
   }
 
   function apply(subject, release, sum, text) {
     const S = subject === here() ? shape() : null; if (!S) return;
     const d = read(sum, text); if (!d) return;
-    /* names: عنوان كل درس أو وحدة خرجت من القوائم، لصفحات تحتاجه (حفظ تقدّم الدرس في الأول والثاني، واسمه في سجلّ قديم). */
-    const state = { subject, release, lessons: [], skipped: [], off: [], names: {} };
+    /* added: ما أُضيف من اللوحة. names: عنوان كل درس أو وحدة خرجت من القوائم، لصفحات تحتاجه (حفظ تقدّم الدرس في الأول والثاني، واسمه في سجلّ قديم). */
+    const state = { subject, release, lessons: [], added: [], skipped: [], off: [], names: {} };
     const lessons = isObj(d.lessons) ? d.lessons : {}, order = isObj(d.order) ? d.order : {}, hidden = isObj(d.hidden) ? d.hidden : {};
     const hideU = new Set((hidden.units || []).map(String)), hideL = new Set((hidden.lessons || []).map(String)), byUnit = isObj(order.lessons) ? order.lessons : {};
     /* نحسب النتيجة كلها أولًا، ثم نضعها دفعة واحدة. */
-    const changed = [], bank = {}, pics = {}, titles = {}, spoken = [], told = [], title = r => String(r.name() || '').replace(/\s+/g, ' ').trim();
+    const made = extend(S, isObj(d.added) ? d.added : {}, lessons);
+    const changed = [], bank = {}, asked = {}, pics = {}, titles = {}, spoken = [], told = [], title = r => String(r.name() || '').replace(/\s+/g, ' ').trim();
     for (const r of [...S.units.flatMap(p => p.rows), ...S.extra]) {
       if (!own(lessons, r.id)) continue;
       const x = lessons[r.id];
-      if (!isObj(x) || !fits(x.data, r.now)) { state.skipped.push(r.id); continue; }
-      changed.push([r, x.data]); state.lessons.push(r.id);
-      if (Array.isArray(x.qbank)) bank[r.id] = x.qbank;
+      if (r.made) state.added.push(r.id);
+      else if (!isObj(x) || !fits(x.data, r.now)) { state.skipped.push(r.id); continue; }
+      else changed.push([r, x.data]);
+      state.lessons.push(r.id);
+      if (Array.isArray(x.qbank)) (root.CURR ? asked : bank)[r.id] = x.qbank;
       if (Array.isArray(x.pics)) pics[r.id] = x.pics;
     }
     let plan = slots(S.units, order.units, p => p.id).map(p => {
@@ -230,16 +270,21 @@
     if (spoken.length) when('AR_AUDIO', a => { if (isObj(a)) spoken.forEach(f => f(a)); });
     if (told.length) when('MATH_NARR', N => { if (isObj(N) && isObj(N.L)) told.forEach(f => f(N)); });
     /* بعد نقل التسجيلات القديمة مع نصوصها: ما اختاره المدير هو الأخير. */
-    for (const [r] of changed) sounds(subject, r.id, lessons[r.id].sounds, r.ref && isObj(r.ref) ? r.ref : r.now);
+    for (const r of [...changed.map(c => c[0]), ...made]) sounds(subject, r.id, lessons[r.id].sounds, r.ref && isObj(r.ref) ? r.ref : r.now);
     if (Object.keys(pics).length) for (const k of ['EN_IMG', 'MATH_FIG']) if (k === (root.ENC ? 'EN_IMG' : root.CURR ? 'MATH_FIG' : '')) when(k, m => { if (isObj(m)) Object.assign(m, pics); });
-    if (Object.keys(bank).length) when('QBANK', q => { if (isObj(q)) Object.assign(q, bank); });
+    if (Object.keys(bank).length) when('QBANK', q => { if (isObj(q)) Object.assign(q, bank); }, { ...bank });
+    for (const id of Object.keys(asked)) if (asked[id].length) when('GEN', G => { G[id] = generator(asked[id]); });
     if (off.size) when('LAB', lab => {
       if (!lab || !Array.isArray(lab.items)) return;
       lab.items = lab.items.filter(it => !Array.isArray(it.les) || !it.les.length || it.les.some(id => !off.has(String(id))));
       lab.items.forEach(it => { if (Array.isArray(it.les)) it.les = it.les.filter(id => !off.has(String(id))); });
     });
-    const now = plan.flatMap(p => p.left.map(r => r.id));
-    when('BUSTAN_LESSONS', b => patchIndex(b && b.subjects && b.subjects[subject], { off: state.off, order: now, titles }));
+    const now = plan.flatMap(p => p.left.map(r => r.id)), add = []; let before = null;
+    for (const p of made.length ? plan : []) {
+      const own1 = p.all.find(r => !r.made && !r.free);
+      for (const r of p.all) if (!r.free) { if (r.made) add.push([r.id, r.home || title(r), before, own1 ? own1.id : null, title({ name: () => p.u.t || p.u.title || p.u.name })]); before = r.id; }
+    }
+    when('BUSTAN_LESSONS', b => patchIndex(b && b.subjects && b.subjects[subject], { off: state.off, order: now, titles, add }));
   }
 
   root.BUSTAN_LIVE = (...a) => { try { apply(...a); } catch (e) {} };
