@@ -75,7 +75,8 @@ class Access
         }
         $paid = static::paidSubjects($user);
 
-        return ['access' => $paid !== [], 'kind' => $paid ? 'paid' : 'expired', 'ends_at' => null, 'subjects' => $paid];
+        // «قريتي» game-only accounts: the village game only, until the family starts the normal trial (trial_ends_at) or pays.
+        return ['access' => $paid !== [], 'kind' => $paid ? 'paid' : ($user->game_only ? 'game' : 'expired'), 'ends_at' => null, 'subjects' => $paid];
     }
 
     public static function allows(User $user, string $subject): bool

@@ -225,6 +225,26 @@ class HomeController extends Controller
         ]);
     }
 
+    /**
+     * «قريتي» game-only family: one tap starts the normal Bustan trial (once per email, like a normal sign-up). The village stays as it is.
+     */
+    public function villageTrial(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        if (! $user->game_only || $user->trial_ends_at !== null) {
+            return redirect()->route('account.home');
+        }
+        AuthController::claimTrial($user);
+        if ($user->trial_ends_at === null) {
+            return redirect()->route('account.subscribe')->with('status', 'التجربة المجانية استُعملت من قبل لهذا البريد. تقدر تشترك بالمادة اللي بدك إياها.');
+        }
+        $user->save();
+        ActivityLog::record('village_trial', $user->email, null, $user);
+        \App\Support\Funnel::log('village_trial', ['user_id' => $user->id]);
+
+        return redirect()->to(\App\Support\MailCenter::siteUrl().'login.html?sync=1')->with('status', 'بدأت تجربة بستان المجانية: كل المواد مفتوحة لحد '.$user->trial_ends_at->format('Y-m-d').'.');
+    }
+
     /** Free-month promo: one tap activates every subject of the child's grade, recorded as normal active rows (gateway free_promo, price 0). */
     public function freeMonth(Request $request): RedirectResponse
     {

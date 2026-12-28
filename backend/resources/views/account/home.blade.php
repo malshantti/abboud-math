@@ -156,6 +156,8 @@
         @case('free')<p class="free-now"><span class="chip">🌱 مجاني الآن</span> {{ $freeNow['banner'] ?? 'البستان مجاني بالكامل الآن' }}. كل مواد صف طفلك مفتوحة الآن، فقط ابدأ التعلّم.</p>@break
         @case('trial')<p><span class="chip warn">{{ \App\Models\Setting::freeMonthEnds() ? 'الشهر المجاني' : 'فترة تجريبية' }}</span> كل المواد متاحة حتى {{ $ar::date($access['ends_at']) }}.</p>@break
         @case('paid')<p><span class="chip">مشترك</span> المواد المفعّلة: {{ collect($access['subjects'])->map(fn($c)=>$ar::subject($c))->join('، ') }}.</p>@break
+        @case('game')<p><span class="chip warn">قريتي مجانًا</span> حسابكم للعبة «قريتي» بس. <a href="/qaryati/">افتحوا القرية</a>.</p>
+          <form method="post" action="{{ route('account.village.trial') }}" style="margin:6px 0 0">@csrf<button class="btn" type="submit">ابدأوا تجربة بستان المجانية</button> <small>بتفتح كل مواد صف طفلكم، والقرية بتضل كما هي.</small></form>@break
         @case('expired')@if(\App\Models\Setting::freeMonthEnds())<p><span class="chip warn">الشهر المجاني</span> البستان مجاني حتى {{ \App\Models\Setting::freeMonth()['until_ar'] }}. <a href="{{ route('account.subscribe') }}">اشترك مجانًا لمدة شهر</a> لتفعيل جميع مواد الصف.</p>@else<p><span class="chip bad">انتهت الفترة التجريبية</span> اشترك في صف طفلك لمتابعة الدروس، والدفع عبر واتساب.</p>@endif @break
         @default<p><span class="chip">وصول كامل</span></p>
       @endswitch

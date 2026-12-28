@@ -84,6 +84,9 @@ class ProgressMerge
         if ($key === Village::KEY) {
             return Village::merge($old, $new); // قريتي: union of build ops by id (Village.php)
         }
+        if ($key === Village::LOG) {
+            return Village::logMerge($old, $new); // قريتي: union of the game's answers by id
+        }
         $a = json_decode($old, true);
         $b = json_decode($new, true);
         if (! is_array($a) || ! is_array($b) || array_is_list($a) || array_is_list($b)) {

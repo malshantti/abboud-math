@@ -3,10 +3,13 @@
  "cases": [
   {
    "name": "empty",
+   "grade": 3,
    "progress": "{}",
    "ledger": "{\"version\":1,\"ops\":[],\"seen\":{\"earned\":0}}",
+   "log": null,
    "expect": {
     "earned": 0,
+    "practice": 0,
     "mastered": 0,
     "market": false,
     "spent": 0,
@@ -28,10 +31,13 @@
   },
   {
    "name": "unit 1 mastered, builds taboon to 2",
+   "grade": 3,
    "progress": "{\"done\":{\"m1\":90,\"m2\":90,\"m3\":90,\"m4\":90}}",
    "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-a1\",\"t\":10,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-a2\",\"t\":20,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":2}],\"seen\":{\"earned\":0}}",
+   "log": null,
    "expect": {
     "earned": 120,
+    "practice": 0,
     "mastered": 4,
     "market": false,
     "spent": 90,
@@ -56,10 +62,13 @@
   },
   {
    "name": "a skipped level and an unopened building are ignored",
+   "grade": 3,
    "progress": "{\"done\":{\"m1\":90,\"m2\":90,\"m3\":90,\"m4\":90}}",
    "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-b1\",\"t\":10,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":2},{\"id\":\"op-b2\",\"t\":11,\"kind\":\"build\",\"b\":\"shop\",\"lv\":1},{\"id\":\"op-b3\",\"t\":12,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1}],\"seen\":{\"earned\":0}}",
+   "log": null,
    "expect": {
     "earned": 120,
+    "practice": 0,
     "mastered": 4,
     "market": false,
     "spent": 30,
@@ -83,10 +92,13 @@
   },
   {
    "name": "mastery: 80, or 70 without ll, or the seen mark",
+   "grade": 3,
    "progress": "{\"done\":{\"m1\":75,\"m2\":69,\"m5\":80},\"seen\":{\"ms:m3\":1}}",
    "ledger": "{\"version\":1,\"ops\":[],\"seen\":{\"earned\":0}}",
+   "log": null,
    "expect": {
     "earned": 90,
+    "practice": 0,
     "mastered": 3,
     "market": false,
     "spent": 0,
@@ -108,10 +120,13 @@
   },
   {
    "name": "the same 70 with ll set does not count",
+   "grade": 3,
    "progress": "{\"done\":{\"m1\":75},\"ll\":1}",
    "ledger": "{\"version\":1,\"ops\":[],\"seen\":{\"earned\":0}}",
+   "log": null,
    "expect": {
     "earned": 0,
+    "practice": 0,
     "mastered": 0,
     "market": false,
     "spent": 0,
@@ -133,10 +148,13 @@
   },
   {
    "name": "a mastered unit review opens market day and pays 20, but the post office still needs its own unit",
+   "grade": 3,
    "progress": "{\"done\":{\"m1\":90,\"m2\":90,\"m3\":90,\"m4\":90,\"mr1\":95},\"rgone\":{\"m1\":1,\"m2\":2}}",
    "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-c1\",\"t\":5,\"kind\":\"build\",\"b\":\"post_office\",\"lv\":1}],\"seen\":{\"earned\":0}}",
+   "log": null,
    "expect": {
     "earned": 170,
+    "practice": 0,
     "mastered": 4,
     "market": true,
     "spent": 0,
@@ -158,10 +176,13 @@
   },
   {
    "name": "spending cannot pass the earned stone",
+   "grade": 3,
    "progress": "{\"done\":{\"m1\":90}}",
    "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-d1\",\"t\":1,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-d2\",\"t\":2,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":2}],\"seen\":{\"earned\":0}}",
+   "log": null,
    "expect": {
     "earned": 30,
+    "practice": 0,
     "mastered": 1,
     "market": false,
     "spent": 30,
@@ -185,10 +206,13 @@
   },
   {
    "name": "bad ops are dropped",
+   "grade": 3,
    "progress": "{\"done\":{\"m1\":90,\"m2\":90,\"m3\":90,\"m4\":90}}",
    "ledger": "{\"version\":1,\"ops\":[{\"id\":\"x\",\"t\":1,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-e1\",\"t\":1,\"kind\":\"build\",\"b\":\"castle\",\"lv\":1},{\"id\":\"op-e2\",\"t\":1,\"kind\":\"sell\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-e3\",\"t\":3,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1}],\"seen\":{\"earned\":0}}",
+   "log": null,
    "expect": {
     "earned": 120,
+    "practice": 0,
     "mastered": 4,
     "market": false,
     "spent": 30,
@@ -212,10 +236,13 @@
   },
   {
    "name": "the guesthouse grows with all math lessons",
+   "grade": 3,
    "progress": "{\"done\":{\"m1\":88,\"m2\":88,\"m3\":88,\"m4\":88,\"m5\":88,\"m6\":88,\"m7\":88,\"m8\":88,\"m9\":88,\"m10\":88,\"m11\":88,\"m12\":88,\"m13\":88,\"m14\":88,\"m15\":88,\"m37\":88,\"m38\":88,\"m39\":88,\"m40\":88,\"m41\":88,\"m42\":88,\"m16\":88,\"m17\":88,\"m18\":88,\"m19\":88,\"m20\":88,\"m21\":88,\"m22\":88,\"m23\":88,\"m24\":88,\"m25\":88,\"m26\":88,\"m27\":88,\"m28\":88,\"m29\":88,\"m30\":88,\"m31\":88,\"m32\":88,\"m33\":88,\"m34\":88,\"m35\":88,\"m36\":88}}",
    "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-f1\",\"t\":1,\"kind\":\"build\",\"b\":\"guesthouse\",\"lv\":2},{\"id\":\"op-f2\",\"t\":2,\"kind\":\"build\",\"b\":\"guesthouse\",\"lv\":3}],\"seen\":{\"earned\":0}}",
+   "log": null,
    "expect": {
     "earned": 1260,
+    "practice": 0,
     "mastered": 42,
     "market": false,
     "spent": 150,
@@ -236,6 +263,255 @@
      "op-f1",
      "op-f2"
     ]
+   }
+  },
+  {
+   "name": "game only: practice opens the taboon (5 first-try answers = 1 step) and pays 10 or 5",
+   "grade": 3,
+   "progress": "{}",
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-g1\",\"t\":1767225600001,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1}],\"seen\":{\"earned\":0}}",
+   "log": "{\"version\":1,\"q\":[{\"id\":\"pq-a0\",\"t\":1767225600000,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000},{\"id\":\"pq-a1\",\"t\":1767225660000,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000},{\"id\":\"pq-a2\",\"t\":1767225720000,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000},{\"id\":\"pq-a3\",\"t\":1767225780000,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":1,\"ms\":30000},{\"id\":\"pq-a4\",\"t\":1767225840000,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000},{\"id\":\"pq-a5\",\"t\":1767225900000,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000},{\"id\":\"pq-a6\",\"t\":1767225960000,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000}]}",
+   "expect": {
+    "earned": 65,
+    "practice": 65,
+    "mastered": 1,
+    "market": false,
+    "spent": 30,
+    "balance": 35,
+    "levels": {
+     "taboon": 1,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": [
+     "op-g1"
+    ]
+   }
+  },
+  {
+   "name": "practice stops at 150 a UTC day, and starts again the next day",
+   "grade": 3,
+   "progress": "{}",
+   "ledger": "{\"version\":1,\"ops\":[],\"seen\":{\"earned\":0}}",
+   "log": "{\"version\":1,\"q\":[{\"id\":\"pq-b00\",\"t\":1767225600000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b01\",\"t\":1767225601000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b02\",\"t\":1767225602000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b03\",\"t\":1767225603000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b04\",\"t\":1767225604000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b05\",\"t\":1767225605000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b06\",\"t\":1767225606000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b07\",\"t\":1767225607000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b08\",\"t\":1767225608000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b09\",\"t\":1767225609000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b10\",\"t\":1767225610000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b11\",\"t\":1767225611000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b12\",\"t\":1767225612000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b13\",\"t\":1767225613000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b14\",\"t\":1767225614000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b15\",\"t\":1767225615000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b16\",\"t\":1767225616000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b17\",\"t\":1767225617000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b18\",\"t\":1767225618000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b19\",\"t\":1767225619000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-c0\",\"t\":1767312000000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-c1\",\"t\":1767312000001,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-c2\",\"t\":1767312000002,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000}]}",
+   "expect": {
+    "earned": 180,
+    "practice": 180,
+    "mastered": 4,
+    "market": false,
+    "spent": 0,
+    "balance": 180,
+    "levels": {
+     "taboon": 0,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": []
+   }
+  },
+  {
+   "name": "a log counts only the grade asked for, and bad entries are dropped",
+   "grade": 4,
+   "progress": "{}",
+   "ledger": "{\"version\":1,\"ops\":[],\"seen\":{\"earned\":0}}",
+   "log": "{\"version\":1,\"q\":[{\"id\":\"pq-d1\",\"t\":1767225600000,\"g\":4,\"u\":0,\"sk\":\"g4_big\",\"n\":0,\"ms\":30000},{\"id\":\"pq-d2\",\"t\":1767225600001,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000},{\"id\":\"pq-d3\",\"t\":1767225600002,\"g\":4,\"u\":0,\"sk\":\"g4_big\",\"n\":2,\"ms\":30000},{\"id\":\"bad\",\"t\":1,\"g\":4,\"u\":0,\"sk\":\"g4_big\",\"n\":0,\"ms\":0},{\"id\":\"pq-d4\",\"t\":1767225600003,\"g\":4,\"u\":0,\"sk\":\"NOPE!\",\"n\":0,\"ms\":30000}]}",
+   "expect": {
+    "earned": 15,
+    "practice": 15,
+    "mastered": 0,
+    "market": false,
+    "spent": 0,
+    "balance": 15,
+    "levels": {
+     "taboon": 0,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": []
+   }
+  },
+  {
+   "name": "grade 4 (core): 70% or a mastered skill; groups join units",
+   "grade": 4,
+   "progress": "{\"done\":{\"U1L1\":70,\"U1L2\":70,\"U1L3\":70,\"U1L4\":70,\"U2L1\":69},\"skills\":{\"U3L1\":{\"status\":\"mastered\"}}}",
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-h1\",\"t\":1,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-h2\",\"t\":2,\"kind\":\"build\",\"b\":\"post_office\",\"lv\":1},{\"id\":\"op-h3\",\"t\":3,\"kind\":\"build\",\"b\":\"shop\",\"lv\":1}],\"seen\":{\"earned\":0}}",
+   "log": null,
+   "expect": {
+    "earned": 150,
+    "practice": 0,
+    "mastered": 5,
+    "market": false,
+    "spent": 30,
+    "balance": 120,
+    "levels": {
+     "taboon": 1,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": [
+     "op-h1"
+    ]
+   }
+  },
+  {
+   "name": "a unit practised to the end opens market day",
+   "grade": 3,
+   "progress": "{}",
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-i1\",\"t\":1767225600001,\"kind\":\"build\",\"b\":\"post_office\",\"lv\":1}],\"seen\":{\"earned\":0}}",
+   "log": "{\"version\":1,\"q\":[{\"id\":\"pq-e00\",\"t\":1767225600000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e01\",\"t\":1767225690000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e02\",\"t\":1767225780000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e03\",\"t\":1767225870000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e04\",\"t\":1767225960000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e05\",\"t\":1767226050000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e06\",\"t\":1767226140000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e07\",\"t\":1767226230000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e08\",\"t\":1767226320000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e09\",\"t\":1767226410000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e10\",\"t\":1767226500000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e11\",\"t\":1767226590000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e12\",\"t\":1767226680000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e13\",\"t\":1767226770000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e14\",\"t\":1767226860000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e15\",\"t\":1767226950000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e16\",\"t\":1767227040000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e17\",\"t\":1767227130000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e18\",\"t\":1767227220000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e19\",\"t\":1767227310000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e20\",\"t\":1767227400000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e21\",\"t\":1767227490000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e22\",\"t\":1767227580000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e23\",\"t\":1767227670000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e24\",\"t\":1767227760000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000}]}",
+   "expect": {
+    "earned": 150,
+    "practice": 150,
+    "mastered": 2,
+    "market": true,
+    "spent": 0,
+    "balance": 150,
+    "levels": {
+     "taboon": 0,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": []
+   }
+  }
+ ],
+ "reports": [
+  {
+   "name": "empty",
+   "grade": 3,
+   "now": 1768089600000,
+   "log": "{\"version\":1,\"q\":[]}",
+   "expect": {
+    "grade": 3,
+    "days": 0,
+    "questions": 0,
+    "first": 0,
+    "minutes": 0,
+    "total": 0,
+    "skills": [],
+    "best": null,
+    "weak": null,
+    "up": null,
+    "enough": false
+   }
+  },
+  {
+   "name": "a week of answers: improving times, weak fractions, older days left out of the week",
+   "grade": 3,
+   "now": 1768089600000,
+   "log": "{\"version\":1,\"q\":[{\"id\":\"rq-a0\",\"t\":1767312000000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":1,\"ms\":40000},{\"id\":\"rq-a1\",\"t\":1767312001000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":1,\"ms\":40000},{\"id\":\"rq-a2\",\"t\":1767312002000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":1,\"ms\":40000},{\"id\":\"rq-a3\",\"t\":1767312003000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":1,\"ms\":40000},{\"id\":\"rq-a4\",\"t\":1767312004000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":40000},{\"id\":\"rq-a5\",\"t\":1767312005000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":40000},{\"id\":\"rq-a6\",\"t\":1767312006000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":40000},{\"id\":\"rq-a7\",\"t\":1767312007000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":40000},{\"id\":\"rq-b0\",\"t\":1767916800000,\"g\":3,\"u\":8,\"sk\":\"g3_frac\",\"n\":0,\"ms\":20000},{\"id\":\"rq-b1\",\"t\":1767945600000,\"g\":3,\"u\":8,\"sk\":\"g3_frac\",\"n\":1,\"ms\":20000},{\"id\":\"rq-b2\",\"t\":1767974400000,\"g\":3,\"u\":8,\"sk\":\"g3_frac\",\"n\":0,\"ms\":20000},{\"id\":\"rq-b3\",\"t\":1768003200000,\"g\":3,\"u\":8,\"sk\":\"g3_frac\",\"n\":1,\"ms\":20000},{\"id\":\"rq-b4\",\"t\":1768032000000,\"g\":3,\"u\":8,\"sk\":\"g3_frac\",\"n\":0,\"ms\":20000},{\"id\":\"rq-b5\",\"t\":1768060800000,\"g\":3,\"u\":8,\"sk\":\"g3_frac\",\"n\":1,\"ms\":20000},{\"id\":\"rq-c0\",\"t\":1768003200000,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":90000},{\"id\":\"rq-c1\",\"t\":1768003200001,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":90000},{\"id\":\"rq-c2\",\"t\":1768003200002,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":90000},{\"id\":\"rq-c3\",\"t\":1768003200003,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":90000},{\"id\":\"rq-c4\",\"t\":1768003200004,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":90000}]}",
+   "expect": {
+    "grade": 3,
+    "days": 2,
+    "questions": 11,
+    "first": 73,
+    "minutes": 10,
+    "total": 19,
+    "skills": [
+     {
+      "sk": "g3_mul",
+      "name": "حقائق الضرب",
+      "subject": "رياضيات",
+      "n": 8,
+      "week": 0,
+      "p": 50,
+      "old": 0,
+      "neu": 100,
+      "trend": 1
+     },
+     {
+      "sk": "g3_frac",
+      "name": "الكسور",
+      "subject": "رياضيات",
+      "n": 6,
+      "week": 6,
+      "p": 50,
+      "old": 67,
+      "neu": 33,
+      "trend": -1
+     },
+     {
+      "sk": "g3_pv4",
+      "name": "القيمة المنزلية حتى ٩٩٩٩",
+      "subject": "رياضيات",
+      "n": 5,
+      "week": 5,
+      "p": 100,
+      "old": 100,
+      "neu": 100,
+      "trend": 0
+     }
+    ],
+    "best": "g3_pv4",
+    "weak": "g3_mul",
+    "up": "g3_mul",
+    "enough": true
+   }
+  },
+  {
+   "name": "grade 4, a skill that slipped",
+   "grade": 4,
+   "now": 1768089600000,
+   "log": "{\"version\":1,\"q\":[{\"id\":\"rq-d0\",\"t\":1767830400000,\"g\":4,\"u\":2,\"sk\":\"g4_muldiv\",\"n\":0,\"ms\":10000},{\"id\":\"rq-d1\",\"t\":1767830400001,\"g\":4,\"u\":2,\"sk\":\"g4_muldiv\",\"n\":0,\"ms\":10000},{\"id\":\"rq-d2\",\"t\":1767830400002,\"g\":4,\"u\":2,\"sk\":\"g4_muldiv\",\"n\":0,\"ms\":10000},{\"id\":\"rq-d3\",\"t\":1767830400003,\"g\":4,\"u\":2,\"sk\":\"g4_muldiv\",\"n\":0,\"ms\":10000},{\"id\":\"rq-d4\",\"t\":1767830400004,\"g\":4,\"u\":2,\"sk\":\"g4_muldiv\",\"n\":0,\"ms\":10000},{\"id\":\"rq-d5\",\"t\":1767830400005,\"g\":4,\"u\":2,\"sk\":\"g4_muldiv\",\"n\":2,\"ms\":10000},{\"id\":\"rq-d6\",\"t\":1767830400006,\"g\":4,\"u\":2,\"sk\":\"g4_muldiv\",\"n\":2,\"ms\":10000},{\"id\":\"rq-d7\",\"t\":1767830400007,\"g\":4,\"u\":2,\"sk\":\"g4_muldiv\",\"n\":2,\"ms\":10000},{\"id\":\"rq-d8\",\"t\":1767830400008,\"g\":4,\"u\":2,\"sk\":\"g4_muldiv\",\"n\":2,\"ms\":10000},{\"id\":\"rq-d9\",\"t\":1767830400009,\"g\":4,\"u\":2,\"sk\":\"g4_muldiv\",\"n\":2,\"ms\":10000}]}",
+   "expect": {
+    "grade": 4,
+    "days": 1,
+    "questions": 10,
+    "first": 50,
+    "minutes": 2,
+    "total": 10,
+    "skills": [
+     {
+      "sk": "g4_muldiv",
+      "name": "الضرب والقسمة",
+      "subject": "رياضيات",
+      "n": 10,
+      "week": 10,
+      "p": 50,
+      "old": 100,
+      "neu": 0,
+      "trend": -1
+     }
+    ],
+    "best": null,
+    "weak": "g4_muldiv",
+    "up": null,
+    "enough": true
    }
   }
  ]

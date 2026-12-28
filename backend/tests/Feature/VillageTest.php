@@ -34,13 +34,16 @@ class VillageTest extends TestCase
 
     public function test_village_php_counts_exactly_like_village_js(): void
     {
-        $cases = json_decode(file_get_contents(base_path('../tests/fixtures/village-cases.json')), true)['cases'];
-        $this->assertGreaterThanOrEqual(8, count($cases));
-        foreach ($cases as $c) {
-            $p = Village::progress($c['progress']);
+        $fx = json_decode(file_get_contents(base_path('../tests/fixtures/village-cases.json')), true);
+        $this->assertGreaterThanOrEqual(14, count($fx['cases']));
+        foreach ($fx['cases'] as $c) {
+            $p = Village::progress($c['progress'], $c['grade'], $c['log']);
             $a = Village::apply(Village::normalize($c['ledger']), $p);
-            $this->assertSame($c['expect'], ['earned' => $p['earned'], 'mastered' => $p['mastered'], 'market' => $p['market'],
+            $this->assertSame($c['expect'], ['earned' => $p['earned'], 'practice' => $p['practice'], 'mastered' => $p['mastered'], 'market' => $p['market'],
                 'spent' => $a['spent'], 'balance' => $a['balance'], 'levels' => $a['levels'], 'accepted' => $a['accepted']], $c['name']);
+        }
+        foreach ($fx['reports'] as $r) {
+            $this->assertSame($r['expect'], Village::report($r['log'], $r['now'], $r['grade']), 'report: '.$r['name']);
         }
         $this->assertSame(json_decode(file_get_contents(base_path('../qaryati/village-rules.json')), true), Village::rules(), 'one rules file');
     }
@@ -61,7 +64,7 @@ class VillageTest extends TestCase
         Setting::put(['village_enabled' => '1']);
         $s = $this->student();
         $this->assertTrue($this->getJson('/api/session')->json('access.village'));
-        $units = Village::rules()['units'];
+        $units = Village::grade(3)['units'];
         $done = array_fill_keys($units[0]['lessons'], 90);
         $this->sendItems($s, ['bustan_g3_math_v1' => json_encode(['done' => $done])]);
 
@@ -76,6 +79,7 @@ class VillageTest extends TestCase
         $v = $this->getJson("/api/students/{$s->id}/village")->assertOk()->json();
         $this->assertTrue($v['enabled']);
         $this->assertSame(count($done) * 30, $v['earned']);
+        $this->assertSame(3, $v['grade']);
         $this->assertSame(90, $v['spent'], 'the same level built twice is paid once');
         $this->assertSame(2, $v['levels']['taboon']);
         $this->assertSame(['ops' => 3, 'accepted' => 2], ['ops' => $v['ops'], 'accepted' => $v['accepted']]);
@@ -107,5 +111,92 @@ class VillageTest extends TestCase
         $this->actingAs($admin)->put('/admin/manage/settings', ['village_enabled' => '1', 'village_accounts' => " A@x.com\na@x.com\n\nb@y.com "])->assertRedirect();
         $this->assertSame('1', Setting::get('village_enabled'));
         $this->assertSame("a@x.com\nb@y.com", Setting::get('village_accounts'));
+    }
+
+    private function answers(int $grade, int $unit, string $sk, int $count, int $from = 1_767_225_600_000, string $p = 'q'): string
+    {
+        $q = [];
+        for ($i = 0; $i < $count; $i++) {
+            $q[] = ['id' => $p.'-'.str_pad((string) $i, 4, '0', STR_PAD_LEFT), 't' => $from + $i * 1000, 'g' => $grade, 'u' => $unit, 'sk' => $sk, 'n' => 0, 'ms' => 20000];
+        }
+
+        return json_encode(['version' => 1, 'q' => $q]);
+    }
+
+    private function gameSignup(array $over = []): \Illuminate\Testing\TestResponse
+    {
+        return $this->post('/account/register', $over + ['plan' => 'game', 'name' => 'أم سامي', 'phone' => '0599123456', 'password' => 'secret12',
+            'child_name' => 'سامي', 'grade' => '4', 'village_consent' => '1']);
+    }
+
+    public function test_game_only_sign_up_is_free_has_no_trial_and_opens_only_the_village(): void
+    {
+        Setting::put(['gating_enabled' => '1', 'payments_enabled' => '1', 'registration_open' => '1']);
+        $this->get('/account/register?plan=game')->assertOk()->assertDontSee('village_consent', false);
+        $this->gameSignup()->assertForbidden(); // the switch is off
+
+        Setting::put(['village_free_enabled' => '1']);
+        $this->get('/account/register?plan=game')->assertOk()->assertSee('village_consent', false)->assertSee('قريتي مجانًا');
+        $this->gameSignup(['grade' => '6', 'phone' => '0599000001'])->assertSessionHasErrors('grade');
+        $this->gameSignup(['village_consent' => null, 'phone' => '0599000002'])->assertSessionHasErrors('village_consent');
+        $r = $this->gameSignup();
+        $r->assertRedirect();
+        $this->assertStringContainsString('next=qaryati/', $r->headers->get('Location'));
+        $u = User::where('phone', '0599123456')->firstOrFail();
+        $this->assertTrue($u->game_only);
+        $this->assertNull($u->trial_ends_at, 'no trial is used up at sign-up');
+        $this->assertSame(4, $u->students()->first()->grade);
+
+        $session = $this->getJson('/api/session')->json('access');
+        $this->assertSame(['allowed' => false, 'kind' => 'game', 'village' => true], ['allowed' => $session['allowed'], 'kind' => $session['kind'], 'village' => $session['village']]);
+        $this->get('/account')->assertOk()->assertSee('ابدأوا تجربة بستان المجانية');
+
+        // the game's answers sync; the server counts the practice stone from them
+        $s = $u->students()->first();
+        $this->sendItems($s, [Village::LOG => $this->answers(4, 0, 'g4_big', 7)]);
+        $v = $this->getJson("/api/students/{$s->id}/village")->assertOk()->json();
+        $this->assertSame([4, 70, 70], [$v['grade'], $v['earned'], $v['practice']]);
+        $rep = $this->getJson("/api/students/{$s->id}/village/report")->assertOk()->json();
+        $this->assertSame([true, 4, 7, 'g4_big'], [$rep['enabled'], $rep['grade'], $rep['total'], $rep['skills'][0]['sk']]);
+
+        // one tap starts the normal trial, once
+        $this->post('/account/qaryati/trial')->assertRedirect();
+        $u->refresh();
+        $this->assertNotNull($u->trial_ends_at);
+        $this->assertSame('trial', $this->getJson('/api/session')->json('access.kind'));
+        $ends = $u->trial_ends_at->toIso8601String();
+        $this->post('/account/qaryati/trial')->assertRedirect();
+        $this->assertSame($ends, $u->fresh()->trial_ends_at->toIso8601String(), 'a second tap changes nothing');
+        $this->assertTrue($this->getJson('/api/session')->json('access.village'), 'the village stays during the trial');
+    }
+
+    public function test_a_used_trial_is_not_given_again_through_the_game(): void
+    {
+        Setting::put(['gating_enabled' => '1', 'payments_enabled' => '1', 'registration_open' => '1', 'village_free_enabled' => '1']);
+        \Illuminate\Support\Facades\DB::table('trial_claims')->insert(['email_hash' => \App\Support\Access::normalizedEmailHash('m0599123456@'.User::PHONE_EMAIL_DOMAIN), 'created_at' => now()]);
+        $this->gameSignup()->assertRedirect();
+        $this->post('/account/qaryati/trial')->assertRedirect(route('account.subscribe'));
+        $this->assertNull(User::where('phone', '0599123456')->first()->trial_ends_at);
+    }
+
+    public function test_the_log_merges_by_union_and_is_refused_while_the_village_is_off(): void
+    {
+        $s = $this->student();
+        $this->assertSame([Village::LOG], $this->sendItems($s, [Village::LOG => $this->answers(3, 0, 'g3_pv4', 2)])->json('rejected'));
+        Setting::put(['village_enabled' => '1']);
+        $this->sendItems($s, [Village::LOG => $this->answers(3, 0, 'g3_pv4', 3, p: 'tab')]);
+        $r = $this->sendItems($s, [Village::LOG => $this->answers(3, 1, 'g3_addsub4', 2, 1_767_225_700_000, 'pho')]);
+        $m = json_decode($r->json('items.'.Village::LOG.'.value'), true);
+        $this->assertSame(['tab-0000', 'tab-0001', 'tab-0002', 'pho-0000', 'pho-0001'], array_column($m['q'], 'id'));
+        $this->assertSame(50, $this->getJson("/api/students/{$s->id}/village")->json('practice'));
+    }
+
+    public function test_game_only_accounts_lose_the_village_when_the_free_switch_goes_off(): void
+    {
+        $u = User::factory()->create(['game_only' => true]);
+        Setting::put(['village_free_enabled' => '1']);
+        $this->assertTrue(Village::on($u));
+        Setting::put(['village_free_enabled' => '0']);
+        $this->assertFalse(Village::on($u));
     }
 }

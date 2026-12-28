@@ -402,10 +402,10 @@ class ManageController extends Controller
         'subjects_hidden' => 'المواد المخفية', 'badges_enabled' => 'إظهار الشارات', 'problem_reports_enabled' => 'زر الإبلاغ عن مشكلة', 'answers_enabled' => 'تسجيل إجابات الطلاب', 'push_enabled' => 'تذكير يومي بالإشعارات', 'points_multiplier' => 'مضاعف النقاط',
         'kafala_enabled' => 'استقبال الكفالات', 'kafala_tiers' => 'مستويات الكفالة', 'kafala_payment_methods' => 'طرق دفع الكفالة', 'kafala_breakdown' => 'وين بتروح كفالتك',
         'kafala_faq' => 'أسئلة الكفالة', 'kafala_whatsapp' => 'واتساب الكفالات',
-        'village_enabled' => 'تجربة «قريتي»', 'village_accounts' => 'حسابات تجربة «قريتي»',
+        'village_enabled' => 'تجربة «قريتي»', 'village_accounts' => 'حسابات تجربة «قريتي»', 'village_free_enabled' => 'تسجيل «قريتي» المجاني (اللعبة بس)',
     ];
 
-    private const FLAGS = ['payments_enabled', 'gating_enabled', 'auto_expire', 'announcement_active', 'registration_open', 'single_device', 'voice_enabled', 'voice_autoplay', 'maintenance_on', 'badges_enabled', 'problem_reports_enabled', 'answers_enabled', 'push_enabled', 'kafala_enabled', 'village_enabled'];
+    private const FLAGS = ['payments_enabled', 'gating_enabled', 'auto_expire', 'announcement_active', 'registration_open', 'single_device', 'voice_enabled', 'voice_autoplay', 'maintenance_on', 'badges_enabled', 'problem_reports_enabled', 'answers_enabled', 'push_enabled', 'kafala_enabled', 'village_enabled', 'village_free_enabled'];
 
     public function updateSettings(Request $request): RedirectResponse
     {

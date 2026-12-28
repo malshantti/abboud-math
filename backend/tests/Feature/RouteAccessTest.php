@@ -64,14 +64,14 @@ class RouteAccessTest extends TestCase
         ],
         'signed' => ['POST logout', 'POST account/logout', 'POST api/gift/seen', 'POST api/push/subscribe', 'POST api/push/unsubscribe', 'POST api/students'],
         'family' => [
-            'GET account', 'GET account/subscribe', 'POST account/subscribe', 'POST account/subscribe/free', 'POST account/students',
+            'GET account', 'GET account/subscribe', 'POST account/subscribe', 'POST account/subscribe/free', 'POST account/qaryati/trial', 'POST account/students',
             'POST account/phone', 'POST account/reminders', 'POST account/verify/resend',
         ],
         'child' => [
             'PUT account/students/{student}', 'DELETE account/students/{student}', 'POST account/students/{student}/join',
             'DELETE account/students/{student}/classes/{classroom}', 'GET account/students/{student}/report',
             'POST account/students/{student}/report/share', 'DELETE account/students/{student}/report/share',
-            'GET api/students/{student}/progress', 'GET api/students/{student}/village', 'PUT api/students/{student}/progress', 'POST api/students/{student}/import', 'POST api/students/{student}/answers',
+            'GET api/students/{student}/progress', 'GET api/students/{student}/village', 'GET api/students/{student}/village/report', 'PUT api/students/{student}/progress', 'POST api/students/{student}/import', 'POST api/students/{student}/answers',
             'POST api/students/{student}/pin', 'POST api/students/{student}/pin/verify',
         ],
         'team' => [

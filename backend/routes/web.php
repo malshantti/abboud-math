@@ -77,6 +77,7 @@ Route::prefix('account')->group(function () {
         Route::get('subscribe', [AccountHome::class, 'subscribe'])->name('account.subscribe');
         Route::post('subscribe', [AccountHome::class, 'requestSubscription'])->middleware('throttle:10,1')->name('account.subscribe.store');
         Route::post('subscribe/free', [AccountHome::class, 'freeMonth'])->middleware('throttle:10,1')->name('account.subscribe.free');
+        Route::post('qaryati/trial', [AccountHome::class, 'villageTrial'])->middleware('throttle:10,1')->name('account.village.trial');
     });
 });
 // Read-only progress report share link (unguessable 40-char token, revocable by the parent).
@@ -111,6 +112,7 @@ Route::prefix('api')->middleware('throttle:api-sync')->group(function () {
         Route::post('gift/seen', [SyncController::class, 'giftSeen'])->middleware('throttle:10,1');
         Route::get('students/{student}/progress', [SyncController::class, 'show']);
         Route::get('students/{student}/village', [SyncController::class, 'village']);
+        Route::get('students/{student}/village/report', [SyncController::class, 'villageReport']);
         Route::put('students/{student}/progress', [SyncController::class, 'update']);
         Route::post('students/{student}/import', [SyncController::class, 'import']);
         Route::post('students/{student}/answers', [SyncController::class, 'answers']);

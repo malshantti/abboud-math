@@ -69,6 +69,8 @@ class Setting extends Model
         // قريتي (phase 1, grade 3 math): off by default. With village_accounts empty it opens for every account; otherwise only for the listed emails (one per line). Staff always see it.
         'village_enabled' => '0',
         'village_accounts' => '',
+        // «قريتي» free, game-only sign-up (grades 3 and 4): off by default. On: account/register?plan=game opens, and those accounts play the village.
+        'village_free_enabled' => '0',
         'points_multiplier' => '1',
         // Payment
         'whatsapp_template' => "السلام عليكم، أرغب في الاشتراك في {site}.\nالاسم: {parent}\nالبريد الإلكتروني: {email}\nالطالب: {student}\nالمواد المطلوبة:\n{subjects}\nالمجموع: {total}\nرمز الطلب: {code}",

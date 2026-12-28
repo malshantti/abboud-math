@@ -108,10 +108,11 @@ function gate(access,urls){
   const d=document.createElement('div');d.id='bustan-locked';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','bustan-locked-t');
   d.style.cssText='position:fixed;inset:0;z-index:10000;background:#fbf8efee;display:grid;place-items:center;padding:20px;direction:rtl';
   d.innerHTML='<div style="max-width:460px;background:#fff;border:2px solid #e2e7d9;border-radius:22px;box-shadow:0 4px 0 #e2e7d9;padding:26px;text-align:center;font:17px/1.9 inherit;color:#29392b"><h2 id="bustan-locked-t" style="margin:0 0 8px;color:#3e5729"></h2><p style="margin:0 0 18px"></p><a style="display:inline-flex;align-items:center;min-height:48px;padding:10px 24px;border-radius:16px;background:#1f9d55;color:#fff;font-weight:700;text-decoration:none;box-shadow:0 4px 0 #13693a"></a><p style="margin:16px 0 0"><a style="color:#3e5729"></a></p></div>';
-  const other=ent==='grade'||ent==='none';
+  const other=ent==='grade'||ent==='none',game=!other&&access.kind==='game';
   d.querySelector('h2').textContent=other?(ent==='grade'?'هذه المادة ليست من صف الطالب':'هذا الملف ليس من أبناء الحساب'):FM?'البستان مجاني حتى '+FM.until_ar:access.kind==='expired'?'انتهت الفترة التجريبية':'هذه المادة غير مشمولة باشتراكك';
   d.querySelector('p').textContent=other?'يحدّد الأهل صف كل طالب من صفحة الحساب، ويتعلّم الطالب مواد صفه فقط.':(FM?'اضغط «اشترك مجانًا لمدة شهر» لتفعيل جميع مواد الصف فورًا، دون أي دفع.':'تقدّم طفلك محفوظ ولن يضيع. اشترك في هذه المادة لمتابعة الدروس، والدفع عبر واتساب.');
   const [go,back]=d.querySelectorAll('a');go.textContent=other?'إدارة الأبناء':(FM?'اشترك مجانًا لمدة شهر':'اشترك');go.href=other?new URL('/account',root).href:urls.subscribe;back.textContent='العودة إلى البداية';back.href=new URL('login.html',root).href;
+  if(game){d.querySelector('h2').textContent='حسابك للعبة «قريتي» بس';d.querySelector('p').textContent='دروس بستان الكاملة بتنفتح لما تبدأوا التجربة المجانية من صفحة الحساب. تمرين طفلك باللعبة محفوظ.';go.textContent='رجوع لقريتي';go.href=new URL('qaryati/',root).href;back.textContent='ابدأوا تجربة بستان';back.href=new URL('/account',root).href}
   document.body.append(d);go.focus()};
  document.body?show():addEventListener('DOMContentLoaded',show);
 }

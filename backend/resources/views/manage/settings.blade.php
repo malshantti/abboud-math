@@ -424,6 +424,7 @@ details.tool[open]{padding-bottom:16px}
   </div>
   <div class="card"><h3>قريتي (تجربة)</h3>
     <label class="sw"><span><b>تجربة «قريتي» لرياضيات الصف الثالث</b><small>لعبة القرية في <code dir="ltr">/qaryati/</code>: كل درس متقن بيعطي حجار، والمراجعة المتأخرة بتبيّن على المباني. الموارد بتنحسب من تقدّم الطفل المحفوظ، والجهاز ما بيقدر يزيدها. عند الإيقاف بتختفي اللعبة ويضل التقدّم كما هو.</small></span><span class="tg"><input type="checkbox" name="village_enabled" value="1" @checked($on('village_enabled'))><i></i></span></label>
+    <label class="sw"><span><b>تسجيل «قريتي» المجاني (اللعبة بس)</b><small>بيفتح <code dir="ltr">account/register?plan=game</code> لعائلات الصف الثالث والرابع: حساب مجاني بدون تجربة ولا دفع، الطفل بيلعب ويتمرّن جوا اللعبة، والأهل بيشوفوا تقرير تعلّم. دروس بستان بتضل مسكّرة إلهم لحد ما يبدأوا التجربة العادية أو يشتركوا.</small></span><span class="tg"><input type="checkbox" name="village_free_enabled" value="1" @checked($on('village_free_enabled'))><i></i></span></label>
     <div class="field"><label for="village_accounts">حسابات التجربة (بريد لكل سطر)</label><textarea id="village_accounts" name="village_accounts" rows="4" dir="ltr" maxlength="4000" class="@error('village_accounts') is-bad @enderror">{{ $v('village_accounts') }}</textarea><p class="hint">فاضي يعني كل الحسابات. حسابات الإدارة بتشوف اللعبة دايمًا.</p></div>
   </div>
   <div class="card"><h3>إجابات الطلاب</h3>

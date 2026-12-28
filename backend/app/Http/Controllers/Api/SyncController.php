@@ -238,7 +238,7 @@ class SyncController extends Controller
             // keys, the grade (fixed by the parent), subjects without grade + entitlement, and values that are too large,
             // not strings, or without a change time.
             if (! in_array($key, Ar::SYNC_KEYS, true) || $key === 'bustan_grade' || ($code !== null && ! $this->entitled($student, $code))
-                || ($key === \App\Support\Village::KEY && ! \App\Support\Village::on($request->user()))
+                || (in_array($key, [\App\Support\Village::KEY, \App\Support\Village::LOG], true) && ! \App\Support\Village::on($request->user()))
                 || ! is_array($item) || ($value !== null && ! is_string($value)) || strlen((string) $value) > self::MAX_VALUE || (int) ($item['updated'] ?? 0) <= 0) {
                 $rejected[] = $key;
                 unset($items[$key]);
@@ -303,6 +303,17 @@ class SyncController extends Controller
         }
 
         return response()->json(['enabled' => true] + \App\Support\Village::state($student));
+    }
+
+    /** GET students/{student}/village/report — the parents' learning report from the game's answers (the last 7 days, and each skill). */
+    public function villageReport(Request $request, Student $student): JsonResponse
+    {
+        $this->own($request, $student);
+        if (! \App\Support\Village::on($request->user())) {
+            return response()->json(['enabled' => false]);
+        }
+
+        return response()->json(['enabled' => true] + \App\Support\Village::studentReport($student));
     }
 
     /** The family dismissed the gift notice: never show it again on any device. */

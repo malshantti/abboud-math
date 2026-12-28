@@ -84,19 +84,24 @@ class AuthController extends Controller
     public function registerForm(Request $request): View
     {
         self::rememberReturn($request);
-        return view('account.register', ['open' => Setting::flag('registration_open')]);
+        $game = $request->query('plan') === 'game' && Setting::flag('village_free_enabled');
+
+        return view('account.register', ['open' => Setting::flag('registration_open'), 'game' => $game]);
     }
 
     public function register(Request $request): RedirectResponse
     {
         abort_unless(Setting::flag('registration_open'), 403, 'التسجيل مغلق حاليًا.');
+        // «قريتي» game-only sign-up: free, no trial, no payment; grades 3 and 4 for now (App\Support\Village).
+        $game = $request->input('plan') === 'game';
+        abort_if($game && ! Setting::flag('village_free_enabled'), 403, 'تسجيل قريتي المجاني مغلق حاليًا.');
         $this->botCheck($request);
         $this->lower($request);
         $request->merge(['phone' => User::normalizePhone($request->input('phone')) ?? (trim((string) $request->input('phone')) === '' ? null : 'bad')]);
         if (trim((string) $request->input('email')) === '') {
             $request->merge(['email' => null]);
         }
-        $data = $request->validate([
+        $data = $request->validate(array_merge([
             'name' => ['required', 'string', 'max:80'],
             'phone' => ['nullable', 'required_without:email', 'regex:/^\d{9,15}$/', 'unique:users,phone'],
             'email' => ['nullable', 'required_without:phone', 'string', 'email', 'max:255', 'unique:users,email'],
@@ -105,7 +110,8 @@ class AuthController extends Controller
             'grade' => ['nullable', Rule::in(array_keys(Setting::gradeOptions()))],
             'child_name' => ['nullable', 'string', 'max:24'],
             'heard_from' => ['nullable', Rule::in(array_keys(self::HEARD_FROM))],
-        ], self::MESSAGES + [
+        ], $game ? ['grade' => ['required', Rule::in(array_map('strval', \App\Support\Village::GRADES))], 'village_consent' => ['accepted']] : []), self::MESSAGES + [
+            'village_consent.accepted' => 'وافق على حفظ أجوبة طفلك باللعبة عشان نعمل تقرير التعلّم.',
             'phone.required_without' => 'أدخل رقم الجوال.', 'phone.regex' => 'أدخل رقم جوال صحيحًا، مثل ٠٥٩١٢٣٤٥٦٧.',
             'phone.unique' => 'هذا الرقم مسجّل من قبل. سجّل الدخول بالرقم وكلمة المرور.',
             'email.required_without' => 'أدخل رقم الجوال أو البريد الإلكتروني.',
@@ -113,14 +119,21 @@ class AuthController extends Controller
         ]);
         $email = $data['email'] ?? ('m'.$data['phone'].'@'.User::PHONE_EMAIL_DOMAIN);
 
-        [$user, $student] = DB::transaction(function () use ($data, $email) {
+        [$user, $student] = DB::transaction(function () use ($data, $email, $game) {
             $user = new User(['name' => trim($data['name']), 'email' => $email, 'password' => $data['password']]);
             $user->forceFill(['phone' => $data['phone'] ?? null, 'heard_from' => $data['heard_from'] ?? null]);
             $user->setRole('parent');
-            self::claimTrial($user);
+            if ($game) {
+                $user->game_only = true; // no trial now: the family starts it later from the village report, once per email
+            } else {
+                self::claimTrial($user);
+            }
             $user->last_login_at = now();
             $user->save();
             $student = null;
+            if ($game) {
+                ActivityLog::record('village_signup', $user->email, null, $user);
+            }
             if (! empty($data['grade'])) {
                 $student = $user->students()->make(['name' => trim((string) ($data['child_name'] ?? '')) ?: 'طفلي', 'grade' => (int) $data['grade']]);
                 $student->save();
@@ -137,7 +150,7 @@ class AuthController extends Controller
         $freed = 0;
         if ($student) {
             \App\Support\Funnel::log('child_created', ['student_id' => $student->id, 'meta' => ['grade' => $student->grade, 'signup' => 'one_step']]);
-            if ($ends = Setting::freeMonthEnds()) {
+            if (! $game && ($ends = Setting::freeMonthEnds())) {
                 $freed = app(HomeController::class)->activateFree($user, $student, $ends);
             }
         }
@@ -151,6 +164,11 @@ class AuthController extends Controller
             }
         } else {
             $user->forceFill(['email_verified_at' => now()])->save();
+        }
+        if ($student && $game) {
+            \App\Support\Landing::scrubIntended($request);
+
+            return redirect()->to(MailCenter::siteUrl().'login.html?sync=1&next=qaryati/')->with('status', 'أهلًا بك! قرية '.$student->name.' جاهزة.');
         }
         if ($student) {
             \App\Support\Landing::scrubIntended($request);
