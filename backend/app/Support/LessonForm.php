@@ -87,6 +87,43 @@ class LessonForm
     /** The fields of one lesson: [path in the lesson, field]. A path that the lesson does not have is left out. */
     public static function of(string $shape, string $kind, string $key): array
     {
+        $fields = self::fields($shape, $kind, $key);
+
+        return MadeLessons::is($key) ? self::open($fields, MadeLessons::base($key)) : $fields;
+    }
+
+    /**
+     * The same for a lesson that was added in the panel (MadeLessons.php). It starts empty and is written over several saves, so
+     * only its title is asked for before it is published, its lists may be empty, and items can be added to all of them.
+     */
+    private static function open(array $fields, int $base): array
+    {
+        $blank = [
+            'item.skills' => (object) ['id' => '', 'text' => '', 'verified' => false],
+            'unit.dialogues' => (object) ['title' => '', 'page' => 0, 'period' => 1, 'lines' => [(object) ['sp' => '', 'en' => '', 'g' => 'f'], (object) ['sp' => '', 'en' => '', 'g' => 'm']]],
+            'unit.texts' => (object) ['title' => '', 'en' => '', 'page' => 0, 'topic' => ''],
+            'unit.grammar' => (object) ['title' => '', 'ar' => '', 'examples' => ['']],
+        ];
+        $free = function (array $f) use (&$free): array {
+            return match ($f['type']) {
+                'text' => ['empty' => true] + $f,
+                'page' => ['none' => true] + $f,
+                'list' => ['min' => 0] + $f,
+                'row' => ['fields' => array_map(fn ($x) => [$x[0], $free($x[1])], $f['fields'])] + $f,
+                default => $f,
+            };
+        };
+        foreach ($fields as [$path, &$f]) {
+            $f = in_array($path, ['title', 't', 'item.title', 'unit.title', 'section.t'], true) ? $f : $free($f);
+            isset($blank[$path]) && $f['blank'] = $blank[$path];
+            $f['type'] === 'page' && $f['base'] = $base;
+        }
+
+        return $fields;
+    }
+
+    private static function fields(string $shape, string $kind, string $key): array
+    {
         $o = fn (array $v): object => (object) $v;
         $subject = explode('/', $key)[0];
         $grade = (int) substr($subject, 1);
@@ -167,8 +204,11 @@ class LessonForm
         $book = $grade === 6 || $grade === 8 ? self::pictures($dir, [2, 3])
             : self::list('صفحات الدرس من كتاب الطالب', 'صفحة', ['type' => 'leaf', 'label' => 'الصفحة', 'dir' => $dir], 0, ['maybe' => true, 'max' => 40]);
 
+        // The activities of the book are part of the site's own lessons; only an added lesson gets them from here.
+        $activities = MadeLessons::is($key) && ($grade === 6 || $grade === 8) ? self::list('أنشطة من الكتاب', 'نشاط', self::row([[0, self::text('النشاط', 200)], [1, self::page()]]), ['', 1]) : null;
+
         return [
-            ['t', self::text('عنوان الدرس', 160)], ['pg', self::page()], ['pts', self::lines('الأفكار الرئيسة', 'فكرة', 600, [], ['voice' => $voice !== null])],
+            ['t', self::text('عنوان الدرس', 160)], ['pg', self::page()], ...($activities ? [['acts', $activities]] : []), ['pts', self::lines('الأفكار الرئيسة', 'فكرة', 600, [], ['voice' => $voice !== null])],
             ['terms', self::list('المفاهيم', 'مفهوم', self::row([[0, self::text('المفهوم', 600, ['voice' => $voice === 'en'])], [1, self::text('المعنى', 600)]]), ['', ''])],
             ['facts', self::list('صواب أم خطأ', 'عبارة', self::row([[0, self::text('العبارة', 300)], [1, self::flag('الجواب', 'صواب', 'خطأ')]]), ['', 1])],
             ['ex', self::pairs('أمثلة محلولة', 'مثال', 'المثال', 'الحل')],
@@ -191,7 +231,9 @@ class LessonForm
         if ($name === null) {
             return null;
         }
-        $blank = ['f' => '', 'p' => 1, 'b' => $lesson->pics[0]->b ?? 1, 'w' => 0, 'h' => 0, 'z' => 0];
+        // b: the book, by the way the subject names its books (1 and 2, or 6A and 6B).
+        $sem = $lesson->data->unit->sem ?? $lesson->data->content->b ?? 1;
+        $blank = ['f' => '', 'p' => 1, 'b' => $lesson->pics[0]->b ?? ($name === 'bookImages' ? substr($lesson->key, 1, 1).($sem === 2 ? 'B' : 'A') : $sem), 'w' => 0, 'h' => 0, 'z' => 0];
         $fields = [['f', self::image('الصورة', LessonMedia::dir(explode('/', $lesson->key)[0]), true, ['w', 'h', 'z'])], ['p', self::page()]];
         if ($name === 'bookImages') {
             $blank += ['words' => [], 'role' => []];
@@ -211,9 +253,9 @@ class LessonForm
     }
 
     /** The extra questions kept beside the lesson. */
-    private static function bank(): array
+    private static function bank(bool $made): array
     {
-        return self::list('أسئلة إضافية', 'سؤال', self::row([['q', self::text('السؤال', 600)], ['*', self::choice('o', 'a')], ['ex', self::text('شرح الجواب', 500)]]), (object) ['q' => '', 'o' => ['', '', ''], 'a' => 0, 'ex' => '', 'src' => 'admin']);
+        return ($made ? ['min' => 0] : []) + self::list($made ? 'أسئلة الدرس' : 'أسئلة إضافية', 'سؤال', self::row([['q', self::text('السؤال', 600)], ['*', self::choice('o', 'a')], ['ex', self::text('شرح الجواب', 500)]]), (object) ['q' => '', 'o' => ['', '', ''], 'a' => 0, 'ex' => '', 'src' => 'admin']);
     }
 
     // ———— From a stored lesson to the form, and back ————
@@ -281,7 +323,9 @@ class LessonForm
             self::cards($new->data);
         }
         $new->sounds = self::sounds($lesson, $new, $shape, $sent['@sounds'] ?? null, $errors);
-        if ($shape === 'ENC' && isset($new->data->unit)) {
+        if ($lesson->made) {
+            MadeLessons::finish($new, $shape);
+        } elseif ($shape === 'ENC' && isset($new->data->unit)) {
             $new->data->unit->seeds = self::seeds($new->data->unit, $lesson->data->unit, $sent);
             self::mirror($new->data);
         }
@@ -428,13 +472,13 @@ class LessonForm
         ], fn ($x) => $x !== null);
     }
 
-    /** A stored version as one object: data (the lesson), kind, key, and what is beside it: bank, pics (or null) and sounds. */
+    /** A stored version as one object: data (the lesson), kind, key, made (added in the panel), and what is beside it: bank, pics (or null) and sounds. */
     public static function lesson(string $payload, ?string $attached, string $kind, string $key): object
     {
         $a = json_decode((string) $attached);
 
         $a = is_object($a) ? $a : new \stdClass;
-        $l = (object) ['data' => json_decode($payload, false, 512, JSON_THROW_ON_ERROR), 'kind' => $kind, 'key' => $key, 'bank' => is_array($a->qbank ?? null) ? $a->qbank : null, 'pics' => null, 'sounds' => (array) ($a->sounds ?? [])];
+        $l = (object) ['data' => json_decode($payload, false, 512, JSON_THROW_ON_ERROR), 'kind' => $kind, 'key' => $key, 'made' => MadeLessons::is($key), 'bank' => is_array($a->qbank ?? null) ? $a->qbank : null, 'pics' => null, 'sounds' => (array) ($a->sounds ?? [])];
         $l->pics = ($name = self::picturesOf($l)) && is_array($a->$name ?? null) ? $a->$name : null;
 
         return $l;
@@ -451,15 +495,15 @@ class LessonForm
         }
         foreach (self::of($shape, $lesson->kind, $lesson->key) as [$path, $field]) {
             $v = self::get($data, $path);
-            if (($field['maybe'] ?? false) ? $v === null || is_array($v) : $v !== null && ! ($v === [] && $field['type'] === 'list')) {
+            if (($field['maybe'] ?? false) ? $v === null || is_array($v) : $v !== null && ($lesson->made || ! ($v === [] && $field['type'] === 'list'))) {
                 $out[] = [$path, $field, $v ?? []];
             }
         }
         if ($field = self::beside($lesson)) {
             $out[] = ['@pics', $field, $lesson->pics ?? []];
         }
-        if ($lesson->bank) {
-            $out[] = ['@bank', self::bank(), $lesson->bank];
+        if ($lesson->bank || ($lesson->made && $lesson->bank !== null)) {
+            $out[] = ['@bank', self::bank($lesson->made), $lesson->bank];
         }
 
         return $out;
@@ -624,7 +668,7 @@ class LessonForm
                 return $new === self::read($f, $old) ? $old : array_values(array_unique(array_filter(array_map(self::clean(...), preg_split('/[,،]/u', $new)), fn ($x) => $x !== '')));
             case 'page':
                 // Pages of the second book are written as 1000 and more; the form shows the printed number.
-                return $new === $old || (is_int($new) && $new % 1000 >= 1 && $new % 1000 <= 400 && $new > 0 && $new < 2000) ? $new : $bad('رقم الصفحة بين 1 و400.');
+                return $new === $old || (($f['none'] ?? false) && $new === 0) || (is_int($new) && $new % 1000 >= 1 && $new % 1000 <= 400 && $new > 0 && $new < 2000) ? $new : $bad('رقم الصفحة بين 1 و400.');
             case 'flag':
                 return in_array($new, [0, 1], true) ? $new : $bad('اختر الجواب.');
             case 'row':
@@ -686,7 +730,8 @@ class LessonForm
 
             return $old;
         }
-        if (count($new) < min($f['min'], count($old)) || count($new) > max($f['max'], count($old))) {
+        $whole = $f['fresh'] ?? false;
+        if (count($new) < ($whole ? $f['min'] : min($f['min'], count($old))) || count($new) > max($f['max'], count($old))) {
             $errors[$at] = count($new) < $f['min'] ? 'أبقِ '.$f['min'].' على الأقل في هذه القائمة.' : 'هذه القائمة طويلة: الحد '.$f['max'].'.';
 
             return $old;
@@ -702,7 +747,7 @@ class LessonForm
             }
             $known && $used[$i] = true;
             $before = count($errors);
-            $v = self::write($known ? $f['of'] : self::fresh($f['of']), $known ? $old[$i] : self::copy($f['blank']), $x['v'] ?? null, $at.'.'.$n, $errors, $tags);
+            $v = self::write($known && ! $whole ? $f['of'] : self::fresh($f['of']), $known ? $old[$i] : self::copy($f['blank']), $x['v'] ?? null, $at.'.'.$n, $errors, $tags);
             $same = is_string($v) ? self::clean($v) : self::enc($v);
             if (isset($seen[$same]) && ! ($known && $seen[$same]) && count($errors) === $before) {
                 $errors[$at.'.'.$n] = 'هذا مكرّر في القائمة نفسها.';
@@ -717,7 +762,7 @@ class LessonForm
     /** In a new item an empty text is not «as it was»: it must be filled. */
     private static function fresh(array $f): array
     {
-        if (in_array($f['type'], ['text', 'html', 'choice'], true)) {
+        if (in_array($f['type'], ['text', 'html', 'choice', 'list'], true)) {
             return $f + ['fresh' => true];
         }
         if ($f['type'] === 'row') {
@@ -1139,7 +1184,7 @@ class LessonForm
             case 'html':
                 return trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) preg_replace(['/<svg.*?<\/svg>/us', '/<img[^>]*>/u', '/<\/(p|div|li|tr|td|th|h\d)>|<br>/u'], [' [رسم] ', ' [صورة] ', ' '], $v)))));
             case 'page':
-                return 'ص '.($v >= 1000 ? ($v - 1000).' ج2' : $v);
+                return ! $v ? '' : 'ص '.($v >= 1000 ? ($v - 1000).' ج2' : $v);
             case 'flag':
                 return $v ? $f['yes'] : $f['no'];
             case 'image':

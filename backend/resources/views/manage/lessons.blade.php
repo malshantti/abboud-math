@@ -21,7 +21,7 @@
 @if ($key === null)
 <p class="empty card">لم تُستورد دروس الموقع إلى قاعدة البيانات بعد.</p>
 @else
-<p class="lead">عدّل درسًا، أو أخفِه، أو غيّر ترتيب الدروس ثم انشر. تقدّم الأطفال محفوظ دائمًا: الدرس المخفي لا يظهر ولا يُحسب، وإن أظهرته عاد تقدّمه كما كان.</p>
+<p class="lead">عدّل درسًا، أو أضف جديدًا، أو أخفِ درسًا، أو غيّر الترتيب ثم انشر. تقدّم الأطفال محفوظ دائمًا: الدرس المخفي لا يظهر ولا يُحسب، وإن أظهرته عاد تقدّمه كما كان.</p>
 @if (count($ready) > 1)
 <form class="filters" method="get" style="margin-bottom:14px"><div><label for="subject">المادة</label><select id="subject" name="subject">@foreach (collect($ready)->groupBy(fn ($k) => (int) substr($k, 1)) as $g => $keys)<optgroup label="{{ $ar::grade((int) $g) }}">@foreach ($keys as $k)<option value="{{ $k }}" @selected($k === $key)>{{ $ar::subject($k) }}</option>@endforeach</optgroup>@endforeach</select></div><div class="go"><button class="btn small" type="submit">عرض</button></div></form>
 @endif
@@ -30,6 +30,7 @@
     @if (! $active)<span class="lv-badge">دروس الموقع كما هي</span>
     @else<span class="lv-badge">الإصدار {{ $ar::num($active->no) }}</span><span class="hint">{{ $active->note }}، منذ {{ $ar::when($active->activated_at) }}</span>@endif
   </div>
+  <div class="lv-row"><a class="btn small" href="{{ route('manage.lessons.add', $key) }}">@include('partials.admin-icon',['name'=>'plus'])أضف درسًا أو وحدة</a></div>
   @if ($status === 'missing' || $status === 'changed')
   <div class="lv-row" role="alert"><span class="lv-badge bad">{{ $status === 'missing' ? 'ملف الدروس المنشور غير موجود' : 'ملف الدروس على الموقع ليس الإصدار المنشور' }}</span>
     <span>{{ $status === 'missing' ? 'الأطفال يرون الآن دروس الموقع الأصلية.' : 'غيّره شيء من خارج هذه الصفحة.' }}</span>
@@ -38,13 +39,23 @@
   @endif
 </section>
 
+@if ($pending)
+<section class="card" style="margin-bottom:16px" id="lv-new"><h2>جديد لم يُنشر</h2><p class="hint" style="margin-top:0">دروس أضفتها ولا يراها الأطفال. أكملها ثم انشرها من صفحة الدرس.</p>
+<ul class="lv-rel">@foreach ($pending as $l)<li><span class="grow"><b>{{ $l['title'] }}</b> <span class="hint">{{ $l['new_unit'] ? 'في وحدة جديدة' : 'في وحدة' }}: {{ $l['unit'] }}</span></span>
+  <a class="lv-ed" href="{{ route('manage.lessons.edit', [$key, $l['id']]) }}" aria-label="أكمل درس {{ $l['title'] }}">أكمل الدرس</a>
+  @unless ($l['was'])<form method="post" action="{{ route('manage.lessons.discard', [$key, $l['id']]) }}" onsubmit="return confirm('حذف هذه المسودة وكل ما كتبته فيها؟')">@csrf<button class="btn ghost small" type="submit" aria-label="احذف مسودة {{ $l['title'] }}">احذف</button></form>@endunless</li>@endforeach</ul></section>
+@endif
+@if ($made && ! str_ends_with($key, '6-english') && ! str_ends_with($key, '8-english'))
+<section class="card" style="margin-bottom:16px"><h2>أسماء الوحدات المضافة</h2>
+<ul class="lv-rel">@foreach ($made as $id => $title)<li><form method="post" action="{{ route('manage.lessons.rename', [$key, $id]) }}" class="lv-row" style="flex:1">@csrf<input name="title" value="{{ $title }}" maxlength="120" required aria-label="اسم الوحدة {{ $title }}" style="flex:1;min-width:180px;margin:0"><button class="btn ghost small" type="submit">احفظ الاسم</button></form></li>@endforeach</ul></section>
+@endif
+
 <form method="post" action="{{ route('manage.lessons.publish', $key) }}" id="lv">@csrf
 <input type="hidden" name="seen" value="{{ $active->id ?? 0 }}">
 @php($parts = collect($tree)->groupBy('part'))
-@php($names = ['1' => 'الجزء الأول', '2' => 'الجزء الثاني', 'p1' => 'الفصل الدراسي الأول', 'p2' => 'الفصل الدراسي الثاني', 'S1' => 'الفصل الأول', 'S2' => 'الفصل الثاني', '' => $parts->count() > 1 ? 'الفصل الدراسيّ الأول' : 'الدروس'])
 @if (collect($tree)->contains(fn ($u) => $u['kind'] === 'lesson' && $u['free']))<p class="hint" style="margin:0 0 4px">دروس «تمارين عامة» والدروس المدموجة في غيرها لا تظهر هنا: تبقى مع وحدتها، وتختفي إن أخفيت الوحدة كلها.</p>@endif
 @foreach ($parts as $part => $units)
-<h2 class="lv-part">{{ $names[$part] ?? $part }}</h2>
+<h2 class="lv-part">{{ \App\Support\LiveContent::partName((string) $part, $parts->count() > 1) }}</h2>
 <ol class="lv-units">
 @foreach ($units as $u)
 @php($whole = $u['kind'] === 'unit') {{-- the unit is one lesson (grades 6 and 8 English), so it has one row --}}
@@ -52,7 +63,7 @@
   <li class="lv-unit @if ($off) is-off @endif" data-row>
     <header><input type="hidden" name="units[]" value="{{ $u['id'] }}">
       <span class="lv-name"><b>{{ $u['title'] }}</b><small><bdi dir="ltr">{{ $u['id'] }}</bdi></small>
-        @if ($whole && collect($u['lessons'])->contains(fn ($l) => $l['version']))<span class="lv-badge">معدّل</span>@endif
+        @if ($u['made'])<span class="lv-badge">مضافة</span>@elseif ($whole && collect($u['lessons'])->contains(fn ($l) => $l['version']))<span class="lv-badge">معدّل</span>@endif
         @if ($whole && collect($u['lessons'])->contains(fn ($l) => $l['draft']))<span class="lv-badge warn">مسودة</span>@endif
         @if ($homework[$u['id']] ?? 0)<span class="lv-badge warn">واجبات مدرسية مفتوحة: {{ $ar::num($homework[$u['id']]) }}</span>@endif</span>
       @if ($whole)<a class="lv-ed" href="{{ route('manage.lessons.edit', [$key, array_key_first($u['lessons'])]) }}" aria-label="عدّل: {{ $u['title'] }}">عدّل</a>@endif
@@ -66,7 +77,7 @@
     @foreach ($u['lessons'] as $l)
       <li class="@if ($l['hidden']) is-off @endif" data-row><input type="hidden" name="lessons[{{ $u['id'] }}][]" value="{{ $l['id'] }}">
         <span class="lv-name">{{ $l['title'] }}<small>@if ($l['page'])ص {{ $ar::num((int) $l['page'] >= 1000 ? (int) $l['page'] - 1000 : $l['page']) }} @endif<bdi dir="ltr">{{ $l['id'] }}</bdi></small>
-          @if ($l['version'])<span class="lv-badge">معدّل</span>@endif
+          @if ($l['made'])<span class="lv-badge">مضاف</span>@elseif ($l['version'])<span class="lv-badge">معدّل</span>@endif
           @if ($l['draft'])<span class="lv-badge warn">مسودة</span>@endif
           @if ($homework[$l['id']] ?? 0)<span class="lv-badge warn">واجبات مدرسية مفتوحة: {{ $ar::num($homework[$l['id']]) }}</span>@endif</span>
         <a class="lv-ed" href="{{ route('manage.lessons.edit', [$key, $l['id']]) }}" aria-label="عدّل درس {{ $l['title'] }}">عدّل</a>
@@ -98,7 +109,7 @@
   </li>
 @endforeach
 </ul>
-<form method="post" action="{{ route('manage.lessons.original', $key) }}" style="margin-top:12px" onsubmit="return confirm('إرجاع كل دروس المادة كما هي في ملفات الموقع؟')">@csrf<input type="hidden" name="seen" value="{{ $active->id ?? 0 }}"><button class="btn ghost small" type="submit">ارجع إلى دروس الموقع الأصلية</button></form>
+<form method="post" action="{{ route('manage.lessons.original', $key) }}" style="margin-top:12px" onsubmit="return confirm('إرجاع كل دروس المادة كما هي في ملفات الموقع؟ الدروس التي أضفتها تختفي عن الأطفال وتبقى عندك مسودات.')">@csrf<input type="hidden" name="seen" value="{{ $active->id ?? 0 }}"><button class="btn ghost small" type="submit">ارجع إلى دروس الموقع الأصلية</button></form>
 </section>
 @endif
 <script>

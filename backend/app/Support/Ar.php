@@ -271,7 +271,7 @@ class Ar
             $n = 0;
             foreach ($data['units'] as $id => $u) {
                 $best = is_array($u) && is_array($u['quiz'] ?? null) ? ($u['quiz']['best'] ?? null) : null;
-                $n += preg_match('/^U\d+$/', (string) $id) && is_numeric($best) && $best >= 80 ? 1 : 0;
+                $n += preg_match('/^Ux?\d+$/', (string) $id) && is_numeric($best) && $best >= 80 ? 1 : 0;
             }
 
             return $n;
@@ -342,7 +342,7 @@ class Ar
                     continue;
                 }
                 $best = is_numeric($s['best'] ?? null) ? $pct($s['best']) : null;
-                if (preg_match('/^U\d+$/', $id)) {
+                if (preg_match('/^Ux?\d+$/', $id)) {
                     if ($best !== null) {
                         $out['T:'.$id] = $best; // the unit quiz (#/quiz/U1) records its best score on the unit
                     }

@@ -16,15 +16,15 @@ window.ZAYTOUN_UI = function (A) {
   V.unit = id => {
     const u=A.UNITS[id];
     if(!u)return '<p>لم نجد هذه الوحدة. <a href="#/home">ارجع إلى الدروس</a></p>';
-    const lessons=u.lessons.filter(l=>!l.review),m=mastery(u),n=Number(id.slice(1)),best=A.sk(id).best;
+    const lessons=u.lessons.filter(l=>!l.review),m=mastery(u),n=Number(id.slice(1))||1,best=A.sk(id).best;
     const next=lessons.find(l=>!['mastered','locked'].includes(A.status(l.id)))||lessons.find(l=>A.status(l.id)!=='mastered');
     const missing=next?.prerequisites?.find(p=>['weak','untested'].includes(A.sk(p).status));
     const nextId=missing||next?.id, nextHref=nextId?'#/lesson/'+nextId:'#/quiz/'+id;
     const states={mastered:['check','تمّ','راجع الدرس'],learning:['book','قيد التعلّم','أكمل الدرس'],weak:['dumbbell','نتدرّب عليه أكثر','أكمل الدرس'],locked:['book','يفيدك أن تراجع الأساس قبله','ابدأ الدرس'],untested:['book','درس جديد','ابدأ الدرس']};
     const started=lessons.some(l=>A.status(l.id)!=='untested'&&A.status(l.id)!=='locked'),unitHref=next?'#/lesson/'+next.id:'#/quiz/'+id;
     const relatedLabs=Object.entries(window.LAB.T).filter(([,t])=>t.skills.some(skill=>lessons.some(l=>l.id===skill))).slice(0,3);
-    return `<div class="unit-hub unit-tone-${(n-1)%4}"><div class="unit-breadcrumb"><a href="#/home">رحلتي</a><span aria-hidden="true">/</span><span>${u.sem.id==='S1'?'الفصل الأول':'الفصل الثاني'}</span><span aria-hidden="true">/</span><b>الوحدة ${n}</b></div>
-      <header class="unit-intro"><div class="unit-intro-copy"><span class="unit-kicker">كل فكرة جديدة تُبنى على ما قبلها</span><h1>${esc(cleanTitle(u.title))}</h1><p>${lessons.length} دروس، وخطوات صغيرة تقرّبك من الفهم.</p><a class="unit-start" href="${unitHref}">${!next?'جاهز لاختبار الوحدة؟':started?'أكمل الوحدة':'ابدأ الوحدة'} ${arrow}</a></div><span class="unit-emblem" aria-hidden="true">${I(courseIcons[n-1])}<span class="unit-emblem-note">خطوة بخطوة</span></span></header>
+    return `<div class="unit-hub unit-tone-${(n-1)%4}"><div class="unit-breadcrumb"><a href="#/home">رحلتي</a><span aria-hidden="true">/</span><span>${u.sem.id==='S1'?'الفصل الأول':'الفصل الثاني'}</span><span aria-hidden="true">/</span><b>${u.made?'وحدة إضافية':'الوحدة '+n}</b></div>
+      <header class="unit-intro"><div class="unit-intro-copy"><span class="unit-kicker">كل فكرة جديدة تُبنى على ما قبلها</span><h1>${esc(cleanTitle(u.title))}</h1><p>${lessons.length===1?'درس واحد':lessons.length===2?'درسان':lessons.length+' دروس'}، وخطوات صغيرة تقرّبك من الفهم.</p><a class="unit-start" href="${unitHref}">${!next?'جاهز لاختبار الوحدة؟':started?'أكمل الوحدة':'ابدأ الوحدة'} ${arrow}</a></div><span class="unit-emblem" aria-hidden="true">${I(courseIcons[n-1])}<span class="unit-emblem-note">خطوة بخطوة</span></span></header>
       <div class="unit-layout"><section class="unit-lessons" aria-labelledby="unit-lessons-heading"><div class="unit-section-heading"><h2 id="unit-lessons-heading">طريقك في هذه الوحدة</h2><span>كل درس، فكرة جديدة.</span></div><div class="unit-lesson-list">${lessons.map((l,i)=>{const st=A.status(l.id),[ic,label,cta]=states[st]||states.untested;return `<a class="unit-lesson-row ${st==='mastered'?'lesson-mastered':''}" href="#/lesson/${l.id}" aria-label="${esc(cta+': '+l.title)}"><span class="lesson-step">${st==='mastered'?I('check'):i+1}</span><div class="lesson-row-copy"><small>الدرس <bdi dir="ltr">${esc(l.number)}</bdi>${l.page?' · صفحة '+l.page:''}</small><h3>${esc(l.title)}</h3><span class="lesson-state state-${st}">${I(ic)} ${label}</span></div><span class="lesson-cta lesson-cta-${st}" aria-hidden="true">${cta} ${I('arrow')}</span></a>`;}).join('')}</div>
         <a class="unit-exam" href="#/quiz/${id}"><span class="unit-exam-icon">${I('trophy')}</span><div><span>تمارين عامة</span><h3>اختبار الوحدة</h3><p>${Math.min(16,Math.max(10,2*lessons.length))} سؤالًا · الاجتياز من 80%${best!=null?' · أفضل نتيجة لك '+best+'%':''}</p></div><span class="exam-action">ابدأ الاختبار ${arrow}</span></a>${id==='U2'?`
         <a class="unit-exam unit-exam-g8" href="../../exam-g8-math/"><span class="unit-exam-icon">${I('book')}</span><div><span>امتحان تجريبي</span><h3>امتحان الوحدتين الأولى والثانية</h3><p>بعد إنهاء الوحدتين: 24 سؤالًا، والعلامة الكاملة 50، مع تصحيح فوري وشرح لكل سؤال.</p></div><span class="exam-action">افتح الامتحان ${arrow}</span></a>`:''}
@@ -83,10 +83,10 @@ window.ZAYTOUN_UI = function (A) {
     const units = C.semesters[semester].units;
     const filtered = units.filter(u => cleanTitle(u.title).includes(query) || u.lessons.some(l => l.title.includes(query)));
     return filtered.length ? filtered.map(u => {
-      const m = mastery(u), n = Number(u.id.slice(1));
+      const m = mastery(u), n = Number(u.id.slice(1)) || 1;
       return `<a class="course-card course-${(n-1)%4}" href="#/unit/${u.id}">
-        <div class="course-top"><span class="course-symbol">${I(courseIcons[n-1])}</span><span class="course-number">الوحدة ${n}</span><span class="course-arrow" aria-hidden="true">${I('arrow')}</span></div>
-        <h3>${esc(cleanTitle(u.title))}</h3><p>${m.total} دروس <span>·</span> ${m.done ? m.done+' دروس متقنة' : 'بانتظار أول خطوة'}</p>
+        <div class="course-top"><span class="course-symbol">${I(courseIcons[n-1])}</span><span class="course-number">${u.made ? 'وحدة إضافية' : 'الوحدة '+n}</span><span class="course-arrow" aria-hidden="true">${I('arrow')}</span></div>
+        <h3>${esc(cleanTitle(u.title))}</h3><p>${m.total===1?'درس واحد':m.total===2?'درسان':m.total+' دروس'} <span>·</span> ${m.done ? m.done+' دروس متقنة' : 'بانتظار أول خطوة'}</p>
         <div class="course-progress" role="progressbar" aria-label="إتقان ${esc(cleanTitle(u.title))}" aria-valuenow="${m.percent}" aria-valuemin="0" aria-valuemax="100"><i style="width:${m.percent}%"></i></div>
         <div class="course-foot"><span>${m.percent ? 'أكمل ما بدأته' : 'اكتشف الوحدة'}</span><b>${m.percent?m.percent+'%':''}</b></div></a>`;
     }).join('') : '<div class="course-empty">لم نجد وحدة بهذا الاسم. جرّب اسم درس أو وحدة أخرى.</div>';

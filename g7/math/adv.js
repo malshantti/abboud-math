@@ -6,7 +6,7 @@ const {esc,ic,shuffle,S,R,quiz}=A;const Gn=A.gen,LES=Gn.LES||[];const AR=n=>A.ar
 const SUB=C.subject,G=+C.grade,LAB=window.LAB||{items:[]};
 const oldPlay=R.play,oldAdv=R.adv,oldAfter=R.after_adv;
 const ORD=['الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة','السابعة','الثامنة','التاسعة','العاشرة','الحادية عشرة','الثانية عشرة','الثالثة عشرة','الرابعة عشرة','الخامسة عشرة','السادسة عشرة','السابعة عشرة','الثامنة عشرة','التاسعة عشرة','العشرون'];
-const uname=u=>{const n=+u.id.slice(1);return 'الوحدة '+(ORD[n-1]||AR(n))};
+const uname=u=>{if(u.made)return 'وحدة إضافية';const n=+u.id.slice(1);return 'الوحدة '+(ORD[n-1]||AR(n))};
 const EN=SUB==='english';const W=t=>EN?'<span class="ltr" dir="ltr">'+esc(t)+'</span>':esc(t);
 const safe=f=>{try{return f()||[]}catch(e){return []}};
 const mc=(q,o,a,ex,pre)=>({q,o,a,ex:ex||'',pre:pre||'',html:0});

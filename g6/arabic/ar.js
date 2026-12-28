@@ -6,10 +6,10 @@ const {esc,ic,pick,shuffle,rnd,S,R,quiz,say,fig}=A;
 const strip=s=>String(s).replace(/[\u064B-\u0652\u0640\u0670]/g,'').replace(/[أإآ]/g,'ا').trim();
 const SEC={read:['القِراءَة','book'],poem:['النَّصُّ الشِّعْرِيّ','feather'],grammar:['القَواعِد','puzzle'],balagha:['البَلاغَة','star'],imla:['الإِمْلاء','pen'],khatt:['الخَطّ','quill'],taabir:['التَّعْبير','pen']};
 const DONE_UNSCORED=70;const ORD=['read','poem','grammar','balagha','imla','khatt','taabir'];
-const ORDN=['الأولى','الثّانية','الثّالثة','الرّابعة','الخامسة','السّادسة','السّابعة','الثّامنة','التّاسعة','العاشرة'];
+const ORDN=['الأولى','الثّانية','الثّالثة','الرّابعة','الخامسة','السّادسة','السّابعة','الثّامنة','التّاسعة','العاشرة'],UNM=u=>u.made?'وحدة إضافية':'الوحدة '+ORDN[u.n-1];
 const uById=id=>U.find(u=>u.id===id);
-const uname=u=>(u.sec.read&&u.sec.read.t)||u.name||'';
-C.sections=()=>{const o=[];U.forEach(u=>ORD.forEach(k=>{if(u.sec[k])o.push({key:u.id+':'+k,name:'الوحدة '+ORDN[u.n-1]+' (ج'+u.part+') — '+SEC[k][0]+': '+u.sec[k].t,href:'#/u/'+u.id+'/'+k})}));return o};
+const uname=u=>(u.made&&u.name)||(u.sec.read&&u.sec.read.t)||u.name||'';
+C.sections=()=>{const o=[];U.forEach(u=>ORD.forEach(k=>{if(u.sec[k])o.push({key:u.id+':'+k,name:UNM(u)+' (ج'+u.part+') — '+SEC[k][0]+': '+u.sec[k].t,href:'#/u/'+u.id+'/'+k})}));return o};
 const ap=C.ap;
 // ———— مولّدات الأسئلة (كلّها تُفحص في fuzz-ar.js) ————
 // مفردة صالحة فقط: لا أقواس ولا أرقام (بقايا استخراج الآيات والمصادر من الكتاب)، ومعنى عربي غير فارغ.
@@ -68,14 +68,14 @@ A.gen={vocabQs,clozeQs,verseQs,termQs,BQ,imlaQs,secQs,strip,POOL};
 R.home=function(){let h='<div class="card hero"><img src="img/zaytoun-read.webp" alt="زيتون يقرأ" width="92"><div><h1>'+C.title+'</h1><div class="mut">نصوص كتاب «لغتنا الجميلة» بجزأيه، مع صفحات الكتاب نفسها بجانب كلّ درس.</div></div></div>';
  [1,2].forEach(part=>{h+='<div class="part-h">الجزء '+(part===1?'الأوّل':'الثّاني')+'</div>';
  U.filter(u=>u.part===part).forEach((u,ui)=>{const ks=ORD.filter(k=>u.sec[k]);const done=ks.filter(k=>(S.done[u.id+':'+k]||0)>=70).length;
-  h+='<div class="unit-band b'+(ui%4)+'"><div><small>الوحدة '+ORDN[u.n-1]+' · '+done+'/'+ks.length+'</small><b>'+esc(uname(u))+'</b></div><a href="#/u/'+u.id+'">افتح</a></div><div class="path">';
+  h+='<div class="unit-band b'+(ui%4)+'"><div><small>'+UNM(u)+' · '+done+'/'+ks.length+'</small><b>'+esc(uname(u))+'</b></div><a href="#/u/'+u.id+'">افتح</a></div><div class="path">';
   ks.forEach((k,i)=>{const sc=S.done[u.id+':'+k];h+='<div class="node-w"><a class="node '+(sc>=70?'done':'')+'" href="#/u/'+u.id+'/'+k+'" aria-label="'+SEC[k][0]+'">'+ic(sc>=70?'check':SEC[k][1])+'</a>'+SEC[k][0]+'</div>'});
   h+='</div>'})});return h};
 R.u=function(id,k){const u=uById(id);if(!u)return R.home();const ks=ORD.filter(x=>u.sec[x]);if(!k||!u.sec[k])k=ks[0];const s=u.sec[k];S.seen[id+':'+k]=1;A.save();
- let h='<div class="mut small"><a href="#/home">رحلتي</a> / الوحدة '+ORDN[u.n-1]+' — الجزء '+(u.part===1?'الأوّل':'الثّاني')+'</div><h2>'+esc(uname(u))+'</h2><nav class="tabsec">'+ks.map(x=>'<a href="#/u/'+id+'/'+x+'" class="'+(x===k?'on':'')+'">'+SEC[x][0]+'</a>').join('')+'</nav>';
+ let h='<div class="mut small"><a href="#/home">رحلتي</a> / '+UNM(u)+' — الجزء '+(u.part===1?'الأوّل':'الثّاني')+'</div><h2>'+esc(uname(u))+'</h2><nav class="tabsec">'+ks.map(x=>'<a href="#/u/'+id+'/'+x+'" class="'+(x===k?'on':'')+'">'+SEC[x][0]+'</a>').join('')+'</nav>';
  const imgs=(s.img||[]);const pages='<div class="bookcol">'+imgs.map((m,i)=>fig(m[0],m[1],SEC[k][0],i===0)).join('')+'</div>';
  let body='';
- if(k==='read'){body='<h3>'+esc(s.t)+'</h3><div class="mut small">النّصّ مأخوذ من كتاب الطّالب ص '+s.pg+'، وصفحة الكتاب هي المرجع في الضّبط.</div>'+(s.paras.length?'':'<div class="card mut">نصّ هذا الدّرس آياتٌ كريمة أو نصوصٌ برسمٍ خاصّ، فنقرؤه من صفحة الكتاب نفسها بضبطها الكامل.</div>')+'<div class="txt">'+s.paras.map((p,i)=>'<p>'+say(ap+'-'+id+'-read-'+i)+' '+esc(p)+'</p>').join('')+'</div>'+vocab(s,id)}
+ if(k==='read'){body='<h3>'+esc(s.t)+'</h3>'+(s.pg?'<div class="mut small">النّصّ مأخوذ من كتاب الطّالب ص '+s.pg+'، وصفحة الكتاب هي المرجع في الضّبط.</div>':'')+(s.paras.length?'':'<div class="card mut">نصّ هذا الدّرس آياتٌ كريمة أو نصوصٌ برسمٍ خاصّ، فنقرؤه من صفحة الكتاب نفسها بضبطها الكامل.</div>')+'<div class="txt">'+s.paras.map((p,i)=>'<p>'+say(ap+'-'+id+'-read-'+i)+' '+esc(p)+'</p>').join('')+'</div>'+vocab(s,id)}
  else if(k==='poem'){body='<h3>'+esc(s.t)+'</h3>'+(s.verses.length?'<div class="card" style="padding:8px 14px">'+s.verses.map((v,i)=>'<div class="verse"><div class="h">'+esc(v[0])+'</div><div class="h">'+esc(v[1])+'</div><div class="n">'+say(ap+'-'+id+'-poem-'+i)+'<span class="tag">البيت '+(i+1)+'</span></div></div>').join('')+'</div>':s.lines?'<div class="card free" style="padding:8px 14px;text-align:center">'+(()=>{let n=0;return s.lines.map(l=>l==='*'?'<div class="stz" aria-hidden="true">***</div>':'<div class="fl"><span class="h">'+esc(l)+'</span>'+say(ap+'-'+id+'-poem-'+(n++))+'</div>').join('')})()+'</div>':'<div class="card mut">القصيدة في هذه الوحدة من الشّعر الحرّ، فنقرؤها من صفحات الكتاب كما كُتبت بضبطها الكامل.</div>')+vocab(s,id)}
  else{body='<h3>'+esc(s.t)+'</h3>'+(s.pts?'<div class="card"><ul class="pts">'+s.pts.map((p,i)=>'<li>'+esc(p)+' '+(k==='grammar'?say(ap+'-'+id+'-gr-'+i):'')+'</li>').join('')+'</ul></div>':'');
   if(k==='khatt')body+='<div class="card"><b>تدرّب على الكتابة</b><p class="mut small">اكتب بإصبعك أو بالقلم فوق الحروف الباهتة، ثمّ قارن بنموذج الكتاب.</p>'+pad(s.t)+'</div>';

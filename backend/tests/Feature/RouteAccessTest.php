@@ -103,6 +103,7 @@ class RouteAccessTest extends TestCase
             'POST admin/manage/problems/{report}', 'DELETE admin/manage/problems/{report}',
             'GET admin/manage/lessons', 'POST admin/manage/lessons/{subject}', 'POST admin/manage/lessons/{subject}/original', 'POST admin/manage/lessons/{subject}/rewrite',
             'POST admin/manage/lessons/{subject}/releases/{release}',
+            'GET admin/manage/lessons/{subject}/add', 'POST admin/manage/lessons/{subject}/add', 'POST admin/manage/lessons/{subject}/units/{unit}', 'POST admin/manage/lessons/{subject}/discard/{lesson}',
             'GET admin/manage/lessons/{subject}/edit/{lesson}', 'POST admin/manage/lessons/{subject}/edit/{lesson}', 'GET admin/manage/lessons/{subject}/edit/{lesson}/compare',
             'POST admin/manage/lessons/{subject}/edit/{lesson}/media',
             'POST admin/manage/lessons/{subject}/edit/{lesson}/take', 'POST admin/manage/lessons/{subject}/edit/{lesson}/publish', 'GET admin/manage/try/{version}/{path}',
@@ -206,7 +207,7 @@ class RouteAccessTest extends TestCase
             ['guest' => null, 'disabled' => $off, 'parent' => $parent, 'student' => $kid->user, 'school-teacher' => $st, 'school-manager' => $mgr, 'other-school' => $otherMgr, 'teacher' => $teacher, 'admin' => $admin],
             [
                 'main' => ['student' => $child->id, 'classroom' => $class->id, 'user' => $parent->id, 'subscription' => $sub->id, 'question' => $q->id, 'pledge' => $pledge->id, 'report' => $report->id, 'group' => $error->id,
-                    'document' => $doc->id, 'publication' => $pub->id, 'school' => $s->id, 'type' => 'users', 'asset' => 'admin.css', 'subject' => 'g4-math', 'release' => 1, 'lesson' => 'U1L1', 'version' => $version, 'path' => 'g4/math/core.js'],
+                    'document' => $doc->id, 'publication' => $pub->id, 'school' => $s->id, 'type' => 'users', 'asset' => 'admin.css', 'subject' => 'g4-math', 'release' => 1, 'lesson' => 'U1L1', 'unit' => 'Ux1', 'version' => $version, 'path' => 'g4/math/core.js'],
                 'school' => ['school' => 'demo', 'section' => $sec->id, 'student' => $kid->id, 'hw' => $hw->id, 'quiz' => $quiz->id, 'attempt' => $attempt->id, 'challenge' => $challenge->id,
                     'code' => 'g4-math', 'name' => str_repeat('a', 32).'.webp'],
             ],

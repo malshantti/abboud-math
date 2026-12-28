@@ -16,6 +16,9 @@
     let input;try{input=typeof raw==='string'?JSON.parse(raw):raw;}catch(_){input=null;}
     const out={version:1,completed:{},rounds:0,last:null};
     if(!input||typeof input!=='object'||Array.isArray(input)||input.version!==1)return out;
+    /* درس أُضيف من لوحة الإدارة (x1، x2، …): يبقى تقدّمه محفوظًا وإن لم يصل ملف الدروس المنشورة إلى هذه الصفحة. */
+    const made=o=>o&&typeof o==='object'&&!Array.isArray(o)?Object.keys(o).filter(id=>/^x\d+$/.test(id)):[];
+    ids=[...new Set([...ids,...made(input.completed),...made(input.review),...made(input.rgone)])];
     const records=input.completed&&typeof input.completed==='object'&&!Array.isArray(input.completed)?input.completed:{};
     for(const id of ids){if(!Object.hasOwn(records,id))continue;const record=records[id];
       if(record&&typeof record==='object'&&isDate(record.at)&&Number.isInteger(record.attempts)&&record.attempts>0&&record.attempts<=10000){

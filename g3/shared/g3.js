@@ -6,7 +6,7 @@ const A=window.APP,G=window.G3,X=window.G3X||{},C=window.CFG,R=A.R,S=A.S;
 const {esc,ic,quiz,shuffle,pick,ar}=A;
 const ORD=['الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة','السابعة','الثامنة','التاسعة','العاشرة','الحادية عشرة','الثانية عشرة','الثالثة عشرة','الرابعة عشرة','الخامسة عشرة','السادسة عشرة','السابعة عشرة','الثامنة عشرة','التاسعة عشرة','العشرون','الحادية والعشرون','الثانية والعشرون','الثالثة والعشرون','الرابعة والعشرون','الخامسة والعشرون','السادسة والعشرون','السابعة والعشرون','الثامنة والعشرون','التاسعة والعشرون','الثلاثون'];
 // رقم الوحدة كما في الكتاب، من معرّفها: يبقى نفسه إن أُخفيت وحدة قبلها أو تغيّر الترتيب.
-const UNO=u=>ORD[+u.id.slice(1)-1]||'';
+const UNO=u=>ORD[+u.id.slice(1)-1]||'',UNM=u=>u.made?'وحدة إضافية':'الوحدة '+UNO(u);
 const LES=[];G.units.forEach(u=>u.les.forEach(l=>{l.u=u;LES.push(l)}));
 const find=id=>LES.find(l=>l.id===id);
 // حلقة التعلّم (loop.js): الإتقان ٨٠٪ من المحاولة الأولى، وما أُتقن بالقاعدة القديمة يبقى متقنًا.
@@ -44,7 +44,7 @@ function reviewCard(){const due=dueLes();if(!due.length)return '';const shown=du
  return '<section class="review-card" aria-labelledby="rv-t"><span class="rv-ic" aria-hidden="true">'+ic('swap')+'</span><div class="rv-txt"><h2 id="rv-t">نراجع</h2><p>'+waitLine(due.length)+': '+shown.map(l=>esc(l.t)).join('، ')+(due.length>shown.length?'…':'')+'</p></div>'+
   '<button type="button" class="btn" id="rvgo">نراجع الآن <span aria-hidden="true">←</span></button></section>'}
 C.sections=()=>LES.map(l=>({key:l.id,name:l.t,href:'#/u/'+l.id})).concat(G.units.map(u=>({key:'T:'+u.id,name:'اختبار الوحدة: '+u.t,href:'#/test/'+u.id})));
-const bk=(pg)=>'<span class="tag">'+ic('feather')+' كتاب الطالب ص '+pg+'</span>';
+const bk=(pg)=>pg?'<span class="tag">'+ic('feather')+' كتاب الطالب ص '+pg+'</span>':'';
 // ———— رحلتي ————
 // لوحة بتصميم الصفّ السادس: ترحيب، الدرس التالي فوق صورة البستان، اختصارات، الوحدات، ثمّ «قطاف اليوم» و«شجرتك تكبر»
 const GOAL=50;
@@ -54,11 +54,11 @@ R.home=function(){const m=A.mastery(S.done),nm=who();
  let h='<div class="g3-dash"><div class="welcome-row"><div><span class="eyebrow">'+ic('leaf')+' تعلّم كلّ يوم</span><h1>أهلًا'+(nm?' '+esc(nm):'')+'، <span>ما الدرس التالي؟</span></h1><p>'+esc(G.name)+' · '+(m.lessons?'أتقنت '+m.lessons+' من '+m.total+' درسًا':'لم تُتقن درسًا بعد')+'</p></div>'+
   '<button type="button" class="map-link" id="tomap">'+ic('compass')+'<span>خريطة رحلتي</span></button></div><div class="dashboard-grid"><div class="learning-column">';
  // الدرس التالي
- h+='<section class="garden-hero"><img class="garden-art" src="'+img('garden-v2')+'" alt="" width="900" height="600"><div class="garden-copy"><span class="hero-label"><i></i>'+(all?'أتقنت كلّ الدروس':'الدرس التالي<em> · الوحدة '+UNO(nl.u)+'</em>')+'</span>'+
+ h+='<section class="garden-hero"><img class="garden-art" src="'+img('garden-v2')+'" alt="" width="900" height="600"><div class="garden-copy"><span class="hero-label"><i></i>'+(all?'أتقنت كلّ الدروس':'الدرس التالي<em> · '+UNM(nl.u)+'</em>')+'</span>'+
   '<h2>'+(all?'رائع! <span>راجع ما تعلّمته.</span>':esc(nl.t)+(nl.t!==nl.u.t?'<span>'+esc(nl.u.t)+'</span>':''))+'</h2>'+
   '<a class="garden-cta" href="'+(all?'#/adv/review':'#/u/'+nl.id)+'">'+(all?'مراجعة ذكيّة':began?'أكمل التعلّم':'ابدأ الدرس')+' <span aria-hidden="true">←</span></a>';
  if(!S.seen.place)h+='<a class="hero-footnote" href="#/place">'+ic('compass')+' لست متأكّدًا من أين تبدأ؟ اختبار قصير لتحديد البداية</a>';
- else if(S.seen.place!=='skip'){const u=G.units.find(x=>x.id===S.seen.place);if(u)h+='<a class="hero-footnote" href="#/place">'+ic('compass')+' نقترح أن تبدأ من الوحدة '+UNO(u)+'. أعد الاختبار</a>'}
+ else if(S.seen.place!=='skip'){const u=G.units.find(x=>x.id===S.seen.place);if(u)h+='<a class="hero-footnote" href="#/place">'+ic('compass')+' نقترح أن تبدأ من '+UNM(u)+'. أعد الاختبار</a>'}
  h+='</div></section>';
  h+=reviewCard();
  // اختصارات
@@ -67,7 +67,7 @@ R.home=function(){const m=A.mastery(S.done),nm=who();
  // الوحدات ودروسها
  h+='<section class="g3-units-sec" id="g3-map"><div class="section-heading"><div><span class="eyebrow">'+esc(G.term)+'</span><h2>خريطة رحلتي</h2></div></div>';
  G.units.forEach((u,ui)=>{if(u.part)h+='<div class="part-h">'+esc(u.part)+'</div>';const d=u.les.filter(l=>isM(l.id)).length;
-  h+='<div class="unit-band b'+(ui%4)+'" id="unit-'+u.id+'"><div><small>الوحدة '+UNO(u)+' · '+(d?d+'/'+u.les.length:u.les.length+' دروس')+'</small><b>'+esc(u.t)+'</b></div><a href="#/u/'+u.les[0].id+'">افتح</a></div><div class="path">';
+  h+='<div class="unit-band b'+(ui%4)+'" id="unit-'+u.id+'"><div><small>'+UNM(u)+' · '+(d?d+'/'+u.les.length:(u.les.length===1?'درس واحد':u.les.length===2?'درسان':u.les.length+' دروس'))+'</small><b>'+esc(u.t)+'</b></div><a href="#/u/'+u.les[0].id+'">افتح</a></div><div class="path">';
   u.les.forEach(l=>{const ok=isM(l.id);h+='<div class="node-w"><a class="node '+(ok?'done':'')+'" href="#/u/'+l.id+'" aria-label="'+esc(l.t)+(ok?' (متقن)':'')+'">'+ic(ok?'check':l.lab?'lab':'book')+'</a>'+esc(l.t)+'</div>'});
   h+='<div class="node-w"><a class="node '+(isM('T:'+u.id)?'done':'')+'" href="#/test/'+u.id+'" style="border-radius:18px" aria-label="اختبار الوحدة'+(isM('T:'+u.id)?' (متقن)':'')+'">'+ic('trophy')+'</a>اختبار الوحدة</div></div>'});
  h+='</section></div>';
@@ -83,7 +83,7 @@ R.home=function(){const m=A.mastery(S.done),nm=who();
 R.after_home=()=>{const b=A.$('#tomap');if(b)b.onclick=()=>{const t=A.$('#g3-map');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})};const rv=A.$('#rvgo');if(rv)rv.onclick=startReview};
 // ———— صفحة الدرس ————
 R.u=function(id){const l=find(id);if(!l)return R.home();const u=l.u,sc=S.done[id];
- let h='<div class="mut small"><a href="#/home">رحلتي</a> / الوحدة '+UNO(u)+': '+esc(u.t)+'</div><h2>'+esc(l.t)+'</h2><nav class="tabsec">'+u.les.map(x=>'<a href="#/u/'+x.id+'" class="'+(x.id===id?'on':'')+'">'+esc(x.t)+'</a>').join('')+'</nav>';
+ let h='<div class="mut small"><a href="#/home">رحلتي</a> / '+UNM(u)+': '+esc(u.t)+'</div><h2>'+esc(l.t)+'</h2><nav class="tabsec">'+u.les.map(x=>'<a href="#/u/'+x.id+'" class="'+(x.id===id?'on':'')+'">'+esc(x.t)+'</a>').join('')+'</nav>';
  h+='<div class="card hero"><img src="'+img('teacher')+'" alt="" width="80"><div><b>سأتعلّم في هذا الدرس</b><ul class="pts">'+l.goals.map(g=>'<li>'+esc(g)+'</li>').join('')+'</ul>'+bk(l.pg)+'</div></div>';
  h+='<a class="btn big" href="#/s/'+id+'/0">'+ic('play')+' ابدأ الدرس</a>';
  h+='<div class="grid g3-acts" style="margin-top:12px"><button class="tile c1" id="go"><span class="ti">'+ic('compass')+'</span><b>تدرّب</b><small>'+(sc!=null?'أفضل نتيجة: '+sc+'٪'+(isM(id)?' · متقن':''):'عشرة أسئلة مع زرّ «تحقّق»')+'</small></button>'+
@@ -130,7 +130,7 @@ R.placed=function(){const log=S.log[S.log.length-1];let rec=G.units[0];
  // نعيد حساب النتيجة لكل وحدة من آخر محاولة: الوحدة الأولى التي لم تُجب عن سؤاليها بشكل صحيح
  if(PL&&window.__g3wrong){const bad=new Set(window.__g3wrong.map(q=>q.unit));rec=G.units.find(u=>bad.has(u.id))||G.units[G.units.length-1]}
  S.seen.place=rec.id;A.save();PL=null;
- return '<h2>نتيجة تحديد المستوى</h2><div class="card hero"><img src="'+img('celebrate')+'" alt="" width="80"><div><p>نقترح أن تبدأ من <b>الوحدة '+UNO(rec)+': '+esc(rec.t)+'</b>.</p>'+(log?'<small class="mut">دقّتك: '+log.pc+'٪</small>':'')+'</div></div><a class="btn big" href="#/u/'+rec.les[0].id+'">'+ic('play')+' ابدأ من هنا</a>'};
+ return '<h2>نتيجة تحديد المستوى</h2><div class="card hero"><img src="'+img('celebrate')+'" alt="" width="80"><div><p>نقترح أن تبدأ من <b>'+UNM(rec)+': '+esc(rec.t)+'</b>.</p>'+(log?'<small class="mut">دقّتك: '+log.pc+'٪</small>':'')+'</div></div><a class="btn big" href="#/u/'+rec.les[0].id+'">'+ic('play')+' ابدأ من هنا</a>'};
 // ———— الأساسيّات: بطاقات قلّابة ثمّ اختبار ————
 // شرح البطاقة في b.ex، مفتاحه وجه البطاقة (content-ex.js لكلّ مادّة)، ويظهر في ملاحظة الاختبار بعد كلّ إجابة مثل q.ex.
 R.basics=()=>'<h2>الأساسيات</h2><div class="grid">'+G.basics.map((b,i)=>'<a class="tile c'+(i%4)+'" href="#/b/'+b.id+'"><span class="ti">'+ic(b.ic||'book')+'</span><b>'+esc(b.t)+'</b><small>'+esc(b.d)+'</small></a>').join('')+'</div>';

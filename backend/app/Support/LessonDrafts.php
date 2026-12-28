@@ -21,7 +21,7 @@ class LessonDrafts
 
         return DB::table('content_lessons as l')->join('content_subjects as s', 's.key', '=', 'l.subject_key')->leftJoin('content_units as u', 'u.id', '=', 'l.unit_id')
             ->where('l.key', $subject.'/'.$id)->whereNull('l.removed_at')->whereNull('s.removed_at')
-            ->first(['l.key', 'l.subject_key', 'l.local_id', 'l.kind', 'l.title', 'l.hidden', 'l.site_version_id', 'l.live_version_id', 'l.draft_version_id', 's.shape', 'u.title as unit', 'u.hidden as unit_hidden']);
+            ->first(['l.key', 'l.subject_key', 'l.local_id', 'l.kind', 'l.title', 'l.hidden', 'l.made', 'l.site_version_id', 'l.live_version_id', 'l.draft_version_id', 's.shape', 'u.title as unit', 'u.hidden as unit_hidden']);
     }
 
     /** The version to go on from: the draft, or else what is published. */
@@ -77,6 +77,9 @@ class LessonDrafts
             $payload = LessonForm::enc($new->data);
             if (! LiveContent::fits(json_decode($payload), json_decode($site->payload))) {
                 throw new RuntimeException('ينقص هذا الدرس شيء موجود في درس الموقع، فلم يُحفظ. تأكّد أنك لم تترك قائمة فارغة.');
+            }
+            if ($lesson->made && $lesson->kind === 'section') {
+                DB::table('content_lessons')->where('key', $lesson->key)->update(['title' => MadeLessons::sectionTitle($lesson->key, $new->data->section->t)]);
             }
             $attached = LessonForm::attach($base->attached, $old, $new);
             $hash = hash('sha256', $payload."\n".$attached);

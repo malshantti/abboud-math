@@ -115,7 +115,7 @@ class SiteContent
     {
         return DB::transaction(function () use ($d, $write, $allowRemoved) {
             $now = now();
-            $lessons = DB::table('content_lessons')->lockForUpdate()->get()->keyBy('key');
+            $lessons = DB::table('content_lessons')->where('made', false)->lockForUpdate()->get()->keyBy('key'); // not the ones added in the panel (MadeLessons.php)
             $gone = $lessons->whereNull('removed_at')->keys()->diff(array_column($d['lesson'], 'key'))->sort()->values()->all();
             if ($gone && $write && ! $allowRemoved) {
                 throw new RuntimeException(count($gone).' lessons are in the database but not in the file, e.g. '.implode(', ', array_slice($gone, 0, 5)).'. If they really left the site, run again with --allow-removed (nothing is deleted).');
@@ -127,7 +127,7 @@ class SiteContent
             ], $d['subject'])), 'key', $write);
 
             $ref = fn ($u) => $u->subject_key."\t".$u->local_id;
-            $r['details'] += self::sync('content_units', DB::table('content_units')->get()->keyBy($ref), array_combine(array_map(fn ($u) => $u['subject']."\t".$u['id'], $d['unit']), array_map(fn ($u) => [
+            $r['details'] += self::sync('content_units', DB::table('content_units')->where('made', false)->get()->keyBy($ref), array_combine(array_map(fn ($u) => $u['subject']."\t".$u['id'], $d['unit']), array_map(fn ($u) => [
                 'subject_key' => $u['subject'], 'local_id' => $u['id'], 'title' => $u['title'], 'part' => $u['part'], 'sort' => $u['sort'], 'data' => $u['data'],
             ], $d['unit'])), 'id', $write);
             $unitIds = DB::table('content_units')->get(['id', 'subject_key', 'local_id'])->keyBy($ref);
@@ -240,19 +240,19 @@ class SiteContent
     {
         $line = fn (string $t, array $row) => json_encode(['t' => $t] + $row, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_LINE_TERMINATORS | JSON_THROW_ON_ERROR)."\n";
         $subjects = DB::table('content_subjects')->whereNull('removed_at')->orderBy('sort')->get();
-        $count = fn (string $table) => DB::table($table)->whereNull('removed_at')->count();
+        $count = fn (string $table) => DB::table($table)->where('made', false)->whereNull('removed_at')->count();
         yield $line('head', ['schema' => self::SCHEMA, 'subjects' => $subjects->count(), 'units' => $count('content_units'), 'lessons' => $count('content_lessons')]);
         foreach ($subjects as $s) {
             yield $line('subject', ['key' => $s->key, 'grade' => (int) $s->grade, 'subject' => $s->subject, 'shape' => $s->shape, 'sort' => (int) $s->sort, 'data' => $s->data]);
         }
         foreach ($subjects as $s) {
-            foreach (DB::table('content_units')->where('subject_key', $s->key)->whereNull('removed_at')->orderBy('sort')->get() as $u) {
+            foreach (DB::table('content_units')->where('subject_key', $s->key)->where('made', false)->whereNull('removed_at')->orderBy('sort')->get() as $u) {
                 yield $line('unit', ['subject' => $u->subject_key, 'id' => $u->local_id, 'title' => $u->title, 'part' => $u->part, 'sort' => (int) $u->sort, 'data' => $u->data]);
             }
         }
         foreach ($subjects as $s) {
             $rows = DB::table('content_lessons as l')->join('content_versions as v', 'v.id', '=', 'l.site_version_id')->leftJoin('content_units as u', 'u.id', '=', 'l.unit_id')
-                ->where('l.subject_key', $s->key)->whereNull('l.removed_at')->orderBy('l.sort')
+                ->where('l.subject_key', $s->key)->where('l.made', false)->whereNull('l.removed_at')->orderBy('l.sort')
                 ->get(['l.key', 'l.subject_key', 'u.local_id as unit', 'l.local_id', 'l.kind', 'l.title', 'l.book_page', 'l.sort', 'v.payload', 'v.attached', 'v.payload_hash', 'v.review_hash']);
             foreach ($rows as $l) {
                 yield $line('lesson', ['key' => $l->key, 'subject' => $l->subject_key, 'unit' => $l->unit, 'id' => $l->local_id, 'kind' => $l->kind, 'title' => $l->title, 'page' => $l->book_page,

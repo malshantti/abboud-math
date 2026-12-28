@@ -197,6 +197,10 @@ Route::prefix('admin/manage')->middleware(['auth', 'can:access-admin'])->group(f
         Route::post('lessons/{subject}/original', [$c, 'original'])->name('manage.lessons.original');
         Route::post('lessons/{subject}/rewrite', [$c, 'rewrite'])->name('manage.lessons.rewrite');
         Route::post('lessons/{subject}/releases/{release}', [$c, 'restore'])->whereNumber('release')->name('manage.lessons.restore');
+        Route::get('lessons/{subject}/add', [$c, 'add'])->name('manage.lessons.add');
+        Route::post('lessons/{subject}/add', [$c, 'create'])->name('manage.lessons.create');
+        Route::post('lessons/{subject}/units/{unit}', [$c, 'rename'])->name('manage.lessons.rename');
+        Route::post('lessons/{subject}/discard/{lesson}', [$c, 'discard'])->name('manage.lessons.discard');
         $c = App\Http\Controllers\Admin\LessonEditorController::class;
         Route::get('lessons/{subject}/edit/{lesson}', [$c, 'edit'])->name('manage.lessons.edit');
         Route::post('lessons/{subject}/edit/{lesson}', [$c, 'save'])->name('manage.lessons.save');

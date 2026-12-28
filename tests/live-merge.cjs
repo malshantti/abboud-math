@@ -90,6 +90,22 @@ for (const late of [false, true]) {
   assert.deepEqual([s.done, s.total, s.nextLesson.id, s.nextLesson.title], [1, all.length - 1, b.id, 'عنوان']);
 }
 
+// lessons added in the panel are in the list of the home page: after the lesson they follow, in its unit or in a new one, counted and opened like the others
+for (const late of [false, true]) {
+  const h = { console }; h.window = h; vm.createContext(h);
+  const rows = [['U1Lx1', 'مضاف', a.id, a.id, 'x'], ['Ux1Lx2', 'أول الجديدة', all.at(-1).id, null, 'وحدة جديدة'], ['Ux1Lx3', 'ثاني الجديدة', 'Ux1Lx2', null, 'وحدة جديدة'], [a.id, 'لا يتكرر', null, null, 'y']];
+  const run = f => vm.runInContext(read(f), h), t = JSON.stringify({ [SUBJECT]: { add: rows, titles: { U1Lx1: 'بعنوانه' } } });
+  if (late) run('learner-index.js');
+  run('live-merge.js'); vm.runInContext('BUSTAN_LIVE_INDEX("' + hash(t) + '",' + JSON.stringify(t) + ')', h);
+  if (!late) run('learner-index.js');
+  run('learner.js');
+  const d = h.BUSTAN_LESSONS.subjects[SUBJECT], was = plain.BUSTAN_LESSONS.subjects[SUBJECT];
+  assert.deepEqual(copy(d.l.map(r => r[0])), [a.id, 'U1Lx1', ...all.slice(1).map(l => l.id), 'Ux1Lx2', 'Ux1Lx3']);
+  assert.deepEqual([d.l[1][1], d.l[1][2], d.u.length, d.u.at(-1), d.l.at(-1)[2], d.l.at(-2)[2]], ['بعنوانه', was.l[0][2], was.u.length + 1, 'وحدة جديدة', was.u.length, was.u.length]);
+  const s = h.LEARNER.summarize(SUBJECT, JSON.stringify({ done: { [a.id]: 90 } }));
+  assert.deepEqual([s.done, s.total, s.nextLesson.id], [1, all.length + 3, 'U1Lx1']);
+}
+
 // ———— the offline worker of every subject (live-sw.js) ————
 async function worker(dir) {
   const src = read(dir + '/sw.js'), scope = 'https://bustankids.com/' + dir + '/', url = 'https://bustankids.com/content-live/' + dir.replace('/', '-') + '/current.js';
