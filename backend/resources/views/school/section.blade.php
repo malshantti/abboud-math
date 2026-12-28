@@ -15,7 +15,7 @@ td form{display:inline}td .btn{min-height:38px;padding:4px 12px;font-size:14px}
 @section('content')
 <style>.more-acts{display:inline-block;position:relative}.more-acts>summary{list-style:none;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid #cbd5e1;border-radius:10px;font-weight:800}.more-acts>summary::-webkit-details-marker{display:none}.more-menu{position:absolute;inset-inline-end:0;z-index:20;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.15);padding:8px;display:grid;gap:6px;min-width:200px}.more-menu form{margin:0}.more-menu .btn{width:100%}@media(max-width:700px){.more-menu{position:static;box-shadow:none;min-width:0;margin-top:6px}}</style>
 <div class="top2"><h1>{{ $section->name }}</h1><span class="chip grey">{{ $ar::grade($section->grade) }}</span><span class="muted">{{ $ar::count($students->count(), 'طالب') }}</span>
-  <a class="btn" style="margin-inline-start:auto" href="{{ route('school.report', [$school, $section]) }}">لوحة المتابعة</a>
+  <a class="btn" style="margin-inline-start:auto" href="{{ route('school.class', [$school, $section]) }}">لوحة المتابعة</a>
   <a class="btn sun" href="{{ route('school.cards', [$school, $section]) }}" target="_blank" rel="noopener">طباعة كل البطاقات</a></div>
 <div class="cols">
   <section class="card">

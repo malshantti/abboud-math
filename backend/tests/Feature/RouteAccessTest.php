@@ -123,6 +123,7 @@ class RouteAccessTest extends TestCase
             'POST s/{school}/panel/sections/{section}/quiz-media', 'POST s/{school}/panel/sections/{section}/quizzes', 'GET s/{school}/panel/sections/{section}/quizzes/new',
             'POST s/{school}/panel/sections/{section}/quizzes/preview', 'GET s/{school}/panel/sections/{section}/quizzes/{quiz}',
             'GET s/{school}/panel/sections/{section}/quizzes/{quiz}/attempts/{attempt}', 'POST s/{school}/panel/sections/{section}/quizzes/{quiz}/delete',
+            'GET s/{school}/panel/sections/{section}/class', 'POST s/{school}/panel/sections/{section}/practice',
             'GET s/{school}/panel/sections/{section}/report', 'POST s/{school}/panel/sections/{section}/students', 'GET s/{school}/panel/sections/{section}/tasks',
             'GET s/{school}/panel/students/{student}', 'GET s/{school}/panel/students/{student}/family', 'POST s/{school}/panel/students/{student}/archive',
             'POST s/{school}/panel/students/{student}/restore', 'POST s/{school}/panel/students/{student}/kick', 'POST s/{school}/panel/students/{student}/pin',

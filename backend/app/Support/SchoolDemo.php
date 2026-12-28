@@ -86,6 +86,38 @@ class SchoolDemo
         return $n;
     }
 
+    /** TEST answers of the last two weeks, for the skills on the teacher's screen. Needs the lessons in the database (content:import). */
+    public static function seedAnswers(SchoolSection $section): int
+    {
+        abort_unless(School::findOrFail($section->school_id)->is_test, 403, 'Test schools only');
+        $g = (int) $section->grade;
+        mt_srand(99 + $section->id);
+        $n = 0;
+        foreach ($section->students()->with('user')->orderBy('id')->get()->values() as $i => $s) {
+            [$ago, $lvl, $acc] = self::PROFILES[$i % count(self::PROFILES)];
+            $items = [];
+            foreach ($ago === null ? [] : ['math' => 7, 'science' => 3] as $subj => $many) {
+                $code = "g$g-$subj";
+                foreach (array_slice(array_merge(...array_column(SchoolTasks::bank($code), 'les')), 0, (int) ceil($many * (0.4 + 0.6 * $lvl))) as $j => $l) {
+                    $site = SchoolTasks::siteLesson($code, $l['id']);
+                    $at = now()->subDays(min(13, $ago + 2 * $j))->subMinutes(90 + 7 * $i)->getTimestamp();
+                    foreach (array_slice($l['q'], 0, 8) as $k => $q) {
+                        $right = mt_rand(0, 99) < 100 * ($acc - ($j === 2 ? 0.35 : 0));
+                        $bad = array_values(array_diff_key($q[1], [$q[2] => 1]))[$k % 2 ? 0 : min(1, count($q[1]) - 2)] ?? '';
+                        $items[] = ['i' => substr(sha1("$s->id|$site|$k"), 0, 20), 'g' => $code, 'k' => 'a', 'l' => $site, 'h' => $l['t'], 'q' => $q[0], 'o' => 'demo', 'c' => $right ? $q[1][$q[2]] : $bad,
+                            'r' => $q[1][$q[2]], 'y' => $right ? 1 : 0, 'n' => 1, 'm' => mt_rand(5000, 40000), 't' => ($at + 40 * $k) * 1000];
+                    }
+                    $items[] = ['i' => substr(sha1("$s->id|$site|f"), 0, 20), 'g' => $code, 'k' => 'f', 'l' => $site, 'z' => (int) (100 * $acc), 't' => ($at + 400) * 1000];
+                }
+            }
+            foreach (array_chunk($items, Answers::BATCH) as $c) {
+                $n += Answers::store($s, $c);
+            }
+        }
+
+        return $n;
+    }
+
     /** TEST homework, quizzes and attempts for a test school (replaces earlier test tasks of this section). */
     public static function seedTasks(SchoolSection $section): array
     {

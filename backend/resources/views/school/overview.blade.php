@@ -25,7 +25,7 @@
 @foreach ($grades as $g => $secs)
 <section class="card"><h2>مقارنة شعب {{ $ar::grade($g) }}</h2>
 <table><thead><tr><th>الشعبة</th><th>نشطون (أسبوع)</th><th>التقدّم</th><th class="hm">الصواب</th><th>إنجاز الواجبات</th><th>متوسط الاختبارات</th><th class="hm">٤ أسابيع</th></tr></thead><tbody>
-@foreach ($secs as $r)<tr><td><a class="nm" href="{{ route('school.report', [$school, $r['sec']]) }}">{{ $r['sec']->name }}</a><br><small class="muted">{{ $ar::count($r['n'], 'طالب') }} · {{ $r['teachers'] ?: 'بلا معلّم' }}</small></td>
+@foreach ($secs as $r)<tr><td><a class="nm" href="{{ route('school.class', [$school, $r['sec']]) }}">{{ $r['sec']->name }}</a><br><small class="muted">{{ $ar::count($r['n'], 'طالب') }} · {{ $r['teachers'] ?: 'بلا معلّم' }}</small></td>
 <td>{!! $bar($r['week_pct']) !!}</td><td>{!! $bar($r['progress'], 0) !!}</td><td class="hm">{{ $pc($r['acc']) }}</td><td>{!! $bar($r['hw_pct']) !!}<small class="muted">{{ $ar::count($r['hw_n'], 'واجب') }}</small></td><td>{{ $pc($r['quiz_avg']) }} <small class="muted">({{ $ar::num($r['quiz_n']) }})</small></td>
 <td class="hm"><span class="spark" style="height:28px">@foreach ($r['trend'] as $w)<i style="height:{{ max(4, $w['pct']) }}%;width:9px" title="{{ $w['label'] }}: {{ $w['pct'] }}%"></i>@endforeach</span></td></tr>@endforeach
 </tbody></table></section>

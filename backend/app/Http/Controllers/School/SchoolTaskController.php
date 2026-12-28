@@ -11,6 +11,8 @@ use App\Models\SchoolQuizAttempt;
 use App\Models\SchoolSection;
 use App\Models\Student;
 use App\Models\User;
+use App\Support\Answers;
+use App\Support\ClassBoard;
 use App\Support\SchoolStats;
 use App\Support\SchoolTasks;
 use App\Support\Schools;
@@ -121,6 +123,27 @@ class SchoolTaskController extends Controller
         ActivityLog::record('school.homework', 'section:'.$section->id);
 
         return redirect()->route('school.tasks', [$school, $section])->with('status', 'أُرسل الواجب. يظهر للطلاب في «واجباتي» عند دخولهم.');
+    }
+
+    /** A short practice: one lesson again, only for the students who have not learned it yet. */
+    public function storePractice(Request $request, School $school, SchoolSection $section): RedirectResponse
+    {
+        $u = $this->guard($request, $school);
+        $this->sectionFor($u, $school, $section);
+        $data = $request->validate(['subject' => ['required', Rule::in(array_keys(SchoolTasks::courses((int) $section->grade)))], 'lesson' => ['required', 'string', 'max:80']]);
+        $item = ClassBoard::bankId($data['subject'], $data['lesson']);
+        $title = ClassBoard::lessons([$data['subject']])[$data['subject']."\n".$data['lesson']]['title'] ?? null;
+        abort_unless($item && $title && Answers::on(), 404);
+        $ids = ClassBoard::behind($section, $data['subject'], $data['lesson']);
+        $open = SchoolHomework::where('school_section_id', $section->id)->where('practice', true)->where('subject', $data['subject'])->where('due_at', '>', now())->get()->contains(fn ($h) => $h->items === [$item]);
+        if ($open || ! $ids) {
+            return back()->with('status', $open ? 'هذا التدريب مُرسل من قبل، ولم ينتهِ موعده.' : 'أتقن الصف هذا الدرس. لا أحد يحتاج التدريب الآن.');
+        }
+        SchoolHomework::create(['school_id' => $school->id, 'school_section_id' => $section->id, 'teacher_id' => $u->id, 'subject' => $data['subject'], 'title' => mb_substr('تدريب: '.$title, 0, 120),
+            'items' => [$item], 'due_at' => now(SchoolStats::tz())->addDays(3)->setTime(20, 0)->utc(), 'is_test' => (bool) $school->is_test, 'student_ids' => $ids, 'practice' => true]);
+        ActivityLog::record('school.practice', 'section:'.$section->id);
+
+        return back()->with('status', 'أُرسل التدريب إلى '.\App\Support\Ar::count(count($ids), 'طالب', true).'. يظهر لهم في «واجباتي»، ولا يراه غيرهم.');
     }
 
     public function homework(Request $request, School $school, SchoolSection $section, int $hw): View|RedirectResponse

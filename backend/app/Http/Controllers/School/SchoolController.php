@@ -9,6 +9,7 @@ use App\Models\SchoolSection;
 use App\Models\Student;
 use App\Models\User;
 use App\Support\Ar;
+use App\Support\ClassBoard;
 use App\Support\Devices;
 use App\Support\MailCenter;
 use App\Support\Schools;
@@ -317,6 +318,20 @@ class SchoolController extends Controller
         return back()->with('status', 'رقم سري جديد لـ'.$student->name.': '.Ar::num(Schools::plainPin($student)));
     }
 
+    /** The teacher's screen: this week, the skill the class needs, who to ask about, students and skills, homework. */
+    public function board(Request $request, School $school, SchoolSection $section): View|RedirectResponse
+    {
+        if (! $u = $this->staff($request, $school)) {
+            return redirect()->route('school.login', ['school' => $school, 'tab' => 'staff']);
+        }
+        $this->sectionFor($u, $school, $section);
+        $q = (string) $request->query('subject');
+        $subject = $q === '' ? ClassBoard::subjectOf($u, $section) : (preg_match('/^[a-z]{3,10}$/', $q) && $q !== 'all' ? $q : null);
+
+        return view('school.class', ['school' => $school, 'section' => $section, 'me' => $u, 'd' => ClassBoard::make($section, $subject),
+            'sections' => Schools::sectionsFor($u)->get(['id', 'name', 'grade']), 'courses' => \App\Support\SchoolTasks::courses((int) $section->grade)]);
+    }
+
     /** Detailed dashboard for one section: attendance, progress, hardest questions, CSV. */
     public function report(Request $request, School $school, SchoolSection $section)
     {
@@ -370,7 +385,7 @@ class SchoolController extends Controller
         $student->load(['user:id,username,last_login_at,active_device_seen_at', 'progress']);
         $r = \App\Support\SchoolStats::student($student, (int) $section->grade, $student->progress->keyBy('key'));
 
-        return view('school.student', ['school' => $school, 'section' => $section, 'me' => $u, 'r' => $r, 'student' => $student]);
+        return view('school.student', ['school' => $school, 'section' => $section, 'me' => $u, 'r' => $r, 'student' => $student, 'skills' => ClassBoard::student($student, (int) $section->grade)]);
     }
 
     public function rotateCode(Request $request, School $school, SchoolSection $section): RedirectResponse
