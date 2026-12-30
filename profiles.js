@@ -4,6 +4,17 @@
    الرقم السري قفل خفيف لمنع الخلط بين الإخوة على الجهاز نفسه، وليس حماية أمنية: يُخزَّن مُجزّأً (SHA-256 مع ملح) في المتصفح. */
 // أخطاء الصفحة قبل وصول problem.js تنتظر هنا (٣٠ على الأكثر)، ثم يقرؤها هو.
 try{if(typeof document!=='undefined'&&!window.BK_ERR){const q=window.BK_ERR=[];['error','unhandledrejection'].forEach(t=>window.addEventListener(t,e=>{try{if(q.length<30)q.push(e)}catch(x){}},true))}}catch(e){}
+// تجربة الشكل الجديد (home/): للمشرف وحده بعد أن يفتحها (bustan_garden، والشرط نفسه في home/index.html). رئيسية المادة القديمة تفتح صفحتها الجديدة،
+// والدروس تبقى في مكانها. ?garden=0 يعيد الشكل الحالي. لكل حساب آخر لا يفعل هذا شيئًا.
+try{(function(){
+ var m=/^\/(g[1-8])\/(math|arabic|english|science|life)\/(?:index\.html)?$/.exec(location.pathname),L=localStorage;if(!m)return;
+ if(/[?&]garden=0(?:&|$)/.test(location.search)){L.removeItem('bustan_garden');return}
+ if(location.search||L.getItem('bustan_garden')!=='1')return;
+ var g=function(k){return JSON.parse(L.getItem(k)||'null')},r=g('bustan_roster'),a=g('bustan_account');if(!(r&&a&&r.email===a.email&&r.access&&r.access.kind==='staff'))return;
+ var go=function(){if(/^(?:#\/?(?:home(?:\/[12])?)?)?$/.test(location.hash)&&!(window.BUSTAN_QUIT&&BUSTAN_QUIT.isOpen())&&!document.querySelector('#g1-lesson-dialog[open]'))location.replace('/home/#'+m[1]+'-'+m[2])};
+ // الصفّان الأول والثاني: الدرس نافذة فوق #/home، فنعود حين تُغلق (زر أو Esc) لا حين يتغيّر العنوان وهي مفتوحة.
+ var t,later=function(){clearTimeout(t);t=setTimeout(go,30)};go();window.addEventListener('hashchange',later);if(m[1]<'g3')['click','close'].forEach(function(t){window.addEventListener(t,later,true)});
+})()}catch(e){}
 (function(){
 'use strict';
 const LS=window.localStorage;

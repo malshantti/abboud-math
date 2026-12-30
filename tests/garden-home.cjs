@@ -34,7 +34,7 @@ const v = login => (login.match(/login\.js\?v=([^"]+)"/) || [])[1]; eq(v(read('l
 // ——— 2. Read only: no write to a progress key ———
 const writes = [...js.matchAll(/\bset\('([^']+)'/g)].map(m => m[1]);
 eq([...new Set(writes)].sort(), ['abboud_theme', 'bustan_garden_seen', 'bustan_grade', 'bustan_last'], 'the only keys it writes');
-eq((js.match(/set\('bustan_grade'/g) || []).length, 2, 'bustan_grade: only in the grade picker'); ok(js.indexOf("if(me.id!==PREVIEW)return;") > 0 && js.indexOf("if(me.id!==PREVIEW)return;") < js.indexOf("set('bustan_grade'"), 'and only for the admin\'s preview profile');
+eq((js.match(/set\('bustan_grade'/g) || []).length, 3, 'bustan_grade: only for the grade picker'); ok(/function pickGrade\(\)\{[^\n]*if\(me\.id!==PREVIEW\|\|/.test(js), 'following a subject\'s grade: only for the preview profile'); ok(js.indexOf("if(me.id!==PREVIEW)return;") > 0 && js.indexOf("if(me.id!==PREVIEW)return;") < js.indexOf("set('bustan_grade'"), 'and only for the admin\'s preview profile');
 ok(!/\.writer\(|store\.set|JOURNAL\.(record|setLast)|PROFILES\.restore/.test(js), 'no other way to write progress');
 
 // ——— 3. Files ———
@@ -56,10 +56,11 @@ for (const e of C.entries.filter(e => e.status === 'active')) {
 }
 for (const n of ['any-0', 'any-1', 'hills', 'grass', 'wall']) for (const d of 'dn') ok(has(`home/art/${n}-${d}.webp`), n + d);
 const kb = fs.readdirSync(path.join(root, 'home/art')).reduce((s, f) => s + fs.statSync(path.join(root, 'home/art', f)).size, 0) / 1024; ok(kb < 1500, 'pictures stay light: ' + Math.round(kb) + ' KB');
+const UNITS = {}; vm.runInNewContext(read('home/subjects.js'), { window: UNITS }); const OUT = G.outline(IDX, plain(UNITS.BUSTAN_UNITS));
 const now = new Date(2026, 11, 30, 12).getTime(); // a Wednesday
 const raw = (code, n) => { const d = IDX[code], ids = d.l.slice(0, n).map(l => l[0]), at = new Date(now - 36e5).toISOString();
   return d.f === 'early' ? { version: 1, completed: Object.fromEntries(ids.map(i => [i, { at, attempts: 1 }])) } : d.f === 'ui7m' ? { skills: Object.fromEntries(ids.map(i => [i, { status: 'mastered', best: 95, lastAt: at }])) } : d.f === 'ui7e' ? { units: Object.fromEntries(ids.map(i => [i, { quiz: { best: 95 } }])) } : { done: Object.fromEntries(ids.map(i => [i, 95])), log: ids.map(i => ({ t: now - 36e5, k: i, pc: 95 })) }; };
-const build = (grade, done, o) => G.build(Object.assign({ C, L, read: c => (done[c] ? raw(c, done[c]) : null), grade, me: { name: 'ليان' }, acct: { grade }, ent: () => 'ok', hidden: () => false, j: { days: {}, last: null }, st: { streak: 0, stars: 0, activeToday: false }, now }, o));
+const build = (grade, done, o) => G.build(Object.assign({ C, L, read: c => (done[c] ? raw(c, done[c]) : null), grade, me: { name: 'ليان' }, acct: { grade }, ent: () => 'ok', hidden: () => false, j: { days: {}, last: null }, st: { streak: 0, stars: 0, activeToday: false }, now, index: IDX, outline: OUT }, o));
 const hrefs = h => [...h.matchAll(/href="([^"]*)"/g)].map(m => m[1]);
 for (let g = 1; g <= 8; g++) {
   const own = Object.keys(IDX).filter(c => c.startsWith('g' + g + '-')), first = own.find(c => c.endsWith('-math'));
@@ -73,7 +74,7 @@ for (let g = 1; g <= 8; g++) {
 }
 // Everything today's page leads to stays reachable.
 let m = build(4, { 'g4-math': 29, 'g4-science': 6 }), all = G.NAV.flatMap(n => hrefs(G.shell(m, n[0])));
-for (const u of ['/account', '../login.html?switch=1', '../login.html?logout=1', '../?welcome=1', '../?change=1', '../g4/math/', '../g4/science/#/u/' + L.summarize('g4-science', raw('g4-science', 6)).nextLesson.id]) ok(all.includes(u), 'reachable: ' + u);
+for (const u of ['/account', '../login.html?switch=1', '../login.html?logout=1', '../?welcome=1', '../?change=1', '#g4-math', '../g4/science/#/u/' + L.summarize('g4-science', raw('g4-science', 6)).nextLesson.id]) ok(all.includes(u), 'reachable: ' + u);
 eq(m.today.map(x => x.code), ['g4-science'], '«today»: the other started subject'); eq(m.rows.map(r => r.stage), [3, 0, 0, 2], 'stages');
 // The last lesson opened comes first; if it is done, the next one.
 m = build(4, { 'g4-math': 29, 'g4-science': 6 }, { j: { days: {}, last: { subject: 'g4-science', lesson: IDX['g4-science'].l[9][0], t: now } } }); eq([m.cont.code, m.cont.id, m.cont.resume], ['g4-science', IDX['g4-science'].l[9][0], true], 'resume the lesson he left'); ok(/أكمل الدرس/.test(G.shell(m, 'home')), 'and the button says so');
@@ -95,4 +96,54 @@ const D = (d, dev) => ({ ['2026-12-' + d]: { [dev || 'abcd1234']: { stars: 1, le
 const on = wk => wk.map(d => (d.on ? 1 : 0)).join('');
 eq(on(G.week({ days: Object.assign(D('25'), D('26'), D('28')) }, { streak: 0 }, now)), '1010000', 'journal days of this week only'); eq(G.week({ days: {} }, null, now).findIndex(d => d.now), 4, 'today is Wednesday');
 eq(on(G.week({ days: {} }, { streak: 2 }, now)), '0011000', 'a streak from before the journal, not learned today yet'); eq(on(G.week({ days: {} }, { streak: 9, activeToday: true }, now)), '1111100', 'and learned today');
+
+// ——— 5. The subject page (home/#g4-math): one look for the 32 subjects ———
+eq(read('home/subjects.js').replace(/\r\n/g, '\n'), require(path.join(root, 'tools/build-home-subjects.cjs')).build(), 'home/subjects.js is current (node tools/build-home-subjects.cjs)');
+const open = (code, done, o) => build(+code[1], done, Object.assign({ open: code }, o));
+eq(Object.keys(OUT).sort(), Object.keys(IDX).sort(), 'units for every subject');
+for (const code of Object.keys(IDX)) {
+  const d = IDX[code], N = d.l.length;
+  for (const n of [0, 1, Math.ceil(N / 2), N]) {
+    m = open(code, { [code]: n }); const s = m.sub, sum = L.summarize(code, raw(code, n)), les = s.groups.flatMap(g => g.les);
+    eq([les.map(l => l.id), les.map(l => l.href)], [d.l.map(l => l[0]), d.l.map(l => L.lessonHref(code, l[0]))], `${code} ${n}: every lesson once, in the book's order`);
+    eq([s.d, s.n, s.stars, les.filter(l => l.done).length, les.reduce((a, l) => a + l.stars, 0)], [sum.done, sum.total, sum.stars, sum.done, sum.stars], `${code} ${n}: lessons and stars as everywhere else`);
+    eq(s.cont && s.cont.id, sum.nextLesson && sum.nextLesson.id, `${code} ${n}: next lesson`);
+    let rows = 0, now = 0;
+    for (const p of s.parts) { h = G.shell(m, code, p); ok(!/undefined|NaN|>null</.test(h) && (h.match(/id="h"/g) || []).length === 1 && (h.match(/aria-current="true"/g) || []).length === 2 + (s.parts.length > 1), `${code} part ${p}`); rows += (h.match(/class="les /g) || []).length; now += (h.match(/class="les now"/g) || []).length; ok((h.match(/<details[^>]* open>/g) || []).length === (s.flat ? 0 : 1), `${code} part ${p}: one open unit`); }
+    eq([rows, now], [N, n === N ? 0 : 1], `${code} ${n}: all lessons are drawn, one is marked`);
+  }
+  eq(OUT[code].u.reduce((a, u) => a + u[2], 0), N, code + ': unit sizes'); eq([...new Set(OUT[code].u.map(u => u[1]))], [1, 2], code + ': two parts');
+}
+eq(['g1-math', 'g4-math', 'g6-arabic', 'g6-math', 'g6-english', 'g3-math'].map(c => { const s = open(c, {}).sub; return [s.word, s.groups[0].no, s.groups[0].test ? s.groups[0].test.href : '', s.level, s.flat, s.tools.length].join(' '); }),
+  ['الفصل    false 4', 'الجزء الوحدة ١ /g4/math/#/test/U1  false 5', 'الجزء الوحدة ١   false 5', 'الفصل الوحدة الأولى /g6/math/#/quiz/U1 /g6/math/#/diag false 7', 'الفصل   /g6/english/#/place true 6', 'الفصل الوحدة ١ /g3/math/#/test/u1 /g3/math/#/place false 5'], 'what each engine has');
+eq(open('g4-math', {}).sub.groups.map(g => g.no + '|' + g.t).slice(5, 7), ['الوحدة ٦|' + IDX['g4-math'].u[5].replace(/^الوحدة [^:]+: /, '').replace(/ — الجزء .*$/, ''), 'الوحدة ٧|نظرية الأعداد'], 'the unit number apart from its name');
+ok(open('g1-arabic', {}).sub.groups.filter(g => g.t === 'المراجعة').length > 1, 'units with one name stay apart');
+// Unit test, a lesson tried without passing, and no level test once the child has started.
+m = open('g4-math', {}, { read: c => (c === 'g4-math' ? { done: { U1L1: 95, U1L2: 40, 'T:U1': 80 }, log: [{ t: now, k: 'U1L2', pc: 40 }] } : null) }); eq([m.sub.groups[0].test.done, m.sub.groups[0].les[1].again, m.sub.cont.id, m.sub.cont.resume], [true, true, 'U1L2', true], 'passed test, tried lesson'); ok(/جرّبه مرة ثانية|أنت هنا/.test(G.shell(m, 'g4-math')), 'and it says so');
+eq(open('g3-math', { 'g3-math': 1 }).sub.level, '', 'no level test after starting');
+// Edits published from the admin panel: a hidden lesson, one added to a unit, a new unit.
+const live = plain(IDX['g4-math']); live.l = live.l.filter(l => l[0] !== 'U1L2'); live.l.splice(1, 0, ['U1X', 'درس مضاف', 0]); live.u.push('وحدة من اللوحة'); live.l.push(['UX1', 'درس الوحدة الجديدة', live.u.length - 1]);
+const I2 = Object.assign({}, IDX, { 'g4-math': live }), L2 = Object.assign({}, L, { summarize: (c, r) => L0.summarize(c, r, I2), lessonStates: (c, r) => L0.lessonStates(c, r, I2), lessonTitle: (c, i) => L0.lessonTitle(c, i, I2), lessonHref: (c, i) => L0.lessonHref(c, i, I2) });
+m = open('g4-math', {}, { L: L2, index: I2 }); eq([m.sub.groups[0].les.slice(0, 2).map(l => l.id), m.sub.groups.length, m.sub.groups.at(-1).no, m.sub.groups.at(-1).part, m.sub.groups.at(-1).test], [['U1L1', 'U1X'], 12, 'وحدة إضافية', 2, undefined], 'edits from the admin panel');
+// Locked, hidden, unknown, another grade.
+m = open('g4-math', {}, { ent: () => 'locked' }); h = G.shell(m, 'g4-math'); ok(hrefs(h).includes('/account/subscribe') && !h.includes('class="les') && !h.includes('/g4/math/'), 'a locked subject shows how to subscribe, not its lessons');
+eq([open('g4-math', {}, { hidden: (g, s) => s === 'math' }).sub, open('g9-math', {}).sub, open('g4-life', {}).sub], [null, null, null], 'hidden or unknown: no page');
+eq(build(4, {}, { open: 'g5-math' }).sub.gname, C.grades.find(g => g.id === 5).name, 'a subject of another grade opens too');
+eq(build(1, { 'g4-math': 3, 'g1-math': 2 }, { preview: true, j: { days: {}, last: { subject: 'g4-math', lesson: 'U1L4', t: now } } }).cont.code, 'g1-math', 'the preview follows the chosen grade'); eq(build(1, { 'g4-math': 3, 'g1-math': 2 }, { j: { days: {}, last: { subject: 'g4-math', lesson: 'U1L4', t: now } } }).cont.code, 'g4-math', 'a child goes on where he stopped');
+ok(!G.shell(open('g4-math', {}, { L: Object.assign({}, L, { lessonTitle: () => '<img src=x>' }), index: Object.assign({}, IDX, { 'g4-math': Object.assign({}, IDX['g4-math'], { l: IDX['g4-math'].l.map(r => [r[0], '<img src=x>', r[2]]) }) }) }), 'g4-math').includes('<img src=x>'), 'lesson titles are escaped');
+
+// ——— 6. profiles.js: the old subject page opens the new one, for the admin's trial only ———
+const hook = read('profiles.js').match(/try\{\(function\(\)\{\r?\n var m=[\s\S]*?\}\)\(\)\}catch\(e\)\{\}/)[0];
+function visit(pathname, search, hash, store, then) {
+  const to = [], on = [], w = { location: { pathname, search, hash, replace: u => to.push(u) }, document: { querySelector: () => (then && then.dialog ? {} : null) }, localStorage: { getItem: k => (k in store ? store[k] : null), removeItem: k => { delete store[k]; } }, addEventListener: (t, f) => on.push([t, f]), clearTimeout() {}, setTimeout: f => f() }; w.window = w; if (then && then.quit) w.BUSTAN_QUIT = { isOpen: () => true };
+  vm.runInNewContext(hook, w); if (then && then.hash) { w.location.hash = then.hash; on.filter(x => x[0] === (then.ev || 'hashchange')).forEach(x => x[1]()); } return to;
+}
+const trial = () => account('staff', { bustan_garden: '1' });
+for (const x of ['', '#/home', '#/home/2', '#/']) eq(visit('/g4/math/', '', x, trial()), ['/home/#g4-math'], 'the subject\'s own home: ' + x);
+for (const x of ['#/u/U1L1', '#/home?l=m-1-1', '#/lab', '#/test/U1', '#/ach', '#/report']) eq(visit('/g1/math/', '', x, trial()), [], 'lessons and tools stay: ' + x);
+eq(visit('/g4/math/', '', '#/quiz', trial(), { hash: '#/home/1' }), ['/home/#g4-math'], 'after a lesson'); eq(visit('/g4/math/', '', '#/quiz', trial(), { hash: '#/home', quit: 1 }), [], 'not while the quiz asks before leaving');
+eq([visit('/g1/math/', '', '#/home?l=m-1-1', trial(), { hash: '#/home', dialog: 1 }), visit('/g1/math/', '', '#/home?l=m-1-1', trial(), { hash: '#/home', ev: 'close' }), visit('/g4/math/', '', '#/quiz', trial(), { hash: '#/home', ev: 'click' })], [[], ['/home/#g1-math'], []], 'grades 1 and 2: a lesson is a dialog over the home; back when it closes');
+for (const kind of ['trial', 'free', 'open', 'paid', 'expired', 'school']) eq(visit('/g4/math/', '', '#/home', account(kind, { bustan_garden: '1' })), [], kind + ': nothing changes');
+eq(visit('/g4/math/', '', '', account('staff')), [], 'the admin who did not choose the trial'); eq(visit('/g4/math/', '?try=1', '', trial()), [], 'an address with a query (try as a student)'); eq(visit('/home/', '', '', trial()), [], 'other pages');
+r = trial(); eq([visit('/g4/math/', '?garden=0', '', r), 'bustan_garden' in r], [[], false], 'garden=0 returns to today\'s subject page');
 console.log('garden-home: ' + checks + ' checks passed');
