@@ -15,9 +15,9 @@ function visit(pathname, hash, store, search) {
   const cls = new Set(), added = [], on = {}, w = { location: { pathname, search: search || '', hash, replace: u => { w.location.hash = u; } }, history: { state: null, replaceState: (a, b, u) => { w.location.hash = u; } }, addEventListener() {}, clearTimeout() {}, setTimeout() {}, JSON,
     localStorage: { getItem: k => (k in store ? store[k] : null), removeItem: k => { delete store[k]; } },
     document: { querySelector: () => null, createElement: t => ({ t }), head: { appendChild() {} }, body: { appendChild: e => added.push(e) }, documentElement: { classList: { add: c => cls.add(c), remove: c => cls.delete(c) } }, addEventListener: (t, f) => { on[t] = f; } } }; w.window = w;
-  vm.runInNewContext(hook, w); if (on.DOMContentLoaded) on.DOMContentLoaded(); return { src: added.map(e => e.src), wait: cls.has('bl-wait'), hash: w.location.hash, fail: () => { added[0].onerror(); return [cls.has('bl-wait'), w.location.hash]; } };
+  vm.runInNewContext(hook, w); if (on.DOMContentLoaded) on.DOMContentLoaded(); return { src: added.map(e => e.src), wait: cls.has('bl-wait'), hash: w.location.hash, fail: () => { added.find(e => e.onerror).onerror(); return [cls.has('bl-wait'), w.location.hash]; } };
 }
-for (const g of [4, 5, 7]) for (const s of ['math', 'arabic', 'english', 'science']) { const v = visit(`/g${g}/${s}/`, '#/u/U1L1', trial()); ok(v.src.length === 1 && /^\/home\/lesson\.js\?v=\w+$/.test(v.src[0]) && v.wait && v.hash === '#/u/U1L1', `g${g} ${s}`); }
+for (const g of [4, 5, 7]) for (const s of ['math', 'arabic', 'english', 'science']) { const v = visit(`/g${g}/${s}/`, '#/u/U1L1', trial()); ok(v.src.length === 2 && /^\/home\/activity\.js\?v=\w+$/.test(v.src[0]) && /^\/home\/lesson\.js\?v=\w+$/.test(v.src[1]) && v.wait && v.hash === '#/u/U1L1', `g${g} ${s}`); }
 for (const g of [6, 8]) for (const [s, h] of [['math', '#/lesson/S1-1-1'], ['math', '#/practice/S1-1-1'], ['math', '#/quiz/S1-1-1'], ['arabic', '#/u/P1U1/read'], ['english', '#/u/U1'], ['english', '#/p/U1/mix'], ['english', '#/q/U1'], ['science', '#/u/U1L1']]) {
   const v = visit(`/g${g}/${s}/`, h, trial()); ok(v.src.length === 2 && /^\/home\/lesson-up\.js\?v=\w+$/.test(v.src[0]) && /^\/home\/lesson\.js\?v=\w+$/.test(v.src[1]) && v.wait && v.hash === h, `g${g} ${s} ${h}`); eq(v.fail(), [false, h], 'the first file did not arrive: today\'s page shows');
   const c = visit(`/g${g}/${s}/`, h, account('paid', { bustan_garden: '1' })); eq([c.src, c.wait, c.hash], [[], false, h], 'children keep today\'s lesson'); }
@@ -26,7 +26,7 @@ for (const p of ['/g1/math/', '/g2/arabic/', '/g3/science/', '/g3/life/']) ok(!v
 for (const kind of ['trial', 'free', 'open', 'paid', 'expired', 'school']) { const v = visit('/g4/math/', '#/test/U1', account(kind, { bustan_garden: '1' })); eq([v.src, v.wait, v.hash], [[], false, '#/test/U1'], kind + ': today\'s lesson, untouched'); }
 eq(visit('/g4/math/', '#/u/U1L1', account('staff')).src, [], 'the admin who did not choose the trial'); eq(visit('/g4/math/', '#/u/U1L1', trial(), '?garden=0').src, [], 'garden=0');
 let v = visit('/g4/math/', '#/l/U1L1', trial()); eq([v.hash, v.wait], ['#/wait', true], 'a workshop waits, or today\'s page would start it first'); eq(v.fail(), [false, '#/l/U1L1'], 'the file did not arrive: today\'s page opens the same link');
-eq(visit('/g4/math/', '#/lab', trial()).wait, false, 'other pages are never hidden');
+eq([visit('/g4/math/', '#/home', trial()).wait, visit('/g4/math/', '#/report', trial()).wait, visit('/g6/science/', '#/lab', trial()).wait], [false, false, false], 'other pages are never hidden (the lab and the adventures: tests/garden-activity.cjs)');
 ok(/setTimeout\(show,5000\)/.test(hook), 'never hidden for longer than five seconds');
 ok(/classList\.contains\('bl'\)\)return;/.test(read('tour.js')), 'the tour of today\'s page stays away');
 

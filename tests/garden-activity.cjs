@@ -1,0 +1,52 @@
+'use strict';
+// The lab, the adventures and the basics in the new look (home/activity.js) for grades 4, 5 and 7: today's activity pages, moved piece by piece into the shell of home/lesson.js, behind the same
+// trial switch as home/. This file guards what must never break: children keep today's pages, the file saves nothing itself, and the pieces of today's pages that it looks for are still there.
+// The walk through every activity in a real browser, and the comparison of what is saved in both looks, are described in docs/PROJECT-LOG.md (phase 18, part 2).
+const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert/strict'), root = path.join(__dirname, '..');
+const read = f => fs.readFileSync(path.join(root, f), 'utf8'), has = f => fs.existsSync(path.join(root, f));
+let checks = 0; const ok = (v, m) => { checks++; assert.ok(v, m); }, eq = (a, b, m) => { checks++; assert.deepEqual(a, b, m); };
+const js = read('home/activity.js'), css = read('home/activity.css'), lesson = read('home/lesson.js'), prof = read('profiles.js');
+const SUBJECTS = ['g4', 'g5', 'g7'].flatMap(g => ['math', 'arabic', 'english', 'science'].map(s => [g, s]));
+
+// ——— 1. Who gets it ———
+const hook = prof.match(/try\{\(function\(\)\{\r?\n var m=[\s\S]*?\}\)\(\)\}catch\(e\)\{\}/)[0];
+const account = (kind, extra) => Object.assign({ bustan_account: '{"email":"a@b.test"}', bustan_roster: JSON.stringify({ email: 'a@b.test', access: { kind }, students: [] }) }, extra);
+const trial = () => account('staff', { bustan_garden: '1' });
+function visit(pathname, hash, store) {
+  const cls = new Set(), added = [], on = {}, w = { location: { pathname, search: '', hash, replace: u => { w.location.hash = u; } }, history: { state: null, replaceState: (a, b, u) => { w.location.hash = u; } }, addEventListener() {}, clearTimeout() {}, setTimeout() {}, JSON,
+    localStorage: { getItem: k => (k in store ? store[k] : null), removeItem: k => { delete store[k]; } },
+    document: { querySelector: () => null, createElement: t => ({ t }), head: { appendChild() {} }, body: { appendChild: e => added.push(e) }, documentElement: { classList: { add: c => cls.add(c), remove: c => cls.delete(c) } }, addEventListener: (t, f) => { on[t] = f; } } }; w.window = w;
+  vm.createContext(w); vm.runInContext(hook, w); if (on.DOMContentLoaded) on.DOMContentLoaded();
+  return { w, src: added.map(e => e.src), wait: cls.has('bl-wait'), hash: w.location.hash, fail: () => { added.find(e => e.onerror).onerror(); return [cls.has('bl-wait'), w.location.hash]; } };
+}
+for (const [g, s] of SUBJECTS) for (const h of ['#/lab', '#/play/U1', '#/basics', '#/b/glossary']) { const v = visit(`/${g}/${s}/`, h, trial()); ok(v.wait && v.hash === h && v.src.some(x => /^\/home\/activity\.js\?v=\w+$/.test(x)), `${g} ${s} ${h}`); }
+for (const h of ['#/adv/tf/U1', '#/adv/mission/U1/all', '#/vq/U1', '#/sq/U1L1', '#/l/x-prime']) { const v = visit('/g4/math/', h, trial()); eq([v.hash, v.wait], ['#/wait', true], h + ' waits, or today\'s page would start its questions first'); eq(v.fail(), [false, h], 'the file did not arrive: today\'s page opens the same link'); }
+for (const kind of ['trial', 'free', 'open', 'paid', 'expired', 'school']) { const v = visit('/g5/math/', '#/adv/tf/U1', account(kind, { bustan_garden: '1' })); eq([v.src, v.wait, v.hash, Object.getOwnPropertyDescriptor(v.w, 'APP')], [[], false, '#/adv/tf/U1', undefined], kind + ': today\'s page, untouched'); }
+for (const p of ['/g6/math/', '/g8/science/', '/g3/math/', '/g1/arabic/']) { const v = visit(p, '#/lab', trial()); ok(!v.src.some(x => /activity\.js/.test(x)) && !v.wait && !Object.getOwnPropertyDescriptor(v.w, 'APP'), 'not yet for ' + p); }
+{ const v = visit('/g5/math/', '#/play', trial()), seen = []; vm.runInContext('window.APP={quiz:(q,m)=>{window.seen(q,m)}}', Object.assign(v.w, { seen: (q, m) => seen.push(m) }));
+  v.w.APP.quiz([1], 'a'); eq(seen, ['a'], 'without the new look, a round opens in today\'s screen'); v.w.BL_QUIZ = () => false; v.w.APP.quiz([1], 'b'); eq(seen, ['a', 'b'], 'also when the new screen refuses it'); v.w.BL_QUIZ = () => true; v.w.APP.quiz([1], 'c'); eq(seen, ['a', 'b'], 'the new screen took it'); }
+
+// ——— 2. Files ———
+const ver = s => (prof.match(new RegExp('/home/' + s.replace('.', '\\.') + '\\?v=(\\w+)')) || [])[1]; ok(ver('activity.js') && ver('activity.js') === ver('lesson.js'), 'one version for activity.js and lesson.js');
+ok(/BL_ACT&&!UP\)?.{0,40}\['activity\.css',V\]/.test(lesson) || /\['activity\.css',V\]/.test(lesson), 'lesson.js brings activity.css with its own version');
+for (const n of ['lab', 'basket', 'teacher']) ok(has(`home/img/zaytoun-${n}.webp`), n); ok(has('home/img/star.webp'), 'star');
+ok(!/light-dark\(|:has\(|color-mix\(|@container|\ddvh/.test(css) && !/\{[^{}@]*&/.test(css), 'css for old phones'); ok(!/\p{Extended_Pictographic}/u.test(css + js), 'no emoji');
+ok(css.split('\n').every(l => !/^\.(?:btn|card|scene|sheet)\b[^.]*\{/.test(l)), 'home.css pieces are not redefined');
+
+// ——— 3. It only reads ———
+ok(!/localStorage|sessionStorage|addXP|\.save\(|\.xp\s*[-+]?=(?!=)/.test(js), 'nothing is saved here'); ok(!/S\.(?:done|seen|log|qs|ok)(?:\[[^\]]*\])?\s*(?:[-+]?=(?!=)|\+\+|--)/.test(js), 'progress is only read');
+ok(/key:m\.key,log:m\.title/.test(js) && /n:run\.log\|\|run\.title/.test(lesson), 'the log keeps the title that today\'s page writes');
+ok(/const safe=f=>function\(\.\.\.a\)\{try\{f\(\.\.\.a\)\}catch\(e\)\{[\s\S]{0,120}K\.off\(\)[\s\S]{0,60}A\.render\(\)\}\}/.test(js), 'an error brings today\'s page back');
+
+// ——— 4. What activity.js looks for in today's pages. If one of these changes, change activity.js with it ———
+const all = d => fs.readdirSync(path.join(root, d)).filter(f => f.endsWith('.js') && f !== 'sw.js').map(f => read(d + '/' + f)).join('\n'); let labs = 0;
+for (const [g, s] of SUBJECTS) {
+  const d = `${g}/${s}`, code = all(d); for (const x of ['explore-hero', 'id="unit-scope"', 'R.lab', 'R.play', 'R.basics', 'R.after_adv', 'R.after_l', 'source-note']) ok(code.includes(x), `${d}: ${x}`);
+  if (/id="rq"/.test(code)) ok(/انتهى الوقت/.test(code), d + ': the end of the race'); if (/id="dq"/.test(code)) ok(/انتهى التدريب/.test(code), d + ': the end of the drill'); if (/id="mres"/.test(code)) ok(/class="end|\bend"/.test(code), d + ': the end of the matching game');
+  // The shell is #bl: a field with the same id in an activity would be taken for it.
+  const w = {}; w.window = w; vm.runInNewContext(read(d + '/labdata.js'), w); const items = (w.LAB || {}).items || []; labs += items.length;
+  // (Some subjects carry a copy of the bars tool that none of their activities opens.)
+  if (items.some(i => i.k === 'bars')) ok(!/id=\\?["']bl(?:-[\w]+)?\\?["']/.test(code) && !/['"]bl['"]\s*,\s*['"]/.test(code), d + ': no activity uses the id of the new shell');
+}
+ok(labs > 100, 'many activities were read: ' + labs);
+console.log('garden-activity ok ' + checks + ' checks');
