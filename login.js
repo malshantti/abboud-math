@@ -76,8 +76,8 @@ const PREVIEW='padmin';
 const isStaff=()=>{const r=P.roster&&P.roster(),acc=account();return !!(r&&acc&&r.email===acc.email&&r.access&&r.access.kind==='staff')};
 const nextSubject=()=>{const m=/^g(\d+)\/([a-z]+)\//.exec(next);return m?{grade:+m[1],path:m[0]}:null};
 const previewBlock=()=>{if(!isStaff())return '';const n=nextSubject();
- return `<div class="preview"><p class="preview-t">${svg('eye',18)}<span>أنت مشرف: افتح أي صف وأي مادة دون إضافة طالب. لا يُحفظ التقدّم.</span></p><div class="actions">${n?`<button type="button" class="btn" data-preview-go>معاينة هذه المادة</button>`:''}<button type="button" class="btn${n?' ghost':''}" data-preview-all>كل الصفوف والمواد</button></div></div>`};
-function bindPreview(){const n=nextSubject(),go=view.querySelector('[data-preview-go]'),all=view.querySelector('[data-preview-all]');if(go&&n)go.onclick=()=>openPreview(n.path,n.grade);if(all)all.onclick=previewPick}
+ return `<div class="preview"><p class="preview-t">${svg('eye',18)}<span>أنت مشرف: افتح أي صف وأي مادة دون إضافة طالب. لا يُحفظ التقدّم.</span></p><div class="actions">${n?`<button type="button" class="btn" data-preview-go>معاينة هذه المادة</button>`:''}<button type="button" class="btn${n?' ghost':''}" data-preview-all>كل الصفوف والمواد</button><button type="button" class="btn ghost" data-preview-home>الرئيسية الجديدة (تجربة)</button></div></div>`};
+function bindPreview(){const n=nextSubject(),go=view.querySelector('[data-preview-go]'),all=view.querySelector('[data-preview-all]');if(go&&n)go.onclick=()=>openPreview(n.path,n.grade);if(all)all.onclick=previewPick;const home=view.querySelector('[data-preview-home]');if(home)home.onclick=()=>openPreview('home/',n?n.grade:4)}
 function loadCatalog(){if(window.CATALOG)return Promise.resolve(window.CATALOG);
  return new Promise((ok,no)=>{const s=document.createElement('script');s.src='catalog.js?v=20261206g3c';s.onload=()=>window.CATALOG?ok(window.CATALOG):no(new Error('catalog'));s.onerror=no;document.head.append(s)})}
 async function previewPick(){picking=false;say('اختر الصف والمادة');
@@ -87,7 +87,7 @@ async function previewPick(){picking=false;say('اختر الصف والمادة
   <div class="pv-grades">${grades.map(g=>`<section><h2>${esc(g.name)}</h2><div class="pv-subj">${act.filter(e=>e.grade===g.id).map(e=>`<button type="button" class="pv-s" data-path="${esc(e.path)}" data-grade="${g.id}">${esc(String(e.title).replace(/ لل?صف .*$/,''))}</button>`).join('')}</div></section>`).join('')}</div>
   <div class="actions"><button type="button" class="btn ghost" id="back">${svg('back',18)} رجوع</button></div>`,'.pv-s');
  view.querySelectorAll('.pv-s').forEach(b=>b.onclick=()=>openPreview(b.dataset.path,+b.dataset.grade));$('#back').onclick=()=>pick()}
-async function openPreview(path,grade){if(!/^g\d+\/[a-z]+\/$/.test(path)||!isStaff())return;
+async function openPreview(path,grade){if(!/^(?:g\d+\/[a-z]+|home)\/$/.test(path)||!isStaff())return;
  try{await P.restore({app:'bustan-backup-v1',profiles:[{id:PREVIEW,name:'معاينة المشرف',avatar:'idle',pin:null,salt:null,created:Date.now()}],data:{[PREVIEW]:{bustan_grade:String(grade)}}});
   if(!(P.current()&&P.current().id===PREVIEW)&&!await P.login(PREVIEW)){saveError();return}}catch(e){saveError();return}
  await freshSync();location.href=path}
