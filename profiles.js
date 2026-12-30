@@ -18,7 +18,7 @@ try{(function(){
  if(m[1]<'g4'&&!(m[1]==='g3'&&m[2]==='life'))(function(){
   var d=document,h=d.documentElement,s=d.createElement('script'),st=d.createElement('style'),show=function(){h.classList.remove('bl-wait')};
   st.textContent='html.bl-wait #app{visibility:hidden}';d.head.appendChild(st);if(/^#\/?(?:home\?l=|u\/|s\/|test\/)/.test(location.hash))h.classList.add('bl-wait');setTimeout(show,5000);
-  s.setAttribute('data-from',location.hash);s.src='/home/lesson-early.js?v=l1';s.async=false;s.onerror=show;d.addEventListener('DOMContentLoaded',function(){d.body.appendChild(s)})})();
+  s.setAttribute('data-from',location.hash);s.src='/home/lesson-early.js?v=l2';s.async=false;s.onerror=show;d.addEventListener('DOMContentLoaded',function(){d.body.appendChild(s)})})();
  // الدرس الجديد (home/lesson.js) من الرابع إلى الثامن: يُحمَّل بعد ملفات المادة كلها. للسادس والثامن ملف قبله (lesson-up.js). إن لم يصل بقي الدرس الحالي.
  if(/^g[4-8]$/.test(m[1])&&m[2]!=='life')(function(){
   var d=document,h=d.documentElement,s=d.createElement('script'),st=d.createElement('style'),show=function(){h.classList.remove('bl-wait');if(window.BL_TO){var w=BL_TO;BL_TO='';location.replace(w)}};

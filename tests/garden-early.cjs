@@ -50,6 +50,7 @@ const tokens = (t, sel) => { const i = t.indexOf(sel); assert.ok(i >= 0, sel); r
 for (const [a, b] of [['html.be{', ':root{'], ['html.be[data-theme=dark]{', ':root[data-theme=dark]{']]) { const mine = tokens(css, a), base = tokens(home, b); let n = 0; for (const k of ['--bg', '--surface', '--sunken', '--line', '--line-strong', '--ink', '--ink-2', '--brand', '--brand-hover', '--brand-edge', '--on-brand', '--brand-soft', '--brand-ink', '--focus', '--sun-soft', '--sun-ink', '--info-soft', '--info', '--sky1', '--sky2', '--haze', '--hills', '--grass']) { eq(mine[k], base[k], a + k + ' as in home.css'); n++; } ok(n === 23, a); }
 const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*\}/g, '').replace(/@media[^{]*\{/g, '').split('}').map(r => r.split('{')[0].trim()).filter(Boolean);
 ok(rules.length > 100 && rules.every(r => r.split(/,(?![^(]*\))/).every(s => s.trim().startsWith('html.be'))), 'every rule waits for html.be: today\'s look cannot change');
+ok(/html\.be\{overflow-x:hidden\}/.test(css), 'the full-width bars add no sideways scrollbar on a computer');
 ok(!/light-dark\(|:has\(|color-mix\(|@container|\ddvh/.test(css), 'css for old phones'); ok(!/\p{Extended_Pictographic}/u.test(css + js), 'no emoji');
 for (const m of css.matchAll(/font(?:-size)?:[^;}]*?(\d*\.?\d+)(rem|px)/g)) ok(+m[1] * (m[2] === 'rem' ? 16 : 1) >= 14, 'text is never under 14px: ' + m[0]);
 console.log(`garden-early: ${checks} checks passed`);
