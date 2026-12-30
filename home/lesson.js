@@ -138,7 +138,7 @@ function check(){
  if(!ok&&!run.tr&&q.oo.length>2){run.tr=1;x.classList.remove('sel');x.classList.add('tried');x.setAttribute('aria-pressed','false');x.disabled=true;mark(x,'x');run.sel=-1;
   const t=$('#qtry',root),l=q.les&&lesson(q.les)||run.parts&&run.parts.l||lesson(run.les)||{};t.className='hint';t.innerHTML='<div class="hh"><img src="'+HOME+'../assets/img/z-think.webp" alt="" width="52" height="52"><b>ليس بعد، جرّب مرة ثانية</b></div>'+hint(l,q);A.digits(t);footer(checkBtn);
   t.scrollIntoView({block:'center'});const n=b.find(y=>!y.disabled);if(n)try{n.focus({preventScroll:true})}catch(e){}return}
- const one=!run.tr;run.done=1;S.qs++;if(ok&&one){run.ok++;S.ok++}else run.wrong.push(run.qi);A.save();
+ const one=!run.tr;run.done=1;S.qs++;if(ok&&one){run.ok++;S.ok++}else run.wrong.push(run.qi);A.save();A.hdr();
  b.forEach((y,i)=>{if(q.oo[i].ok){y.classList.add('ok');mark(y,'check')}else if(i===run.sel){y.classList.add('bad');mark(y,'x')}});b.forEach(y=>{y.disabled=true});
  let ex=q.ex?String(q.ex):'';if(/^الإجابة\s*:/.test(ex))ex=(ex.match(/\(([^()]*)\)\s*\.?$/)||[])[1]||'';if(ok&&/^العبارة صحيحة\.?$/.test(ex))ex='';
  footer('<div class="msg"><img src="'+HOME+'../assets/img/z-'+(ok?'celebrate':'encourage')+'.webp" alt="" width="64" height="64"><div role="status"><b>'+(ok?(one?A.pick(['أحسنت!','إجابة صحيحة','رائع، تابع']):'أحسنت، وجدتها في المحاولة الثانية.'):'الإجابة الصحيحة: '+opt(q,answerOf(q)))+'</b>'+(ex?'<p>'+esc(ex)+'</p>':'')+'</div></div><button type="button" class="btn cta" id="qnext" data-a="go">متابعة'+ic('next')+'</button>',ok?'good':'miss');A.digits($('.foot',root));
@@ -149,7 +149,7 @@ const stage=()=>{const n=LES.length,d=LES.filter(l=>(S.done[l.id]||0)>=70).lengt
 function finish(){
  const n=run.qs.length,pc=Math.round(run.ok/n*100),xp=run.ok*10+(pc===100?20:0),was=S.done[run.key],s0=stage();run.end=1;
  A.addXP(xp);if(run.key&&!run.review)S.done[run.key]=Math.max(S.done[run.key]||0,pc);
- const log={t:Date.now(),k:run.key||'',n:run.title||'',pc};if(run.review)log.review=true;S.log.push(log);if(S.log.length>200)S.log.shift();A.save();A.checkAch();
+ const log={t:Date.now(),k:run.key||'',n:run.title||'',pc};if(run.review)log.review=true;S.log.push(log);if(S.log.length>200)S.log.shift();A.save();A.hdr();A.checkAch();
  run.res={n,pc,ok:run.ok,xp:window.BK_XP?BK_XP(xp):xp,was,grew:stage()>s0?stage():0};savePlace();draw()}
 const GREW=['','نبتت البذرة!','صارت النبتة شتلة!','أزهرت الشجرة!','أثمرت الشجرة!'];
 const text=(q,t)=>{const d=D.createElement('div');d.innerHTML=opt(q,t);$$('.frac',d).forEach(f=>{if(f.children.length===2)f.textContent=f.children[0].textContent+'/'+f.children[1].textContent});return d.innerHTML};
