@@ -19,7 +19,7 @@ const mix=A.shuffle,NOTE=/<br\s*\/?>\s*<small class="mut">([\s\S]*?)<\/small>\s*
 
 // ———— الشكل: ملفا البستان مكان ملفات المادة ما دام الدرس مفتوحًا، ثم تعود كما كانت ————
 const V=(ME.match(/[?&]v=([\w.-]+)/)||[])[1]||'';
-const mine=[['home.css','h2'],['lesson.css',V]].map(f=>{const l=D.createElement('link');l.rel='stylesheet';l.media='not all';l.href=HOME+f[0]+(f[1]?'?v='+f[1]:'');D.head.append(l);return l});
+const mine=[['home.css','h3'],['lesson.css',V]].map(f=>{const l=D.createElement('link');l.rel='stylesheet';l.media='not all';l.href=HOME+f[0]+(f[1]?'?v='+f[1]:'');D.head.append(l);return l});
 // سؤال «نخرج من الجولة؟» ليس في صفحات هذه الصفوف، فنطلبه هنا.
 if(!window.BUSTAN_QUIT){const s=D.createElement('script');s.src=new URL('../quit-confirm.js?v=ax1',HOME).href;D.head.append(s)}
 const ready=Promise.all(mine.map(l=>new Promise((ok,no)=>{l.onload=ok;l.onerror=no})));
@@ -170,8 +170,8 @@ function end(){
  const r=run.res,z=r.z||{},st=z.stars!=null?z.stars:window.LEARNER&&LEARNER.starsOf?LEARNER.starsOf(r.pc>=70,r.pc):r.pc>=90?3:r.pc>=70?2:r.pc>0?1:0,g=stage(),dn=H.dataset.theme==='dark'?'n':'d',l=run.mode!=='quiz'?run.parts&&run.parts.l||null:null,nx=l?LES[LES.indexOf(l)+1]:null,rv=run.review;
  const more=rv?[]:z.more||(l?run.parts.links:[]);
  const top=!rv&&z.top?z.top:rv?'أعدت أسئلتك':r.pc>=90?'ممتاز! أتقنت '+(l?'الدرس':'التدريب'):r.pc>=70?'أحسنت! أتممت '+(l?'الدرس':'التدريب'):'خطوة جيدة، ونكمل معًا';
- put('<section class="scene"><div class="hills"></div><img class="zay" src="'+HOME+'img/zaytoun-encourage.webp" alt="" width="180" height="236"><img class="tree" src="'+HOME+'art/'+(g<2?'any-'+g:SUB+'-'+g)+'-'+dn+'.webp" width="400" height="450" alt=""><div class="turf"></div></section>'+h1(r.grew&&!rv?GREW[r.grew]:top)+
-  (rv||z.stars===-1?'':'<p class="bigst" role="img" aria-label="'+ar(st)+' من ٣ نجوم">'+[1,2,3].map(i=>ic('star',i>st?'off':'')).join('')+'</p>')+(!r.n?'':'<p class="res"><b>'+ar(r.ok)+' من '+ar(r.n)+'</b> من أول محاولة'+(r.xp>0?'، و<b>'+ar(r.xp)+'</b> نقطة':'')+'</p>')+
+ put('<section class="scene"><div class="hills"></div><img class="tree" src="'+HOME+'art/'+(g<2?'any-'+g:SUB+'-'+g)+'-'+dn+'.webp" width="400" height="450" alt=""><img class="zay" src="'+HOME+'img/zaytoun-water.webp" alt="" width="262" height="420"><div class="turf"></div></section>'+h1(r.grew&&!rv?GREW[r.grew]:top)+
+  (rv||z.stars===-1?'':'<p class="bigst" role="img" aria-label="'+ar(st)+' من ٣ نجوم">'+[1,2,3].map(i=>'<img src="'+HOME+'img/star.webp" width="134" height="132" alt=""'+(i>st?' class="off"':'')+'>').join('')+'</p>')+(!r.n?'':'<p class="res"><b>'+ar(r.ok)+' من '+ar(r.n)+'</b> من أول محاولة'+(r.xp>0?'، و<b>'+ar(r.xp)+'</b> نقطة':'')+'</p>')+
   (rv?'<p class="mut">هذه إعادة للتدريب، ونتيجة الدرس تبقى كما هي.</p>':z.note?'<p class="mut">'+z.note+'</p>':r.was>r.pc?'<p class="mut">نتيجتك الأفضل '+ar(r.was)+'٪ محفوظة.</p>':l&&r.pc<70?'<p class="mut">راجع الأسئلة، ثم أعد الدرس ليكتمل.</p>':'')+
   (run.wrong.length?'<section class="card rev"><h2>نراجعها معًا</h2><ul>'+run.wrong.map(i=>{const q=run.qs[i];return '<li><p>'+String(q.q).replace(NOTE,'').replace(/\s*\(ص\s*[\d٠-٩][^()<>]*\)/g,'').replace(/<br\s*\/?>/g,' ')+'</p><p class="ans">'+(q.rev||text(q,answerOf(q)))+'</p></li>'}).join('')+'</ul><button type="button" class="btn line self" data-a="redo">'+ic('again')+'أعيد هذه الأسئلة</button></section>':'')+
   (more.length?'<section class="card rev"><h2>تدريب إضافي</h2><div class="more">'+more.map(x=>'<a class="mo" href="'+x.h+'">'+ic(x.h==='#/l/'+l.id?'target':'lab')+'<span>'+esc(x.h==='#/l/'+l.id?'مسائل جديدة على هذا الدرس':x.t.replace(/^جرّب في المختبر:\s*/,'المختبر: '))+'</span>'+ic('left')+'</a>').join('')+'</div></section>':''),
