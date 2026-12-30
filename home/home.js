@@ -1,15 +1,16 @@
 /* رئيسية الطالب الجديدة «البستان»: كل مادة شجرة تكبر مع دروسها، والدرس التالي، وقائمة واحدة من خمسة أقسام.
    وصفحة المادة (#g4-math، و#g4-math/2 للجزء الثاني): وحداتها ودروسها وأدواتها، بشكل واحد للمواد كلها.
    للعرض فقط: تقرأ التقدّم من learner.js وjournal.js، ولا تكتب في أي مفتاح تقدّم.
-   تكتب: bustan_last (كما تفعل entry.js عند فتح مادة)، وabboud_theme، وbustan_garden_seen (آخر مرحلة رآها الطفل لكل شجرة).
+   «إنجازاتي» و«تقرير التعلّم» (#report، و#report/g4-math لمادة) في progress.js.
+   تكتب: bustan_last (كما تفعل entry.js عند فتح مادة)، وabboud_theme، وbustan_garden_seen (آخر مرحلة رآها الطفل لكل شجرة)؛ ورقم الأهل عبر PROFILES.setParent حين يختاره الأهل.
    الآن خلف مفتاح تجربة للمشرف وحده (index.html هنا وفي الجذر). الحساب والرسم (GARDEN) بلا DOM، فتختبرهما tests/garden-home.cjs. */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.GARDEN=api})(typeof window!=='undefined'?window:globalThis,function(){
+(function(root,factory){const node=typeof module==='object'&&module.exports,api=factory(node?require('./progress.js'):root.GARDEN_PROGRESS);if(node)module.exports=api;else root.GARDEN=api})(typeof window!=='undefined'?window:globalThis,function(PROG){
 'use strict';
 const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const P={home:'M4 11 12 4l8 7v9h-5v-6H9v6H4z',book:'M12 6c-2-1.6-5-2-8-2v14c3 0 6 .4 8 2 2-1.6 5-2 8-2V4c-3 0-6 .4-8 2zm0 0v14',lab:'M9 3h6M10 3v6l-5.4 9A2 2 0 0 0 6.3 21h11.4a2 2 0 0 0 1.7-3L14 9V3M7.5 15h9',cup:'M8 4h8v6a4 4 0 0 1-8 0zM8 6H4c0 3 1.5 5 4 5M16 6h4c0 3-1.5 5-4 5M12 14v4M8 20h8',family:'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM17 12a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM2.5 20c0-3.3 2.2-6 5.5-6s5.5 2.7 5.5 6M15.5 15c3 0 5 2 5 5',
  star:'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z',next:'M19 12H5M11 6l-6 6 6 6',left:'M15 5l-7 7 7 7',lock:'M7 10.5h10a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5.5a2 2 0 0 1 2-2zM8 10.5V8a4 4 0 0 1 8 0v2.5',drop:'M12 3.5c3.5 4.2 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.300 2.500-6.300 6-10.500z',task:'M9 4h6v3H9zM9 5.500H6V20h12V5.500h-3M9 13l2 2 4-4',users:'M4 8h13l-3-3M20 16H7l3 3',info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.500v.2',out:'M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10',
- check:'M5 12.500l4.500 4.500L19 7.500',again:'M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3.500v4.500H15',play:'M8 5.500v13l11-6.500z',down:'M6 9.500l6 6 6-6',base:'M4 19h16M6.500 19v-6h11v6M9 13V8h6v5',quest:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.500 8.500l-2 5-5 2 2-5z',chart:'M4 20h16M7 16v-5M12 16V6M17 16v-8',day:'M5 6h14v14H5zM5 10.500h14M9 3.500V8M15 3.500V8',flag:'M6 21V4h11l-2.500 4L17 12H6',
+ check:'M5 12.500l4.500 4.500L19 7.500',again:'M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3.500v4.500H15',play:'M8 5.500v13l11-6.500z',down:'M6 9.500l6 6 6-6',tree:'M12 14.500a5.700 5.700 0 1 0 0-11.400 5.700 5.700 0 0 0 0 11.400zM12 9.500V21M12 17l3.500-2.500M8 21h8',base:'M4 19h16M6.500 19v-6h11v6M9 13V8h6v5',quest:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.500 8.500l-2 5-5 2 2-5z',chart:'M4 20h16M7 16v-5M12 16V6M17 16v-8',day:'M5 6h14v14H5zM5 10.500h14M9 3.500V8M15 3.500V8',flag:'M6 21V4h11l-2.500 4L17 12H6',
  sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400',moon:'M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z'};
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${P[n]}"/></svg>`;
 const SHORT={math:'الرياضيات',arabic:'العربية',english:'الإنجليزية',science:'العلوم',life:'الحياة'};
@@ -67,10 +68,10 @@ function subject(L,x,raw,d,o,path){
  const parts=[...new Set(groups.map(g=>g.part))].sort();
  const tools=[['base','basics','الأساسيات'],['quest','play','المغامرات'],['lab','lab','المختبر']];
  if(d.f==='ui7m'||d.f==='ui7e')tools.push(['day','daily','تحدّي اليوم']);if(d.f==='ui7m')tools.push(['again','review','مراجعة الأخطاء']);
- if(x.grade>2)tools.push(['cup','ach','إنجازاتي']);tools.push(['chart','report','تقرير التعلّم']);
+ if(x.grade>2)tools.push(['cup','#awards','إنجازاتي']);tools.push(['chart','#report/'+x.subject,'تقرير التعلّم']);
  const level=d.f==='ui7m'?'diag':d.f==='g3'||d.f==='ui7e'?'place':'';
  let up=0;const s0=stage(x.done,x.total);if(s0<4)while(stage(x.done+up,x.total)===s0&&up<=x.total)up++;
- return{groups,flat:many,parts,word:/^(?:early|g3|ui7)/.test(d.f)?'الفصل':'الجزء',tools:tools.map(([i,h,t])=>({i,t,href:'/'+path+'#/'+h})),level:level&&!x.done?'/'+path+'#/'+level:'',up,next:up?STAGE[s0+1]:''};
+ return{groups,flat:many,parts,word:/^(?:early|g3|ui7)/.test(d.f)?'الفصل':'الجزء',tools:tools.map(([i,h,t])=>({i,t,href:h[0]==='#'?h:'/'+path+'#/'+h})),level:level&&!x.done?'/'+path+'#/'+level:'',up,next:up?STAGE[s0+1]:''};
 }
 /* o: {C: CATALOG, L: LEARNER, read(code), grade, me, acct, ent(g,s), hidden(g,s), j, st, now, school} */
 function build(o){
@@ -91,12 +92,13 @@ function build(o){
  if(!cont){const r=rows.find(r=>!r.lock&&sums[r.code]&&sums[r.code].nextLesson);if(r){cont=card(sums[r.code],sums[r.code].nextLesson);cont.resume=false;fresh=true}}
  const today=started.filter(x=>!cont||x.subject!==cont.code).map(x=>card(x,pick(x)||{title:'أتممت دروس المادة كلّها',href:null}));
  // صفحة مادة واحدة (o.open): أي مادة مفتوحة في الموقع، ولو من صف آخر وصل إليها الطفل من «كل المواد والصفوف»
- let page=null;const y=splitCode(o.open);
- if(y&&sums[o.open]){const x=sums[o.open],en=entry(y.g,y.s),lock=o.ent(y.g,y.s)!=='ok',d=o.index&&o.index[o.open];
-  if(en&&d&&x.total){const l=pick(x,last&&last.subject===o.open?last.lesson:null);
-   page=Object.assign({code:o.open,s:y.s,g:y.g,full:full(y.s),gname:(C.grades.find(z=>z.id===y.g)||{}).name||'',path:en.path,lock,d:x.done,n:x.total,stars:x.stars,stage:stage(x.done,x.total),cont:l?card(x,l):null},lock?{}:subject(L,x,raws[o.open],d,o.outline&&o.outline[o.open],en.path))}}
+ const pageOf=open=>{const y=splitCode(open);if(!y||!sums[open])return null;
+  const x=sums[open],en=entry(y.g,y.s),lock=o.ent(y.g,y.s)!=='ok',d=o.index&&o.index[open];if(!en||!d||!x.total)return null;
+  const l=pick(x,last&&last.subject===open?last.lesson:null);
+  return Object.assign({code:open,s:y.s,g:y.g,full:full(y.s),gname:(C.grades.find(z=>z.id===y.g)||{}).name||'',path:en.path,lock,d:x.done,n:x.total,stars:x.stars,stage:stage(x.done,x.total),cont:l?card(x,l):null},lock?{}:subject(L,x,raws[open],d,o.outline&&o.outline[open],en.path))};
  const st=o.st||{streak:0,stars:0,activeToday:false};
- return{sub:page,G,gname:(C.grades.find(x=>x.id===G)||{}).name||'',band:band(G),name:o.me&&o.me.name||'',greet:o.preview?'':o.me&&o.me.name||'',avatar:o.avatar||'',account:!!o.acct,rows,cont,fresh,today,isNew:!started.length,stars:st.stars||0,streak:st.streak||0,activeToday:!!st.activeToday,week:week(o.j,st,o.now||Date.now()),school:o.school||null,dark:!!o.dark};
+ const src={L,sums,raws,index:o.index||{},outline:o.outline,rows,j:o.j,st};
+ return{sub:pageOf(o.open),page:pageOf,awards:()=>PROG.awards(src,stage),report:()=>PROG.report(src,o.log,o.now||Date.now()),codeName:c=>{const x=splitCode(c);return full(x.s)+'، '+((C.grades.find(z=>z.id===x.g)||{}).name||'')},pin:!!o.pin,gate:!!o.gate,G,gname:(C.grades.find(x=>x.id===G)||{}).name||'',band:band(G),name:o.me&&o.me.name||'',greet:o.preview?'':o.me&&o.me.name||'',avatar:o.avatar||'',account:!!o.acct,rows,cont,fresh,today,isNew:!started.length,stars:st.stars||0,streak:st.streak||0,activeToday:!!st.activeToday,week:week(o.j,st,o.now||Date.now()),school:o.school||null,dark:!!o.dark};
 }
 
 /* ———————— الرسم (نصوص HTML) ———————— */
@@ -141,10 +143,8 @@ const VIEWS={
   return `${early?hi+contCard(m)+garden:garden+contCard(m)}${schoolCard(m)}<div class="two">${today}${weekCard(m)}</div>`},
  subjects(m){return `${head('موادي',esc(m.gname),'read')}<section class="card"><ul class="list">${m.rows.map(r=>li(go(r),r.s,`<b>${esc(r.full)}</b><small>${r.lock?'مقفلة حاليًا. فعّلها من صفحة الاشتراك.':r.d?count(r)+' درسًا':'لم تبدأ بعد'}</small>${r.d&&!r.lock?`<span class="bar"><i style="width:${Math.max(3,Math.round(r.d/r.n*100))}%"></i></span>`:''}`,code(r.code,r.lock))).join('')}</ul></section><a class="btn line sm self" href="../?change=1">كل المواد والصفوف</a>`},
  lab(m){const R=m.rows.filter(r=>!r.lock);return `${head('المختبر','أي مادة نجرّب اليوم؟','lab')}${R.length?`<section class="card"><ul class="list">${R.map(r=>li(up(r.path)+'#/lab',r.s,`<b>مختبر ${esc(r.full)}</b>`,code(r.code))).join('')}</ul></section>`:locked()}`},
- awards(m){const R=m.rows.filter(r=>!r.lock),how=['لم تبدأ بعد','أول درس','١٥٪ من الدروس','٤٠٪ من الدروس','٧٠٪ من الدروس'];
-  return `${head('إنجازاتي',m.stars?'معك '+starsW(m.stars)+' من كل المواد.':'أول درس يعطيك أول نجمة.','basket')}<section class="card"><header><h2>كيف تكبر الشجرة</h2></header><ul class="grow5">${how.map((t,i)=>`<li>${tree(m,'math',i,1)}<b>${STAGE[i]}</b><small>${t}</small></li>`).join('')}</ul></section>${R.length?`<section class="card"><header><h2>أشجاري</h2></header><ul class="list">${R.map(r=>li(up(r.path)+(m.G>2?'#/ach':''),r.s,`<b>${esc(r.full)}</b><small>${STAGE[r.stage]}</small>`,code(r.code),`<span class="pic">${tree(m,r.s,r.stage,1)}</span>`)).join('')}</ul></section>`:''}`},
  family(m){const R=m.rows.filter(r=>!r.lock),row=(i,h,b,s)=>li(h,'',`<b>${b}</b><small>${s}</small>`,'',`<span class="pic">${ic(i)}</span>`);
-  return `${head('للأهل',[m.name,m.gname].filter(Boolean).map(esc).join('، '),'teacher')}<div class="two">${R.length?`<section class="card"><header><h2>تقارير المواد</h2></header><ul class="list">${R.map(r=>li(up(r.path)+'#/report',r.s,`<b>${esc(r.full)}</b><small>${r.d?count(r)+' درسًا':'لم تبدأ بعد'}</small>`,code(r.code))).join('')}</ul></section>`:''}<section class="card"><header><h2>الحساب</h2></header><ul class="list">${m.account?row('family',ACCOUNT,'إدارة الأبناء','الصف والمواد والاشتراك'):''}${row('users','../login.html?switch=1','تبديل المستخدم','اختيار طفل آخر')}${row('info','../?welcome=1','عن بستان التعلّم','الصفحة التعريفية')}${row('out','../login.html?logout=1','خروج','ما أُنجز يبقى محفوظًا')}</ul></section></div>`}
+  return `${head('للأهل',[m.name,m.gname].filter(Boolean).map(esc).join('، '),'teacher')}<div class="two">${R.length?`<section class="card"><header><h2>التقارير</h2></header><ul class="list">${row('chart','#report','تقرير التعلّم','ما أنجزه هذا الأسبوع، وأين يحتاج إلى مساعدة')}${R.map(r=>li('#report/'+r.code,r.s,`<b>${esc(r.full)}</b><small>${r.d?count(r)+' درسًا':'لم تبدأ بعد'}</small>`)).join('')}</ul></section>`:''}<section class="card"><header><h2>الحساب</h2></header><ul class="list">${m.account?row('family',ACCOUNT,'إدارة الأبناء','الصف والمواد والاشتراك'):''}${row('users','../login.html?switch=1','تبديل المستخدم','اختيار طفل آخر')}${row('info','../?welcome=1','عن بستان التعلّم','الصفحة التعريفية')}${row('out','../login.html?logout=1','خروج','ما أُنجز يبقى محفوظًا')}</ul></section></div>`}
 };
 /* ———————— صفحة المادة ———————— */
 const starRow=n=>`<span class="st3" aria-hidden="true">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}">${ic('star')}</i>`).join('')}</span><span class="sr">، ${starsW(n)} من ثلاث</span>`;
@@ -158,7 +158,7 @@ function subjectView(m,want){
  const top=`<section class="scene subj" data-subject="${s.s}">${back(m)}<div class="hello"><p class="crumb"><a href="#subjects">موادي</a></p><h1 id="h" tabindex="-1">${esc(s.full)}</h1><p>${esc(s.gname)}</p></div><div class="stand">${tree(m,s.s,s.stage)}<span class="turf"></span></div>${s.lock?'':`<div class="prog"><span class="num">${s.d?k+' درسًا':'لم تبدأ بعد'}<small>${grew}</small></span><span class="bar" aria-hidden="true"><i style="width:${s.d?Math.max(3,Math.round(s.d/s.n*100)):0}%"></i></span>${s.stars?`<span class="chip stars">${ic('star')}<span>${AR(s.stars)}</span><span class="sr"> من النجوم</span></span>`:''}</div>`}</section>`;
  if(s.lock)return top+locked();
  const at=g=>g.les.some(l=>s.cont&&l.id===s.cont.id),cur=s.groups.find(at)||s.groups[0],p=s.parts.includes(want)?want:cur.part,list=s.groups.filter(g=>g.part===p);
- const tools=`<nav class="tools" aria-label="أدوات ${esc(s.full)}"><ul class="n${s.tools.length}">${s.tools.map(t=>`<li><a${code(s.code)} href="${esc(up(t.href))}">${ic(t.i)}<span>${t.t}</span></a></li>`).join('')}</ul></nav>`;
+ const tools=`<nav class="tools" aria-label="أدوات ${esc(s.full)}"><ul class="n${s.tools.length}">${s.tools.map(t=>`<li><a${t.href[0]==='#'?'':code(s.code)} href="${esc(t.href[0]==='#'?t.href:up(t.href))}">${ic(t.i)}<span>${t.t}</span></a></li>`).join('')}</ul></nav>`;
  const level=s.level?`<section class="card hw lvl">${ic('quest')}<div class="grow"><h3>من أين تبدأ؟</h3><p>اختبار قصير يقترح عليك الدرس المناسب.</p></div><a class="btn line sm"${code(s.code)} href="${esc(up(s.level))}">جرّبه</a></section>`:'';
  const seg=s.parts.length>1?`<nav class="seg" aria-label="${s.word==='الفصل'?'فصول السنة':'أجزاء الكتاب'}">${s.parts.map(n=>`<a href="#${s.code}/${n}"${n===p?' aria-current="true"':''}>${s.word} ${n===1?'الأول':'الثاني'}</a>`).join('')}</nav>`:'';
  const units=s.flat?`<section class="card"><ol class="lessons">${list.map(g=>lessonRow(m,g.les[0],s.groups.indexOf(g),g.t)).join('')}</ol></section>`:list.map(g=>{
@@ -167,10 +167,11 @@ function subjectView(m,want){
  return `${top}${contCard(m,true)}${level}${tools}<section class="units" aria-labelledby="ut"><header><h2 id="ut">الدروس</h2>${seg}</header>${units}</section>`;
 }
 const locked=()=>`<section class="card shut"><img src="img/gate.webp" width="447" height="320" alt=""><p>المواد مقفلة حاليًا. فعّلها من صفحة الاشتراك.</p><p class="self" style="margin-top:14px"><a class="btn" href="${SUBSCRIBE}">اشترك</a></p></section>`;
+Object.assign(VIEWS,PROG.draw({AR,esc,ic,li,tree,head,zay,plural,up,count,STAGE,DAYS,starsW,lessonsW,daysW,starRow,stage,locked,ACCOUNT}));
 function shell(m,view,part){
- const v=m.sub&&view===m.sub.code?'subjects':VIEWS[view]?view:'home',one=v==='subjects'&&view!==v,item=([id,i,t])=>`<li><a href="#${id}"${id===v?` aria-current="${one?'true':'page'}"`:''}>${ic(i)}<span>${t}</span></a></li>`,items=NAV.map(item).join('');
+ const v=m.sub&&view===m.sub.code?'subjects':VIEWS[view]?view:'home',one=v==='subjects'&&view!==v,at=v==='report'?'family':v,item=([id,i,t])=>`<li><a href="#${id}"${id===at?` aria-current="${one||at!==v?'true':'page'}"`:''}>${ic(i)}<span>${t}</span></a></li>`,items=NAV.map(item).join('');
  const chip=m.stars?`<span class="chip stars">${ic('star')}<span>${AR(m.stars)}</span><span class="sr"> من النجوم</span></span>`:'',brand='<a class="brand" href="#home"><img src="../assets/brand/logo-mascot-sm.webp" width="40" height="53" alt=""><span>بستان التعلّم</span></a>',theme=`<button type="button" class="round" data-theme-btn aria-label="${m.dark?'الوضع النهاري':'الوضع الليلي'}">${ic(m.dark?'sun':'moon')}</button>`,av=m.avatar?`<img src="${esc(m.avatar)}" width="44" height="44" alt="">`:ic('family');
- return `<div class="app"><aside class="side">${brand}<nav aria-label="التنقّل الرئيسي"><ul class="nav">${items}</ul></nav><div class="foot-side"><div class="row">${chip}${theme}</div><a class="who" href="#family">${av}<span>${esc(m.name)}<small>${esc(m.gname)}</small></span></a></div></aside><div class="col"><div class="top">${brand}<span class="end">${chip}${theme}<a class="round" href="#family" aria-label="${esc(m.name)}، حساب الطفل">${av}</a></span></div><main class="main${one||v==='home'&&m.band!=='early'?' flush':''}" id="main"><div class="in">${one?subjectView(m,part):VIEWS[v](m)}</div></main></div></div><nav class="tabs" aria-label="التنقّل"><ul>${items}</ul></nav>`;
+ return `<div class="app"><aside class="side">${brand}<nav aria-label="التنقّل الرئيسي"><ul class="nav">${items}</ul></nav><div class="foot-side"><div class="row">${chip}${theme}</div><a class="who" href="#family">${av}<span>${esc(m.name)}<small>${esc(m.gname)}</small></span></a></div></aside><div class="col"><div class="top">${brand}<span class="end">${chip}${theme}<a class="round" href="#family" aria-label="${esc(m.name)}، حساب الطفل">${av}</a></span></div><main class="main${one||v==='home'&&m.band!=='early'?' flush':''}" id="main"><div class="in">${one?subjectView(m,part):VIEWS[v](m,part)}</div></main></div></div><nav class="tabs" aria-label="التنقّل"><ul>${items}</ul></nav>`;
 }
 /* الشجرة التي كبرت منذ آخر زيارة. seen: {code: مرحلة}؛ مادة لم تُسجَّل بعد لا يُحتفل بها. */
 function grown(m,seen){
@@ -179,7 +180,7 @@ function grown(m,seen){
 }
 const COL=['#ffc533','#86c04a','#4f9130','#f58a1c','#d3304a'];
 const party=(m,r)=>`<div class="party"><div class="hills"></div>${tree(m,r.s,r.stage)}${zay('celebrate','jump')}<div class="leafs" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${((i%7)*.18).toFixed(2)}s;background:${COL[i%5]}"></i>`).join('')}</div></div><h2 id="dt" tabindex="-1">${GREW[r.stage]}</h2><p class="muted">${esc(r.full)}: ${count(r)} درسًا</p><button type="button" class="btn" data-close>العودة إلى البستان</button>`;
-return{outline,splitCode,AR,esc,stage,band,week,build,shell,grown,party,pickLesson,VIEWS,NAV,STAGE,ART:Object.keys(SHORT)};
+return{PROG,outline,splitCode,AR,esc,stage,band,week,build,shell,grown,party,pickLesson,VIEWS,NAV,STAGE,ART:Object.keys(SHORT)};
 });
 
 /* ———————— في الصفحة ———————— */
@@ -188,23 +189,23 @@ return{outline,splitCode,AR,esc,stage,band,week,build,shell,grown,party,pickLess
 if(typeof document==='undefined'||!document.getElementById('app'))return;
 const A=window.GARDEN,$=s=>document.querySelector(s),app=$('#app'),dlg=$('#dlg'),html=document.documentElement;
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},J=(k,d)=>{try{const v=JSON.parse(get(k));return v==null?d:v}catch(e){return d}};
-const PREVIEW='padmin';let OUT={};let me=null,owner=null,school=null,ready=false,shown='',was='';
+const PREVIEW='padmin';let OUT={};let me=null,owner=null,school=null,ready=false,shown='',was='',opened=false;// opened: أُدخل رقم الأهل، وتنتهي بمغادرة التقرير
 // الملف نفسه ما زال مفتوحًا؟ (قاعدة welcome.js: تبويب آخر قد يفتح طالبًا مختلفًا، والكتابة الجارية لا تُحسب)
 const stillOwns=()=>{try{if(get('bustan_transition')||get('bustan_restore'))return true;const s=JSON.parse(get('bustan_session')||'null');return !!s&&!s.pending&&s.id===owner&&get('bustan_owner')===owner&&PROFILES.list().some(p=>p.id===owner)}catch(e){return true}};
 function changed(){ready=false;app.innerHTML='<main class="main" id="main"><div class="in"><section class="card"><h1 id="h" tabindex="-1">تغيّر ملف الطالب</h1><p style="margin:8px 0 16px">فُتح ملف آخر في تبويب ثانٍ. اختر ملفك للمتابعة، وتقدّمك محفوظ.</p><a class="btn" href="../login.html?switch=1">اختيار الملف</a></section></div></main>';$('#h').focus()}
 const grade=acct=>acct?+acct.grade||0:+(get('bustan_grade')||0)||(J('bustan_last',{})||{}).grade||0;
 function model(){
  const acct=PROFILES.roster()?PROFILES.accountStudent(me.id):null,j=JOURNAL.read(),rules=window.BUSTAN_RULES||J('bustan_rules',null),hide=rules&&Array.isArray(rules.hidden)?rules.hidden:[];
- return A.build({C:CATALOG,L:LEARNER,read:c=>LEARNER.read(c),grade:grade(acct),me,acct,avatar:PROFILES.avatarSrc(me.avatar,'../'),ent:(g,s)=>acct?PROFILES.entitlement(me.id,g,s):'ok',hidden:(g,s)=>hide.includes('g'+g+'-'+s),j,st:JOURNAL.view(),school,open:A.splitCode(view())?view():null,index:BUSTAN_LESSONS.subjects,outline:OUT,preview:me.id===PREVIEW,dark:html.dataset.theme==='dark'});
+ return A.build({C:CATALOG,L:LEARNER,read:c=>LEARNER.read(c),grade:grade(acct),me,acct,avatar:PROFILES.avatarSrc(me.avatar,'../'),ent:(g,s)=>acct?PROFILES.entitlement(me.id,g,s):'ok',hidden:(g,s)=>hide.includes('g'+g+'-'+s),j,st:JOURNAL.view(),school,open:A.splitCode(view())?view():null,log:LEARNER.store.get('bustan_report_v1'),pin:PROFILES.hasParent(),gate:PROFILES.hasParent()&&!opened,index:BUSTAN_LESSONS.subjects,outline:OUT,preview:me.id===PREVIEW,dark:html.dataset.theme==='dark'});
 }
-const view=()=>location.hash.slice(1).split(/[?/]/)[0]||'home',part=()=>+location.hash.split('/')[1]||0;
+const view=()=>location.hash.slice(1).split(/[?/]/)[0]||'home',part=()=>{const p=location.hash.split('/')[1]||'';return view()==='report'?p:+p||0};
 function draw(focus){
  if(!ready)return;
  let m;try{m=model()}catch(e){location.replace('../?change=1');return}
  if(!m.G||!m.rows.length){location.replace('../?change=1');return}// لا صف بعد، أو صف بلا مواد: القائمة الحالية تشرح ذلك
  if(!m.sub&&A.splitCode(view())){location.replace('#subjects');return}// مادة مخفية أو غير موجودة
  const v=m.sub?m.sub.code:A.VIEWS[view()]?view():'home',out=A.shell(m,v,part());
- document.body.dataset.band=m.sub?A.band(m.sub.g):m.band;document.title=(m.sub?m.sub.full+'، '+m.sub.gname:(A.NAV.find(n=>n[0]===v)||A.NAV[0])[2])+' | بستان التعلّم';
+ document.body.dataset.band=m.sub?A.band(m.sub.g):v==='report'?'middle':m.band;document.title=(m.sub?m.sub.full+'، '+m.sub.gname:v==='report'?'تقرير التعلّم':(A.NAV.find(n=>n[0]===v)||A.NAV[0])[2])+' | بستان التعلّم';
  const old1=$('#old');if(old1)old1.href=m.sub?'../'+m.sub.path+'?garden=0':'../?hub=1&garden=0';
  if(out!==shown){const at=document.activeElement,key=at&&app.contains(at)?at.getAttribute('href')||(at.hasAttribute('data-theme-btn')?'theme':at.id==='h'?'h':null):null,old=shown,box=was===v+part()?[...app.querySelectorAll('details')].map(d=>[d.dataset.u,d.open]):[];shown=out;was=v+part();app.innerHTML=out;
   box.forEach(([u,o])=>{const d=[...app.querySelectorAll('details')].find(d=>d.dataset.u===u);if(d)d.open=o});
@@ -243,11 +244,25 @@ document.addEventListener('click',e=>{
  const a=e.target.closest('a[data-code]');
  if(a){const m=/^g(\d+)-([a-z]+)$/.exec(a.dataset.code),x=m&&CATALOG.entries.find(y=>y.grade===+m[1]&&y.subject===m[2]);if(x)set('bustan_last',JSON.stringify({grade:x.grade,subject:x.subject,path:x.path,t:Date.now()}));return}
  if(e.target.closest('[data-close]')){dlg.close();return}
+ if(e.target.closest('[data-print]')){print();return}
  if(e.target.closest('[data-theme-btn]')){const d=html.dataset.theme==='dark'?'light':'dark';html.dataset.theme=d;set('abboud_theme',d);draw()}
 },true);
+// الطباعة: على ورق أبيض دائمًا، والقوائم المطويّة مفتوحة
+let inkTheme='';addEventListener('beforeprint',()=>{inkTheme=inkTheme||html.dataset.theme;html.dataset.theme='light';app.querySelectorAll('details.more').forEach(d=>{d.open=true})});addEventListener('afterprint',()=>{if(inkTheme)html.dataset.theme=inkTheme;inkTheme=''});
+// رقم الأهل: القفل نفسه المستخدم في الصف الثالث ورياضيات ٦ و٨ (bustan_parent)، ومعه مهلة بعد خمس محاولات.
+const latin=v=>String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).trim();
+app.addEventListener('submit',async e=>{
+ const f=e.target.closest('form[data-pin]');if(!f)return;e.preventDefault();
+ const a=f.querySelector('#pin1'),b=f.querySelector('#pin2'),say=(t,x)=>{const p=f.querySelector('.msg');p.textContent='';p.textContent=t;x.value='';x.focus()},v=latin(a.value);
+ if(!/^\d{4,6}$/.test(v))return say('اكتبوا من ٤ إلى ٦ أرقام.',a);
+ if(b){if(latin(b.value)!==v)return say('الرقمان غير متطابقين.',b);if(PROFILES.hasParent()){draw(true);return}await PROFILES.setParent(v);opened=true;draw(true);return}
+ const wait=PROFILES.lockedFor('parent');if(wait)return say('محاولات كثيرة. انتظروا '+A.AR(Math.ceil(wait/1000))+' ثانية.',a);
+ if(!await PROFILES.checkParent(v)){PROFILES.fail('parent');return say('الرقم غير صحيح. حاولوا مرة أخرى.',a)}
+ PROFILES.clearFails('parent');opened=true;draw(true);
+});
 dlg.addEventListener('close',()=>{const h=$('#h');if(h)h.focus({preventScroll:true})});
 let from=location.hash.slice(1).split('/')[0];
-addEventListener('hashchange',()=>{const v=view(),same=A.splitCode(v)&&v===from;if(!A.VIEWS[v]&&!A.splitCode(v))return;from=v;
+addEventListener('hashchange',()=>{const v=view(),same=A.splitCode(v)&&v===from;if(!A.VIEWS[v]&&!A.splitCode(v))return;from=v;if(v!=='report')opened=false;
  if(same){draw();const t=$('.seg [aria-current]');if(t)t.focus({preventScroll:true});return}// الجزء الثاني من المادة نفسها: نبقى في مكاننا
  pickGrade();draw(true)});
 addEventListener('pageshow',e=>{if(e.persisted){if(ready&&!stillOwns())changed();else draw()}});
