@@ -22,7 +22,7 @@ for (const g of [6, 8]) for (const [s, h] of [['math', '#/lesson/S1-1-1'], ['mat
   const v = visit(`/g${g}/${s}/`, h, trial()); ok(v.src.length === 2 && /^\/home\/lesson-up\.js\?v=\w+$/.test(v.src[0]) && /^\/home\/lesson\.js\?v=\w+$/.test(v.src[1]) && v.wait && v.hash === h, `g${g} ${s} ${h}`); eq(v.fail(), [false, h], 'the first file did not arrive: today\'s page shows');
   const c = visit(`/g${g}/${s}/`, h, account('paid', { bustan_garden: '1' })); eq([c.src, c.wait, c.hash], [[], false, h], 'children keep today\'s lesson'); }
 ok(/\/g\[68\]\\\/\/\.test\(location\.pathname\)&&!\(UP&&UP\.les\)\)\)?return;/.test(js), 'without lesson-up.js, lesson.js leaves grades 6 and 8 alone');
-for (const p of ['/g1/math/', '/g2/arabic/', '/g3/science/', '/g3/life/']) eq(visit(p, '#/u/U1L1', trial()).src, [], 'not yet: ' + p);
+for (const p of ['/g1/math/', '/g2/arabic/', '/g3/science/', '/g3/life/']) ok(!visit(p, '#/u/U1L1', trial()).src.some(s => /lesson(?:-up)?\.js/.test(s)), 'grades 1 to 3 have their own file (tests/garden-early.cjs): ' + p);
 for (const kind of ['trial', 'free', 'open', 'paid', 'expired', 'school']) { const v = visit('/g4/math/', '#/test/U1', account(kind, { bustan_garden: '1' })); eq([v.src, v.wait, v.hash], [[], false, '#/test/U1'], kind + ': today\'s lesson, untouched'); }
 eq(visit('/g4/math/', '#/u/U1L1', account('staff')).src, [], 'the admin who did not choose the trial'); eq(visit('/g4/math/', '#/u/U1L1', trial(), '?garden=0').src, [], 'garden=0');
 let v = visit('/g4/math/', '#/l/U1L1', trial()); eq([v.hash, v.wait], ['#/wait', true], 'a workshop waits, or today\'s page would start it first'); eq(v.fail(), [false, '#/l/U1L1'], 'the file did not arrive: today\'s page opens the same link');
