@@ -19,7 +19,7 @@ const mix=A.shuffle,NOTE=/<br\s*\/?>\s*<small class="mut">([\s\S]*?)<\/small>\s*
 
 // ———— الشكل: ملفا البستان مكان ملفات المادة ما دام الدرس مفتوحًا، ثم تعود كما كانت ————
 const V=(ME.match(/[?&]v=([\w.-]+)/)||[])[1]||'';
-const mine=[['home.css','h3'],['lesson.css',V]].map(f=>{const l=D.createElement('link');l.rel='stylesheet';l.media='not all';l.href=HOME+f[0]+(f[1]?'?v='+f[1]:'');D.head.append(l);return l});
+const mine=[['home.css','h3'],['lesson.css',V]].concat(window.BL_ACT&&!UP?[['activity.css',V]]:[]).map(f=>{const l=D.createElement('link');l.rel='stylesheet';l.media='not all';l.href=HOME+f[0]+(f[1]?'?v='+f[1]:'');D.head.append(l);return l});
 // سؤال «نخرج من الجولة؟» ليس في صفحات هذه الصفوف، فنطلبه هنا.
 if(!window.BUSTAN_QUIT){const s=D.createElement('script');s.src=new URL('../quit-confirm.js?v=ax1',HOME).href;D.head.append(s)}
 const ready=Promise.all(mine.map(l=>new Promise((ok,no)=>{l.onload=ok;l.onerror=no})));
@@ -86,13 +86,13 @@ function hint(l,q){
 let run=null,root=null,first=true;
 const lesson=id=>LES.find(x=>x.id===id),unitName=l=>{const u=l&&l.u;return u?String(u.t||''):''};
 function shell(title){
- const app=$('#app');if(DRV&&root)root.remove();root=D.createElement('div');root.id='bl';root.className='qz';root.dataset.band=G>'g5'?'upper':'middle';root.dataset.subject=SUB;root.dir='rtl';
- root.innerHTML='<header class="lt" data-lesson-title="'+esc(title)+'"><div class="qbar"><a class="ib" id="bl-out" href="'+HOME+'#'+CODE+'" aria-label="خروج إلى صفحة المادة">'+ic('x')+'</a><div class="segs" role="progressbar" aria-label="مكانك في الدرس" aria-valuemin="0"></div>'+(run.parts&&run.parts.book.length?'<button type="button" class="ib" data-a="book" aria-label="صفحات الدرس من الكتاب">'+ic('book')+'</button>':'')+'</div></header><main class="body"></main><footer class="foot"></footer>';
+ const app=$('#app');if(DRV&&root)root.remove();root=D.createElement('div');root.id='bl';root.className='qz'+(run.mode==='page'?' pg':'');root.dataset.band=G>'g5'?'upper':'middle';root.dataset.subject=SUB;root.dir='rtl';
+ root.innerHTML='<header class="lt" data-lesson-title="'+esc(title)+'"><div class="qbar"><a class="ib" id="bl-out" href="'+(run.out||HOME+'#'+CODE)+'" aria-label="'+(run.outName||'خروج إلى صفحة المادة')+'">'+ic(run.mode==='page'&&run.list?'back':'x')+'</a>'+(run.mode==='page'?'<b class="ptl" dir="auto">'+esc(title)+'</b>':'<div class="segs" role="progressbar" aria-label="مكانك في الدرس" aria-valuemin="0"></div>')+(run.parts&&run.parts.book.length?'<button type="button" class="ib" data-a="book" aria-label="صفحات الدرس من الكتاب">'+ic('book')+'</button>':'')+'</div></header><main class="body"></main><footer class="foot"></footer>';
  if(DRV)app.after(root);else app.replaceChildren(root)}/* الرياضيات والإنجليزية في السادس والثامن: صفحتهما الحالية تبقى مخفية، فهي التي تصحّح وتحفظ */
-function bar(){
+function bar(){if(run.mode==='page')return;
  const g=[];if(!run.review)run.steps.forEach((s,i)=>{const n=s.g||GROUP[s.k];if(g.length&&g[g.length-1].n===n)g[g.length-1].b=i;else g.push({n,a:i,b:i})});
  const at=run.qs?run.steps.length:run.i,part=run.end?1:run.qs?run.qi/run.qs.length:0;let now='الأسئلة';
- const h=g.map(x=>{const f=at>x.b?1:at<x.a?0:(at-x.a+.5)/(x.b-x.a+1);if(at>=x.a&&at<=x.b)now=x.n;return '<i><b style="width:'+Math.round(f*100)+'%"></b></i>'}).join('')+'<i class="q"><b style="width:'+Math.round((run.qs?Math.max(part,.04):0)*100)+'%"></b></i>';
+ const h=g.map(x=>{const f=at>x.b?1:at<x.a?0:(at-x.a+.5)/(x.b-x.a+1);if(at>=x.a&&at<=x.b)now=x.n;return '<i><b style="width:'+Math.round(f*100)+'%"></b></i>'}).join('')+'<i class="q"><b style="width:'+Math.round((run.qs?Math.max(part,.04):run.end?1:0)*100)+'%"></b></i>';
  const e=$('.segs',root),tot=run.steps.length+(run.qs?run.qs.length:1),v=run.qs?run.steps.length+(run.end?run.qs.length:run.qi):run.i;e.innerHTML=h;e.setAttribute('aria-valuemax',tot);e.setAttribute('aria-valuenow',v);e.setAttribute('aria-valuetext',run.end?'انتهى الدرس':run.qs?'سؤال '+ar(run.qi+1)+' من '+ar(run.qs.length):now)}
 const GROUP={idea:'الفكرة',vis:'الفكرة',terms:'المفاهيم',act:'المفاهيم',ex:'الأمثلة',bq:'الأمثلة'};
 const kick=(t,c)=>'<p class="kick'+(c?' '+c:'')+'"><img src="'+HOME+'img/icon-'+SUB+'.webp" alt="" width="36" height="36"><span>'+t+'</span></p>';
@@ -160,7 +160,7 @@ function finish(){
  if(DRV){const n=run.qs.length,pc=Math.round(run.ok/n*100);run.end=1;run.res={n,pc,ok:run.ok,xp:0,z:run.z};return draw()}/* إعادة الأخطاء: تدريب فقط */
  const n=run.qs.length,pc=Math.round(run.ok/n*100),xp=run.ok*10+(pc===100?20:0),was=S.done[run.key],s0=stage();run.end=1;
  A.addXP(xp);if(run.key&&!run.review)S.done[run.key]=Math.max(S.done[run.key]||0,pc);
- const log={t:Date.now(),k:run.key||'',n:run.title||'',pc};if(run.review)log.review=true;S.log.push(log);if(S.log.length>200)S.log.shift();A.save();A.hdr();A.checkAch();
+ const log={t:Date.now(),k:run.key||'',n:run.log||run.title||'',pc};if(run.review)log.review=true;S.log.push(log);if(S.log.length>200)S.log.shift();A.save();A.hdr();A.checkAch();
  if(UP&&run.key&&!run.review)try{dispatchEvent(new CustomEvent('bustan:learn',{detail:{type:'quiz_result',subject:CODE,lesson:run.key,score:pc}}))}catch(e){}/* كما في core.js للصفين */
  run.res={n,pc,ok:run.ok,xp:window.BK_XP?BK_XP(xp):xp,was,grew:stage()>s0?stage():0};savePlace();draw()}
 const href=l=>UP?UP.href(l):'#/u/'+l.id;
@@ -220,11 +220,15 @@ R.after_u=function(id,k){const r=oldU?oldU.apply(this,arguments):undefined;if(UP
 const isShop=id=>!!lesson(id)&&!(window.LAB&&LAB.items||[]).some(x=>x.id===id);
 R.l=function(id){if(UP||!isShop(id))return oldL.apply(this,arguments);S.seen['lab:'+id]=1;A.save();return LV};
 R.after_l=function(id){if(UP||!isShop(id)){skin(false);return oldAL&&oldAL.apply(this,arguments)}const l=lesson(id),n=(A.gen.NUM[id]||[]).length;
- openQuiz({key:'lab:'+id,title:'الورشة: '+l.t,les:id,back:'#/u/'+id,backName:'الدرس',make:()=>mix(n?A.gen.numQs(l,10):A.gen.lesQs(l))})};
+ const lab=ACT&&run&&(run.list||run.back==='#/lab');openQuiz({key:'lab:'+id,title:'الورشة: '+l.t,les:id,back:lab?'#/lab':'#/u/'+id,backName:lab?'كل الأنشطة':'الدرس',make:()=>mix(n?A.gen.numQs(l,10):A.gen.lesQs(l))})};
 if(oldT)R.test=function(uid){return units.some(u=>u.id===uid)?LV:oldT.apply(this,arguments)};
 if(oldT)R.after_test=function(uid){const u=units.find(x=>x.id===uid);if(!u){skin(false);return oldAT&&oldAT.apply(this,arguments)}
  openQuiz({key:'T:'+uid,title:'اختبار الوحدة: '+u.t,back:HOME+'#'+CODE,make:()=>{let q=[];u.les.forEach(l=>q=q.concat(A.gen.lesQs(l).slice(0,4).map(x=>Object.assign({les:l.id},x))));return mix(q).slice(0,12)}})};
-const MINE=/^#\/?(?:u|l|test)\//;
+const LINKS=/^#\/?(?:u|l|test)\//,MORE=/^#\/?(?:lab|play|basics|b|adv|vq|sq|imla)(?:\/|$)/,MINE={test:h=>LINKS.test(h)||ACT&&MORE.test(h)};
+/* المختبر والمغامرات والأساسيات (activity.js): يعمل فوق هذه القطع نفسها. */
+let ACT=0;
+function openPage(o){run=Object.assign({mode:'page',steps:[],i:0,parts:null},o);first=true;skin(true);shell(o.title);put(o.html,o.foot||'',o.cls);if(!o.foot)$('.foot',root).remove();leave=o.leave||null}
+function finale(o,top){run=Object.assign({mode:'quiz',steps:[],i:1,parts:null,wrong:[],end:1,out:o.back},o);run.res={n:o.n||0,ok:o.ok||0,pc:o.pc||0,xp:o.xp&&window.BK_XP?BK_XP(o.xp):o.xp||0,z:top||o.stars!=null||o.note?{top,stars:o.stars,note:o.note}:null};first=true;shell(o.title);draw()}
 if(!DRV)addEventListener('hashchange',()=>{close();if(!MINE.test(location.hash)){skin(false);run=null}});
 /* محرّك الصفحة رسم صفحته قبل أن يصل الحدث إلى هنا؛ أسئلته يجهّزها في setTimeout، فننتظر دورنا بعده. */
 function follow(){close();const h=location.hash,l=UP.lessonOf(h);if(l)return openLesson(l.id);const o=DRV.match(h);if(!o){skin(false);run=null;return}
@@ -237,5 +241,5 @@ if(UP)UP.ui={old:{l:oldL,al:oldAL},ic,h1,kick,esc,HOME,CODE,digits:x=>A.digits(x
 window.BUSTAN_LESSON={hint,leaks,compare,harvest,get run(){return run}};
 /* BL_TO: رابط ورشة أو اختبار وحدة أجّله profiles.js حتى يصل هذا الملف. */
 const show=()=>{const to=window.BL_TO;window.BL_TO='';if(to)history.replaceState(history.state,'',to);if(DRV){if(H.classList.contains('bl-ok'))follow()}else if(to||MINE.test(location.hash)&&H.classList.contains('bl-ok'))A.render();H.classList.remove('bl-wait')};
-ready.then(()=>{H.classList.add('bl-ok');show()},()=>{R.after_u=oldU;R.l=oldL;R.after_l=oldAL;R.test=oldT;R.after_test=oldAT;show()});
+ready.then(()=>{H.classList.add('bl-ok');if(window.BL_ACT&&!UP){ACT=1;BL_ACT({I,ic,h1,HOME,CODE,SUB,LES,G,$,$$,skin,openQuiz,page:openPage,finale,on:()=>ACT,off:()=>{ACT=0;window.BL_QUIZ=null;skin(false);run=null}})}show()},()=>{R.after_u=oldU;R.l=oldL;R.after_l=oldAL;R.test=oldT;R.after_test=oldAT;show()});
 })();

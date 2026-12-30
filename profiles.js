@@ -21,11 +21,13 @@ try{(function(){
   s.setAttribute('data-from',location.hash);s.src='/home/lesson-early.js?v=l2';s.async=false;s.onerror=show;d.addEventListener('DOMContentLoaded',function(){d.body.appendChild(s)})})();
  // الدرس الجديد (home/lesson.js) من الرابع إلى الثامن: يُحمَّل بعد ملفات المادة كلها. للسادس والثامن ملف قبله (lesson-up.js). إن لم يصل بقي الدرس الحالي.
  if(/^g[4-8]$/.test(m[1])&&m[2]!=='life')(function(){
-  var d=document,h=d.documentElement,s=d.createElement('script'),st=d.createElement('style'),show=function(){h.classList.remove('bl-wait');if(window.BL_TO){var w=BL_TO;BL_TO='';location.replace(w)}};
-  st.textContent='html.bl-wait #app{visibility:hidden}';d.head.appendChild(st);if(/^#\/?(?:u|l|test|lesson|practice|quiz|p|q)\//.test(location.hash))h.classList.add('bl-wait');
+  var d=document,h=d.documentElement,s=d.createElement('script'),st=d.createElement('style'),act=/^g[457]$/.test(m[1]),show=function(){h.classList.remove('bl-wait');if(window.BL_TO){var w=BL_TO;BL_TO='';location.replace(w)}};
+  st.textContent='html.bl-wait #app{visibility:hidden}';d.head.appendChild(st);if(/^#\/?(?:u|l|test|lesson|practice|quiz|p|q)\//.test(location.hash)||act&&/^#\/?(?:lab|play|basics|b|adv|vq|sq)(?:\/|$)/.test(location.hash))h.classList.add('bl-wait');
   // الورشة واختبار الوحدة يبدآن وحدهما في الشكل الحالي قبل وصول الملف، فنؤجل رابطهما حتى يصل.
-  if(/^#\/?(?:l|test)\//.test(location.hash)){window.BL_TO=location.hash;history.replaceState(history.state,'','#/wait')}setTimeout(show,5000);
-  s.src='/home/lesson.js?v=l3';s.async=false;s.onerror=show;d.addEventListener('DOMContentLoaded',function(){if(/^g[68]$/.test(m[1])){var u=d.createElement('script');u.src='/home/lesson-up.js?v=l3';u.async=false;u.onerror=show;d.body.appendChild(u)}d.body.appendChild(s)})})();
+  if(/^#\/?(?:l|test)\//.test(location.hash)||act&&/^#\/?(?:adv|vq|sq)\//.test(location.hash)){window.BL_TO=location.hash;history.replaceState(history.state,'','#/wait')}setTimeout(show,5000);
+  // المختبر والمغامرات والأساسيات (home/activity.js) للرابع والخامس والسابع: أسئلتها تُفتح في شاشة السؤال الجديدة إن كانت جاهزة، وإلا فالحالية.
+  if(act){var app;Object.defineProperty(window,'APP',{configurable:true,enumerable:true,get:function(){return app},set:function(v){app=v;if(v&&v.quiz){var old=v.quiz;v.quiz=function(q,o){if(window.BL_QUIZ&&BL_QUIZ(q,o))return;return old(q,o)}}}})}
+  s.src='/home/lesson.js?v=l4';s.async=false;s.onerror=show;d.addEventListener('DOMContentLoaded',function(){if(/^g[68]$/.test(m[1])){var u=d.createElement('script');u.src='/home/lesson-up.js?v=l4';u.async=false;u.onerror=show;d.body.appendChild(u)}if(act){var k=d.createElement('script');k.src='/home/activity.js?v=l4';k.async=false;d.body.appendChild(k)}d.body.appendChild(s)})})();
 })()}catch(e){}
 (function(){
 'use strict';
