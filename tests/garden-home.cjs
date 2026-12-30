@@ -4,7 +4,7 @@
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), assert = require('node:assert/strict');
 const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8'), has = f => fs.existsSync(path.join(root, f));
 let checks = 0; const ok = (v, m) => { assert.ok(v, m); checks++; }, eq = (a, b, m) => { assert.deepEqual(a, b, m); checks++; };
-const page = read('home/index.html'), js = read('home/home.js'), css = read('home/home.css'), index = read('index.html'), login = read('login.js'), sw = read('sw.js');
+const page = read('home/index.html'), js = read('home/home.js'), css = read('home/home.css') + read('home/progress.css'), index = read('index.html'), login = read('login.js'), sw = read('sw.js');
 
 // ——— 1. The trial switch ———
 const heads = h => [...h.slice(0, h.indexOf('</head>')).matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
@@ -69,8 +69,8 @@ for (let g = 1; g <= 8; g++) {
   m = build(g, { [first]: 3 }); eq([m.cont.href, m.rows.find(r => r.code === first).d, m.fresh], [L.summarize(first, raw(first, 3)).nextLesson.href, 3, false], `grade ${g}: next lesson after three`);
   for (const v of G.NAV.map(n => n[0])) { h = G.shell(m, v); ok((h.match(/aria-current="page"/g) || []).length === 2 && (h.match(/id="h"/g) || []).length === 1 && !/undefined|null|NaN/.test(h), `grade ${g} ${v}: one title, marked in both menus`); }
   eq(hrefs(G.VIEWS.lab(m)), m.rows.map(r => '../' + r.path + '#/lab'), `grade ${g}: a lab for every subject`);
-  ok(m.rows.every(r => hrefs(G.VIEWS.family(m)).includes('../' + r.path + '#/report')), `grade ${g}: a report for every subject`);
-  ok(m.rows.every(r => hrefs(G.VIEWS.awards(m)).includes('../' + r.path + (g > 2 ? '#/ach' : ''))), `grade ${g}: awards`);
+  ok(m.rows.every(r => hrefs(G.VIEWS.family(m)).includes('#report/' + r.code)) && hrefs(G.VIEWS.family(m)).includes('#report'), `grade ${g}: a report for every subject`);
+  ok(m.rows.every(r => hrefs(G.VIEWS.awards(m)).includes('#' + r.code)), `grade ${g}: awards`);
 }
 // Everything today's page leads to stays reachable.
 let m = build(4, { 'g4-math': 29, 'g4-science': 6 }), all = G.NAV.flatMap(n => hrefs(G.shell(m, n[0])));
