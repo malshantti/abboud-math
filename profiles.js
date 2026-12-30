@@ -14,6 +14,13 @@ try{(function(){
  var go=function(){if(/^(?:#\/?(?:home(?:\/[12])?)?)?$/.test(location.hash)&&!(window.BUSTAN_QUIT&&BUSTAN_QUIT.isOpen())&&!document.querySelector('#g1-lesson-dialog[open]'))location.replace('/home/#'+m[1]+'-'+m[2])};
  // الصفّان الأول والثاني: الدرس نافذة فوق #/home، فنعود حين تُغلق (زر أو Esc) لا حين يتغيّر العنوان وهي مفتوحة.
  var t,later=function(){clearTimeout(t);t=setTimeout(go,30)};go();window.addEventListener('hashchange',later);if(m[1]<'g3')['click','close'].forEach(function(t){window.addEventListener(t,later,true)});
+ // الدرس الجديد (home/lesson.js) للصفوف الرابع والخامس والسابع: يُحمَّل بعد ملفات المادة كلها. إن لم يصل بقي الدرس الحالي.
+ if(/^g[457]$/.test(m[1])&&m[2]!=='life')(function(){
+  var d=document,h=d.documentElement,s=d.createElement('script'),st=d.createElement('style'),show=function(){h.classList.remove('bl-wait');if(window.BL_TO){var w=BL_TO;BL_TO='';location.replace(w)}};
+  st.textContent='html.bl-wait #app{visibility:hidden}';d.head.appendChild(st);if(/^#\/?(?:u|l|test)\//.test(location.hash))h.classList.add('bl-wait');
+  // الورشة واختبار الوحدة يبدآن وحدهما في الشكل الحالي قبل وصول الملف، فنؤجل رابطهما حتى يصل.
+  if(/^#\/?(?:l|test)\//.test(location.hash)){window.BL_TO=location.hash;history.replaceState(history.state,'','#/wait')}setTimeout(show,5000);
+  s.src='/home/lesson.js?v=l1';s.onerror=show;d.addEventListener('DOMContentLoaded',function(){d.body.appendChild(s)})})();
 })()}catch(e){}
 (function(){
 'use strict';
