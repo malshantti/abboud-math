@@ -90,7 +90,7 @@ function build() {
   return '/* مولَّد بـ tools/build-learner-index.cjs من محتوى المواد؛ لا تحرّره يدويًا. أعد توليده بعد تغيير دروس أي مادة. */\n' +
     'window.BUSTAN_LESSONS=' + JSON.stringify({ v: 1, subjects }) + ';\n';
 }
-module.exports = { build };
+module.exports = { build, loadSubject, describe };
 if (require.main === module) {
   const text = build(), file = path.join(root, 'learner-index.js');
   if (process.argv.includes('--check')) {
