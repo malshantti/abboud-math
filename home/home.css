@@ -126,7 +126,7 @@ dialog.sheet{border:0;padding:0;background:var(--surface);color:var(--ink);borde
  .app{display:block;min-height:0}.side{display:none}.main{padding:16px 16px 112px}.main.flush{padding-top:0}.scene.first{margin-inline:-16px;border-radius:0 0 28px 28px}.two{grid-template-columns:minmax(0,1fr)}
  .top{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}.top .brand{font-size:1.1rem}.top .brand img{width:30px;height:40px}.end{margin-inline-start:auto;display:flex;align-items:center;gap:4px}.top .stars{padding-inline:10px}
  .tabs{display:block;position:fixed;inset:auto 0 0;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:9}.tabs ul{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
- .tabs a{display:grid;justify-items:center;align-content:center;gap:2px;padding:6px 0;min-height:60px;font:700 .875rem/1.3 var(--f-title);color:var(--ink-2);border-radius:var(--r)}.tabs .ic{width:26px;height:26px}.tabs a[aria-current]{color:var(--brand-ink);background:var(--brand-soft)}
+ .tabs a{display:grid;justify-items:center;align-content:center;gap:2px;padding:6px 0;min-height:60px;font:700 .875rem/1.3 var(--f-title);font-size:min(.875rem,max(14px,4.1vw));color:var(--ink-2);border-radius:var(--r)}.tabs .ic{width:26px;height:26px}.tabs a[aria-current]{color:var(--brand-ink);background:var(--brand-soft)}
  h1{font-size:1.625rem}.card{padding:18px}}
 @media(min-width:961px){.week i{max-width:52px;height:52px;padding:0;margin-inline:auto}}
 @media(max-width:640px){
