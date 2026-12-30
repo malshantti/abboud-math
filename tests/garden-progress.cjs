@@ -3,7 +3,7 @@
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), assert = require('node:assert/strict');
 const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8');
 let checks = 0; const ok = (v, m) => { assert.ok(v, m); checks++; }, eq = (a, b, m) => { assert.deepEqual(a, b, m); checks++; };
-const js = read('home/progress.js'), home = read('home/home.js'), css = read('home/home.css'), page = read('home/index.html');
+const js = read('home/progress.js'), home = read('home/home.js'), css = read('home/progress.css'), page = read('home/index.html');
 const w = {}; w.window = w; vm.runInNewContext(read('learner-index.js') + '\n' + read('catalog.js') + '\n' + read('home/subjects.js'), w);
 const plain = o => JSON.parse(JSON.stringify(o)), IDX = plain(w.BUSTAN_LESSONS.subjects), C = plain(w.CATALOG), L0 = require(path.join(root, 'learner.js')), G = require(path.join(root, 'home/home.js')), P = G.PROG;
 const L = Object.assign({}, L0, { codes: () => Object.keys(IDX), summarize: (c, r) => L0.summarize(c, r, IDX), lessonStates: (c, r) => L0.lessonStates(c, r, IDX), lessonTitle: (c, i) => L0.lessonTitle(c, i, IDX), lessonHref: (c, i) => L0.lessonHref(c, i, IDX) });
@@ -18,7 +18,8 @@ const hrefs = h => [...h.matchAll(/href="([^"]*)"/g)].map(m => m[1]), clean = h 
 ok(!/localStorage|sessionStorage|document\.|fetch\(|\.writer|setItem/.test(js), 'progress.js only calculates and draws');
 eq([...home.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/PROFILES\.(set\w+|restore|rename|remove|writer)/g)].map(m => m[1]), ['setParent'], 'home.js: the only profile write is the parents\' PIN');
 ok(page.indexOf('progress.js?v=') > 0 && page.indexOf('progress.js?v=') < page.indexOf('home.js?v='), 'loaded before home.js');
-const vs = ['home.css', 'progress.js', 'home.js'].map(f => page.split(f + '?v=')[1].split('"')[0]); eq(new Set(vs).size, 1, 'the three files change version together');
+const vs = ['progress.css', 'progress.js', 'home.js'].map(f => page.split(f + '?v=')[1].split('"')[0]); eq(new Set(vs).size, 1, 'the three files change version together');
+ok(!/progress\.css/.test(read('home/lesson.js')) && !/\.medals|\.tiles|\.wrongs/.test(read('home/home.css')), 'lesson pages load home.css, so these styles stay out of it');
 ok(/@media print/.test(css) && /beforeprint/.test(home), 'the report can be printed'); ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(js), 'no emoji');
 
 // ——— 2. Every grade, new and started: the two pages draw for all subjects ———

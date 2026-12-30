@@ -4,7 +4,7 @@
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), assert = require('node:assert/strict');
 const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8'), has = f => fs.existsSync(path.join(root, f));
 let checks = 0; const ok = (v, m) => { assert.ok(v, m); checks++; }, eq = (a, b, m) => { assert.deepEqual(a, b, m); checks++; };
-const page = read('home/index.html'), js = read('home/home.js'), css = read('home/home.css'), index = read('index.html'), login = read('login.js'), sw = read('sw.js');
+const page = read('home/index.html'), js = read('home/home.js'), css = read('home/home.css') + read('home/progress.css'), index = read('index.html'), login = read('login.js'), sw = read('sw.js');
 
 // ——— 1. The trial switch ———
 const heads = h => [...h.slice(0, h.indexOf('</head>')).matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
