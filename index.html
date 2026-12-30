@@ -9,7 +9,7 @@
 try{document.documentElement.dataset.theme=localStorage.getItem('abboud_theme')||'light'}catch(e){}
 /* تجربة الرئيسية الجديدة (home/): للمشرف وحده، بعد أن يفتحها من صفحة الدخول. ?garden=0 يعيد هذه القائمة. */
 try{if(/[?&]garden=0(?:&|$)/.test(location.search))localStorage.removeItem('bustan_garden');
-else if(localStorage.getItem('bustan_garden')==='1'&&/[?&]hub(?:[=&]|$)/.test(location.search)&&!/[?&](?:welcome|change)(?:[=&]|$)/.test(location.search)){var r0=JSON.parse(localStorage.getItem('bustan_roster')||'null'),a0=JSON.parse(localStorage.getItem('bustan_account')||'null');if(r0&&a0&&r0.email===a0.email&&r0.access&&r0.access.kind==='staff')location.replace('home/')}}catch(e){}
+else if(localStorage.getItem('bustan_garden')==='1'&&/[?&]hub(?:[=&]|$)/.test(location.search)&&!/[?&](?:welcome|change)(?:[=&]|$)/.test(location.search)){var r0=JSON.parse(localStorage.getItem('bustan_roster')||'null'),a0=JSON.parse(localStorage.getItem('bustan_account')||'null');if(r0&&a0&&r0.email===a0.email&&r0.access&&r0.access.kind==='staff')location.replace('/home/')}}catch(e){}
 /* الرئيسية تبقى صفحة الزائر. قائمة المواد تُفتح فقط على ?hub=1 بعد اختيار الطالب، ونُخفيها هنا حتى لا تومض صفحة الزائر قبلها */
 try{if(/(?:^|[?&])hub(?:[=&]|$)/.test(location.search)&&!/(?:^|[?&])welcome(?:[=&]|$)/.test(location.search)){var s0=JSON.parse(localStorage.getItem('bustan_session')||'null');if(s0&&!s0.pending&&localStorage.getItem('bustan_owner')===s0.id)document.documentElement.dataset.entry='checking'}}catch(e){}
 </script>

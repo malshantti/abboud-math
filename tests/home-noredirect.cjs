@@ -10,7 +10,7 @@ assert.doesNotMatch(html,/location\.replace\(['"]\/login\.html['"]\)/,'homepage 
 assert.match(html,/\(function\(\)\{var h=location\.hash\|\|'';if\(\/\^#\\\/\[a-z\]\/i\.test\(h\)\)\{location\.replace\('\/g8\/math\/'\+location\.search\+h\);\}\}\)\(\);/,'legacy #/lesson hash redirect stays');
 assert.match(html,/\(\?:\^\|\[\?&\]\)hub\(\?:\[=&\]\|\$\)/,'flash-hide only when ?hub=1 is present');
 // One exception, for the site admin only: the trial of the new student home, and only from ?hub=1 (tests/garden-home.cjs).
-assert.doesNotMatch(html.replace("location.replace('home/')",''),/bustan_account[\s\S]{0,300}location\.replace\(/,'bustan_account does not trigger a redirect');
+assert.doesNotMatch(html.replace("location.replace('/home/')",''),/bustan_account[\s\S]{0,300}location\.replace\(/,'bustan_account does not trigger a redirect');
 const head=html.slice(0,html.indexOf('</head>')).match(/<script>([\s\S]*?)<\/script>/)[1];
 for(const kind of ['staff','trial','paid','free','school'])for(const search of ['','?welcome=1','?change=1','?grade=4']){
  const store={bustan_garden:'1',bustan_account:'{"email":"a@b.test"}',bustan_roster:JSON.stringify({email:'a@b.test',access:{kind}}),bustan_session:'{"id":"p1"}',bustan_owner:'p1'},to=[];

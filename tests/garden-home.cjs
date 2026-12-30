@@ -21,7 +21,7 @@ eq(run(heads(page), '', {}).to, ['../?hub=1'], 'signed out: sent back');
 eq(run(heads(page), '', { bustan_garden: '1', bustan_account: '{"email":"x@b.test"}', bustan_roster: account('staff').bustan_roster }).to, ['../?hub=1'], 'a roster left by another account does not open it');
 let r = run(heads(page), '', account('staff'));
 eq([r.to, r.store.bustan_garden], [[], '1'], 'the admin opens it, and it is remembered');
-eq(run(heads(index), '?hub=1', r.store).to, ['home/'], 'then the hub leads to it');
+eq(run(heads(index), '?hub=1', r.store).to, ['/home/'], 'then the hub leads to it');
 eq(run(heads(index), '?hub=1', account('staff')).to, [], 'the admin who did not choose it keeps today\'s page');
 for (const q of ['', '?welcome=1', '?hub=1&change=1', '?change=1', '?hub=1&welcome=1']) eq(run(heads(index), q, account('staff', { bustan_garden: '1' })).to, [], 'not redirected: ' + (q || 'the front page'));
 r = run(heads(index), '?hub=1&garden=0', account('staff', { bustan_garden: '1' })); eq([r.to, 'bustan_garden' in r.store], [[], false], 'garden=0 returns to today\'s page and forgets the choice');
