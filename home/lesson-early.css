@@ -81,3 +81,5 @@ html.be .page .g3-col tr.a s,html.be .g1-page .m-column td s{color:#5a6250}html.
 /* خانات المنازل خلفيتها فاتحة في الوضعين */
 html.be .page .g3-col tr.a td:not(.op),html.be .page .g3-col tr.b td:not(.op){color:#22301c}html.be .page .g3-col tr.up td{color:#a63022}html.be .page .g3-col tr.r td{color:#2e5a1c}
 html.be .page .g3-arr.totals .g3-arr-row b{color:#2f5a12}
+/* الرأس والتذييل بعرض 100vw، وهو يشمل شريط التمرير في متصفح الكمبيوتر */
+html.be{overflow-x:hidden}
