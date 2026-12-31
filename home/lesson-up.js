@@ -25,11 +25,11 @@ const starsOf=pc=>window.LEARNER&&LEARNER.starsOf?LEARNER.starsOf(pc>=80,pc):pc>
 const goBtn=(h,t)=>'<a class="btn cta" href="'+h+'">'+t+UP.ui.ic('next')+'</a>';
 /* نتيجة التدريب أو الاختبار في الرياضيات والإنجليزية. الإتقان ٨٠٪ في المادتين. */
 function result(o,n,ok,xp,s0,was){
- const pc=Math.round(ok/n*100),l=o.les,nx=l&&UP.les[UP.les.indexOf(l)+1],now=UP.stage(),z={more:l?UP.more(l):[]};
+ const pc=Math.round(ok/n*100),l=o.les,nx=l&&!l.found&&UP.les[UP.les.indexOf(l)+1],now=UP.stage(),z={more:l&&!l.found?UP.more(l):[]};
  if(l)UP.ui.place(l.id);
  if(o.kind==='test'){z.stars=starsOf(pc);z.top=pc>=80?(l?'ممتاز! أتقنت الدرس':'ممتاز! نجحت في اختبار الوحدة'):pc>=50?'اقتربت، ونكمل معًا':'خطوة جيدة، ونكمل معًا';
   z.note=pc<80?(was>=80?'نتيجتك الأفضل '+ar(was)+'٪ محفوظة.':'النجاح من ٨٠٪. نتدرّب قليلًا، ثم نعيد الاختبار.'):was>pc?'نتيجتك الأفضل '+ar(was)+'٪ محفوظة.':'';
-  z.next=pc>=80?(nx?goBtn(UP.href(nx),'الدرس التالي'):''):l?goBtn(UP.practice(l),'نتدرّب أولًا'):''}
+  z.next=pc>=80?(nx?goBtn(UP.href(nx),'الدرس التالي'):l&&l.found?goBtn('#/found','كل المراحل'):''):l?goBtn(UP.practice(l),'نتدرّب أولًا'):''}
  else{z.stars=-1;z.top=pc>=60?'أحسنت! أتممت التدريب':'أتممت التدريب، وكل محاولة تقرّبك';z.note=l&&!(states()[l.id]||{}).done?'بقي اختبار قصير من '+(SUB==='math'?'٨':'١٠')+' أسئلة، وبه يكتمل الدرس.':'';z.next=l?goBtn(UP.test(l),'إلى الاختبار'):''}
  return{n,pc,ok,xp,was:o.kind==='test'?was:0,grew:o.kind==='test'&&now>s0?now:0,z}}
 
@@ -133,7 +133,9 @@ if(SUB==='english'){
  const E=window.ENC,EN=t=>'<span dir="ltr" lang="en">'+esc(t)+'</span>',AUB=(t,v,label)=>'<button class="au'+(label?' wide':'')+'" type="button" data-say="'+esc(t)+'"'+(v?' data-v="'+esc(v)+'"':'')+' aria-label="استمع: '+esc(t)+'">'+SPK+(label?'<span>'+label+'</span>':'')+'</button>';
  UP.les=E.units.map(u=>({id:u.id,t:u.title,u:{id:u.id,t:'الوحدة '+ar(u.n),les:[]},raw:u,pts:u.grammar.map(g=>g.ar||'').filter(Boolean),terms:u.vocab.map(w=>[w.en,w.ar])}));
  UP.les.forEach(l=>l.u.les.push(l));
- const at=id=>UP.les.find(l=>l.id===id);
+ /* مراحل التأسيس: ليست من دروس الكتاب ولا تُحسب معها، لكن تدريبها واختبارها في الشاشة نفسها. */
+ const fnd=(E.found||[]).map(f=>({id:f.id,t:f.ar,found:1,u:{id:'found',t:'التأسيس',les:[]},raw:f,pts:[],terms:(f.items||[]).filter(x=>x.ar).map(x=>[x.en,x.ar])}));fnd.forEach(f=>f.u.les.push(f));
+ const at=id=>UP.les.find(l=>l.id===id),any=id=>at(id)||window.BL_ACTUP&&fnd.find(l=>l.id===id);
  const digits=r=>{const w=D.createTreeWalker(r,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('.ltr,[dir=ltr],[lang=en],svg,input')||/[A-Za-z]/.test(n.nodeValue)?2:/\d/.test(n.nodeValue)?1:2}),a=[];while(w.nextNode())a.push(w.currentNode);a.forEach(n=>{n.nodeValue=ar(n.nodeValue)})};
  UP.app={esc,ar,pick:a=>a[Math.floor(Math.random()*a.length)],shuffle:mix,digits,hdr(){},say:()=>'',toast:t=>window.FX&&FX.toast(esc(t))};
  UP.href=l=>'#/u/'+l.id;UP.practice=l=>'#/p/'+l.id+'/mix';UP.test=l=>'#/q/'+l.id;
@@ -185,7 +187,7 @@ if(SUB==='english'){
  D.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#bl [data-dlg]');if(!b)return;const r=UP.ui.run(),q=r&&r.qs&&r.qs[r.qi];if(q&&q.raw)all(b,q.raw.lines.map(l=>({en:l.en,voice:l.sp})))});
  const MODE={mix:'تدريب',listen:'استماع',spell:'إملاء',order:'ترتيب الحوار',grammar:'قواعد'};
  UP.drive={
-  match(h){const m=h.replace(/\?.*$/,'').match(/^#\/([pq])\/([^/]+)(?:\/(\w+))?$/),l=m&&at(m[2]);if(!l||m[1]==='p'&&m[3]&&!MODE[m[3]])return null;const t=m[1]==='q';return{kind:t?'test':'practice',key:l.id,les:l,title:(t?'اختبار: ':MODE[m[3]||'mix']+': ')+l.t,parts:{l,book:[]}}},
+  match(h){const m=h.replace(/\?.*$/,'').match(/^#\/([pq])\/([^/]+)(?:\/(\w+))?$/),l=m&&any(m[2]);if(!l||m[1]==='p'&&m[3]&&!MODE[m[3]])return null;const t=m[1]==='q';return{kind:t?'test':'practice',key:l.id,les:l,title:(t?'اختبار: ':MODE[m[3]||'mix']+': ')+l.t,parts:{l,book:[]}}},
   open(x){o=x;s0=UP.stage();xp0=EN_APP.S().xp||0;const s=states()[x.key];was=s&&s.score||0;const q=read();return q&&{q,qi:ses().i,n:ses().qs.length}},
   answer(q,v){const t=q.raw.type,mine=$$('#bl .opt');
    mine.forEach(b=>b.classList.remove('opt'));/* answer في app.js يلوّن ويقفل كل .opt في الصفحة، فلا يصل إلى خياراتنا */
