@@ -19,15 +19,18 @@ const mix=A.shuffle,NOTE=/<br\s*\/?>\s*<small class="mut">([\s\S]*?)<\/small>\s*
 
 // ———— الشكل: ملفا البستان مكان ملفات المادة ما دام الدرس مفتوحًا، ثم تعود كما كانت ————
 const V=(ME.match(/[?&]v=([\w.-]+)/)||[])[1]||'';
-const mine=[['home.css','h3'],['lesson.css',V]].concat(window.BL_ACT&&!UP?[['activity.css',V]]:[]).map(f=>{const l=D.createElement('link');l.rel='stylesheet';l.media='not all';l.href=HOME+f[0]+(f[1]?'?v='+f[1]:'');D.head.append(l);return l});
+const mine=[['home.css','h3'],['lesson.css',V]].concat(window.BL_ACT&&!DRV?[['activity.css',V]]:[]).map(f=>{const l=D.createElement('link');l.rel='stylesheet';l.media='not all';l.href=HOME+f[0]+(f[1]?'?v='+f[1]:'');D.head.append(l);return l});
 // سؤال «نخرج من الجولة؟» ليس في صفحات هذه الصفوف، فنطلبه هنا.
 if(!window.BUSTAN_QUIT){const s=D.createElement('script');s.src=new URL('../quit-confirm.js?v=ax1',HOME).href;D.head.append(s)}
 const ready=Promise.all(mine.map(l=>new Promise((ok,no)=>{l.onload=ok;l.onerror=no})));
 let leave=null;const left=()=>{const f=leave;leave=null;if(f)f()};
 function skin(on){
  if(!on)left();if(H.classList.contains('bl')===on&&!on)return;H.classList.toggle('bl',on);if(DRV){H.classList.toggle('bl-drv',on);if(!on&&root){root.remove();root=null}}
- $$('link[rel=stylesheet]').forEach(l=>{if(mine.includes(l)){l.media=on?'all':'not all';return}if(/lesson-visuals/.test(l.href))return;
-  if(on){if(l.dataset.blm==null){l.dataset.blm=l.media||'all';l.media='not all'}}else if(l.dataset.blm!=null){l.media=l.dataset.blm;delete l.dataset.blm}})}
+ if(on)dress(true);else queueMicrotask(()=>dress(H.classList.contains('bl')))}
+// كل تبديل لـ media يعيد المتصفح به تحميل الملف. الانتقال بين صفحتين جديدتين يُطفئ الشكل ثم يعيده فورًا، فلا نبدّل إلا إن بقي مطفأ.
+let worn=false;
+function dress(on){if(on)$$('link[rel=stylesheet]').forEach(l=>{if(!mine.includes(l)&&!/lesson-visuals/.test(l.href)&&l.dataset.blm==null){l.dataset.blm=l.media||'all';l.media='not all'}});
+ if(on===worn)return;worn=on;mine.forEach(l=>{l.media=on?'all':'not all'});if(!on)$$('link[data-blm]').forEach(l=>{l.media=l.dataset.blm;delete l.dataset.blm})}
 
 // ———— أجزاء الدرس من صفحته الحالية ————
 const digits=s=>String(s).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
@@ -241,5 +244,5 @@ if(UP)UP.ui={old:{l:oldL,al:oldAL},ic,h1,kick,esc,HOME,CODE,digits:x=>A.digits(x
 window.BUSTAN_LESSON={hint,leaks,compare,harvest,get run(){return run}};
 /* BL_TO: رابط ورشة أو اختبار وحدة أجّله profiles.js حتى يصل هذا الملف. */
 const show=()=>{const to=window.BL_TO;window.BL_TO='';if(to)history.replaceState(history.state,'',to);if(DRV){if(H.classList.contains('bl-ok'))follow()}else if(to||MINE.test(location.hash)&&H.classList.contains('bl-ok'))A.render();H.classList.remove('bl-wait')};
-ready.then(()=>{H.classList.add('bl-ok');if(window.BL_ACT&&!UP){ACT=1;BL_ACT({I,ic,h1,HOME,CODE,SUB,LES,G,$,$$,skin,openQuiz,page:openPage,finale,on:()=>ACT,off:()=>{ACT=0;window.BL_QUIZ=null;skin(false);run=null}})}show()},()=>{R.after_u=oldU;R.l=oldL;R.after_l=oldAL;R.test=oldT;R.after_test=oldAT;show()});
+ready.then(()=>{H.classList.add('bl-ok');if(window.BL_ACT&&!DRV){ACT=1;BL_ACT({I,ic,h1,HOME,CODE,SUB,LES,G,$,$$,skin,openQuiz,page:openPage,finale,on:()=>ACT,off:()=>{ACT=0;window.BL_QUIZ=null;skin(false);run=null}})}show()},()=>{R.after_u=oldU;R.l=oldL;R.after_l=oldAL;R.test=oldT;R.after_test=oldAT;show()});
 })();

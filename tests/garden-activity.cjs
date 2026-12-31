@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const read = f => fs.readFileSync(path.join(root, f), 'utf8'), has = f => fs.existsSync(path.join(root, f));
 let checks = 0; const ok = (v, m) => { checks++; assert.ok(v, m); }, eq = (a, b, m) => { checks++; assert.deepEqual(a, b, m); };
 const js = read('home/activity.js'), css = read('home/activity.css'), lesson = read('home/lesson.js'), prof = read('profiles.js');
-const SUBJECTS = ['g4', 'g5', 'g7'].flatMap(g => ['math', 'arabic', 'english', 'science'].map(s => [g, s]));
+const SUBJECTS = ['g4', 'g5', 'g7'].flatMap(g => ['math', 'arabic', 'english', 'science'].map(s => [g, s])).concat(['g6', 'g8'].flatMap(g => ['arabic', 'science'].map(s => [g, s])));
 
 // ——— 1. Who gets it ———
 const hook = prof.match(/try\{\(function\(\)\{\r?\n var m=[\s\S]*?\}\)\(\)\}catch\(e\)\{\}/)[0];
@@ -22,19 +22,29 @@ function visit(pathname, hash, store) {
 for (const [g, s] of SUBJECTS) for (const h of ['#/lab', '#/play/U1', '#/basics', '#/b/glossary']) { const v = visit(`/${g}/${s}/`, h, trial()); ok(v.wait && v.hash === h && v.src.some(x => /^\/home\/activity\.js\?v=\w+$/.test(x)), `${g} ${s} ${h}`); }
 for (const h of ['#/adv/tf/U1', '#/adv/mission/U1/all', '#/vq/U1', '#/sq/U1L1', '#/l/x-prime']) { const v = visit('/g4/math/', h, trial()); eq([v.hash, v.wait], ['#/wait', true], h + ' waits, or today\'s page would start its questions first'); eq(v.fail(), [false, h], 'the file did not arrive: today\'s page opens the same link'); }
 for (const kind of ['trial', 'free', 'open', 'paid', 'expired', 'school']) { const v = visit('/g5/math/', '#/adv/tf/U1', account(kind, { bustan_garden: '1' })); eq([v.src, v.wait, v.hash, Object.getOwnPropertyDescriptor(v.w, 'APP')], [[], false, '#/adv/tf/U1', undefined], kind + ': today\'s page, untouched'); }
-for (const p of ['/g6/math/', '/g8/science/', '/g3/math/', '/g1/arabic/']) { const v = visit(p, '#/lab', trial()); ok(!v.src.some(x => /activity\.js/.test(x)) && !v.wait && !Object.getOwnPropertyDescriptor(v.w, 'APP'), 'not yet for ' + p); }
+for (const p of ['/g6/math/', '/g8/english/', '/g3/math/', '/g1/arabic/']) { const v = visit(p, '#/lab', trial()); ok(!v.src.some(x => /activity\.js/.test(x)) && !v.wait && !Object.getOwnPropertyDescriptor(v.w, 'APP'), 'not yet for ' + p); }
 { const v = visit('/g5/math/', '#/play', trial()), seen = []; vm.runInContext('window.APP={quiz:(q,m)=>{window.seen(q,m)}}', Object.assign(v.w, { seen: (q, m) => seen.push(m) }));
   v.w.APP.quiz([1], 'a'); eq(seen, ['a'], 'without the new look, a round opens in today\'s screen'); v.w.BL_QUIZ = () => false; v.w.APP.quiz([1], 'b'); eq(seen, ['a', 'b'], 'also when the new screen refuses it'); v.w.BL_QUIZ = () => true; v.w.APP.quiz([1], 'c'); eq(seen, ['a', 'b'], 'the new screen took it'); }
 
 // ——— 2. Files ———
 const ver = s => (prof.match(new RegExp('/home/' + s.replace('.', '\\.') + '\\?v=(\\w+)')) || [])[1]; ok(ver('activity.js') && ver('activity.js') === ver('lesson.js'), 'one version for activity.js and lesson.js');
-ok(/BL_ACT&&!UP\)?.{0,40}\['activity\.css',V\]/.test(lesson) || /\['activity\.css',V\]/.test(lesson), 'lesson.js brings activity.css with its own version');
+ok(/BL_ACT&&!DRV\?\[\['activity\.css',V\]\]/.test(lesson), 'lesson.js brings activity.css with its own version');
+{ // moving between two new pages turns the look off and on at once: the stylesheets must not be touched (each change of media downloads them again)
+  const links = [{ href: '/g6/arabic/core.css', media: '', dataset: {} }, { href: '/home/home.css', media: 'not all', dataset: {} }]; let writes = 0;
+  links.forEach(l => { let m = l.media; Object.defineProperty(l, 'media', { get: () => m, set: x => { writes++; m = x; } }); }); const cls = new Set(), jobs = [];
+  const w = vm.createContext({ H: { classList: { contains: c => cls.has(c), toggle: (c, on) => { on ? cls.add(c) : cls.delete(c); } } }, DRV: null, left() {}, root: null, mine: [links[1]], $$: s => s.includes('data-blm') ? links.filter(l => l.dataset.blm != null) : links, queueMicrotask: f => jobs.push(f) });
+  vm.runInContext(lesson.slice(lesson.indexOf('function skin(on){'), lesson.indexOf('// ———— أجزاء الدرس')) + ';this.skin=skin', w); const run = () => { while (jobs.length) jobs.shift()(); };
+  w.skin(true); eq(links.map(l => l.media), ['not all', 'all'], 'the new look on'); writes = 0; w.skin(false); w.skin(true); run(); eq([writes, links.map(l => l.media)], [0, ['not all', 'all']], 'off and on at once: nothing is downloaded again');
+  w.skin(false); run(); eq([links.map(l => l.media), links[0].dataset.blm], [['all', 'not all'], undefined], 'leaving for today\'s page: its own stylesheets are back'); }
 for (const n of ['lab', 'basket', 'teacher']) ok(has(`home/img/zaytoun-${n}.webp`), n); ok(has('home/img/star.webp'), 'star');
 ok(!/light-dark\(|:has\(|color-mix\(|@container|\ddvh/.test(css) && !/\{[^{}@]*&/.test(css), 'css for old phones'); ok(!/\p{Extended_Pictographic}/u.test(css + js), 'no emoji');
 ok(css.split('\n').every(l => !/^\.(?:btn|card|scene|sheet)\b[^.]*\{/.test(l)), 'home.css pieces are not redefined');
 
 // ——— 3. It only reads ———
 ok(!/localStorage|sessionStorage|addXP|\.save\(|\.xp\s*[-+]?=(?!=)/.test(js), 'nothing is saved here'); ok(!/S\.(?:done|seen|log|qs|ok)(?:\[[^\]]*\])?\s*(?:[-+]?=(?!=)|\+\+|--)/.test(js), 'progress is only read');
+for (const g of ['g6', 'g8']) { const ar = read(g + '/arabic/ar.js'), sc = read(g + '/science/sc.js'); // what the new pages look for in today's pages
+  for (const id of ['foundation-start', 'foundation-check', 'foundation-next', 'foundation-close', 'nextw']) ok(ar.includes('id="' + id + '"') && (id === 'foundation-start' || js.includes('#' + id)), g + ' arabic ' + id);
+  for (const k of ['imla', 'sarf']) ok(ar.includes("back:'#/l/" + k + "'"), g + ' arabic: a round of ' + k + ' returns to its page'); ok(/id="go"/.test(ar) && /id="go"/.test(sc) && /l\.sim===id/.test(js), g + ': start buttons and the lesson of a simulation'); }
 ok(/key:m\.key,log:m\.title/.test(js) && /n:run\.log\|\|run\.title/.test(lesson), 'the log keeps the title that today\'s page writes');
 ok(/const safe=f=>function\(\.\.\.a\)\{try\{f\(\.\.\.a\)\}catch\(e\)\{[\s\S]{0,120}K\.off\(\)[\s\S]{0,60}A\.render\(\)\}\}/.test(js), 'an error brings today\'s page back');
 
@@ -44,7 +54,8 @@ for (const [g, s] of SUBJECTS) {
   const d = `${g}/${s}`, code = all(d); for (const x of ['explore-hero', 'id="unit-scope"', 'R.lab', 'R.play', 'R.basics', 'R.after_adv', 'R.after_l', 'source-note']) ok(code.includes(x), `${d}: ${x}`);
   if (/id="rq"/.test(code)) ok(/انتهى الوقت/.test(code), d + ': the end of the race'); if (/id="dq"/.test(code)) ok(/انتهى التدريب/.test(code), d + ': the end of the drill'); if (/id="mres"/.test(code)) ok(/class="end|\bend"/.test(code), d + ': the end of the matching game');
   // The shell is #bl: a field with the same id in an activity would be taken for it.
-  const w = {}; w.window = w; vm.runInNewContext(read(d + '/labdata.js'), w); const items = (w.LAB || {}).items || []; labs += items.length;
+  const w = {}; w.window = w; if (has(d + '/labdata.js')) vm.runInNewContext(read(d + '/labdata.js'), w); // grades 6 and 8 list their activities in the page itself
+  const items = (w.LAB || {}).items || []; labs += items.length;
   // (Some subjects carry a copy of the bars tool that none of their activities opens.)
   if (items.some(i => i.k === 'bars')) ok(!/id=\\?["']bl(?:-[\w]+)?\\?["']/.test(code) && !/['"]bl['"]\s*,\s*['"]/.test(code), d + ': no activity uses the id of the new shell');
 }
