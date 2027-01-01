@@ -39,7 +39,7 @@
     };
     /* صور الحالات والمستويات اللي بتنضاف لاحقًا بنفس الأسماء (img/<name>.webp): اللعبة بتستعملها إذا لقتها، وإلا بتضل على البديل المرسوم. */
     window.QARYATI_EXTRA_ART = Object.keys(V.RULES.buildings).flatMap(k => [k + '_dusty', k + '_cracked', k + '_lv2']);
-    const s = document.createElement('script'); s.src = 'qaryati.js?v=vg4'; document.body.appendChild(s);
+    const s = document.createElement('script'); s.src = 'qaryati.js?v=vg5'; document.body.appendChild(s);
   };
   if (allowed()) return go();
   let tries = 0;
