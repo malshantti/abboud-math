@@ -15,7 +15,7 @@ const trial = () => account('staff', { bustan_garden: '1' });
 function visit(pathname, hash, store) {
   const cls = new Set(), added = [], on = {}, w = { location: { pathname, search: '', hash, replace: u => { w.location.hash = u; } }, history: { state: null, replaceState: (a, b, u) => { w.location.hash = u; } }, addEventListener() {}, clearTimeout() {}, setTimeout() {}, JSON,
     localStorage: { getItem: k => (k in store ? store[k] : null), removeItem: k => { delete store[k]; } },
-    document: { querySelector: () => null, createElement: t => ({ t }), head: { appendChild() {} }, body: { appendChild: e => added.push(e) }, documentElement: { classList: { add: c => cls.add(c), remove: c => cls.delete(c) } }, addEventListener: (t, f) => { on[t] = f; } } }; w.window = w;
+    document: { querySelector: () => null, createElement: t => ({ t, setAttribute() {} }), head: { appendChild() {} }, body: { appendChild: e => added.push(e) }, documentElement: { classList: { add: c => cls.add(c), remove: c => cls.delete(c) } }, addEventListener: (t, f) => { on[t] = f; } } }; w.window = w;
   vm.createContext(w); vm.runInContext(hook, w); if (on.DOMContentLoaded) on.DOMContentLoaded();
   return { w, src: added.map(e => e.src), wait: cls.has('bl-wait'), hash: w.location.hash, fail: () => { added.find(e => e.onerror).onerror(); return [cls.has('bl-wait'), w.location.hash]; } };
 }
