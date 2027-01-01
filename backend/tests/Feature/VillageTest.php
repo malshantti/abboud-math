@@ -41,7 +41,7 @@ class VillageTest extends TestCase
             $a = Village::apply(Village::normalize($c['ledger']), $p);
             $groups = array_map(fn ($a) => array_map(fn ($u) => [$u['n'], $u['m']], $a), $p['subjects']);
             $this->assertSame($c['expect'], ['earned' => $p['earned'], 'practice' => $p['practice'], 'mastered' => $p['mastered'], 'market' => $p['market'], 'groups' => $groups,
-                'spent' => $a['spent'], 'balance' => $a['balance'], 'levels' => $a['levels'], 'accepted' => $a['accepted'], 'seen' => Village::normalize($c['ledger'])['seen']], $c['name']);
+                'spent' => $a['spent'], 'balance' => $a['balance'], 'levels' => $a['levels'], 'accepted' => $a['accepted'], 'decor' => $a['decor'], 'seen' => Village::normalize($c['ledger'])['seen'], 'goal' => Village::normalize($c['ledger'])['goal']], $c['name']);
         }
         foreach ($fx['reports'] as $r) {
             $this->assertSame($r['expect'], Village::report($r['log'], $r['now'], $r['grade']), 'report: '.$r['name']);
@@ -340,5 +340,15 @@ class VillageTest extends TestCase
         // brothers and sisters without a class share a family project
         $sis = $s->user->students()->create(['name' => 'لين', 'grade' => 1]);
         $this->assertSame(['family', null, 2], array_values(array_intersect_key(Village::project($sis, $now), array_flip(['kind', 'name', 'members']))));
+    }
+
+    public function test_the_ledger_merge_keeps_decorations_and_the_parents_newest_goal(): void
+    {
+        $a = json_encode(['version' => 1, 'ops' => [['id' => 'dec-1', 't' => 5, 'kind' => 'deco', 'b' => 'lantern', 'lv' => 1]], 'goal' => ['sk' => 'g3_mul', 't' => 100]]);
+        $b = json_encode(['version' => 1, 'ops' => [['id' => 'dec-2', 't' => 6, 'kind' => 'deco', 'b' => 'bench', 'lv' => 1]], 'goal' => ['sk' => '', 't' => 200]]);
+        $m = json_decode(Village::merge($a, $b), true);
+        $this->assertSame(['dec-1', 'dec-2'], array_column($m['ops'], 'id'));
+        $this->assertSame(['sk' => '', 't' => 200], $m['goal'], 'the parents cleared the goal later');
+        $this->assertSame(['sk' => 'g3_mul', 't' => 300], json_decode(Village::merge($b, json_encode(['version' => 1, 'ops' => [], 'goal' => ['sk' => 'g3_mul', 't' => 300]])), true)['goal'], 'a newer choice wins again');
     }
 }

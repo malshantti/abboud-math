@@ -72,6 +72,10 @@ for (const [g, G] of Object.entries(json.grades)) for (let u = 0; u < G.subjects
   ok(q.easy && Q.check(q, q.ans) && !/NaN|undefined/.test(q.story + q.hint) && (q.opts ? q.ans < q.opts.length : Number.isInteger(q.ans) && q.ans >= 0), `grade ${g} group ${u}: an easier question is still a valid one`);
 }
 eq(Q.placeOf(3, 'ar_word34'), ['arabic', 0], 'a bank skill is asked by its subject');
+for (const g of [3, 4, 5, 6, 7, 8]) for (let i = 0; i < 15; i++) {
+  const q = Q.make(g, 'english', 0, rng, { listen: true });
+  ok(q.listen && q.opts.includes(q.listen) && q.opts[q.ans] === q.listen && Q.check(q, q.ans) && !q.story.includes(q.listen), `grade ${g}: a listening question says a word that is one of its options, and does not show it`);
+}
 
 // shared cases (the server checks the same file)
 const fx = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/village-cases.json'), 'utf8'));
@@ -79,7 +83,7 @@ ok(fx.cases.length >= 18 && fx.reports.length >= 4, 'fixture cases');
 const groupsOf = P => Object.fromEntries(Object.entries(P.subjects).map(([s, a]) => [s, a.map(u => [u.n, u.m])]));
 for (const c of fx.cases) {
   const P = V.progress(c.progress, 0, c.grade, c.log), A = V.apply(V.normalize(c.ledger), P);
-  eq({ earned: P.earned, practice: P.practice, mastered: P.mastered, market: P.market, groups: groupsOf(P), spent: A.spent, balance: A.balance, levels: A.levels, accepted: A.accepted, seen: V.normalize(c.ledger).seen }, c.expect, c.name);
+  eq({ earned: P.earned, practice: P.practice, mastered: P.mastered, market: P.market, groups: groupsOf(P), spent: A.spent, balance: A.balance, levels: A.levels, accepted: A.accepted, decor: A.decor, seen: V.normalize(c.ledger).seen, goal: V.normalize(c.ledger).goal }, c.expect, c.name);
   const S = V.state(c.progress, c.ledger, 0, c.grade, c.log);
   eq([S.earned, S.balance], [c.expect.earned, c.expect.balance], c.name + ' (state)');
 }
@@ -123,6 +127,16 @@ eq(V.state(p1, JSON.stringify(m), 3000, 3).buildings.taboon.lv, 1, 'the same lev
 eq(V.state(p1, JSON.stringify(m), 3000, 3).balance, st.balance, 'and is paid once');
 eq(V.merge(V.seenEarned(a, { stone: 90, water: 5, olive: 0, stamp: 0 }), V.seenEarned(b, { stone: 30, water: 20, olive: 0, stamp: 0 })).seen, { stone: 90, water: 20, olive: 0, stamp: 0 }, 'the larger seen wins, per resource');
 eq(V.merge(a, 'not json').ops.length, 1, 'a damaged copy loses nothing');
+
+// decorations through the API, and the parents' goal merging by time
+let dl = V.decorate(p1, null, 'lantern', 1000, 'dev12345', 3);
+ok(!dl.error && dl.op.kind === 'deco', 'a decoration op');
+eq(V.state(p1, JSON.stringify(dl.ledger), 1000, 3).decor, ['lantern'], 'the lantern is up');
+eq(V.decorate(p1, JSON.stringify(dl.ledger), 'lantern', 1001, 'd', 3).error, 'have', 'once each');
+eq(V.decorate(p1, null, 'flowers', 1000, 'd', 3).error, 'cost', 'no water, no flowers');
+eq(V.decorate(p1, null, 'castle', 1000, 'd', 3).error, 'unknown', 'unknown decoration');
+eq(V.merge(JSON.stringify(V.setGoal(null, 'g3_mul', 100)), JSON.stringify(V.setGoal(null, 'g3_frac', 200))).goal, { sk: 'g3_frac', t: 200 }, 'the newest goal wins');
+eq(V.merge(JSON.stringify(V.setGoal(null, 'g3_mul', 300)), JSON.stringify(V.setGoal(null, null, 200))).goal.sk, 'g3_mul', 'an older clearing loses');
 
 // dust from overdue reviews (BOX_DAYS spaced review of the g3 save)
 const day = 864e5, now = 50 * day, first = g3m.units[0].lessons[0];

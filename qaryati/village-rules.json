@@ -67,6 +67,48 @@
    ]
   }
  },
+ "decor": {
+  "lantern": {
+   "n": "فوانيس الساحة",
+   "res": "stone",
+   "cost": 40
+  },
+  "flowers": {
+   "n": "أحواض ورد",
+   "res": "water",
+   "cost": 40
+  },
+  "sapling": {
+   "n": "شتلات زيتون",
+   "res": "olive",
+   "cost": 40
+  },
+  "kites": {
+   "n": "طيّارات ورق",
+   "res": "stamp",
+   "cost": 40
+  },
+  "bench": {
+   "n": "مقاعد حجر",
+   "res": "stone",
+   "cost": 60
+  },
+  "swing": {
+   "n": "مرجوحة",
+   "res": "water",
+   "cost": 60
+  },
+  "flags": {
+   "n": "زينة أعلام",
+   "res": "stamp",
+   "cost": 60
+  },
+  "fountain": {
+   "n": "نافورة مضوّية",
+   "res": "olive",
+   "cost": 80
+  }
+ },
  "layouts": {
   "village": {
    "taboon": [

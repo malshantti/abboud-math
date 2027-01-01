@@ -307,9 +307,19 @@ class Village
         $ops = [];
         $seen = [];
         foreach (is_array($j['ops'] ?? null) && array_is_list($j['ops']) ? $j['ops'] : [] as $o) {
-            if (! self::obj($o) || ! is_string($o['id'] ?? null) || ! preg_match(self::ID, $o['id']) || isset($seen[$o['id']]) || ($o['kind'] ?? null) !== 'build'
-                || ! is_int($o['t'] ?? null) || $o['t'] <= 0 || ! is_string($o['b'] ?? null) || ! array_key_exists($o['b'], $r['buildings'])
-                || ! is_int($o['lv'] ?? null) || $o['lv'] < 1 || $o['lv'] > count($r['cost'])) {
+            if (! self::obj($o) || ! is_string($o['id'] ?? null) || ! preg_match(self::ID, $o['id']) || isset($seen[$o['id']])
+                || ! is_int($o['t'] ?? null) || $o['t'] <= 0 || ! is_string($o['b'] ?? null)) {
+                continue;
+            }
+            if (($o['kind'] ?? null) === 'deco') { // a decoration: once each, level 1
+                if (array_key_exists($o['b'], $r['decor']) && ($o['lv'] ?? null) === 1) {
+                    $seen[$o['id']] = true;
+                    $ops[] = ['id' => $o['id'], 't' => $o['t'], 'kind' => 'deco', 'b' => $o['b'], 'lv' => 1];
+                }
+
+                continue;
+            }
+            if (($o['kind'] ?? null) !== 'build' || ! array_key_exists($o['b'], $r['buildings']) || ! is_int($o['lv'] ?? null) || $o['lv'] < 1 || $o['lv'] > count($r['cost'])) {
                 continue;
             }
             $seen[$o['id']] = true;
@@ -326,7 +336,10 @@ class Village
             }
         }
 
-        return array_merge($j, ['version' => 1, 'ops' => $ops, 'seen' => $seen]);
+        $g = self::obj($j['goal'] ?? null);
+        $goal = $g && is_string($g['sk'] ?? null) && ($g['sk'] === '' || array_key_exists($g['sk'], $r['skills'])) && is_int($g['t'] ?? null) && $g['t'] > 0 ? ['sk' => $g['sk'], 't' => $g['t']] : null;
+
+        return array_merge($j, ['version' => 1, 'ops' => $ops, 'seen' => $seen, 'goal' => $goal]);
     }
 
     public static function apply(array $ledger, array $prog): array
@@ -338,7 +351,20 @@ class Village
         }
         $spent = self::zero();
         $accepted = [];
+        $decor = [];
+        $have = self::gradeRes($prog['grade']);
         foreach ($ledger['ops'] as $o) {
+            if ($o['kind'] === 'deco') {
+                $d = $r['decor'][$o['b']];
+                if (in_array($o['b'], $decor, true) || ! in_array($d['res'], $have, true) || $spent[$d['res']] + $d['cost'] > $prog['earned'][$d['res']]) {
+                    continue;
+                }
+                $spent[$d['res']] += $d['cost'];
+                $decor[] = $o['b'];
+                $accepted[] = $o['id'];
+
+                continue;
+            }
             if ($o['lv'] !== $levels[$o['b']] + 1 || ! self::unlocked($o['b'], $o['lv'], $prog)) {
                 continue;
             }
@@ -356,10 +382,16 @@ class Village
             $balance[$res] = $prog['earned'][$res] - $spent[$res];
         }
 
-        return ['levels' => $levels, 'spent' => $spent, 'balance' => $balance, 'accepted' => $accepted];
+        return ['levels' => $levels, 'spent' => $spent, 'balance' => $balance, 'accepted' => $accepted, 'decor' => $decor];
     }
 
-    /** ProgressMerge for bustan_village_v1: union of ops by id, the larger "seen earned". */
+    /** The resources a grade has: one per subject. */
+    public static function gradeRes(int $grade): array
+    {
+        return array_values(array_unique(array_map(fn ($s) => self::rules()['res'][$s], array_keys(self::grade($grade)['subjects']))));
+    }
+
+    /** ProgressMerge for bustan_village_v1: union of ops by id, the larger "seen" per resource, the parents' newest goal. */
     public static function merge(?string $old, ?string $new): ?string
     {
         if ($old === null || $new === null || $old === $new) {
@@ -372,6 +404,7 @@ class Village
             'version' => 1,
             'ops' => array_merge($a['ops'], array_values(array_filter($b['ops'], fn ($o) => ! isset($ids[$o['id']])))),
             'seen' => array_combine(self::RES, array_map(fn ($res) => max($a['seen'][$res], $b['seen'][$res]), self::RES)),
+            'goal' => $a['goal'] && $b['goal'] ? ($b['goal']['t'] > $a['goal']['t'] ? $b['goal'] : $a['goal']) : ($a['goal'] ?? $b['goal']), // the parents' newest choice
         ]);
 
         return json_encode(self::normalize($out), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -456,7 +489,7 @@ class Village
         $st = self::apply($ledger, $prog);
 
         return ['grade' => $g, 'stage' => self::grade($g)['stage'], 'earned' => $prog['earned'], 'practice' => $prog['practice'],
-            'spent' => $st['spent'], 'balance' => $st['balance'], 'mastered' => $prog['mastered'], 'market' => $prog['market'], 'levels' => $st['levels'],
+            'spent' => $st['spent'], 'balance' => $st['balance'], 'mastered' => $prog['mastered'], 'market' => $prog['market'], 'levels' => $st['levels'], 'decor' => $st['decor'], 'goal' => $ledger['goal'],
             'ops' => count($ledger['ops']), 'accepted' => count($st['accepted'])];
     }
 

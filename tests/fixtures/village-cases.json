@@ -88,12 +88,14 @@
      "guesthouse": 1
     },
     "accepted": [],
+    "decor": [],
     "seen": {
      "stone": 0,
      "water": 0,
      "olive": 0,
      "stamp": 0
-    }
+    },
+    "goal": null
    }
   },
   {
@@ -188,12 +190,14 @@
      "op-a1",
      "op-a2"
     ],
+    "decor": [],
     "seen": {
      "stone": 0,
      "water": 0,
      "olive": 0,
      "stamp": 0
-    }
+    },
+    "goal": null
    }
   },
   {
@@ -287,12 +291,14 @@
     "accepted": [
      "op-b3"
     ],
+    "decor": [],
     "seen": {
      "stone": 0,
      "water": 0,
      "olive": 0,
      "stamp": 0
-    }
+    },
+    "goal": null
    }
   },
   {
@@ -384,12 +390,14 @@
      "guesthouse": 1
     },
     "accepted": [],
+    "decor": [],
     "seen": {
      "stone": 0,
      "water": 0,
      "olive": 0,
      "stamp": 0
-    }
+    },
+    "goal": null
    }
   },
   {
@@ -481,12 +489,14 @@
      "guesthouse": 1
     },
     "accepted": [],
+    "decor": [],
     "seen": {
      "stone": 0,
      "water": 0,
      "olive": 0,
      "stamp": 0
-    }
+    },
+    "goal": null
    }
   },
   {
@@ -578,12 +588,14 @@
      "guesthouse": 1
     },
     "accepted": [],
+    "decor": [],
     "seen": {
      "stone": 0,
      "water": 0,
      "olive": 0,
      "stamp": 0
-    }
+    },
+    "goal": null
    }
   },
   {
@@ -677,12 +689,14 @@
     "accepted": [
      "op-d1"
     ],
+    "decor": [],
     "seen": {
      "stone": 0,
      "water": 0,
      "olive": 0,
      "stamp": 0
-    }
+    },
+    "goal": null
    }
   },
   {
@@ -776,12 +790,14 @@
     "accepted": [
      "op-e3"
     ],
+    "decor": [],
     "seen": {
      "stone": 0,
      "water": 0,
      "olive": 0,
      "stamp": 0
-    }
+    },
+    "goal": null
    }
   },
   {
@@ -881,12 +897,14 @@
      "op-r4",
      "op-r5"
     ],
+    "decor": [],
     "seen": {
      "stone": 0,
      "water": 0,
      "olive": 0,
      "stamp": 0
-    }
+    },
+    "goal": null
    }
   },
   {
@@ -982,12 +1000,14 @@
      "op-f1",
      "op-f2"
     ],
+    "decor": [],
     "seen": {
      "stone": 0,
      "water": 0,
      "olive": 0,
      "stamp": 0
-    }
+    },
+    "goal": null
    }
   },
   {
@@ -1081,12 +1101,14 @@
     "accepted": [
      "op-g1"
     ],
+    "decor": [],
     "seen": {
      "stone": 0,
      "water": 0,
      "olive": 0,
      "stamp": 0
-    }
+    },
+    "goal": null
    }
   },
   {
@@ -1179,12 +1201,14 @@
      "guesthouse": 1
     },
     "accepted": [],
+    "decor": [],
     "seen": {
      "stone": 0,
      "water": 0,
      "olive": 0,
      "stamp": 0
-    }
+    },
+    "goal": null
    }
   },
   {
@@ -1276,12 +1300,14 @@
      "guesthouse": 1
     },
     "accepted": [],
+    "decor": [],
     "seen": {
      "stone": 0,
      "water": 0,
      "olive": 0,
      "stamp": 0
-    }
+    },
+    "goal": null
    }
   },
   {
@@ -1375,12 +1401,14 @@
     "accepted": [
      "op-h1"
     ],
+    "decor": [],
     "seen": {
      "stone": 0,
      "water": 0,
      "olive": 0,
      "stamp": 0
-    }
+    },
+    "goal": null
    }
   },
   {
@@ -1472,12 +1500,14 @@
      "guesthouse": 1
     },
     "accepted": [],
+    "decor": [],
     "seen": {
      "stone": 0,
      "water": 0,
      "olive": 0,
      "stamp": 0
-    }
+    },
+    "goal": null
    }
   },
   {
@@ -1545,12 +1575,14 @@
      "op-j1",
      "op-j2"
     ],
+    "decor": [],
     "seen": {
      "stone": 0,
      "water": 0,
      "olive": 0,
      "stamp": 0
-    }
+    },
+    "goal": null
    }
   },
   {
@@ -1614,12 +1646,14 @@
      "guesthouse": 1
     },
     "accepted": [],
+    "decor": [],
     "seen": {
      "stone": 0,
      "water": 0,
      "olive": 0,
      "stamp": 0
-    }
+    },
+    "goal": null
    }
   },
   {
@@ -1718,12 +1752,14 @@
      "op-k2",
      "op-k4"
     ],
+    "decor": [],
     "seen": {
      "stone": 0,
      "water": 0,
      "olive": 0,
      "stamp": 0
-    }
+    },
+    "goal": null
    }
   },
   {
@@ -1817,12 +1853,14 @@
     "accepted": [
      "op-l1"
     ],
+    "decor": [],
     "seen": {
      "stone": 0,
      "water": 0,
      "olive": 0,
      "stamp": 0
-    }
+    },
+    "goal": null
    }
   },
   {
@@ -1914,12 +1952,392 @@
      "guesthouse": 1
     },
     "accepted": [],
+    "decor": [],
     "seen": {
      "stone": 0,
      "water": 0,
      "olive": 0,
      "stamp": 0
+    },
+    "goal": null
+   }
+  },
+  {
+   "name": "decorations: once each, from the same balance, in a resource the grade has; a bad one is dropped",
+   "grade": 3,
+   "progress": {
+    "math": "{\"done\":{\"m1\":90,\"m2\":90,\"m3\":90,\"m4\":90,\"m5\":90,\"m6\":90,\"m7\":90,\"m8\":90,\"m9\":90,\"m10\":90,\"m11\":90}}"
+   },
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-n1\",\"t\":1,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-n2\",\"t\":2,\"kind\":\"deco\",\"b\":\"lantern\",\"lv\":1},{\"id\":\"op-n3\",\"t\":3,\"kind\":\"deco\",\"b\":\"lantern\",\"lv\":1},{\"id\":\"op-n4\",\"t\":4,\"kind\":\"deco\",\"b\":\"bench\",\"lv\":1},{\"id\":\"op-n5\",\"t\":5,\"kind\":\"deco\",\"b\":\"bench\",\"lv\":1},{\"id\":\"op-n6\",\"t\":6,\"kind\":\"deco\",\"b\":\"fountain\",\"lv\":1},{\"id\":\"op-n7\",\"t\":7,\"kind\":\"deco\",\"b\":\"castle\",\"lv\":1},{\"id\":\"op-n8\",\"t\":8,\"kind\":\"deco\",\"b\":\"kites\",\"lv\":2}],\"seen\":{}}",
+   "log": null,
+   "expect": {
+    "earned": {
+     "stone": 330,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {},
+    "mastered": 11,
+    "market": false,
+    "groups": {
+     "math": [
+      [
+       11,
+       11
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       5,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       6,
+       0
+      ]
+     ],
+     "science": [
+      [
+       14,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       90,
+       0
+      ]
+     ],
+     "english": [
+      [
+       32,
+       0
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 130,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 200,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "levels": {
+     "taboon": 1,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": [
+     "op-n1",
+     "op-n2",
+     "op-n4"
+    ],
+    "decor": [
+     "lantern",
+     "bench"
+    ],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "goal": null
+   }
+  },
+  {
+   "name": "grade 1 has no olive: a sapling is refused there",
+   "grade": 1,
+   "progress": {
+    "life": "{\"version\":1,\"completed\":{\"l-1-1\":{\"at\":\"x\",\"attempts\":1},\"l-1-2\":{\"at\":\"x\",\"attempts\":1}}}"
+   },
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-o1\",\"t\":1,\"kind\":\"deco\",\"b\":\"sapling\",\"lv\":1},{\"id\":\"op-o2\",\"t\":2,\"kind\":\"deco\",\"b\":\"flowers\",\"lv\":1}],\"seen\":{}}",
+   "log": null,
+   "expect": {
+    "earned": {
+     "stone": 0,
+     "water": 60,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {},
+    "mastered": 2,
+    "market": false,
+    "groups": {
+     "math": [
+      [
+       44,
+       0
+      ],
+      [
+       35,
+       0
+      ]
+     ],
+     "life": [
+      [
+       42,
+       2
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 0,
+     "water": 40,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 0,
+     "water": 20,
+     "olive": 0,
+     "stamp": 0
+    },
+    "levels": {
+     "taboon": 0,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": [
+     "op-o2"
+    ],
+    "decor": [
+     "flowers"
+    ],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "goal": null
+   }
+  },
+  {
+   "name": "the parents' goal: a known skill with its time is kept",
+   "grade": 3,
+   "progress": {},
+   "ledger": "{\"version\":1,\"ops\":[],\"seen\":{},\"goal\":{\"sk\":\"g3_mul\",\"t\":50}}",
+   "log": null,
+   "expect": {
+    "earned": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {},
+    "mastered": 0,
+    "market": false,
+    "groups": {
+     "math": [
+      [
+       11,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       5,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       6,
+       0
+      ]
+     ],
+     "science": [
+      [
+       14,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       90,
+       0
+      ]
+     ],
+     "english": [
+      [
+       32,
+       0
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "levels": {
+     "taboon": 0,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": [],
+    "decor": [],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "goal": {
+     "sk": "g3_mul",
+     "t": 50
     }
+   }
+  },
+  {
+   "name": "a goal with an unknown skill is dropped",
+   "grade": 3,
+   "progress": {},
+   "ledger": "{\"version\":1,\"ops\":[],\"seen\":{},\"goal\":{\"sk\":\"nope\",\"t\":50}}",
+   "log": null,
+   "expect": {
+    "earned": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {},
+    "mastered": 0,
+    "market": false,
+    "groups": {
+     "math": [
+      [
+       11,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       5,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       6,
+       0
+      ]
+     ],
+     "science": [
+      [
+       14,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       90,
+       0
+      ]
+     ],
+     "english": [
+      [
+       32,
+       0
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "levels": {
+     "taboon": 0,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": [],
+    "decor": [],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "goal": null
    }
   },
   {
@@ -2009,12 +2427,14 @@
      "guesthouse": 1
     },
     "accepted": [],
+    "decor": [],
     "seen": {
      "stone": 40,
      "water": 12,
      "olive": 0,
      "stamp": 0
-    }
+    },
+    "goal": null
    }
   }
  ],

@@ -463,7 +463,7 @@
      opt.focus: مهارة بعينها إذا كانت من هالمجموعة (المراجعة). opt.avoid: أرقام أسئلة طلعت قريب، عشان ما يتكرر نفس السؤال. */
   /* أسهل: نفس السؤال بأرقام أصغر، للمهارة اللي الطفل بيغلط فيها كثير (كل مدى بيصير نصّه الأول). */
   const easyR = R => (a, b) => b - a >= 4 ? R(a, a + Math.ceil((b - a) / 2)) : R(a, b);
-  function one(grade, subj, group, R, focus, easy) {
+  function one(grade, subj, group, R, focus, easy, listen) {
     if ((subj || 'math') === 'math') {
       const gs = MATH[grade] || MATH[3], list = gs[Math.max(0, Math.min(gs.length - 1, group | 0))];
       const k = focus && list.includes(focus) ? focus : list[R(0, list.length - 1)], q = T[k](easy ? easyR(R) : R);
@@ -471,14 +471,22 @@
       q.id = q.sk + ':' + q.ans + ':' + String(q.story).length; q.answer = ar(q.ans); return q;
     }
     const ks = banks(grade, subj); if (!ks.length) return null;
+    if (listen && subj === 'english') { // استماع: الجهاز بيقول الكلمة بالإنجليزي، والطفل بيختارها مكتوبة
+      const vs = ks.filter(k => /voc/.test(k) && (!focus || k === focus)), pool = [];
+      vs.forEach(k => BANK[k].q.forEach((it, i) => { if (/^Which word means/.test(it[0])) pool.push([k, i]); }));
+      if (pool.length) {
+        const [k, i] = pool[R(0, pool.length - 1)], it = BANK[k].q[i], opts = shuffle(it[1].slice(), R);
+        return { sk: k, id: 'L:' + k + ':' + i, story: '<b>اسمعي الكلمة، واختاري كيف بتنكتب.</b>', listen: it[1][0], opts, ans: opts.indexOf(it[1][0]), answer: it[1][0], hint: 'اسمعيها كمان مرة، وركّزي على أول حرف.', ltr: true };
+      }
+    }
     const k = focus && ks.includes(focus) ? focus : ks[R(0, ks.length - 1)], i = R(0, BANK[k].q.length - 1), item = BANK[k].q[i];
     const opts = shuffle(item[1].slice(), R), en = BANK[k].subj === 'english';
     return { sk: k, id: k + ':' + i, story: en ? `<b dir="ltr" style="display:block;text-align:left">${item[0]}</b>` : `<b>${item[0]}</b>`, opts, ans: opts.indexOf(item[1][0]), answer: item[1][0], hint: item[2], ltr: en };
   }
   function make(grade, subj, group, rng, opt) {
-    const R = rnd(rng), avoid = opt && opt.avoid, focus = opt && opt.focus, easy = !!(opt && opt.easy);
+    const R = rnd(rng), avoid = opt && opt.avoid, focus = opt && opt.focus, easy = !!(opt && opt.easy), listen = !!(opt && opt.listen);
     let q = null;
-    for (let i = 0; i < 8; i++) { q = one(grade, subj, group, R, focus, easy); if (!q || !avoid || !avoid.has(q.id)) break; }
+    for (let i = 0; i < 8; i++) { q = one(grade, subj, group, R, focus, easy, listen); if (!q || !avoid || !avoid.has(q.id)) break; }
     return q;
   }
   /* وين بتنعطى المهارة بهالصف: [المادة، المجموعة]، أو null. */
