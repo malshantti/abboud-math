@@ -26,7 +26,7 @@ let lastLesson='';
 function pageTitle(t){const d=document.title||'',subj=d.split(/\s+[—–-]\s+/)[0];return /بستان/.test(t)||t===clip(d,60)||(subj&&t.startsWith(subj+' —'))||t===subj}
 function lesson(){
  const hs=document.querySelectorAll('[data-lesson-title],.lesson-title,.lesson h2,#app h1,#app h2,main h1,main h2,h1,h2');
- for(const h of hs){if(h.closest('#bustan-banner,#bustan-trial,#bustan-locked,dialog'))continue;const r=h.getBoundingClientRect();if(r.width&&r.height){const t=clip(h.getAttribute('data-lesson-title')||h.textContent,60);if(t&&!pageTitle(t))return lastLesson=t}}
+ for(const h of hs){if(h.closest('#bustan-banner,#bustan-trial,#bustan-locked,dialog'))continue;const r=h.getBoundingClientRect();if(r.width&&r.height){const t=clip(h.getAttribute('data-lesson-title')||h.textContent,60);if(t&&(h.hasAttribute('data-lesson-title')||!pageTitle(t)))return lastLesson=t}}
  return lastLesson||'عام';
 }
 // نص السؤال: أقرب عنصر سؤال حول الزر، وإلا أول سطر نصي في الحاوية دون الأزرار.

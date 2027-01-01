@@ -22,12 +22,12 @@ function visit(pathname, hash, store) {
 for (const [g, s] of SUBJECTS) for (const h of ['#/lab', '#/play/U1', '#/basics', '#/b/glossary']) { const v = visit(`/${g}/${s}/`, h, trial()); ok(v.wait && v.hash === h && v.src.some(x => /^\/home\/activity\.js\?v=\w+$/.test(x)), `${g} ${s} ${h}`); }
 for (const h of ['#/adv/tf/U1', '#/adv/mission/U1/all', '#/vq/U1', '#/sq/U1L1', '#/l/x-prime']) { const v = visit('/g4/math/', h, trial()); eq([v.hash, v.wait], ['#/wait', true], h + ' waits, or today\'s page would start its questions first'); eq(v.fail(), [false, h], 'the file did not arrive: today\'s page opens the same link'); }
 for (const kind of ['trial', 'free', 'open', 'paid', 'expired', 'school']) { const v = visit('/g5/math/', '#/adv/tf/U1', account(kind, { bustan_garden: '1' })); eq([v.src, v.wait, v.hash, Object.getOwnPropertyDescriptor(v.w, 'APP')], [[], false, '#/adv/tf/U1', undefined], kind + ': today\'s page, untouched'); }
-for (const p of ['/g6/math/', '/g8/english/', '/g3/math/', '/g1/arabic/']) { const v = visit(p, '#/lab', trial()); ok(!v.src.some(x => /activity\.js/.test(x)) && !v.wait && !Object.getOwnPropertyDescriptor(v.w, 'APP'), 'not yet for ' + p); }
+for (const p of ['/g3/math/', '/g1/arabic/']) { const v = visit(p, '#/lab', trial()); ok(!v.src.some(x => /activity\.js/.test(x)) && !v.wait && !Object.getOwnPropertyDescriptor(v.w, 'APP'), 'not yet for ' + p); }
 { const v = visit('/g5/math/', '#/play', trial()), seen = []; vm.runInContext('window.APP={quiz:(q,m)=>{window.seen(q,m)}}', Object.assign(v.w, { seen: (q, m) => seen.push(m) }));
   v.w.APP.quiz([1], 'a'); eq(seen, ['a'], 'without the new look, a round opens in today\'s screen'); v.w.BL_QUIZ = () => false; v.w.APP.quiz([1], 'b'); eq(seen, ['a', 'b'], 'also when the new screen refuses it'); v.w.BL_QUIZ = () => true; v.w.APP.quiz([1], 'c'); eq(seen, ['a', 'b'], 'the new screen took it'); }
 
 // ——— 2. Files ———
-const ver = s => (prof.match(new RegExp('/home/' + s.replace('.', '\\.') + '\\?v=(\\w+)')) || [])[1]; ok(ver('activity.js') && ver('activity.js') === ver('lesson.js'), 'one version for activity.js and lesson.js');
+const asked = ['/g4/math/', '/g6/arabic/', '/g6/math/'].flatMap(p => visit(p, '#/lab', trial()).src), ver = s => (asked.map(x => x.match(/^\/home\/(.+)\?v=(\w+)$/)).find(m => m && m[1] === s) || [])[2]; ok(ver('activity.js') && ver('activity.js') === ver('lesson.js'), 'one version for activity.js and lesson.js');
 ok(/BL_ACT&&!DRV\?\[\['activity\.css',V\]\]/.test(lesson), 'lesson.js brings activity.css with its own version');
 { // moving between two new pages turns the look off and on at once: the stylesheets must not be touched (each change of media downloads them again)
   const links = [{ href: '/g6/arabic/core.css', media: '', dataset: {} }, { href: '/home/home.css', media: 'not all', dataset: {} }]; let writes = 0;
@@ -60,4 +60,16 @@ for (const [g, s] of SUBJECTS) {
   if (items.some(i => i.k === 'bars')) ok(!/id=\\?["']bl(?:-[\w]+)?\\?["']/.test(code) && !/['"]bl['"]\s*,\s*['"]/.test(code), d + ': no activity uses the id of the new shell');
 }
 ok(labs > 100, 'many activities were read: ' + labs);
+
+// ——— 5. Math and English of grades 6 and 8 have their own engine, so their own file: home/activity-up.js moves the live pieces of today's page and never rebuilds them ———
+const up = read('home/activity-up.js'), upCss = read('home/activity-up.css');
+for (const g of ['g6', 'g8']) for (const [s, hs] of [['math', ['#/lab', '#/lab/bs', '#/game', '#/play', '#/teach', '#/detective', '#/village', '#/board', '#/coach', '#/basics']], ['english', ['#/lab/tm', '#/play', '#/adv/A1', '#/detective', '#/basics', '#/found', '#/f/F1', '#/listen/U1', '#/speak/U1']]]) for (const h of hs) {
+  const v = visit(`/${g}/${s}/`, h, trial()); eq([v.src.map(x => x.replace(/^\/home\/|\.js\?v=\w+$/g, '')), v.wait, v.hash], [['lesson-up', 'activity-up', 'lesson'], true, h], `${g} ${s} ${h}`); eq(v.fail(), [false, h], 'the first file did not arrive: today\'s page shows');
+  for (const kind of ['trial', 'paid', 'school']) { const c = visit(`/${g}/${s}/`, h, account(kind, { bustan_garden: '1' })); eq([c.src, c.wait, c.hash], [[], false, h], kind + ': today\'s page, untouched'); } }
+eq(['activity-up.js', 'lesson-up.js'].map(ver), [ver('lesson.js'), ver('lesson.js')], 'one version for the files of the new look'); ok((lesson.match(/'activity-up\.css',V\]/) || []).length === 1, 'lesson.js brings activity-up.css with its own version');
+ok(!/localStorage(?!\.getItem\()|sessionStorage|addXP|\.save\(|\.xp\s*[-+]?=(?!=)/.test(up), 'progress is read, and nothing is saved here either'); ok(!/\p{Extended_Pictographic}/u.test(up + upCss), 'no emoji in activity-up'); ok(!/light-dark\(|:has\(|color-mix\(|@container|\ddvh/.test(upCss) && !/\{[^{}@]*&/.test(upCss), 'activity-up.css for old phones');
+ok(/catch\(e\)\{[^}]*bad\[h\]=1;off\(\);K\.skin\(false\);dispatchEvent\(new HashChangeEvent\('hashchange'\)\)/.test(up), 'an error brings today\'s page back');
+{ const inPages = (d, ids) => { const code = all(d); for (const id of ids) ok(code.includes('id="' + id + '"') && up.includes('#' + id), `${d}: #${id}`); };
+  for (const g of ['g6', 'g8']) { inPages(g + '/math', ['tact', 'cact', 'rgo']); inPages(g + '/english', ['achk']); ok(all(g + '/math').includes('id="labroot"'), g + ' math: the tool'); } }
+ok(/id="pcG"/.test(read('g6/math/lab.js')) && /#pcG\{width:100%\}#bl #pcG \.fcell\{[^}]*box-shadow/.test(upCss), 'the grid of one hundred has a width and visible squares');
 console.log('garden-activity ok ' + checks + ' checks');
