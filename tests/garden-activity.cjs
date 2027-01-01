@@ -15,14 +15,14 @@ const trial = () => account('staff', { bustan_garden: '1' });
 function visit(pathname, hash, store) {
   const cls = new Set(), added = [], on = {}, w = { location: { pathname, search: '', hash, replace: u => { w.location.hash = u; } }, history: { state: null, replaceState: (a, b, u) => { w.location.hash = u; } }, addEventListener() {}, clearTimeout() {}, setTimeout() {}, JSON,
     localStorage: { getItem: k => (k in store ? store[k] : null), removeItem: k => { delete store[k]; } },
-    document: { querySelector: () => null, createElement: t => ({ t }), head: { appendChild() {} }, body: { appendChild: e => added.push(e) }, documentElement: { classList: { add: c => cls.add(c), remove: c => cls.delete(c) } }, addEventListener: (t, f) => { on[t] = f; } } }; w.window = w;
+    document: { querySelector: () => null, createElement: t => ({ t, setAttribute() {} }), head: { appendChild() {} }, body: { appendChild: e => added.push(e) }, documentElement: { classList: { add: c => cls.add(c), remove: c => cls.delete(c) } }, addEventListener: (t, f) => { on[t] = f; } } }; w.window = w;
   vm.createContext(w); vm.runInContext(hook, w); if (on.DOMContentLoaded) on.DOMContentLoaded();
   return { w, src: added.map(e => e.src), wait: cls.has('bl-wait'), hash: w.location.hash, fail: () => { added.find(e => e.onerror).onerror(); return [cls.has('bl-wait'), w.location.hash]; } };
 }
 for (const [g, s] of SUBJECTS) for (const h of ['#/lab', '#/play/U1', '#/basics', '#/b/glossary']) { const v = visit(`/${g}/${s}/`, h, trial()); ok(v.wait && v.hash === h && v.src.some(x => /^\/home\/activity\.js\?v=\w+$/.test(x)), `${g} ${s} ${h}`); }
 for (const h of ['#/adv/tf/U1', '#/adv/mission/U1/all', '#/vq/U1', '#/sq/U1L1', '#/l/x-prime']) { const v = visit('/g4/math/', h, trial()); eq([v.hash, v.wait], ['#/wait', true], h + ' waits, or today\'s page would start its questions first'); eq(v.fail(), [false, h], 'the file did not arrive: today\'s page opens the same link'); }
 for (const kind of ['trial', 'free', 'open', 'paid', 'expired', 'school']) { const v = visit('/g5/math/', '#/adv/tf/U1', account(kind, { bustan_garden: '1' })); eq([v.src, v.wait, v.hash, Object.getOwnPropertyDescriptor(v.w, 'APP')], [[], false, '#/adv/tf/U1', undefined], kind + ': today\'s page, untouched'); }
-for (const p of ['/g3/math/', '/g1/arabic/']) { const v = visit(p, '#/lab', trial()); ok(!v.src.some(x => /activity\.js/.test(x)) && !v.wait && !Object.getOwnPropertyDescriptor(v.w, 'APP'), 'not yet for ' + p); }
+for (const p of ['/g3/math/', '/g1/arabic/']) { const v = visit(p, '#/lab', trial()); ok(v.src.length === 1 && /lesson-early\.js/.test(v.src[0]) && !Object.getOwnPropertyDescriptor(v.w, 'APP'), 'grades 1 to 3 have their own file (tests/garden-early.cjs): ' + p); }
 { const v = visit('/g5/math/', '#/play', trial()), seen = []; vm.runInContext('window.APP={quiz:(q,m)=>{window.seen(q,m)}}', Object.assign(v.w, { seen: (q, m) => seen.push(m) }));
   v.w.APP.quiz([1], 'a'); eq(seen, ['a'], 'without the new look, a round opens in today\'s screen'); v.w.BL_QUIZ = () => false; v.w.APP.quiz([1], 'b'); eq(seen, ['a', 'b'], 'also when the new screen refuses it'); v.w.BL_QUIZ = () => true; v.w.APP.quiz([1], 'c'); eq(seen, ['a', 'b'], 'the new screen took it'); }
 

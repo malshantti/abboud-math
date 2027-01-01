@@ -1,6 +1,7 @@
 'use strict';
 // The new lesson for grades 1 to 3 (home/lesson-early.js + .css): a look laid over today's lesson, behind the same trial switch as home/. This file guards what must never break:
 // children keep today's lesson; the layer never scores, saves, plays sound or hides the hooks other files read; its colours stay those of home.css.
+// Since phase 18 it also covers المختبر, المغامرات and الأساسيات of the same grades: a header, a banner and a footer around today's own page.
 // The walk through all 1031 lessons in a real browser, with the saved progress compared, is described in docs/PROJECT-LOG.md (phase 17).
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert/strict'), root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n'), has = f => fs.existsSync(path.join(root, f));
@@ -19,12 +20,14 @@ function visit(pathname, hash, store, search) {
 const trial = () => account('staff', { bustan_garden: '1' }), PAGES = [];
 for (const g of [1, 2]) for (const s of ['math', 'arabic', 'english', 'life']) PAGES.push([`/g${g}/${s}/`, '#/home?l=x']);
 for (const s of ['math', 'arabic', 'english', 'science']) for (const h of ['#/u/x', '#/s/x/0', '#/test/x']) PAGES.push([`/g3/${s}/`, h]);
+for (const g of [1, 2]) for (const s of ['math', 'arabic', 'english', 'life']) for (const h of ['#/lab', '#/play', '#/basics']) PAGES.push([`/g${g}/${s}/`, h]);
+for (const s of ['math', 'arabic', 'english', 'science']) for (const h of ['#/lab', '#/l/x', '#/play', '#/adv/race', '#/basics', '#/b/x']) PAGES.push([`/g3/${s}/`, h]);
 for (const [p, h] of PAGES) {
   const v = visit(p, h, trial()); ok(v.src.length === 1 && /^\/home\/lesson-early\.js\?v=\w+$/.test(v.src[0]) && v.wait && v.hash === h && v.from === h, p + h + ': and tells the file where the child came from'); eq(v.fail(), false, 'the file did not arrive: today\'s lesson shows'); eq(visit(p, h, trial()).late(), false, 'never hidden longer than five seconds');
   for (const kind of ['trial', 'free', 'open', 'paid', 'expired', 'school']) { const c = visit(p, h, account(kind, { bustan_garden: '1' })); eq([c.src, c.wait, c.hash], [[], false, h], kind + ': today\'s lesson, untouched'); }
   eq(visit(p, h, account('staff')).src, [], 'the admin who did not choose the trial'); eq(visit(p, h, trial(), '?garden=0').src, [], 'garden=0');
 }
-for (const [p, h] of [['/g1/math/', '#/lab'], ['/g2/life/', '#/basics'], ['/g3/math/', '#/l/x'], ['/g3/arabic/', '#/ach']]) eq(visit(p, h, trial()).wait, false, 'other pages are never hidden ' + h);
+for (const [p, h] of [['/g1/math/', '#/report'], ['/g2/life/', '#/report'], ['/g3/math/', '#/place'], ['/g3/arabic/', '#/ach'], ['/g3/life/', '#/lab']]) eq(visit(p, h, trial()).wait, false, 'other pages are never hidden ' + h);
 ok(!visit('/g4/math/', '#/u/U1L1', trial()).src.some(s => /early/.test(s)), 'grades 4 to 8 keep their own file');
 
 // ——— 2. Only a look: no saving, no scoring, no sound, no answers ———
@@ -42,7 +45,18 @@ ok(/'#g1-lesson-dialog>\.g1-progress'/.test(e1) && !/append\(bar|prepend\(bar|ba
 ok(/setAttribute\('data-lesson-title',title\(id\)\)/.test(js) && /\[data-lesson-title\]/.test(read('report-log.js')), 'the quick questions are logged under the lesson, not under an activity heading');
 ok(/\.ltop/.test(read('problem.js')) && /'ltop be-top'/.test(js), 'the report button finds its place'); ok(/classList\.contains\('be'\)/.test(read('tour.js')), 'the tour of today\'s page stays away');
 
-// ——— 4. Files and colours ———
+// ——— 4. المختبر, المغامرات, الأساسيات ———
+for (const [n, e] of [['g1', e1], ['g2', e2]]) for (const x of ['class="j-workspace" data-route="', 'id="main"', 'j-page-intro', 'j-basics-hero', 'j-adventure-card', 'j-adventure-image', "'finish'", "location.hash='/home'"]) ok(e.includes(x), n + ' activities: ' + x);
+ok(/data-action="adventure"|'adventure'/.test(e1) && /data-action="adventure"|'adventure'/.test(e2), 'the button that starts an adventure');
+for (const x of ['id="rgo"', 'id="rbox"', 'class="g3-match"', 'g3-cards', 'card g3-lab', 'id="go"', 'class="grid"']) ok(g3.includes(x), 'g3 activities: ' + x);
+for (const z of ['lab', 'basket', 'teacher']) ok(has(`home/img/zaytoun-${z}.webp`) && js.includes(`'${z}'`), 'the picture on the banner: ' + z);
+ok(!/j-adventure-card button/.test(css + js) && /\.au-row\{position:relative;z-index:1\}/.test(css), 'in English the listen buttons on a card stay small and can be pressed');
+ok(/class="g3-match"/.test(g3) && /!\(b\.closest&&b\.closest\('\.g3-match'\)\)\)setTimeout/.test(read('report-log.js')), 'in the matching game a solved pair is not reported as the right answer of another card');
+ok(/function refit\(c\)/.test(js) && /if\(c\)refit\(c\)/.test(js) && /lineWidth/.test(js), 'the drawing board is measured again after the look arrives, so the line stays under the finger');
+ok(/data-action=finish\][^\n]*route\(\);if\(k\)setTimeout\(\(\)=>\{if\(location\.hash==='#\/home'\)location\.replace\('#\/'\+k\)\},0\)/.test(js), 'after an adventure the child returns to the list, before profiles.js sees #/home');
+ok(/setTimeout\(go,30\)/.test(prof), 'and profiles.js still waits long enough for that');
+
+// ——— 5. Files and colours ———
 for (const s of ['math', 'arabic', 'english', 'science', 'life']) ok(has(`home/img/icon-${s}.webp`), s);
 for (const f of ['zaytoun-water', 'zaytoun-teacher', 'star']) ok(has(`home/img/${f}.webp`), f);
 for (const s of ['any-0', 'any-1', ...['math', 'arabic', 'english', 'science', 'life'].flatMap(s => [2, 3, 4].map(n => s + '-' + n))]) for (const d of 'dn') ok(has(`home/art/${s}-${d}.webp`), s + d);
