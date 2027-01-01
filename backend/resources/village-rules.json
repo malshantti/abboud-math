@@ -9,6 +9,7 @@
   "practice": {
    "first": 10,
    "later": 5,
+   "upto": 1,
    "daily": 150,
    "step": 5
   }

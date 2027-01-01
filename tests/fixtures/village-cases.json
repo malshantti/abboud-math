@@ -1195,13 +1195,13 @@
    "log": "{\"version\":1,\"q\":[{\"id\":\"pq-d1\",\"t\":1767225600000,\"g\":4,\"s\":\"math\",\"u\":0,\"sk\":\"g4_big\",\"n\":0,\"ms\":30000},{\"id\":\"pq-d2\",\"t\":1767225600001,\"g\":3,\"s\":\"math\",\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000},{\"id\":\"pq-d3\",\"t\":1767225600002,\"g\":4,\"s\":\"math\",\"u\":0,\"sk\":\"g4_big\",\"n\":2,\"ms\":30000},{\"id\":\"bad\",\"t\":1,\"g\":4,\"s\":\"math\",\"u\":0,\"sk\":\"g4_big\",\"n\":0,\"ms\":0},{\"id\":\"pq-d4\",\"t\":1767225600003,\"g\":4,\"s\":\"math\",\"u\":0,\"sk\":\"NOPE!\",\"n\":0,\"ms\":30000},{\"id\":\"pq-d5\",\"t\":1767225600004,\"g\":4,\"u\":0,\"sk\":\"g4_big\",\"n\":0,\"ms\":100},{\"id\":\"pq-d6\",\"t\":1767225600005,\"g\":4,\"s\":\"music\",\"u\":0,\"sk\":\"g4_big\",\"n\":0,\"ms\":30000}]}",
    "expect": {
     "earned": {
-     "stone": 25,
+     "stone": 20,
      "water": 0,
      "olive": 0,
      "stamp": 0
     },
     "practice": {
-     "math": 25
+     "math": 20
     },
     "mastered": 0,
     "market": false,
@@ -1258,7 +1258,7 @@
      "stamp": 0
     },
     "balance": {
-     "stone": 25,
+     "stone": 20,
      "water": 0,
      "olive": 0,
      "stamp": 0
@@ -1817,6 +1817,103 @@
     "accepted": [
      "op-l1"
     ],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    }
+   }
+  },
+  {
+   "name": "no stone for guessing: 10 right first time, 5 after one miss, 0 after two or more (still logged)",
+   "grade": 3,
+   "progress": {},
+   "ledger": "{\"version\":1,\"ops\":[],\"seen\":{}}",
+   "log": "{\"version\":1,\"q\":[{\"id\":\"pq-m1\",\"t\":1767225600000,\"g\":3,\"s\":\"math\",\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000},{\"id\":\"pq-m2\",\"t\":1767225600001,\"g\":3,\"s\":\"math\",\"u\":0,\"sk\":\"g3_pv4\",\"n\":1,\"ms\":30000},{\"id\":\"pq-m3\",\"t\":1767225600002,\"g\":3,\"s\":\"math\",\"u\":0,\"sk\":\"g3_pv4\",\"n\":2,\"ms\":30000},{\"id\":\"pq-m4\",\"t\":1767225600003,\"g\":3,\"s\":\"math\",\"u\":0,\"sk\":\"g3_pv4\",\"n\":3,\"ms\":30000}]}",
+   "expect": {
+    "earned": {
+     "stone": 15,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {
+     "math": 15
+    },
+    "mastered": 0,
+    "market": false,
+    "groups": {
+     "math": [
+      [
+       11,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       5,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       6,
+       0
+      ]
+     ],
+     "science": [
+      [
+       14,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       90,
+       0
+      ]
+     ],
+     "english": [
+      [
+       32,
+       0
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 15,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "levels": {
+     "taboon": 0,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": [],
     "seen": {
      "stone": 0,
      "water": 0,

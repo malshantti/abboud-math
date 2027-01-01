@@ -59,6 +59,16 @@ for (const [g, G] of Object.entries(json.grades)) for (const [s, d] of Object.en
   }
 }
 
+// the banks are big enough not to repeat in a session, and make() avoids the recent ones
+for (const [g, G] of Object.entries(json.grades)) for (const s of Object.keys(G.subjects)) if (s !== 'math') {
+  const seen = new Set(); for (let i = 0; i < 400; i++) seen.add(Q.make(+g, s, 0, rng).id);
+  ok(seen.size >= 12, `grade ${g} ${s}: at least 12 different questions (${seen.size})`);
+  const avoid = new Set(); let rep = 0; for (let i = 0; i < 12; i++) { const q = Q.make(+g, s, 0, rng, { avoid }); if (avoid.has(q.id)) rep++; avoid.add(q.id); }
+  eq(rep, 0, `grade ${g} ${s}: no repeat in 12 questions`);
+}
+eq(Q.make(4, 'math', 1, rng, { focus: 'g4_geo' }).sk, 'g4_geo', 'the review can ask for one skill');
+eq(Q.placeOf(3, 'ar_word34'), ['arabic', 0], 'a bank skill is asked by its subject');
+
 // shared cases (the server checks the same file)
 const fx = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/village-cases.json'), 'utf8'));
 ok(fx.cases.length >= 18 && fx.reports.length >= 4, 'fixture cases');

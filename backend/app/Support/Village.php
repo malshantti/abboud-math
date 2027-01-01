@@ -230,7 +230,7 @@ class Village
             }
             $dk = $e['s'].':'.intdiv($e['t'], self::DAY);
             $gk = $e['s'].':'.$e['u'];
-            $add = min($e['n'] === 0 ? $p['first'] : $p['later'], $p['daily'] - ($days[$dk] ?? 0));
+            $add = min($e['n'] === 0 ? $p['first'] : ($e['n'] <= $p['upto'] ? $p['later'] : 0), $p['daily'] - ($days[$dk] ?? 0));
             if ($add > 0) {
                 $days[$dk] = ($days[$dk] ?? 0) + $add;
                 $points[$e['s']] = ($points[$e['s']] ?? 0) + $add;
