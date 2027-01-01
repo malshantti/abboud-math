@@ -327,9 +327,19 @@ class VillageTest extends TestCase
         $this->assertStringNotContainsString('سامي', json_encode($j, JSON_UNESCAPED_UNICODE), 'no classmate\'s name goes out');
         $this->getJson("/api/students/{$mates[0]->id}/village/project")->assertNotFound();
 
+        // a friendly challenge with another class of the same grade: per-student averages, and no name of the other class
+        $this->assertNull($p['duel'], 'one class of grade 3: nobody to play with');
+        $c2 = \App\Models\Classroom::create(['name' => 'صف بعيد', 'grade' => 3, 'code' => \App\Models\Classroom::newCode(), 'join_open' => true]);
+        $o = User::factory()->create()->students()->create(['name' => 'علي', 'grade' => 3]);
+        $c2->students()->attach($o->id, ['joined_at' => now()]);
+        $o->progress()->create(['key' => Village::LOG, 'value' => $mk('ali1', 12), 'client_updated_at' => 1]);
+        $d = Village::project($s, $now)['duel'];
+        $this->assertSame(['mine' => 15.0, 'them' => 12.0, 'grade' => 3], $d, '(5 + 40 + 0) / 3 against 12 / 1');
+        $this->assertStringNotContainsString('صف بعيد', json_encode($this->getJson("/api/students/{$s->id}/village/project")->json(), JSON_UNESCAPED_UNICODE));
+
         // the teacher sees the same numbers and each student's answers this week on the class page
         $w = Village::classWeek($c, $now);
-        $this->assertSame([45, 60, 2, 3, 90], [$w['total'], $w['goal'], $w['playing'], $w['members'], $w['per'][$mates[0]->id]]);
+        $this->assertSame([45, 60, 2, 3, 90, 15.0], [$w['total'], $w['goal'], $w['playing'], $w['members'], $w['per'][$mates[0]->id], $w['duel']['mine']]);
         $t = User::factory()->create(['role' => 'teacher']);
         $t->setRole('teacher');
         $t->save();

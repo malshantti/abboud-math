@@ -30,6 +30,7 @@
 @if ($village)
 <section class="card" style="margin:18px 0"><h2>@include('partials.admin-icon',['name'=>'users'])«قريتي»: مشروع الصف هذا الأسبوع</h2>
   <p>يبني الصف «{{ $village['title'] }}»: <b>{{ $ar::num($village['total']) }}</b> من {{ $ar::num($village['goal']) }} حجرًا. يلعب منهم هذا الأسبوع {{ $ar::num($village['playing']) }} من {{ $ar::num($village['members']) }}.</p>
+  @if ($village['duel'])<p>التحدّي الودّي هذا الأسبوع مع صفّ آخر من {{ $ar::grade($village['duel']['grade']) }}: معدّل صفّكم <b>{{ $ar::num($village['duel']['mine']) }}</b> إجابة صحيحة لكل طالب، ومعدّلهم {{ $ar::num($village['duel']['them']) }}. لا يرى أيّ صفّ اسم الصفّ الآخر.</p>@endif
   <p class="muted">كل إجابة صحيحة من أول محاولة في أي مادة تضع حجرًا، والهدف ٢٠ لكل طالب، ولكل طالب ٤٠ على الأكثر. يرى الطلاب المجموع فقط، لا أسماء زملائهم. عمود «قريتي» في الجدول يبيّن إجابات كل طالب هذا الأسبوع.</p>
 </section>
 @endif

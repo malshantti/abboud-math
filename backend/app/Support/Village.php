@@ -546,10 +546,53 @@ class Village
         }
         $goal = count($members) * self::PROJECT_PER;
         $p = self::PROJECTS[$week % count(self::PROJECTS)];
+        $duel = $kind === 'class' ? self::duel($class, $week) : null;
 
-        return ['kind' => $kind, 'name' => $kind === 'class' ? $class->name : null, 'project' => $p['id'], 'title' => $p['n'], 'week' => $week,
+        return ['duel' => $duel, 'kind' => $kind, 'name' => $kind === 'class' ? $class->name : null, 'project' => $p['id'], 'title' => $p['n'], 'week' => $week,
             'members' => count($members), 'goal' => $goal, 'total' => min($total, $goal), 'mine' => $mine, 'done' => $total >= $goal,
             'ends' => (($week + 1) * 7 - 3) * self::DAY];
+    }
+
+    /**
+     * «تحدّي ودّي»: each week every class is paired with another class of the same grade (the classes in id order, turned by the week,
+     * then two by two; an odd one out has no partner that week). The score is first-try answers per student this week, so a small class
+     * can win too. Only the grade of the other class goes out, never its name or its students.
+     */
+    public static function duel(\App\Models\Classroom $c, int $week): ?array
+    {
+        if (! $c->grade) {
+            return null;
+        }
+        $ids = \App\Models\Classroom::where('grade', $c->grade)->whereHas('students')->orderBy('id')->limit(200)->pluck('id')->all();
+        $n = count($ids);
+        if ($n < 2) {
+            return null;
+        }
+        $k = $week % $n;
+        $order = array_merge(array_slice($ids, $k), array_slice($ids, 0, $k));
+        $i = array_search($c->id, $order, true);
+        if ($i === false || ($i ^ 1) >= $n) {
+            return null;
+        }
+        $other = \App\Models\Classroom::find($order[$i ^ 1]);
+
+        return ['mine' => self::classAvg($c, $week), 'them' => self::classAvg($other, $week), 'grade' => (int) $c->grade];
+    }
+
+    /** First-try answers per student this week, to one decimal (each student counts for at most twice the project share). */
+    public static function classAvg(\App\Models\Classroom $c, int $week): float
+    {
+        $ids = $c->students()->whereNull('students.archived_at')->pluck('students.id')->all();
+        if ($ids === []) {
+            return 0.0;
+        }
+        $logs = \App\Models\StudentProgress::whereIn('student_id', $ids)->where('key', self::LOG)->pluck('value', 'student_id');
+        $sum = 0;
+        foreach ($ids as $id) {
+            $sum += min(self::weekFirst($logs[$id] ?? null, $week), 2 * self::PROJECT_PER);
+        }
+
+        return round($sum / count($ids), 1);
     }
 
     /** «مشروع الصف» for the teacher's class page: the same numbers as the students see, with each student's first-try answers this week. */
@@ -571,7 +614,7 @@ class Village
         $goal = count($per) * self::PROJECT_PER;
         $p = self::PROJECTS[$week % count(self::PROJECTS)];
 
-        return ['title' => $p['n'], 'goal' => $goal, 'total' => min($total, $goal), 'per' => $per, 'playing' => count(array_filter($per)), 'members' => count($per)];
+        return ['title' => $p['n'], 'goal' => $goal, 'total' => min($total, $goal), 'per' => $per, 'playing' => count(array_filter($per)), 'members' => count($per), 'duel' => self::duel($c, $week)];
     }
 
     public static function studentReport(Student $student, ?int $now = null): array
