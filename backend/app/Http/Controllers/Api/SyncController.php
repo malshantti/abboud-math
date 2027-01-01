@@ -305,6 +305,17 @@ class SyncController extends Controller
         return response()->json(['enabled' => true] + \App\Support\Village::state($student));
     }
 
+    /** GET students/{student}/village/project — «مشروع الصف» this week: counts only, no classmate's name. */
+    public function villageProject(Request $request, Student $student): JsonResponse
+    {
+        $this->own($request, $student);
+        if (! \App\Support\Village::on($request->user())) {
+            return response()->json(['enabled' => false]);
+        }
+
+        return response()->json(['enabled' => true] + \App\Support\Village::project($student));
+    }
+
     /** GET students/{student}/village/report — the parents' learning report from the game's answers (the last 7 days, and each skill). */
     public function villageReport(Request $request, Student $student): JsonResponse
     {

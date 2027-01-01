@@ -35,11 +35,17 @@
       /* يُدمجوا مع المحفوظ قبل الكتابة: تبويب ثاني أو سحب من الخادم ما بيضيّع عملية بناء ولا جواب. */
       write: led => { ledger = JSON.stringify(V.merge(L.store.get(V.KEY), led)); return L.store.set(V.KEY, ledger).catch(() => false); },
       answer: e => { log = JSON.stringify(V.logAdd(V.logMerge(L.store.get(V.LOG), log), Object.assign({ g: grade }, e), P.deviceId ? P.deviceId() : 'd')); return L.store.set(V.LOG, log).catch(() => false); },
+      /* «مشروع الصف» من الخادم (أعداد بس، بدون أسماء)، ونسخة محفوظة لما ما في اتصال. */
+      project: () => {
+        const ck = 'qaryati_project_' + p.id, cached = J(ck);
+        if (!st || !st.sid || !window.BUSTAN_SYNC || !window.BUSTAN_SYNC.get) return Promise.resolve(cached);
+        return window.BUSTAN_SYNC.get('students/' + st.sid + '/village/project').then(j => { try { localStorage.setItem(ck, JSON.stringify(j)); } catch (e) {} return j; }).catch(() => cached);
+      },
       went: () => {}
     };
     /* صور الحالات والمستويات اللي بتنضاف لاحقًا بنفس الأسماء (img/<name>.webp): اللعبة بتستعملها إذا لقتها، وإلا بتضل على البديل المرسوم. */
     window.QARYATI_EXTRA_ART = Object.keys(V.RULES.buildings).flatMap(k => [k + '_dusty', k + '_cracked', k + '_lv2']);
-    const s = document.createElement('script'); s.src = 'qaryati.js?v=vg5'; document.body.appendChild(s);
+    const s = document.createElement('script'); s.src = 'qaryati.js?v=vg6'; document.body.appendChild(s);
   };
   if (allowed()) return go();
   let tries = 0;

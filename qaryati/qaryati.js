@@ -354,7 +354,7 @@ const liveAct=(k,id)=>{const v=VS.buildings[k]||{};
   return false};
 const liveRefresh=()=>{if(!LIVE)return;const N=liveS(S);for(const r of RK){S.res[r]=N.res[r];shown[r]=Math.min(shown[r],S.res[r])}if(!busy){S.lv=N.lv;S.broken=N.broken}S.stars=N.stars;S.unlocked=N.unlocked;S.market=N.market};
 /* what was earned since the last visit flies in from the fountain, once, resource by resource */
-const liveWelcome=()=>{let any=0;RK.forEach((r,i)=>{const gain=VS.earned[r]-(VS.seen[r]||0);if(gain<=0)return;any=1;pend[r]+=gain;shown[r]=S.res[r]-gain;const [sx,sy]=w2s(806,400);
+const liveWelcome=()=>{pjLoad(1);let any=0;RK.forEach((r,i)=>{const gain=VS.earned[r]-(VS.seen[r]||0);if(gain<=0)return;any=1;pend[r]+=gain;shown[r]=S.res[r]-gain;const [sx,sy]=w2s(806,400);
     setTimeout(()=>flyIcons(Math.min(9,Math.max(4,Math.round(gain/8))),'icon_'+r,[sx,sy],()=>chipPos(r),gain,f=>{pend[r]-=f.v;chipPop[r]=1;SFX.coin(f.i)},{d:.8,delay:.3}),QA?0:i*500);
     setTimeout(()=>toastMsg(`ربحتِ ${ar(gain)} ${resN(r)} من ${GAME?'تمرينك':'دروسك وتمرينك'}!`,2.4),QA?0:600+i*900)});
   if(any)window.BUSTAN_LIVE.write(window.VILLAGE.seenEarned(window.BUSTAN_LIVE.ledger(),VS.earned));
@@ -379,7 +379,7 @@ const askSheet=c=>{const q=c.q,Q=window.QARYATI_Q,t0=Date.now();if(QA)window.__l
   const box=$('sh-b'),fb=$('sh-f');if(say){$('sayq').onclick=()=>{SFX.ui();sayQ(q)};if(kidGrade()<=2&&!QA)setTimeout(()=>sayQ(q),350)}
   if(q.opts){box.innerHTML=`<div class="mcq" ${q.ltr?'dir="ltr"':''}>${q.opts.map((o,i)=>`<button data-i="${i}">${o}</button>`).join('')}</div>`;box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{if(done)return;box.querySelectorAll('button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');pick=+b.dataset.i;SFX.tick()})}
   else{kp=keypad(q.digits);box.appendChild(kp.el)}
-  const finish=add=>{done=1;$('pq').disabled=true;c.onAnswer(n,add,Date.now()-t0).then(()=>{goalCheck();return 0}).then(()=>setTimeout(()=>{closeSheet(true);c.after(add,n)},QA?0:(n>=2?0:800)))};
+  const finish=add=>{done=1;$('pq').disabled=true;c.onAnswer(n,add,Date.now()-t0).then(()=>{goalCheck();if(!n)pjLoad(1);return 0}).then(()=>setTimeout(()=>{closeSheet(true);c.after(add,n)},QA?0:(n>=2?0:800)))};
   $('pq').onclick=()=>{if(done)return;if(n>=2)return finish(0);const val=q.opts?pick:kp.val();if(val==null||val===''){fb.className='fb bad';fb.textContent=gx('جاوبي أول.');return}
     if(!Q.check(q,val)){n++;SFX.wrong();buzz([12,40,12]);const sh=$('sheet');sh.classList.remove('shake');void sh.offsetWidth;sh.classList.add('shake');
       if(n>=2){fb.className='fb bad';fb.innerHTML=`<img src="${IMGP('zaytoun_think')}" alt=""><span>الجواب الصح: <b ${q.ltr?'dir="ltr"':''}>${q.answer!=null?q.answer:ar(q.ans)}</b>. ${gx(q.hint)}</span>`;
@@ -621,7 +621,7 @@ const update=dt=>{T+=dt;seasonUpdate(dt);if(reqPop)reqPop=Math.max(0,reqPop-dt*2
   for(let i=FLY.length-1;i>=0;i--){const f=FLY[i];f.t+=dt;if(f.t>=f.d){FLY.splice(i,1);f.onEach&&f.onEach(f)}}
   // hud counters
   for(const r of RK){const tgt=S.res[r]-pend[r];if(shown[r]!==tgt){const d=tgt-shown[r],st=Math.sign(d)*Math.max(1,Math.abs(d)*Math.min(1,dt*9));const nv=Math.abs(st)>=Math.abs(d)?tgt:shown[r]+st;if(Math.round(nv)!==Math.round(shown[r]))chipPop[r]=Math.max(chipPop[r]||0,.5);shown[r]=nv}
-    if(chipPop[r])chipPop[r]=Math.max(0,chipPop[r]-dt*3)}if(chipPop.streak)chipPop.streak=Math.max(0,chipPop.streak-dt*2);
+    if(chipPop[r])chipPop[r]=Math.max(0,chipPop[r]-dt*3)}if(pjPop)pjPop=Math.max(0,pjPop-dt*2);if(chipPop.streak)chipPop.streak=Math.max(0,chipPop.streak-dt*2);
   const tl=totalLv()-pendLv;if(shownLv!==tl)shownLv=tl;if(lvPop)lvPop=Math.max(0,lvPop-dt*2.5);
   if(menu){menu.t+=dt;for(const it of menu.items)if(it.shk)it.shk=Math.max(0,it.shk-dt);if(menu.closing&&menu.t>.22)menu=null}
   if(reward){reward.t+=dt;if(reward.out&&reward.t>.3){reward=null;idleLine()}}
@@ -795,7 +795,7 @@ const drawHUD=()=>{UI=[];const top=ST+8;
     if(!si.done){ctx.fillStyle='#e6d6b8';rr(-sw/2+10,13,sw-20,4,2);ctx.fill();ctx.fillStyle='#6f9e23';rr(-sw/2+10,13,(sw-20)*Math.min(1,si.today/GOAL),4,2);ctx.fill()}ctx.restore();
     ui({id:'streak',x:sx,y:by,w:sw,h:40,fn:()=>{SFX.ui();toastMsg(si.done?`${ar(si.days)} ${si.days===1?'يوم':'أيام'} ورا بعض. هدف اليوم خلص!`:`هدف اليوم: ${ar(GOAL)} أسئلة. جاوبتِ ${ar(si.today)}.${si.days?` عندك ${ar(si.days)} أيام ورا بعض.`:''}`,3)}})}
   if(!LIVE)roundBtn(10+20+96,by+20,20,'season',()=>{const L=SEASON_ORDER;S.season=L[(L.indexOf(S.season||'')+1)%L.length];save();SFX.whoosh();seasonStart()},'season');
-  if(!LIVE)drawRequest(by+bh+10);if(!LIVE)drawSeasonChip(by+bh+10+(scene==='village'&&ensureReq()?58:0));
+  if(!LIVE)drawRequest(by+bh+10);else drawProject(by+bh+10);if(!LIVE)drawSeasonChip(by+bh+10+(scene==='village'&&ensureReq()?58:0));
   // dock
   const dh=84,dy=vh-SB-dh-6,dw=Math.min(vw-12,520),dx=(vw-dw)/2;ctx.save();ctx.globalAlpha=.97;nine(IM.panel_wood,dx,dy,dw,dh+10,150,30);ctx.restore();
   const big=S.stage==='town'||S.stage==='city';
@@ -889,6 +889,21 @@ const drawWipe=(cover)=>{if(cover<=0)return;ctx.save();for(const p of PUFFS){con
   ctx.globalAlpha=clamp((cover-.9)/.1,0,1);ctx.fillStyle='#fff';ctx.fillRect(0,0,vw,vh);ctx.restore()};
 const drawToast=()=>{if(!toast)return;const t=toast,k=t.age,a=k<.3?E.outBack(k/.3):k>t.d-.3?Math.max(0,(t.d-k)/.3):1;const y=ST+(scene==='village'?168+(chipOn()?50:0):108)+(1-Math.min(1,a))*-30;ctx.save();ctx.globalAlpha=Math.min(1,a);ctx.font=font(16);const w=Math.min(vw-30,ctx.measureText(t.t).width+40);
   ctx.fillStyle='rgba(40,20,0,.35)';rr(vw/2-w/2,y+3,w,38,19);ctx.fill();ctx.fillStyle='#5e3b17';rr(vw/2-w/2,y,w,38,19);ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#f2cf8a';ctx.stroke();txt(t.t,vw/2,y+20,{size:16,col:'#fff6e2'});ctx.restore()};
+/* «مشروع الصف» (بالموقع): كل الصف، أو الإخوة بالعيلة، بيبنوا مشروع واحد بالأسبوع من أجوبتهم الصح من أول مرة. من الخادم، أعداد بس. */
+let PJ=null,pjAt=0,pjPop=0;
+const pjLoad=(force)=>{const L=LIVE&&window.BUSTAN_LIVE;if(!L||!L.project||Date.now()-pjAt<(force?10000:45000))return;pjAt=Date.now();
+  L.project().then(j=>{if(!j||!j.enabled||j.kind==='none'){PJ=null;return}const was=PJ;PJ=j;if(was&&j.total>was.total)pjPop=1;
+    if(j.done&&!liveFlag('pj'+j.week)){liveFlag('pj'+j.week,1);setTimeout(()=>{SFX.fanfare();toastMsg(`${j.kind==='class'?'الصف':'العيلة'} خلّص «${j.title}»!`,3)},QA?0:900)}}).catch(()=>{})};
+const drawProject=y=>{if(!PJ||scene!=='village'||!started)return;const w=Math.min(250,vw-20),x=vw-10-w,h=50,sc=1+pjPop*.1;
+  ctx.save();ctx.translate(x+w/2,y+h/2);ctx.scale(sc,sc);ctx.translate(-w/2,-h/2);creamPill(0,0,w,h,14,PJ.done?'#4c8a2a':'#24364f');
+  txt(PJ.done?`${PJ.kind==='class'?'مشروع الصف':'مشروع العيلة'}: خلص!`:(PJ.kind==='class'?'مشروع الصف':'مشروع العيلة'),w-12,15,{size:12.5,col:PJ.done?'#2f7d3a':'#24364f',align:'right'});
+  txt(PJ.title,w-12,34,{size:15,col:'#2b1d0e',align:'right'});txt(`${ar(PJ.total)} من ${ar(PJ.goal)}`,45,17,{size:12.5,col:'#2b1d0e'});
+  ctx.fillStyle='#e6d6b8';rr(10,30,70,8,4);ctx.fill();ctx.fillStyle='#6f9e23';rr(10,30,70*Math.min(1,PJ.total/Math.max(1,PJ.goal)),8,4);ctx.fill();ctx.restore();
+  ui({id:'pj',x,y,w,h,fn:()=>{SFX.ui();projectLive()}})};
+const projectLive=()=>{if(!PJ)return;const who=PJ.kind==='class'?`كل صف «${PJ.name}»`:'إخوتك وإنتِ',days=Math.max(0,Math.ceil((PJ.ends-Date.now())/864e5));
+  sheet(PJ.title,IMGP('guesthouse_lv3'),`<div class="meta"><span class="pill">${PJ.kind==='class'?'مشروع الصف':'مشروع العيلة'}</span><span class="pill">${ar(PJ.members)} ${PJ.members<=10?'أولاد':'ولد'}</span><span class="pill">${days?'ضايل '+ar(days)+(days===1?' يوم':' أيام'):'آخر يوم'}</span></div>`,
+    `${who} بتبنوا «${PJ.title}» هالأسبوع. كل جواب صح من أول مرة بأي مادة بيحط حجر فيه، ولكل واحد لحد ${ar(2*PJ.goal/PJ.members)} حجر، عشان الكل يشارك.`,
+    `<div class="rsum"><div><b>${ar(PJ.total)}</b>من ${ar(PJ.goal)}</div><div><b>${ar(PJ.mine)}</b>حطّيتِ إنتِ</div></div><p class="note">منشوف الأعداد بس: ما حدا بيشوف أسماء أو أجوبة غيره.</p><button class="go" id="okb">${PJ.done?'برافو علينا!':'يلا نكمّل'}</button>`);$('okb').onclick=()=>{closeSheet();if(!PJ.done)smartReview()}};
 /* الحاكورة أول مرة: الكاميرا بتمرق على الأراضي الأربعة، عشان صغار الأول والثاني يشوفوهم كلهم. */
 const hkDone=()=>LIVE?liveFlag('hktour'):!!S.hkTour;
 const hkTour=()=>{if(S.stage!=='hakoura'||hkDone()||busy)return false;if(LIVE)liveFlag('hktour',1);else{S.hkTour=1;save()}busy=1;const ks=['olive_press','canal','guesthouse','taboon'].filter(k=>B[k]),z=zStart();let i=0;
@@ -1319,7 +1334,7 @@ const boot=async()=>{resize();prerender();let done=0;const need=[...new Set(FIRS
   started=true;if(!LIVE&&!S.joined&&!QA)setTimeout(joinScreen,700);camTo(806,470,zt,RM?.01:2.1,E.inOut);setTimeout(()=>{setPose('cheer',2);Z.jump=1;if(LIVE){const nm=window.BUSTAN_LIVE.name||'';speak(`أهلا${nm?' '+nm:''}! هاي ${VS.stage==='hakoura'?'حاكورتك':'قريتك'}، وبتكبر من ${GAME?'التمرين':'دروسك والتمرين'} بكل المواد.`,{dur:5});liveWelcome()}else speak(S.seen?'أهلا ليان! رجعتِ للقرية.':'أهلا ليان! هاي قريتك. اكبسي على أي مبنى.',{dur:5});SFX.build()},QA?0:1500)};
   setTimeout(()=>{if(!document.getElementById('join')&&!hkTour())tutStart()},QA?0:4200);
 const start=d=>{if(d&&d.lv)S=d;RK.forEach(r=>shown[r]=S.res[r]);shownLv=totalLv();boot()};
-window.__qa={get LIVE(){return LIVE},streakInfo,weakIn,hkTour,allQ,smartReview,smartItems,askSheet,sayQ,get recent(){return recent},tutStart,tutNext,get tut(){return tut},ERR,gx,parentGate,parentReport,joinScreen,logQ,reportData,practiceSheet,parentGateLive,parentReportLive,get VS(){return VS},liveRefresh,liveMenu,liveAct,seasonStart,stageSheet,setStage,startCart,startGuest,guestStory,marketDay,unitTest,labSheet,labQ,buildInv,giftSheet,projSheet,condOf,INVS,STALLS,get cart(){return cart},get guest(){return guest},get fogK(){return fogK},awnehAdd,fillWell,get LOW(){return LOW},get cur(){return cur},get S(){return S},get cam(){return cam},get scene(){return scene},get menu(){return menu},get reward(){return reward},get busy(){return busy},BS,B,Z,UI:()=>UI,frame,down,move,up,wheel,tapWorld,w2s,openMenu,menuAct,lesson,check,skipTime,goScene,contribute,helpSalma,duel,feedSheet,howSheet,quickLesson,resize,get intro(){return intro},set intro(v){intro=v},hint,setNight:v=>{S.night=v},get nightK(){return nightK},set nightK(v){nightK=v},closeSheet,showReward};
+window.__qa={get LIVE(){return LIVE},pjLoad,projectLive,get PJ(){return PJ},streakInfo,weakIn,hkTour,allQ,smartReview,smartItems,askSheet,sayQ,get recent(){return recent},tutStart,tutNext,get tut(){return tut},ERR,gx,parentGate,parentReport,joinScreen,logQ,reportData,practiceSheet,parentGateLive,parentReportLive,get VS(){return VS},liveRefresh,liveMenu,liveAct,seasonStart,stageSheet,setStage,startCart,startGuest,guestStory,marketDay,unitTest,labSheet,labQ,buildInv,giftSheet,projSheet,condOf,INVS,STALLS,get cart(){return cart},get guest(){return guest},get fogK(){return fogK},awnehAdd,fillWell,get LOW(){return LOW},get cur(){return cur},get S(){return S},get cam(){return cam},get scene(){return scene},get menu(){return menu},get reward(){return reward},get busy(){return busy},BS,B,Z,UI:()=>UI,frame,down,move,up,wheel,tapWorld,w2s,openMenu,menuAct,lesson,check,skipTime,goScene,contribute,helpSalma,duel,feedSheet,howSheet,quickLesson,resize,get intro(){return intro},set intro(v){intro=v},hint,setNight:v=>{S.night=v},get nightK(){return nightK},set nightK(v){nightK=v},closeSheet,showReward};
 requestAnimationFrame(frame);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 }

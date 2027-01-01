@@ -448,6 +448,6 @@ setTimeout(pills,500);
 // للملفات الصغيرة التي ترسل باسم الحساب (answers.js): بجلسته ورمز الحماية أنفسهما.
 async function send(path,body,leaving){if(!enabled())throw Error('off');if(!session||!csrf){session=await api('session',{timeout:10000});csrf=session.csrf||''}
  if(!session.authenticated)throw Error('auth');return api(path,{body,keepalive:!!leaving,timeout:20000})}
-window.BUSTAN_SYNC={run,send,enabled,daysText,pushPin,disable(){set(K.on,null);set(K.roster,null);set(K.state,null);set(K.access,null);set(K.account,null)}};
+window.BUSTAN_SYNC={run,send,enabled,daysText,pushPin,get:p=>api(p,{timeout:8000}),disable(){set(K.on,null);set(K.roster,null);set(K.state,null);set(K.access,null);set(K.account,null)}};
 document.readyState==='loading'?addEventListener('DOMContentLoaded',start):start();
 })();

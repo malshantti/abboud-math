@@ -117,6 +117,7 @@ Route::prefix('api')->middleware('throttle:api-sync')->group(function () {
         Route::get('students/{student}/progress', [SyncController::class, 'show']);
         Route::get('students/{student}/village', [SyncController::class, 'village']);
         Route::get('students/{student}/village/report', [SyncController::class, 'villageReport']);
+        Route::get('students/{student}/village/project', [SyncController::class, 'villageProject']);
         Route::put('students/{student}/progress', [SyncController::class, 'update']);
         Route::post('students/{student}/import', [SyncController::class, 'import']);
         Route::post('students/{student}/answers', [SyncController::class, 'answers']);

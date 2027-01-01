@@ -460,6 +460,65 @@ class Village
             'ops' => count($ledger['ops']), 'accepted' => count($st['accepted'])];
     }
 
+    /** «مشروع الصف»: one project a week that the whole class builds together (or the brothers and sisters of one family). */
+    public const PROJECTS = [['id' => 'bridge', 'n' => 'جسر الوادي'], ['id' => 'threshing', 'n' => 'بيادر القرية'], ['id' => 'square', 'n' => 'ساحة العيد'], ['id' => 'spring', 'n' => 'عين المي']];
+
+    /** First-try answers each member is asked for in a week; a member counts for at most twice that, so one child cannot carry the class. */
+    public const PROJECT_PER = 20;
+
+    /** The week (Monday 00:00 UTC) a time in ms falls in. */
+    public static function weekOf(int $ms): int
+    {
+        return intdiv(intdiv($ms, self::DAY) + 3, 7);
+    }
+
+    /** First-try answers in the week, from one log. */
+    public static function weekFirst(mixed $logRaw, int $week): int
+    {
+        return count(array_filter(self::logNormalize($logRaw)['q'], fn ($e) => $e['n'] === 0 && self::weekOf($e['t']) === $week));
+    }
+
+    /**
+     * The student's shared project this week. The class is the first classroom the student joined; with none, the family's children
+     * when there are two or more. Only counts go out: no classmate's name or answers.
+     */
+    public static function project(Student $student, ?int $now = null): array
+    {
+        $now ??= (int) floor(microtime(true) * 1000);
+        $week = self::weekOf($now);
+        $class = $student->classrooms()->orderBy('classroom_student.joined_at')->orderBy('classrooms.id')->first();
+        if ($class) {
+            $members = $class->students()->whereNull('students.archived_at')->pluck('students.id')->all();
+            $kind = 'class';
+        } else {
+            $members = $student->user ? $student->user->students()->whereNull('archived_at')->pluck('id')->all() : [];
+            $kind = 'family';
+            if (count($members) < 2) {
+                return ['kind' => 'none'];
+            }
+        }
+        $members = array_slice($members, 0, 60);
+        if (! in_array($student->id, $members, true)) {
+            $members[] = $student->id;
+        }
+        $logs = \App\Models\StudentProgress::whereIn('student_id', $members)->where('key', self::LOG)->pluck('value', 'student_id');
+        $total = 0;
+        $mine = 0;
+        foreach ($members as $id) {
+            $n = self::weekFirst($logs[$id] ?? null, $week);
+            $total += min($n, 2 * self::PROJECT_PER);
+            if ($id === $student->id) {
+                $mine = $n;
+            }
+        }
+        $goal = count($members) * self::PROJECT_PER;
+        $p = self::PROJECTS[$week % count(self::PROJECTS)];
+
+        return ['kind' => $kind, 'name' => $kind === 'class' ? $class->name : null, 'project' => $p['id'], 'title' => $p['n'], 'week' => $week,
+            'members' => count($members), 'goal' => $goal, 'total' => min($total, $goal), 'mine' => $mine, 'done' => $total >= $goal,
+            'ends' => (($week + 1) * 7 - 3) * self::DAY];
+    }
+
     public static function studentReport(Student $student, ?int $now = null): array
     {
         $row = $student->progress()->where('key', self::LOG)->first();

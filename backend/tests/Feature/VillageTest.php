@@ -298,4 +298,37 @@ class VillageTest extends TestCase
         $this->post('/account/qaryati/weekly', ['on' => 1])->assertRedirect();
         $this->assertTrue($u->fresh()->village_weekly);
     }
+
+    public function test_the_class_project_counts_the_whole_class_and_shows_no_names(): void
+    {
+        Setting::put(['village_enabled' => '1']);
+        $now = 1_767_571_200_000 + 2 * 86_400_000; // Wednesday in the week that starts Monday 2026-01-05 UTC
+        $s = $this->student();
+        $this->assertSame(['kind' => 'none'], Village::project($s, $now), 'one child, no class: no project');
+
+        $c = \App\Models\Classroom::create(['name' => 'الثالث أ', 'grade' => 3, 'code' => \App\Models\Classroom::newCode(), 'join_open' => true]);
+        $mates = [];
+        foreach (['سامي', 'ريم'] as $i => $nm) {
+            $mates[$i] = User::factory()->create()->students()->create(['name' => $nm, 'grade' => 3]);
+            $c->students()->attach($mates[$i]->id, ['joined_at' => now()]);
+        }
+        $c->students()->attach($s->id, ['joined_at' => now()]);
+        $week = Village::weekOf($now);
+        $mk = fn (string $p, int $n, int $miss = 0, int $at = 0) => json_encode(['version' => 1, 'q' => array_map(fn ($i) => ['id' => $p.'-'.str_pad((string) $i, 4, '0', STR_PAD_LEFT), 't' => ($at ?: $now - 3_600_000) + $i, 'g' => 3, 's' => 'math', 'u' => 0, 'sk' => 'g3_pv4', 'n' => $i < $miss ? 1 : 0, 'ms' => 1000], range(0, $n - 1))]);
+        $s->progress()->create(['key' => Village::LOG, 'value' => $mk('mine', 7, 2), 'client_updated_at' => 1]);
+        $mates[0]->progress()->create(['key' => Village::LOG, 'value' => $mk('sami', 90), 'client_updated_at' => 1]); // one busy child counts for 40 at most
+        $mates[1]->progress()->create(['key' => Village::LOG, 'value' => $mk('reem', 9, 0, $now - 7 * 86_400_000), 'client_updated_at' => 1]); // last week
+
+        $p = Village::project($s, $now);
+        $this->assertSame(['class', 'الثالث أ', 3, 60, 45, 5, false, $week], [$p['kind'], $p['name'], $p['members'], $p['goal'], $p['total'], $p['mine'], $p['done'], $p['week']]);
+        $this->assertSame(Village::PROJECTS[$week % 4]['n'], $p['title']);
+        $j = $this->getJson("/api/students/{$s->id}/village/project")->assertOk()->json();
+        $this->assertTrue($j['enabled']);
+        $this->assertStringNotContainsString('سامي', json_encode($j, JSON_UNESCAPED_UNICODE), 'no classmate\'s name goes out');
+        $this->getJson("/api/students/{$mates[0]->id}/village/project")->assertNotFound();
+
+        // brothers and sisters without a class share a family project
+        $sis = $s->user->students()->create(['name' => 'لين', 'grade' => 1]);
+        $this->assertSame(['family', null, 2], array_values(array_intersect_key(Village::project($sis, $now), array_flip(['kind', 'name', 'members']))));
+    }
 }
