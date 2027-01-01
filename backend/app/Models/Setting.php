@@ -135,6 +135,10 @@ class Setting extends Model
         'mail_problem_alert_body' => "مرحبًا {name}،\n\nخلال ساعة واحدة لم تفتح هذه الصفحة على {count} أجهزة:\n{lesson}\n\nافتح «البلاغات» في لوحة الإدارة لترى التفاصيل. حين تُصلَح المشكلة، غيّر حالتها إلى «أُصلح».",
         // To a teacher who was made a reviewer of lessons (Invites.php).
         'mail_invite_on' => '1',
+        // «قريتي»: off until the admin turns it on (manage → البريد). Sent by the village:weekly command, once a week per family with play that week.
+        'mail_village_weekly_on' => '0',
+        'mail_village_weekly_subject' => 'أسبوع {student} في «قريتي»',
+        'mail_village_weekly_body' => "مرحبًا {name}،\n\nهذا ملخّص تعلّم {student} في لعبة «قريتي» خلال آخر ٧ أيام.\n\n{report}\n\nالتقرير الكامل بالمهارات بيفتح من زر «للأهل» جوّا اللعبة.",
         'mail_invite_subject' => 'دعوة لمراجعة الدروس في {site}',
         'mail_invite_body' => "مرحبًا {name}،\n\nندعوك لمراجعة دروس هذه المواد في {site}:\n{subjects}\n\nاضغط الزر لتختار كلمة المرور، ثم سجّل الدخول ببريدك هذا. ستجد الدروس المسندة إليك، تقرأ كل درس وتجرّبه كما يراه الطالب، ثم تعتمده أو تكتب ما يحتاج تعديلًا.\n\nشكرًا لوقتك وخبرتك.",
         // Gift month on-site notice (static site modal). Off until the campaign is launched.

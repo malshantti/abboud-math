@@ -9,11 +9,13 @@ use App\Models\User;
 /**
  * قريتي: the server twin of qaryati/village.js, with the same rules file
  * (backend/resources/village-rules.json, a copy of qaryati/village-rules.json made by tools/build-village-rules.cjs).
- * - Earned stone is never stored. It is derived from the student's own math progress for their grade (lessons, unit reviews,
- *   finished «نراجع» reviews) plus the in-game practice log bustan_village_log_v1 (10 a first-try answer, 5 after a miss,
- *   at most 150 a UTC day), so a device cannot add any beyond what the child answered.
- * - The ledger bustan_village_v1 keeps only spending: {version:1, ops:[{id,t,kind:'build',b,lv}], seen:{earned}}.
- *   An op counts when it is the next level of its building, the unit is far enough to unlock it, and the balance covers it, in order (t, id).
+ * - Resources are never stored. Each comes from one subject of the student's grade: stone from math, water from science
+ *   (life skills in grades 1-2), olive from Arabic, stamps from English. Mastered lessons (the subject engine's own rule),
+ *   grade 3 unit reviews and finished «نراجع» reviews, plus the game's practice log bustan_village_log_v1
+ *   (10 a first-try answer, 5 after a miss, at most 150 a subject and a UTC day). A device cannot add any.
+ * - The ledger bustan_village_v1 keeps only spending: {version:1, ops:[{id,t,kind:'build',b,lv}], seen:{}}.
+ *   An op counts when it is the next level of its building, the building's unit group is far enough, and its resource covers it.
+ * - Grades 1-2 play the «hakoura» layout (4 plots), grades 3-8 the village (10 buildings).
  * - Open for staff always; for families when the admin turns it on (village_enabled, optionally limited to village_accounts);
  *   and for «game only» accounts (users.game_only) while village_free_enabled is on.
  */
@@ -23,7 +25,11 @@ class Village
 
     public const LOG = 'bustan_village_log_v1';
 
-    public const GRADES = [3, 4];
+    public const GRADES = [1, 2, 3, 4, 5, 6, 7, 8];
+
+    public const RES = ['stone', 'water', 'olive', 'stamp'];
+
+    private const SUBJ = ['math', 'science', 'life', 'arabic', 'english'];
 
     private const ID = '/^[\w-]{4,40}$/';
 
@@ -43,7 +49,32 @@ class Village
     {
         $r = self::rules();
 
-        return $r['grades'][(string) $g] ?? $r['grades']['3'];
+        return $r['grades'][(string) self::gradeNo($g)];
+    }
+
+    public static function gradeNo(int|string|null $g): int
+    {
+        return isset(self::rules()['grades'][(string) (int) $g]) ? (int) $g : 3;
+    }
+
+    /** [subject, group] of a building in this grade's layout, null for the guesthouse, false when not in the layout. */
+    public static function place(string $b, int $grade): array|null|false
+    {
+        $l = self::rules()['layouts'][self::grade($grade)['stage']];
+
+        return array_key_exists($b, $l) ? $l[$b] : false;
+    }
+
+    public static function resOf(string $b, int $grade): string
+    {
+        $p = self::place($b, $grade);
+
+        return is_array($p) ? self::rules()['res'][$p[0]] : 'stone';
+    }
+
+    private static function zero(): array
+    {
+        return ['stone' => 0, 'water' => 0, 'olive' => 0, 'stamp' => 0];
     }
 
     /** Is the village open for this account? */
@@ -98,16 +129,42 @@ class Village
         return self::obj(json_decode($raw, true)) ?? [];
     }
 
-    /** The subject engine's own rule: grade 3 = g3/shared/loop.js mastered(); grade 4 (core) = 70% or a «mastered» skill. */
-    public static function mastered(array $s, string $k, string $family = 'g3'): bool
+    /** The subject engine's own rule (learner.js lessonStates): early a valid completion (or an old id of it), g3 80% / old mark / 70% before
+     * the loop, core and sec 70% or a «mastered» skill, ui7m a «mastered» skill, ui7e the unit quiz at 80%. */
+    public static function mastered(array $s, string $k, string $family = 'g3', array $alias = []): bool
     {
         $m = self::rules()['mastery'];
         $done = self::obj($s['done'] ?? null) ?? [];
         $v = $done[$k] ?? null;
-        if ($family === 'core') {
-            $sk = self::obj((self::obj($s['skills'] ?? null) ?? [])[$k] ?? null) ?? [];
+        $sk = self::obj((self::obj($s['skills'] ?? null) ?? [])[$k] ?? null) ?? [];
+        if ($family === 'early') {
+            if (($s['version'] ?? null) !== 1) {
+                return false;
+            }
+            $c = self::obj($s['completed'] ?? null) ?? [];
+            $ok = function (string $id) use ($c) {
+                $r = self::obj($c[$id] ?? null);
 
-            return (self::num($v) && $v >= $m['core']) || ($sk['status'] ?? null) === 'mastered';
+                return $r !== null && is_string($r['at'] ?? null) && $r['at'] !== '' && self::int($r['attempts'] ?? null, 1, 10000);
+            };
+            foreach (array_merge([$k], $alias[$k] ?? []) as $id) {
+                if ($ok((string) $id)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+        if ($family === 'ui7m') {
+            return ($sk['status'] ?? null) === 'mastered';
+        }
+        if ($family === 'ui7e') {
+            $q = self::obj((self::obj((self::obj($s['units'] ?? null) ?? [])[$k] ?? null) ?? [])['quiz'] ?? null);
+
+            return $q !== null && self::num($q['best'] ?? null) && $q['best'] >= $m['ui7e'];
+        }
+        if ($family === 'core' || $family === 'sec') {
+            return (self::num($v) && $v >= $m[$family]) || ($sk['status'] ?? null) === 'mastered';
         }
         if (self::num($v) && $v >= $m['g3']) {
             return true;
@@ -127,13 +184,17 @@ class Village
         $out = [];
         $seen = [];
         foreach (is_array($j['q'] ?? null) && array_is_list($j['q']) ? $j['q'] : [] as $e) {
-            if (! self::obj($e) || ! is_string($e['id'] ?? null) || ! preg_match(self::ID, $e['id']) || isset($seen[$e['id']])
+            if (! self::obj($e)) {
+                continue;
+            }
+            $sj = array_key_exists('s', $e) && $e['s'] !== null ? $e['s'] : 'math';
+            if (! is_string($e['id'] ?? null) || ! preg_match(self::ID, $e['id']) || isset($seen[$e['id']]) || ! in_array($sj, self::SUBJ, true)
                 || ! self::int($e['t'] ?? null, 1, 100_000_000_000_000) || ! self::int($e['g'] ?? null, 1, 8) || ! self::int($e['u'] ?? null, 0, 30)
                 || ! is_string($e['sk'] ?? null) || ! preg_match(self::SK, $e['sk']) || ! self::int($e['n'] ?? null, 0, 9) || ! self::int($e['ms'] ?? null, 0, 600_000)) {
                 continue;
             }
             $seen[$e['id']] = true;
-            $out[] = ['id' => $e['id'], 't' => $e['t'], 'g' => $e['g'], 'u' => $e['u'], 'sk' => $e['sk'], 'n' => $e['n'], 'ms' => $e['ms']];
+            $out[] = ['id' => $e['id'], 't' => $e['t'], 'g' => $e['g'], 's' => $sj, 'u' => $e['u'], 'sk' => $e['sk'], 'n' => $e['n'], 'ms' => $e['ms']];
         }
         usort($out, [self::class, 'byTime']);
         $max = self::rules()['maxLog'];
@@ -154,66 +215,78 @@ class Village
         return json_encode(self::logNormalize(['q' => array_merge($a, $b)]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
-    /** Practice stone from the log for one grade, capped per UTC day; first-try answers per unit group. */
+    /** Practice resources from the log for one grade, per subject, capped per subject and UTC day; first-try answers per subject group. */
     public static function practice(mixed $logRaw, int $grade): array
     {
         $p = self::rules()['earn']['practice'];
-        $points = 0;
+        $g = self::gradeNo($grade);
+        $points = [];
         $days = [];
         $per = [];
         $first = [];
         foreach (self::logNormalize($logRaw)['q'] as $e) {
-            if ($e['g'] !== $grade) {
+            if ($e['g'] !== $g) {
                 continue;
             }
-            $d = intdiv($e['t'], self::DAY);
-            $add = min($e['n'] === 0 ? $p['first'] : $p['later'], $p['daily'] - ($days[$d] ?? 0));
+            $dk = $e['s'].':'.intdiv($e['t'], self::DAY);
+            $gk = $e['s'].':'.$e['u'];
+            $add = min($e['n'] === 0 ? $p['first'] : $p['later'], $p['daily'] - ($days[$dk] ?? 0));
             if ($add > 0) {
-                $days[$d] = ($days[$d] ?? 0) + $add;
-                $points += $add;
+                $days[$dk] = ($days[$dk] ?? 0) + $add;
+                $points[$e['s']] = ($points[$e['s']] ?? 0) + $add;
             }
-            $per[$e['u']] = ($per[$e['u']] ?? 0) + 1;
+            $per[$gk] = ($per[$gk] ?? 0) + 1;
             if ($e['n'] === 0) {
-                $first[$e['u']] = ($first[$e['u']] ?? 0) + 1;
+                $first[$gk] = ($first[$gk] ?? 0) + 1;
             }
         }
 
         return ['points' => $points, 'per' => $per, 'first' => $first, 'days' => $days];
     }
 
-    /** Earned stone and per-group progress (overdue reviews are left to the device). */
-    public static function progress(mixed $raw, int $grade = 3, mixed $logRaw = null): array
+    /** Earned resources and per-subject group progress (overdue reviews are left to the device). $raws = [subject => raw save]. */
+    public static function progress(array $raws, int $grade = 3, mixed $logRaw = null): array
     {
         $r = self::rules();
-        $g = self::grade($grade);
-        $fam = $g['family'];
-        $s = self::parse($raw);
-        $gone = self::obj($s['rgone'] ?? null) ?? [];
-        $pr = self::practice($logRaw, $grade);
-        $earned = $pr['points'];
+        $g = self::gradeNo($grade);
+        $pr = self::practice($logRaw, $g);
+        $earned = self::zero();
         $total = 0;
         $market = false;
-        $units = [];
-        foreach ($g['units'] as $i => $u) {
-            $lm = count(array_filter($u['lessons'], fn ($k) => self::mastered($s, $k, $fam)));
-            $steps = intdiv($pr['first'][$i] ?? 0, $r['earn']['practice']['step']);
-            $m = min(count($u['lessons']), $lm + $steps);
-            $rd = count(array_filter($u['reviews'], fn ($k) => self::mastered($s, $k, $fam)));
-            $rev = count(array_filter(array_merge($u['lessons'], $u['reviews']), fn ($k) => array_key_exists($k, $gone) && self::num($gone[$k]) && $gone[$k] > 0));
-            $earned += $lm * $r['earn']['lesson'] + $rd * $r['earn']['unitReview'] + $rev * $r['earn']['review'];
-            $total += $m;
-            $market = $market || $rd > 0 || ($u['lessons'] !== [] && $steps >= count($u['lessons']));
-            $units[] = ['n' => count($u['lessons']), 'm' => $m, 'lessons' => $lm, 'steps' => $steps, 'reviews' => $rd, 'reviewed' => $rev];
+        $subjects = [];
+        foreach (self::grade($g)['subjects'] as $sj => $d) {
+            $s = self::parse($raws[$sj] ?? null);
+            $gone = self::obj($s['rgone'] ?? null) ?? [];
+            $res = $r['res'][$sj];
+            $ok = fn ($k) => self::mastered($s, (string) $k, $d['family'], $d['alias'] ?? []);
+            $earned[$res] += $pr['points'][$sj] ?? 0;
+            $subjects[$sj] = [];
+            foreach ($d['units'] as $i => $u) {
+                $lm = count(array_filter($u['lessons'], $ok));
+                $steps = intdiv($pr['first'][$sj.':'.$i] ?? 0, $r['earn']['practice']['step']);
+                $n = count($u['lessons']);
+                $m = min($n, $lm + $steps);
+                $rd = count(array_filter($u['reviews'], $ok));
+                $rev = count(array_filter(array_merge($u['lessons'], $u['reviews']), fn ($k) => array_key_exists($k, $gone) && self::num($gone[$k]) && $gone[$k] > 0));
+                $earned[$res] += $lm * $r['earn']['lesson'] + $rd * $r['earn']['unitReview'] + $rev * $r['earn']['review'];
+                $total += $m;
+                $market = $market || $rd > 0 || ($n > 0 && $steps >= min($n, $r['unlockCap']));
+                $subjects[$sj][] = ['n' => $n, 'm' => $m, 'lessons' => $lm, 'steps' => $steps, 'reviews' => $rd, 'reviewed' => $rev];
+            }
         }
 
-        return ['earned' => $earned, 'practice' => $pr['points'], 'mastered' => $total, 'market' => $market, 'units' => $units];
+        return ['grade' => $g, 'earned' => $earned, 'practice' => $pr['points'], 'mastered' => $total, 'market' => $market, 'subjects' => $subjects];
     }
 
     public static function unlocked(string $b, int $lv, array $prog): bool
     {
         $r = self::rules();
         $rule = $r['buildings'][$b] ?? null;
-        if (! $rule || $lv < 1 || $lv > count($r['cost'])) {
+        if ($rule === null || $lv < 1 || $lv > count($r['cost'])) {
+            return false;
+        }
+        $p = self::place($b, $prog['grade']);
+        if ($p === false) {
             return false;
         }
         if (! empty($rule['market']) && ! $prog['market']) {
@@ -222,9 +295,9 @@ class Village
         if (isset($rule['total']) && is_array($rule['total'])) {
             return $prog['mastered'] >= ($rule['total'][$lv - 1] ?? 0);
         }
-        $u = $prog['units'][$rule['unit']] ?? null;
+        $u = $prog['subjects'][$p[0]][$p[1]] ?? null;
 
-        return $u !== null && $u['m'] >= max(1, (int) ceil($r['unlock'][$lv - 1] * $u['n']));
+        return $u !== null && $u['n'] > 0 && $u['m'] >= max(1, (int) ceil($r['unlock'][$lv - 1] * min($u['n'], $r['unlockCap'])));
     }
 
     public static function normalize(mixed $raw): array
@@ -244,10 +317,16 @@ class Village
         }
         usort($ops, [self::class, 'byTime']);
         $ops = array_slice($ops, 0, $r['maxOps']);
-        $se = self::obj($j['seen'] ?? null);
-        $earned = $se && is_int($se['earned'] ?? null) && $se['earned'] > 0 ? $se['earned'] : 0;
+        $se = self::obj($j['seen'] ?? null) ?? [];
+        $seen = self::zero();
+        foreach (self::RES as $res) {
+            $v = $res === 'stone' && ! array_key_exists('stone', $se) ? ($se['earned'] ?? null) : ($se[$res] ?? null);
+            if (is_int($v) && $v > 0) {
+                $seen[$res] = $v;
+            }
+        }
 
-        return array_merge($j, ['version' => 1, 'ops' => $ops, 'seen' => ['earned' => $earned]]);
+        return array_merge($j, ['version' => 1, 'ops' => $ops, 'seen' => $seen]);
     }
 
     public static function apply(array $ledger, array $prog): array
@@ -257,22 +336,27 @@ class Village
         foreach ($r['buildings'] as $b => $rule) {
             $levels[$b] = (int) ($rule['start'] ?? 0);
         }
-        $spent = 0;
+        $spent = self::zero();
         $accepted = [];
         foreach ($ledger['ops'] as $o) {
             if ($o['lv'] !== $levels[$o['b']] + 1 || ! self::unlocked($o['b'], $o['lv'], $prog)) {
                 continue;
             }
+            $res = self::resOf($o['b'], $prog['grade']);
             $c = $r['cost'][$o['lv'] - 1];
-            if ($spent + $c > $prog['earned']) {
+            if ($spent[$res] + $c > $prog['earned'][$res]) {
                 continue;
             }
-            $spent += $c;
+            $spent[$res] += $c;
             $levels[$o['b']] = $o['lv'];
             $accepted[] = $o['id'];
         }
+        $balance = self::zero();
+        foreach (self::RES as $res) {
+            $balance[$res] = $prog['earned'][$res] - $spent[$res];
+        }
 
-        return ['levels' => $levels, 'spent' => $spent, 'balance' => $prog['earned'] - $spent, 'accepted' => $accepted];
+        return ['levels' => $levels, 'spent' => $spent, 'balance' => $balance, 'accepted' => $accepted];
     }
 
     /** ProgressMerge for bustan_village_v1: union of ops by id, the larger "seen earned". */
@@ -287,7 +371,7 @@ class Village
         $out = array_merge($b, $a, [
             'version' => 1,
             'ops' => array_merge($a['ops'], array_values(array_filter($b['ops'], fn ($o) => ! isset($ids[$o['id']])))),
-            'seen' => ['earned' => max($a['seen']['earned'], $b['seen']['earned'])],
+            'seen' => array_combine(self::RES, array_map(fn ($res) => max($a['seen'][$res], $b['seen'][$res]), self::RES)),
         ]);
 
         return json_encode(self::normalize($out), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -302,6 +386,7 @@ class Village
     public static function report(mixed $logRaw, int $now, int $grade): array
     {
         $r = self::rules();
+        $grade = self::gradeNo($grade);
         $all = array_values(array_filter(self::logNormalize($logRaw)['q'], fn ($e) => $e['g'] === $grade));
         $from = $now - 7 * self::DAY;
         $week = array_values(array_filter($all, fn ($e) => $e['t'] > $from));
@@ -333,9 +418,14 @@ class Village
             return $best['sk'] ?? null;
         };
 
+        $subjects = [];
+        foreach ($week as $e) {
+            $subjects[$e['s']] = ($subjects[$e['s']] ?? 0) + 1;
+        }
+
         return ['grade' => $grade, 'days' => count(array_unique(array_map(fn ($e) => intdiv($e['t'], self::DAY), $week))),
             'questions' => count($week), 'first' => self::pct($week), 'minutes' => (int) round(array_sum(array_column($week, 'ms')) / 60000),
-            'total' => count($all), 'skills' => $skills,
+            'total' => count($all), 'subjects' => $subjects, 'skills' => $skills,
             'best' => $pick(array_filter($enough, fn ($s) => $s['p'] >= 65), fn ($s, $b) => $s['p'] > $b['p']),
             'weak' => $pick(array_filter($enough, fn ($s) => $s['p'] < 65), fn ($s, $b) => $s['p'] < $b['p']),
             'up' => $pick(array_filter($enough, fn ($s) => $s['trend'] > 0), fn ($s, $b) => $s['neu'] - $s['old'] > $b['neu'] - $b['old']),
@@ -344,21 +434,29 @@ class Village
 
     private static function gradeOf(Student $student): int
     {
-        return in_array((int) $student->grade, self::GRADES, true) ? (int) $student->grade : 3;
+        return self::gradeNo($student->grade);
+    }
+
+    /** The raw saves of the student's subjects for their grade, and the log and ledger. */
+    private static function rows(Student $student, int $g): array
+    {
+        $keys = array_map(fn ($d) => $d['key'], self::grade($g)['subjects']);
+        $rows = $student->progress()->whereIn('key', array_merge(array_values($keys), [self::KEY, self::LOG]))->get()->keyBy('key');
+
+        return [array_map(fn ($k) => $rows[$k]->value ?? null, $keys), $rows[self::KEY]->value ?? null, $rows[self::LOG]->value ?? null];
     }
 
     /** What the server knows about one student's village. */
     public static function state(Student $student): array
     {
         $g = self::gradeOf($student);
-        $key = self::grade($g)['key'];
-        $rows = $student->progress()->whereIn('key', [$key, self::KEY, self::LOG])->get()->keyBy('key');
-        $prog = self::progress($rows[$key]->value ?? null, $g, $rows[self::LOG]->value ?? null);
-        $ledger = self::normalize($rows[self::KEY]->value ?? null);
+        [$raws, $ledgerRaw, $logRaw] = self::rows($student, $g);
+        $prog = self::progress($raws, $g, $logRaw);
+        $ledger = self::normalize($ledgerRaw);
         $st = self::apply($ledger, $prog);
 
-        return ['grade' => $g, 'subject' => self::grade($g)['subject'], 'earned' => $prog['earned'], 'practice' => $prog['practice'], 'spent' => $st['spent'], 'balance' => $st['balance'],
-            'mastered' => $prog['mastered'], 'market' => $prog['market'], 'levels' => $st['levels'],
+        return ['grade' => $g, 'stage' => self::grade($g)['stage'], 'earned' => $prog['earned'], 'practice' => $prog['practice'],
+            'spent' => $st['spent'], 'balance' => $st['balance'], 'mastered' => $prog['mastered'], 'market' => $prog['market'], 'levels' => $st['levels'],
             'ops' => count($ledger['ops']), 'accepted' => count($st['accepted'])];
     }
 

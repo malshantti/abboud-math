@@ -1,10 +1,9 @@
-/* قريتي: قواعد القرية ودفتر البناء (bustan_village_v1). دوالّ نقيّة بلا DOM، تُختبر في node (tests/qaryati-village.cjs).
-   - الموارد مشتقّة ولا تُخزَّن: «المكسوب» يُحسب من حفظ رياضيات الثالث نفسه (bustan_g3_math_v1)، بقواعد village-rules.json.
-     الخادم يحسبه بالقواعد نفسها (backend/app/Support/Village.php، ونسخة القواعد backend/resources/village-rules.json)، فالغشّ بالجهاز لا يفيد.
-   - الدفتر يحفظ «المصروف» فقط: {version:1, ops:[{id,t,kind:'build',b,lv}], seen:{earned}}. مستوى كل مبنى يُشتقّ من الدفتر.
-     العملية تُقبل إن كانت المستوى التالي للمبنى، وفتحتها دروس وحدته، وغطّاها الرصيد بالترتيب (t ثم id). غير ذلك يُهمل ولا يُحذف من الحفظ.
-   - حالة المبنى (نظيف، غبار، متشقّق، خربان) من مواعيد «نراجع» المتأخّرة لدروس وحدته (S.rv)، ولا تُخزَّن.
-   لا يكتب في أي مفتاح مادة، ولا يغيّر شكل حفظ أي محرّك. */
+/* قريتي: قواعد القرية المشتركة بين اللعبة (qaryati.js) والخادم (backend/app/Support/Village.php)، بنفس ملف القواعد.
+   - الموارد ما بتنحفظ أبدًا: بتنحسب من تقدّم الطفل المحفوظ بكل مادة من مواد صفّه (دروس متقنة، ومراجعات الوحدات، و«نراجع» بالثالث)،
+     ومن سجل أسئلة اللعبة bustan_village_log_v1: حجر من الرياضيات، مي من العلوم (والتربية الحياتية للأول والثاني)، زيتون من العربي، طوابع من الإنجليزي.
+   - دفتر البناء bustan_village_v1 بيحفظ الصرف بس: {version:1, ops:[{id,t,kind:'build',b,lv}], seen:{}}.
+     العملية بتنقبل إذا كانت المستوى الجاي للمبنى، ومجموعة وحداته متقدّمة كفاية، ومورد المبنى بيكفّي، بالترتيب (t، id).
+   - الصف الأول والثاني: حاكورة فيها أربع أراضي. الثالث للثامن: القرية بعشر مباني، وكل مبنى إله مادة ومجموعة وحدات. */
 (function (root, factory) {
   const api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -12,519 +11,51 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (root) {
   'use strict';
   /* RULES:BEGIN (نسخة من qaryati/village-rules.json، ويتحقّق الاختبار من تطابقهما) */
-  const RULES = {
-    "version": 2,
-    "ledger": "bustan_village_v1",
-    "log": "bustan_village_log_v1",
-    "earn": {
-      "lesson": 30,
-      "unitReview": 20,
-      "review": 15,
-      "practice": {
-        "first": 10,
-        "later": 5,
-        "daily": 150,
-        "step": 5
-      }
-    },
-    "mastery": {
-      "g3": 80,
-      "legacy": 70,
-      "core": 70
-    },
-    "decay": {
-      "dust": 3,
-      "cracked": 7,
-      "ruin": 21
-    },
-    "cost": [
-      30,
-      60,
-      90
-    ],
-    "unlock": [
-      0.01,
-      0.5,
-      1
-    ],
-    "maxOps": 400,
-    "maxLog": 1500,
-    "buildings": {
-      "taboon": {
-        "unit": 0
-      },
-      "shop": {
-        "unit": 1
-      },
-      "post_office": {
-        "unit": 2,
-        "market": true
-      },
-      "school": {
-        "unit": 3
-      },
-      "observatory": {
-        "unit": 4
-      },
-      "library": {
-        "unit": 5
-      },
-      "olive_press": {
-        "unit": 6
-      },
-      "well": {
-        "unit": 7
-      },
-      "canal": {
-        "unit": 8
-      },
-      "guesthouse": {
-        "unit": null,
-        "start": 1,
-        "total": [
-          0,
-          10,
-          25
-        ]
-      }
-    },
-    "grades": {
-      "3": {
-        "subject": "g3-math",
-        "key": "bustan_g3_math_v1",
-        "family": "g3",
-        "groups": [
-          [
-            0
-          ],
-          [
-            1
-          ],
-          [
-            2
-          ],
-          [
-            3
-          ],
-          [
-            4
-          ],
-          [
-            5
-          ],
-          [
-            6
-          ],
-          [
-            7
-          ],
-          [
-            8
-          ]
-        ],
-        "units": [
-          {
-            "title": "الأعداد ضمن ٩٩٩٩",
-            "lessons": [
-              "m1",
-              "m2",
-              "m3",
-              "m4"
-            ],
-            "reviews": [
-              "mr1"
-            ]
-          },
-          {
-            "title": "جمع الأعداد ضمن ٩٩٩٩ وطرحها",
-            "lessons": [
-              "m5",
-              "m6",
-              "m7",
-              "m8"
-            ],
-            "reviews": [
-              "mr2"
-            ]
-          },
-          {
-            "title": "الأعداد ضمن ٩٩٩٩٩",
-            "lessons": [
-              "m9",
-              "m10",
-              "m11"
-            ],
-            "reviews": [
-              "mr3"
-            ]
-          },
-          {
-            "title": "الهندسة والقياس",
-            "lessons": [
-              "m12",
-              "m13",
-              "m14",
-              "m15",
-              "m37",
-              "m38",
-              "m39",
-              "m40",
-              "m41",
-              "m42"
-            ],
-            "reviews": [
-              "mr4",
-              "mr10"
-            ]
-          },
-          {
-            "title": "البيانات",
-            "lessons": [
-              "m16",
-              "m17"
-            ],
-            "reviews": [
-              "mr5"
-            ]
-          },
-          {
-            "title": "جمع الأعداد ضمن ٩٩٩٩٩ وطرحها",
-            "lessons": [
-              "m18",
-              "m19",
-              "m20"
-            ],
-            "reviews": [
-              "mr6"
-            ]
-          },
-          {
-            "title": "حقائق الضرب",
-            "lessons": [
-              "m21",
-              "m22",
-              "m23",
-              "m24",
-              "m25",
-              "m26",
-              "m27",
-              "m28",
-              "m29",
-              "m30"
-            ],
-            "reviews": [
-              "mr7"
-            ]
-          },
-          {
-            "title": "القسمة",
-            "lessons": [
-              "m31",
-              "m32",
-              "m33"
-            ],
-            "reviews": [
-              "mr8"
-            ]
-          },
-          {
-            "title": "الكسور",
-            "lessons": [
-              "m34",
-              "m35",
-              "m36"
-            ],
-            "reviews": [
-              "mr9"
-            ]
-          }
-        ]
-      },
-      "4": {
-        "subject": "g4-math",
-        "key": "bustan_g4_math_v1",
-        "family": "core",
-        "groups": [
-          [
-            0
-          ],
-          [
-            1
-          ],
-          [
-            2,
-            7
-          ],
-          [
-            3
-          ],
-          [
-            4,
-            9
-          ],
-          [
-            5
-          ],
-          [
-            6
-          ],
-          [
-            8
-          ],
-          [
-            10
-          ]
-        ],
-        "units": [
-          {
-            "title": "الأعداد الكبيرة",
-            "lessons": [
-              "U1L1",
-              "U1L2",
-              "U1L3",
-              "U1L4"
-            ],
-            "reviews": []
-          },
-          {
-            "title": "جمع الأعداد وطرحها ضمن الملايين",
-            "lessons": [
-              "U2L1",
-              "U2L2",
-              "U2L3",
-              "U2L4",
-              "U2L5"
-            ],
-            "reviews": []
-          },
-          {
-            "title": "الضرب والقسمة (١)، الضرب والقسمة (٢)",
-            "lessons": [
-              "U3L1",
-              "U3L2",
-              "U3L3",
-              "U3L4",
-              "U8L1",
-              "U8L2",
-              "U8L3",
-              "U8L4",
-              "U8L5"
-            ],
-            "reviews": []
-          },
-          {
-            "title": "الكسور العادية والأعداد الكسرية",
-            "lessons": [
-              "U4L1",
-              "U4L2",
-              "U4L3",
-              "U4L4",
-              "U4L5"
-            ],
-            "reviews": []
-          },
-          {
-            "title": "الهندسة والقياس (١)، الهندسة والقياس (٢)",
-            "lessons": [
-              "U5L1",
-              "U5L2",
-              "U5L3",
-              "U10L1",
-              "U10L2",
-              "U10L3",
-              "U10L4",
-              "U10L5",
-              "U10L6",
-              "U10L7"
-            ],
-            "reviews": []
-          },
-          {
-            "title": "البيانات",
-            "lessons": [
-              "U6L1",
-              "U6L2"
-            ],
-            "reviews": []
-          },
-          {
-            "title": "نظرية الأعداد",
-            "lessons": [
-              "U7L1",
-              "U7L2",
-              "U7L3",
-              "U7L4",
-              "U7L5",
-              "U7L6"
-            ],
-            "reviews": []
-          },
-          {
-            "title": "الكسور العشرية والأعداد العشرية",
-            "lessons": [
-              "U9L1",
-              "U9L2",
-              "U9L3",
-              "U9L4",
-              "U9L5",
-              "U9L6",
-              "U9L7",
-              "U9L8"
-            ],
-            "reviews": []
-          },
-          {
-            "title": "الاحتمال",
-            "lessons": [
-              "U11L1",
-              "U11L2",
-              "U11L3"
-            ],
-            "reviews": []
-          }
-        ]
-      }
-    },
-    "skills": {
-      "g3_pv4": {
-        "n": "القيمة المنزلية حتى ٩٩٩٩",
-        "s": "رياضيات",
-        "g": 3,
-        "u": 0
-      },
-      "g3_addsub4": {
-        "n": "الجمع والطرح ضمن ٩٩٩٩",
-        "s": "رياضيات",
-        "g": 3,
-        "u": 1
-      },
-      "g3_pv5": {
-        "n": "الأعداد حتى ٩٩٩٩٩",
-        "s": "رياضيات",
-        "g": 3,
-        "u": 2
-      },
-      "g3_geo": {
-        "n": "المحيط والمساحة والوقت",
-        "s": "رياضيات",
-        "g": 3,
-        "u": 3
-      },
-      "g3_data": {
-        "n": "قراءة الجداول",
-        "s": "رياضيات",
-        "g": 3,
-        "u": 4
-      },
-      "g3_addsub5": {
-        "n": "الجمع والطرح ضمن ٩٩٩٩٩",
-        "s": "رياضيات",
-        "g": 3,
-        "u": 5
-      },
-      "g3_mul": {
-        "n": "حقائق الضرب",
-        "s": "رياضيات",
-        "g": 3,
-        "u": 6
-      },
-      "g3_div": {
-        "n": "القسمة",
-        "s": "رياضيات",
-        "g": 3,
-        "u": 7
-      },
-      "g3_frac": {
-        "n": "الكسور",
-        "s": "رياضيات",
-        "g": 3,
-        "u": 8
-      },
-      "g4_big": {
-        "n": "الأعداد الكبيرة",
-        "s": "رياضيات",
-        "g": 4,
-        "u": 0
-      },
-      "g4_addsub": {
-        "n": "الجمع والطرح ضمن الملايين",
-        "s": "رياضيات",
-        "g": 4,
-        "u": 1
-      },
-      "g4_muldiv": {
-        "n": "الضرب والقسمة",
-        "s": "رياضيات",
-        "g": 4,
-        "u": 2
-      },
-      "g4_frac": {
-        "n": "الكسور المتكافئة",
-        "s": "رياضيات",
-        "g": 4,
-        "u": 3
-      },
-      "g4_geo": {
-        "n": "المحيط والمساحة",
-        "s": "رياضيات",
-        "g": 4,
-        "u": 4
-      },
-      "g4_data": {
-        "n": "البيانات",
-        "s": "رياضيات",
-        "g": 4,
-        "u": 5
-      },
-      "g4_nt": {
-        "n": "العوامل والمضاعفات",
-        "s": "رياضيات",
-        "g": 4,
-        "u": 6
-      },
-      "g4_dec": {
-        "n": "الكسور العشرية",
-        "s": "رياضيات",
-        "g": 4,
-        "u": 7
-      },
-      "g4_prob": {
-        "n": "الاحتمال",
-        "s": "رياضيات",
-        "g": 4,
-        "u": 8
-      }
-    }
-  };
+  const RULES = {"version":3,"ledger":"bustan_village_v1","log":"bustan_village_log_v1","earn":{"lesson":30,"unitReview":20,"review":15,"practice":{"first":10,"later":5,"daily":150,"step":5}},"mastery":{"g3":80,"legacy":70,"core":70,"sec":70,"ui7m":80,"ui7e":80},"decay":{"dust":3,"cracked":7,"ruin":21},"cost":[30,60,90],"unlock":[0.01,0.5,1],"maxOps":400,"maxLog":2000,"res":{"math":"stone","science":"water","life":"water","arabic":"olive","english":"stamp"},"buildings":{"taboon":{},"shop":{},"post_office":{"market":true},"school":{},"observatory":{},"library":{},"olive_press":{},"well":{},"canal":{},"guesthouse":{"start":1,"total":[0,10,25]}},"layouts":{"village":{"taboon":["math",0],"shop":["math",1],"olive_press":["math",2],"school":["math",3],"canal":["math",4],"well":["science",0],"observatory":["science",1],"library":["arabic",0],"post_office":["english",0],"guesthouse":null},"hakoura":{"olive_press":["math",0],"taboon":["math",1],"canal":["life",0],"guesthouse":null}},"grades":{"1":{"stage":"hakoura","subjects":{"math":{"code":"g1-math","groups":2,"key":"bustan_g1_math_v1","family":"early","units":[{"title":"الأعداد من ١ إلى ٩، مقارنة الأعداد من ١ إلى ٩، الجمع ضمن العدد ٩، الطرح ضمن العدد ٩، الأعداد من ١٠ إلى ٢٠، الهندسة والقياس","lessons":["m-1-1","m-1-2","m-1-3","m-review-1","m-book-review-1-1","m-book-review-1-2","m-2-1","m-2-signs","m-2-3","m-2-2","m-2-ordinal","m-2-ordinal-nine","m-review-2","m-book-review-2-1","m-book-review-2-2","m-3-1","m-3-3","m-3-parts-small","m-3-parts-large","m-3-2","m-review-3","m-book-review-3-1","m-book-review-3-2","m-4-1","m-4-zero-column","m-4-2","m-review-4","m-book-review-4-1","m-book-review-4-2","m-5-1","m-5-line","m-5-ten-parts","m-5-2","m-5-3","m-review-5","m-book-review-5-1","m-book-review-5-2","m-6-1","m-6-2","m-6-week","m-6-whole-hours","m-review-6","m-book-review-6-1","m-book-review-6-2"],"reviews":[]},{"title":"مقارنة الأعداد من ١٠ إلى ٢٠، الجمع ضمن ١٨، الطرح ضمن ١٨، الأعداد من ٢١ إلى ٩٩، الهندسة","lessons":["m-7-1","m-7-2","m-review-7","m-book-review-7-1","m-book-review-7-2","m-8-1","m-8-2","m-8-doubles","m-8-ten-transfer","m-review-8","m-book-review-8-1","m-book-review-8-2","m-9-1","m-9-2","m-9-subtract-from-ten","m-9-check-with-addition","m-review-9","m-book-review-9-1","m-book-review-9-2","m-9-cross-ten","m-10-1","m-10-reading","m-10-read-words","m-10-2","m-review-10","m-book-review-10-1","m-book-review-10-2","m-11-lines","m-11-1","m-11-solids","m-11-patterns","m-11-2","m-review-11","m-book-review-11-1","m-book-review-11-2"],"reviews":[]}],"alias":{}},"life":{"code":"g1-life","groups":1,"key":"bustan_g1_life_v1","family":"early","units":[{"title":"أنا طفل، أنا مواطن، بيئتي جميلة، الغطاء النباتي في وطني، الحيوانات متنوّعة، الفصول في وطني","lessons":["l-1-1","l-1-2","l-book-rights","l-1-3","l-book-relatives","l-book-tools","l-2-1","l-book-school-places","l-2-2","l-book-crossing","l-2-3","l-book-flag-capital","l-3-1","l-book-living","l-book-landscapes","l-book-matter","l-3-2","l-book-air","l-3-water-well","l-3-3","l-4-1","l-book-plant-groups","l-book-wild-crops","l-book-national-plant","l-4-zaatar","l-4-2","l-book-plant-products","l-4-3","l-book-garden-tools","l-5-1","l-book-covering","l-book-movement","l-book-legs","l-5-2","l-book-benefits","l-5-3","l-book-homes","l-6-1","l-book-months","l-6-2","l-book-summer","l-6-3"],"reviews":[]}],"alias":{"l-1-1":["l-1-touch-taste","l-book-taste-texture"],"l-3-3":["l-book-soil"],"l-6-2":["l-book-weather"],"l-6-3":["l-book-autumn-harvest"]}}}},"2":{"stage":"hakoura","subjects":{"math":{"code":"g2-math","groups":2,"key":"bustan_g2_math_v1","family":"early","units":[{"title":"الأعداد ضمن ٩٩، الجمع والطرح ضمن ٩٩، الأعداد ضمن ٩٩٩، الهندسة والقياس (١)، البيانات (١)، جمع الأعداد وطرحها ضمن ٩٩٩","lessons":["m2-1-1","m2-1-2","m2-1-3","m2-1-4","m2-review-1","m2-book-review-1-1","m2-2-1","m2-2-number-line","m2-2-three-addends","m2-2-2","m2-review-2","m2-book-review-2-1","m2-3-1","m2-3-hundreds","m2-3-2","m2-3-total-tens","m2-3-3","m2-3-4","m2-3-neighbors","m2-3-parity-sums","m2-review-3","m2-book-review-3-1","m2-book-review-3-2","m2-4-lines","m2-4-1","m2-4-2","m2-4-circle-center","m2-review-4","m2-book-review-4-1","m2-book-review-4-2","m2-5-classify","m2-5-1","m2-5-build-table","m2-review-5","m2-book-review-5-1","m2-6-1","m2-6-2","m2-6-carry-hundreds","m2-6-3","m2-6-4","m2-6-borrow-hundreds","m2-6-5","m2-6-grouping","m2-review-6","m2-book-review-6-1","m2-book-review-6-2"],"reviews":[]},{"title":"الضرب، القسمة، الكسور، الهندسة والقياس (٢)، البيانات (٢)","lessons":["m2-7-1","m2-7-2","m2-7-elements","m2-7-times-2","m2-7-times-complete-2","m2-7-times-3","m2-7-times-complete-3","m2-7-times-4","m2-7-times-complete-4","m2-7-times-5","m2-7-times-complete-5","m2-7-times-10","m2-7-times-complete-10","m2-7-times-ten-more","m2-review-7","m2-book-review-7-1","m2-book-review-7-2","m2-8-1","m2-8-elements","m2-8-repeated-subtraction","m2-8-2","m2-8-3","m2-review-8","m2-book-review-8-1","m2-9-1","m2-9-fraction-sets","m2-9-2","m2-9-fifth-eighth-sets","m2-9-compare","m2-review-9","m2-book-review-9-1","m2-10-1","m2-10-2","m2-10-minutes","m2-10-digital-day","m2-10-3","m2-10-cylinder","m2-10-cube-net","m2-review-10","m2-book-review-10-1","m2-11-1","m2-11-record","m2-11-2","m2-review-11","m2-book-review-11-1"],"reviews":[]}],"alias":{}},"life":{"code":"g2-life","groups":1,"key":"bustan_g2_life_v1","family":"early","units":[{"title":"أَكْتَشِفُ وَطَنِي، مَوَاسِمُ الْخَيْرِ فِي وَطَنِي، قَطْرَةُ مَاءٍ، نَبَاتَاتٌ وَمَزْرُوعَاتٌ، حَيَوَانَاتٌ فِي بِلَادِي، سَمَاءُ بِلَادِي","lessons":["l2-1-1","l2-1-map","l2-book-landforms","l2-book-cities","l2-1-2","l2-book-push-pull","l2-book-magnet","l2-1-3","l2-book-heritage","l2-2-1","l2-book-crops-cities","l2-2-2","l2-2-oil-order","l2-book-olive-products","l2-2-3","l2-book-bread-order","l2-2-4","l2-book-care-words","l2-3-1","l2-3-states","l2-book-water-properties","l2-book-water-change","l2-3-2","l2-3-3","l2-book-bodies","l2-book-named-water","l2-book-groundwater","l2-4-1","l2-book-edible-parts","l2-4-2","l2-book-plant-cycle","l2-book-irrigation","l2-4-3","l2-book-perennial","l2-book-leaves","l2-5-1","l2-book-young","l2-book-animal-food","l2-5-2","l2-book-butterfly-cycle","l2-5-3","l2-book-groups","l2-6-1","l2-book-day-times","l2-book-shadows","l2-6-2","l2-book-lunar-months","l2-book-moon-faces","l2-6-3","l2-book-compass"],"reviews":[]}],"alias":{}}}},"3":{"stage":"village","subjects":{"math":{"code":"g3-math","groups":5,"key":"bustan_g3_math_v1","family":"g3","units":[{"title":"الأعداد ضمن ٩٩٩٩، جمع الأعداد ضمن ٩٩٩٩ وطرحها، الأعداد ضمن ٩٩٩٩٩","lessons":["m1","m2","m3","m4","m5","m6","m7","m8","m9","m10","m11"],"reviews":["mr1","mr2","mr3"]},{"title":"الهندسة والقياس","lessons":["m12","m13","m14","m15","m37","m38","m39","m40","m41","m42"],"reviews":["mr4","mr10"]},{"title":"البيانات، جمع الأعداد ضمن ٩٩٩٩٩ وطرحها","lessons":["m16","m17","m18","m19","m20"],"reviews":["mr5","mr6"]},{"title":"حقائق الضرب","lessons":["m21","m22","m23","m24","m25","m26","m27","m28","m29","m30"],"reviews":["mr7"]},{"title":"القسمة، الكسور","lessons":["m31","m32","m33","m34","m35","m36"],"reviews":["mr8","mr9"]}],"alias":{}},"science":{"code":"g3-science","groups":2,"key":"bustan_g3_science_v1","family":"g3","units":[{"title":"النباتات، الأرض وثرواتها، التكيّف في الكائنات الحيّة","lessons":["s1","s2","s3","s4","s5","s6","s7","s8","s9","s10","s11","s12","s13","s14"],"reviews":[]},{"title":"المادّة والحرارة","lessons":["s15","s16","s17","s18"],"reviews":[]}],"alias":{}},"arabic":{"code":"g3-arabic","groups":1,"key":"bustan_g3_arabic_v1","family":"g3","units":[{"title":"الدرس الأوّل: ذهب الأرض، الدرس الثاني: الأرنب والسلحفاة، الدرس الثالث: الفأرة والثعبان، الدرس الرابع: قريتنا نظيفة، الدرس الخامس: دينا والقمر، الدرس السادس: العصفورة تبني عشّها، الدرس السابع: مكتبتي صديقتي، الدرس الثامن: حذاء الحكيم، الدرس التاسع: الخبّاز، الدرس العاشر: عاقبة الطمع، الدرس الحادي عشر: عروس البحر، الدرس الثاني عشر: الذئب ومالك الحزين، الدرس الثالث عشر: المهر الصغير، الدرس الرابع عشر: براء لا يعرف اليأس، الدرس الخامس عشر: من نوادر جحا، الدرس السادس عشر: حيفا والنورس، الدرس السابع عشر: يوم الشجرة، الدرس الثامن عشر: الراعي والذئب، الدرس التاسع عشر: أحبّ أن أكون، الدرس العشرون: من أخلاقنا، الدرس الحادي والعشرون: في ميناء غزّة، الدرس الثاني والعشرون: الغراب والثعلب، الدرس الثالث والعشرون: المبدعة الصغيرة، الدرس الرابع والعشرون: ذكاء القاضي إياس، الدرس الخامس والعشرون: في حديقة الحيوان، الدرس السادس والعشرون: قمح بلادي، الدرس السابع والعشرون: طبيب الأسد، الدرس الثامن والعشرون: زيارة إلى مدينة العنب، الدرس التاسع والعشرون: الصديق وقت الضيق، الدرس الثلاثون: أوّل فدائيّ في الإسلام","lessons":["a1r","a1v","a1s","a2r","a2v","a2s","a3r","a3v","a3s","a4r","a4v","a4s","a5r","a5v","a5s","a6r","a6v","a6s","a7r","a7v","a7s","a8r","a8v","a8s","a9r","a9v","a9s","a10r","a10v","a10s","a11r","a11v","a11s","a12r","a12v","a12s","a13r","a13v","a13s","a14r","a14v","a14s","a15r","a15v","a15s","a16r","a16v","a16s","a17r","a17v","a17s","a18r","a18v","a18s","a19r","a19v","a19s","a20r","a20v","a20s","a21r","a21v","a21s","a22r","a22v","a22s","a23r","a23v","a23s","a24r","a24v","a24s","a25r","a25v","a25s","a26r","a26v","a26s","a27r","a27v","a27s","a28r","a28v","a28s","a29r","a29v","a29s","a30r","a30v","a30s"],"reviews":[]}],"alias":{}},"english":{"code":"g3-english","groups":1,"key":"bustan_g3_english_v1","family":"g3","units":[{"title":"Unit 1 — All about me (كلّ شيء عنّي)، Unit 2 — He's a doctor (إنّه طبيب)، Unit 3 — At the market (في السوق)، Unit 4 — At the zoo (في حديقة الحيوان)، Unit 5 — Revision (مراجعة الوحدات 1–4)، Unit 6 — I don't feel well (لا أشعر أنّي بخير)، Unit 7 — My day (يومي)، Unit 8 — It's sunny (الجوّ مشمس)، Unit 9 — Revision (مراجعة الوحدات 1–8)، Unit 10 — What's the time? (كم الساعة؟)، Unit 11 — At the playground (في ساحة اللعب)، Unit 12 — Open Day (اليوم المفتوح)، Unit 13 — I'm wearing a scarf (أرتدي وشاحًا)، Unit 14 — Revision (مراجعة الوحدات 10–13)، Unit 15 — They're jumping! (إنّهم يقفزون!)، Unit 16 — I'm Palestinian (أنا فلسطينيّ)، Unit 17 — My favourite … (المفضّل لديّ)، Unit 18 — Revision (مراجعة الوحدات 15–17)","lessons":["e1w","e1l","e2w","e2l","e3w","e3l","e4w","e4l","e5","e6w","e6l","e7w","e7l","e8w","e8l","e9","e10w","e10l","e11w","e11l","e12w","e12l","e13w","e13l","e14","e15w","e15l","e16w","e16l","e17w","e17l","e18"],"reviews":[]}],"alias":{}}}},"4":{"stage":"village","subjects":{"math":{"code":"g4-math","groups":5,"key":"bustan_g4_math_v1","family":"core","units":[{"title":"الأعداد الكبيرة، جمع الأعداد وطرحها ضمن الملايين، الضرب والقسمة (١)","lessons":["U1L1","U1L2","U1L3","U1L4","U2L1","U2L2","U2L3","U2L4","U2L5","U3L1","U3L2","U3L3","U3L4"],"reviews":[]},{"title":"الكسور العادية والأعداد الكسرية، الهندسة والقياس (١)","lessons":["U4L1","U4L2","U4L3","U4L4","U4L5","U5L1","U5L2","U5L3"],"reviews":[]},{"title":"البيانات، نظرية الأعداد، الضرب والقسمة (٢)","lessons":["U6L1","U6L2","U7L1","U7L2","U7L3","U7L4","U7L5","U7L6","U8L1","U8L2","U8L3","U8L4","U8L5"],"reviews":[]},{"title":"الكسور العشرية والأعداد العشرية","lessons":["U9L1","U9L2","U9L3","U9L4","U9L5","U9L6","U9L7","U9L8"],"reviews":[]},{"title":"الهندسة والقياس (٢)، الاحتمال","lessons":["U10L1","U10L2","U10L3","U10L4","U10L5","U10L6","U10L7","U11L1","U11L2","U11L3"],"reviews":[]}],"alias":{}},"science":{"code":"g4-science","groups":2,"key":"bustan_g4_science_v1","family":"core","units":[{"title":"أجهزة جسم الإنسان، الكهرباء والمغناطيسية، تصنيف الكائنات الحية","lessons":["U1L1","U1L2","U1L3","U1L4","U1L5","U1L6","U1L7","U2L1","U2L2","U2L3","U2L4","U3L1","U3L2","U3L3","U3L4"],"reviews":[]},{"title":"الحالة الجوية والمجموعة الشمسية، التنوّع الحيوي والبيئة، الضوء والصوت","lessons":["U4L1","U4L2","U4L3","U5L1","U5L2","U5L3","U5L4","U5L5","U6L1","U6L2","U6L3","U6L4","U6L5","U6L6"],"reviews":[]}],"alias":{}},"arabic":{"code":"g4-arabic","groups":1,"key":"bustan_g4_arabic_v1","family":"core","units":[{"title":"الدّروس ١–٣: الفضل لمعلّمتي، السّمكة والحرّيّة، يا رمز العطاء والصّمود، الدّروس ٤–٦: زهرة الحنّون، جولة في أسواق القدس، دمية حسنة، الدّروس ٧–٩: إرادتي سرّ نجاحي، الإطفائيّ الشّجاع، قطرة ماء تروي قصّتها، الدّروس ١٠–١٢: الجندب والنّملة، رسائل بلا ساعٍ، وطني أغلى، الدّروس ١٣–١٥: أحلام اليقظة، النّفع طبعي، ما أجمل السّماء!، الدروس 1–3، الدروس 4–6، الدروس 7–9، الدروس 10–12، الدروس 13–15","lessons":["U1L1","U1L2","U1L3","U2L1","U2L2","U2L3","U3L1","U3L2","U3L3","U4L1","U4L2","U4L3","U5L1","U5L2","U5L3","U6L1","U6L2","U6L3","U7L1","U7L2","U7L3","U8L1","U8L2","U8L3","U9L1","U9L2","U9L3","U10L1","U10L2","U10L3"],"reviews":[]}],"alias":{}},"english":{"code":"g4-english","groups":1,"key":"bustan_g4_english_v1","family":"core","units":[{"title":"Unit 1: A new friend، Unit 2: Our house، Unit 3: Lost!، Unit 4: Shopping list، Unit 5: Revision، Unit 6: On Sundays I …، Unit 7: At the restaurant، Unit 8: My favourite season، Unit 9: Revision، Unit 10: Visiting Palestine، Unit 11: Let's make a cake، Unit 12: It's 7:30، Unit 13: Good habits، Unit 14: Revision، Unit 15: I can do it!، Unit 16: In my street، Unit 17: On the farm، Unit 18: Revision","lessons":["U1L1","U1L2","U2L1","U2L2","U3L1","U3L2","U4L1","U4L2","U5L1","U6L1","U6L2","U7L1","U7L2","U8L1","U8L2","U9L1","U10L1","U11L1","U12L1","U13L1","U14L1","U15L1","U16L1","U17L1","U18L1"],"reviews":[]}],"alias":{}}}},"5":{"stage":"village","subjects":{"math":{"code":"g5-math","groups":5,"key":"bustan_g5_math_v1","family":"core","units":[{"title":"نظرية الأعداد، ضرب الكسور العادية وقسمتها","lessons":["U1L1","U1L2","U1L3","U1L4","U1L5","U2L1","U2L2","U2L3","U2L4","U2L5"],"reviews":[]},{"title":"ضرب الكسور العشرية وقسمتها، الهندسة","lessons":["U3L1","U3L2","U3L3","U3L4","U4L1","U4L2","U4L3","U4L4","U4L5","U4L6"],"reviews":[]},{"title":"الإحصاء، ضرب الأعداد الكسرية وقسمتها","lessons":["U5L1","U5L2","U5L3","U5L4","U6L1","U6L2","U6L3","U6L4","U6L5","U6L6","U6L7"],"reviews":[]},{"title":"ضرب الأعداد العشرية وقسمتها، الهندسة والقياس","lessons":["U7L1","U7L2","U7L3","U7L4","U7L5","U7L6","U7L7","U8L1","U8L2","U8L3","U8L4","U8L5","U8L6"],"reviews":[]},{"title":"الاحتمالات","lessons":["U9L1","U9L2","U9L3","U9L4"],"reviews":[]}],"alias":{}},"science":{"code":"g5-science","groups":2,"key":"bustan_g5_science_v1","family":"core","units":[{"title":"الخلية، خصائص المادة، الطاقة في حياتنا، أجهزة جسم الإنسان والجلد","lessons":["U1L1","U1L2","U2L1","U2L2","U2L3","U3L1","U3L2","U3L3","U4L1","U4L2","U4L3"],"reviews":[]},{"title":"الكهرباء السكونية، الثروات في فلسطين","lessons":["U5L1","U5L2","U5L3","U6L1","U6L2","U6L3"],"reviews":[]}],"alias":{}},"arabic":{"code":"g5-arabic","groups":1,"key":"bustan_g5_arabic_v1","family":"core","units":[{"title":"عظمة الخالق، أبطال، السفينة، الطفولة، قريتي، الندم، الصحة، الجمال، الذكرى، التقنية، الوحدة الأولى، الوحدة الثانية، الوحدة الثالثة، الوحدة الرابعة، الوحدة الخامسة، الوحدة السادسة، الوحدة السابعة، الوحدة الثامنة، الوحدة التاسعة، الوحدة العاشرة","lessons":["U1L1","U1L2","U1L3","U2L1","U2L2","U2L3","U3L1","U3L2","U4L1","U4L2","U4L3","U5L1","U5L2","U5L3","U6L1","U6L2","U7L1","U7L2","U7L3","U8L1","U8L2","U9L1","U9L2","U10L1","U10L2","U11L1","U11L2","U12L1","U12L2","U12L3","U13L1","U13L2","U14L1","U14L2","U14L3","U15L1","U15L2","U15L3","U16L1","U16L2","U17L1","U17L2","U17L3","U18L1","U18L2","U19L1","U19L2","U20L1","U20L2","U20L3"],"reviews":[]}],"alias":{}},"english":{"code":"g5-english","groups":1,"key":"bustan_g5_english_v1","family":"core","units":[{"title":"Unit 1: New friends، Unit 2: Our country، Unit 3: Mini-Olympics، Unit 4: Holidays in Palestine، Unit 5: Revision، Unit 6: Basketball، Unit 7: Things around us، Unit 8: What I like doing and why، Unit 9: Revision، Unit 10: Ben and Amy's holiday، Unit 11: The wolf's shoes، Unit 12: Omar and Rania's visit to Qalqilya، Unit 13: Ben's blog، Unit 14: Revision — The princess and the three friends، Unit 15: The 'Best of Palestine' tour، Unit 16: Can I use it?، Unit 17: What will happen?، Unit 18: Revision — A rescue","lessons":["U1L1","U1L2","U2L1","U2L2","U3L1","U3L2","U4L1","U4L2","U5L1","U6L1","U6L2","U7L1","U7L2","U8L1","U8L2","U9L1","U10L1","U11L1","U12L1","U13L1","U14L1","U15L1","U16L1","U17L1","U18L1"],"reviews":[]}],"alias":{}}}},"6":{"stage":"village","subjects":{"math":{"code":"g6-math","groups":5,"key":"bustan_g6_math_v1","family":"ui7m","units":[{"title":"الأسس والجذور، الهندسة والقياس (1)","lessons":["S1-1-1","S1-1-2","S1-1-3","S1-1-4","S1-1-5","S1-2-1","S1-2-2","S1-2-3","S1-2-4","S1-2-5","S1-2-6","S1-2-7"],"reviews":[]},{"title":"الجبر","lessons":["S1-3-1","S1-3-2","S1-3-3","S1-3-4"],"reviews":[]},{"title":"الإحصاء، النسبة","lessons":["S1-4-1","S1-4-2","S1-4-3","S1-4-4","S2-5-1","S2-5-2","S2-5-3","S2-5-4"],"reviews":[]},{"title":"النسبة المئوية، الهندسة (2)","lessons":["S2-6-1","S2-6-2","S2-6-3","S2-7-1","S2-7-2","S2-7-3","S2-7-4","S2-7-5","S2-7-6","S2-7-7"],"reviews":[]},{"title":"الاحتمالات","lessons":["S2-8-1","S2-8-2","S2-8-3"],"reviews":[]}],"alias":{}},"science":{"code":"g6-science","groups":2,"key":"bustan_g6_science_v1","family":"core","units":[{"title":"الكائِناتُ الحَيَّةُ الدَّقيقَةُ، تَرْكيبُ المادَّةِ وَخَصائِصُها، الحَرَكَةُ وَالقُوَّةُ، أجْهِزَةُ جِسْمِ الإِنْسانِ","lessons":["U1L1","U1L2","U1L3","U2L1","U2L2","U2L3","U3L1","U3L2","U3L3","U4L1","U4L2","U4L3","U4L4","U4L5"],"reviews":[]},{"title":"الكَهْرَباءُ المُتَحَرِّكَةُ وَالتَّمَغْنُطُ، العَمَلِيّاتُ الحَيَوِيَّةُ في النَّباتاتِ، جيولوجيا وَعُلومُ الأرْضِ","lessons":["U5L1","U5L2","U5L3","U5L4","U6L1","U6L2","U7L1","U7L2","U7L3"],"reviews":[]}],"alias":{}},"arabic":{"code":"g6-arabic","groups":1,"key":"bustan_g6_arabic_v1","family":"sec","units":[{"title":"حَديثُ ضَيْفِ إِبْراهيمَ، شارِعٌ في غَزَّةَ، مَدينَةٌ مِنْ بِلادي فِلَسْطينَ (النّاصِرَةُ)، الإِحْسانُ يَصْنَعُ الإِنْسانَ، التَّلَوُّثُ الصَّوْتِيُّ، سَنابِلُ الحِكْمَةِ، حُبُّ الوَطَنِ، خُلُقُ الاعْتِذارِ، الفَتى النَّبيهُ، مِنْ لآلِئِ العَرَبِيَّةِ، فَضائِلُ بَيْتِ المَقْدِسِ، أطْفالُنا أكْبادُنا، بَيْتُنا في الذّاكِرَةِ، قُوَّةُ الإِيمانِ، أُمومَةٌ وَإِمامٌ، النَّباتاتُ العِطْرِيَّةُ في فِلَسْطينَ، حادِثٌ عَلى الطَّريقِ، مَدينَةُ القَيْرَوانِ رابِعَةُ الثَّلاثِ، البَخيلُ، طَرائِفُ عَرَبِيَّةٌ","lessons":["P1U1:read","P1U1:poem","P1U1:grammar","P1U1:imla","P1U1:khatt","P1U1:taabir","P1U2:read","P1U2:grammar","P1U2:imla","P1U2:khatt","P1U2:taabir","P1U3:read","P1U3:poem","P1U3:grammar","P1U3:imla","P1U3:khatt","P1U3:taabir","P1U4:read","P1U4:poem","P1U4:grammar","P1U4:imla","P1U4:khatt","P1U4:taabir","P1U5:read","P1U5:grammar","P1U5:imla","P1U5:khatt","P1U5:taabir","P1U6:read","P1U6:poem","P1U6:grammar","P1U6:imla","P1U6:khatt","P1U6:taabir","P1U7:read","P1U7:poem","P1U7:grammar","P1U7:imla","P1U7:khatt","P1U7:taabir","P1U8:read","P1U8:grammar","P1U8:imla","P1U8:khatt","P1U8:taabir","P1U9:read","P1U9:grammar","P1U9:imla","P1U9:khatt","P1U9:taabir","P1U10:read","P1U10:poem","P1U10:grammar","P1U10:imla","P1U10:khatt","P1U10:taabir","P2U1:read","P2U1:grammar","P2U1:imla","P2U1:khatt","P2U1:taabir","P2U2:read","P2U2:poem","P2U2:grammar","P2U2:imla","P2U2:khatt","P2U2:taabir","P2U3:read","P2U3:poem","P2U3:grammar","P2U3:imla","P2U3:khatt","P2U3:taabir","P2U4:read","P2U4:grammar","P2U4:imla","P2U4:khatt","P2U4:taabir","P2U5:read","P2U5:poem","P2U5:grammar","P2U5:imla","P2U5:khatt","P2U5:taabir","P2U6:read","P2U6:poem","P2U6:grammar","P2U6:imla","P2U6:khatt","P2U6:taabir","P2U7:read","P2U7:grammar","P2U7:imla","P2U7:khatt","P2U7:taabir","P2U8:read","P2U8:poem","P2U8:grammar","P2U8:imla","P2U8:khatt","P2U8:taabir","P2U9:read","P2U9:poem","P2U9:grammar","P2U9:imla","P2U9:khatt","P2U9:taabir","P2U10:read","P2U10:grammar","P2U10:imla","P2U10:khatt","P2U10:taabir"],"reviews":[]}],"alias":{}},"english":{"code":"g6-english","groups":1,"key":"bustan_g6_english_v1","family":"ui7e","units":[{"title":"Unit 1، Unit 2، Unit 3، Unit 4، Revision، Unit 6، Unit 7، Unit 8، Unit 10، Unit 11، Unit 12، Unit 13، Unit 15، Unit 16، Unit 17","lessons":["U1","U2","U3","U4","U5","U9","U14","U18","U6","U7","U8","U10","U11","U12","U13","U15","U16","U17"],"reviews":[]}],"alias":{}}}},"7":{"stage":"village","subjects":{"math":{"code":"g7-math","groups":5,"key":"bustan_g7_math_v1","family":"core","units":[{"title":"الأعداد الصحيحة، الهندسة والقياس","lessons":["U1L1","U1L2","U1L3","U1L4","U1L5","U1L6","U2L1","U2L2","U2L3","U2L4","U2L5","U2L6"],"reviews":[]},{"title":"التناسب، الإحصاء","lessons":["U3L1","U3L2","U3L3","U3L4","U4L1","U4L2","U4L3"],"reviews":[]},{"title":"المجموعات","lessons":["U5L1","U5L2","U5L3","U5L4","U5L5","U5L6","U5L7"],"reviews":[]},{"title":"الجبر، الهندسة والقياس","lessons":["U6L1","U6L2","U6L3","U6L4","U6L5","U7L1","U7L2","U7L3","U7L4","U7L5","U7L6"],"reviews":[]},{"title":"الاحتمالات","lessons":["U8L1","U8L2","U8L3","U8L4"],"reviews":[]}],"alias":{}},"science":{"code":"g7-science","groups":2,"key":"bustan_g7_science_v1","family":"core","units":[{"title":"خصائص الكائنات الحية، الذرة والتفاعل الكيميائي، الحركة وقوانين نيوتن","lessons":["U1L1","U1L2","U1L3","U1L4","U1L5","U1L6","U1L7","U2L1","U2L2","U2L3","U2L4","U3L1","U3L2","U3L3","U3L4","U3L5"],"reviews":[]},{"title":"عناصر الحالة الجوية، الضغط والموائع، المحاليل في حياتنا، أجهزة جسم الإنسان، الحرارة وأثرها على الأجسام","lessons":["U4L1","U4L2","U5L1","U5L2","U5L3","U5L4","U6L1","U6L2","U6L3","U7L1","U7L2","U7L3","U8L1","U8L2"],"reviews":[]}],"alias":{}},"arabic":{"code":"g7-arabic","groups":1,"key":"bustan_g7_arabic_v1","family":"core","units":[{"title":"الوحدة الأولى، الوحدة الثانية، الوحدة الثالثة، الوحدة الرابعة، الوحدة الخامسة، الوحدة السادسة، الوحدة السابعة، الوحدة الثامنة، الوحدة التاسعة، الوحدة العاشرة","lessons":["U1L1","U1L2","U1L3","U2L1","U2L2","U2L3","U3L1","U3L2","U3L3","U4L1","U4L2","U4L3","U5L1","U5L2","U5L3","U6L1","U6L2","U6L3","U7L1","U7L2","U7L3","U8L1","U8L2","U8L3","U9L1","U9L2","U9L3","U10L1","U10L2","U10L3","U11L1","U11L2","U12L1","U12L2","U12L3","U13L1","U13L2","U14L1","U14L2","U14L3","U15L1","U15L2","U16L1","U16L2","U16L3","U17L1","U17L2","U18L1","U18L2","U18L3","U19L1","U19L2","U20L1","U20L2","U20L3"],"reviews":[]}],"alias":{}},"english":{"code":"g7-english","groups":1,"key":"bustan_g7_english_v1","family":"core","units":[{"title":"Unit 1: Oh, hello!، Unit 2: World languages، Unit 3: Animal magic، Unit 4: Keep in touch!، Unit 5: Revision، Unit 6: Goal!، Unit 7: The craft show، Unit 8: The hike، Unit 9: Revision، Unit 10: Technology، Unit 11: Visiting a city، Unit 12: The arts and crafts of Palestine، Unit 13: Table manners، Unit 14: Revision، Unit 15: Embroidery، Unit 16: The talking world، Unit 17: Let's go for a picnic!، Unit 18: Revision","lessons":["U1L1","U1L2","U2L1","U2L2","U3L1","U3L2","U4L1","U4L2","U5L1","U6L1","U6L2","U7L1","U7L2","U8L1","U8L2","U9L1","U10L1","U11L1","U12L1","U13L1","U14L1","U15L1","U16L1","U17L1","U18L1"],"reviews":[]}],"alias":{}}}},"8":{"stage":"village","subjects":{"math":{"code":"g8-math","groups":5,"key":"abboud_math_v1","family":"ui7m","units":[{"title":"الأعداد النسبية وغير النسبية، الجبر","lessons":["S1-1-1","S1-1-2","S1-1-3","S1-1-4","S1-1-5","S1-1-6","S1-1-7","S1-2-1","S1-2-2","S1-2-3","S1-2-4","S1-2-5","S1-2-6"],"reviews":[]},{"title":"الهندسة","lessons":["S1-3-1","S1-3-2","S1-3-3","S1-3-4","S1-3-5"],"reviews":[]},{"title":"الإحصاء، الجبر","lessons":["S1-4-1","S1-4-2","S2-5-1","S2-5-2","S2-5-3","S2-5-4","S2-5-5","S2-5-6"],"reviews":[]},{"title":"الهندسة والقياس","lessons":["S2-6-1","S2-6-2","S2-6-3","S2-6-4","S2-6-5"],"reviews":[]},{"title":"النسب المثلثية، الاحتمالات","lessons":["S2-7-1","S2-7-2","S2-7-3","S2-8-1","S2-8-2","S2-8-3"],"reviews":[]}],"alias":{}},"science":{"code":"g8-science","groups":2,"key":"bustan_g8_science_v1","family":"core","units":[{"title":"الخَلِيَّةُ وَالحَياةُ، الطّاقَةُ الميكانيكِيَّةُ، بِنْيَةُ الذَّرَّةِ، الجَبَهاتُ الهَوائِيَّةُ وَالرَّصْدُ الجَوِّيُّ","lessons":["U1L1","U1L2","U1L3","U1L4","U2L1","U2L2","U2L3","U3L1","U3L2","U3L3","U4L1","U4L2","U4L3"],"reviews":[]},{"title":"حَياتُنا كيمياءُ، الحَرَكَةُ المَوْجِيَّةُ وَالصَّوْتُ، تَنَوُّعُ الكائِناتِ الحَيَّةِ وَتَصْنيفُها، النِّظامُ الشَّمْسِيُّ","lessons":["U5L1","U5L2","U5L3","U6L1","U6L2","U7L1","U7L2","U7L3","U7L4","U8L1","U8L2","U8L3"],"reviews":[]}],"alias":{}},"arabic":{"code":"g8-arabic","groups":1,"key":"bustan_g8_arabic_v1","family":"sec","units":[{"title":"وَفَوْقَ كُلِّ ذي عِلْمٍ عَليمٌ، زَيْتٌ، صِناعَةُ النَّجاحِ وَتَجاوُزُ الفَشَلِ، رِسالَةٌ مِنْ طِفْلَةٍ فِلَسْطينِيَّةٍ إِلى أطْفالِ العالَمِ، الرَّمْلَةُ، لِماذا؟، حِكايَةُ اللَّبُؤَةِ وَالإِسْوارِ وَابْنِ آوى، شَيْءٌ خَطيرٌ سَيَحْدُثُ في هذِهِ القَرْيَةِ، الرَّحْمَةُ بِالأطْفالِ، سِنْدِيانَةٌ مِنْ فِلَسْطينَ، كَرامَةُ الكَرامَةِ، زِراعَةُ الوَرْدِ في غَزَّةَ، قِصَّةُ (ثُمَّ عادَ)، الحَرْبُ الإِلِكْتْرونِيَّةُ، الفَسادُ مِعْوَلٌ يَهْدِمُ المُجْتَمَعَ، مَواقِفُ وَطَرائِفُ","lessons":["P1U1:read","P1U1:grammar","P1U1:balagha","P1U1:imla","P1U1:khatt","P1U1:taabir","P1U2:read","P1U2:poem","P1U2:grammar","P1U2:balagha","P1U2:imla","P1U2:khatt","P1U2:taabir","P1U3:read","P1U3:grammar","P1U3:imla","P1U3:khatt","P1U3:taabir","P1U4:read","P1U4:poem","P1U4:grammar","P1U4:imla","P1U4:khatt","P1U4:taabir","P1U5:read","P1U5:grammar","P1U5:imla","P1U5:khatt","P1U5:taabir","P1U6:read","P1U6:poem","P1U6:grammar","P1U6:balagha","P1U6:imla","P1U6:khatt","P1U6:taabir","P1U7:read","P1U7:poem","P1U7:grammar","P1U7:balagha","P1U7:imla","P1U7:khatt","P1U7:taabir","P1U8:read","P1U8:grammar","P1U8:imla","P1U8:khatt","P1U8:taabir","P2U1:read","P2U1:poem","P2U1:grammar","P2U1:balagha","P2U1:imla","P2U1:khatt","P2U1:taabir","P2U2:read","P2U2:grammar","P2U2:balagha","P2U2:imla","P2U2:khatt","P2U2:taabir","P2U3:read","P2U3:poem","P2U3:grammar","P2U3:balagha","P2U3:imla","P2U3:khatt","P2U3:taabir","P2U4:read","P2U4:grammar","P2U4:balagha","P2U4:imla","P2U4:khatt","P2U4:taabir","P2U5:read","P2U5:poem","P2U5:grammar","P2U5:balagha","P2U5:imla","P2U5:khatt","P2U5:taabir","P2U6:read","P2U6:poem","P2U6:grammar","P2U6:imla","P2U6:khatt","P2U6:taabir","P2U7:read","P2U7:poem","P2U7:grammar","P2U7:balagha","P2U7:imla","P2U7:khatt","P2U7:taabir","P2U8:read","P2U8:grammar","P2U8:imla","P2U8:khatt","P2U8:taabir"],"reviews":[]}],"alias":{}},"english":{"code":"g8-english","groups":1,"key":"bustan_g8_english_v1","family":"ui7e","units":[{"title":"Unit 1، Unit 2، Unit 3، Unit 4، Unit 5، Unit 6، Revision، Unit 8، Unit 9، Unit 10، Unit 11، Unit 12، Unit 13","lessons":["U1","U2","U3","U4","U5","U6","U7","U14","U8","U9","U10","U11","U12","U13"],"reviews":[]}],"alias":{}}}}},"skills":{"g1_count":{"n":"العدّ","s":"رياضيات","subj":"math","g":1,"u":0},"g1_add9":{"n":"الجمع ضمن ٩","s":"رياضيات","subj":"math","g":1,"u":0},"g1_cmp":{"n":"مقارنة الأعداد","s":"رياضيات","subj":"math","g":1,"u":1},"g1_add18":{"n":"الجمع ضمن ١٨","s":"رياضيات","subj":"math","g":1,"u":1},"g1_sub18":{"n":"الطرح ضمن ١٨","s":"رياضيات","subj":"math","g":1,"u":1},"g2_pv":{"n":"الأعداد ضمن ٩٩٩","s":"رياضيات","subj":"math","g":2,"u":0},"g2_add99":{"n":"الجمع والطرح ضمن ٩٩","s":"رياضيات","subj":"math","g":2,"u":0},"g2_mul":{"n":"الضرب","s":"رياضيات","subj":"math","g":2,"u":1},"g2_div":{"n":"القسمة","s":"رياضيات","subj":"math","g":2,"u":1},"g2_frac":{"n":"الكسور","s":"رياضيات","subj":"math","g":2,"u":1},"g3_pv4":{"n":"القيمة المنزلية حتى ٩٩٩٩","s":"رياضيات","subj":"math","g":3,"u":0},"g3_addsub4":{"n":"الجمع والطرح ضمن ٩٩٩٩","s":"رياضيات","subj":"math","g":3,"u":0},"g3_pv5":{"n":"الأعداد حتى ٩٩٩٩٩","s":"رياضيات","subj":"math","g":3,"u":0},"g3_geo":{"n":"المحيط والمساحة والوقت","s":"رياضيات","subj":"math","g":3,"u":1},"g3_data":{"n":"قراءة الجداول","s":"رياضيات","subj":"math","g":3,"u":2},"g3_addsub5":{"n":"الجمع والطرح ضمن ٩٩٩٩٩","s":"رياضيات","subj":"math","g":3,"u":2},"g3_mul":{"n":"حقائق الضرب","s":"رياضيات","subj":"math","g":3,"u":3},"g3_div":{"n":"القسمة","s":"رياضيات","subj":"math","g":3,"u":4},"g3_frac":{"n":"الكسور","s":"رياضيات","subj":"math","g":3,"u":4},"g4_big":{"n":"الأعداد الكبيرة","s":"رياضيات","subj":"math","g":4,"u":0},"g4_addsub":{"n":"الجمع والطرح ضمن الملايين","s":"رياضيات","subj":"math","g":4,"u":0},"g4_muldiv":{"n":"الضرب والقسمة","s":"رياضيات","subj":"math","g":4,"u":0},"g4_frac":{"n":"الكسور المتكافئة","s":"رياضيات","subj":"math","g":4,"u":1},"g4_geo":{"n":"المحيط والمساحة","s":"رياضيات","subj":"math","g":4,"u":1},"g4_data":{"n":"البيانات","s":"رياضيات","subj":"math","g":4,"u":2},"g4_nt":{"n":"العوامل والمضاعفات","s":"رياضيات","subj":"math","g":4,"u":2},"g4_dec":{"n":"الكسور العشرية","s":"رياضيات","subj":"math","g":4,"u":3},"g4_prob":{"n":"الاحتمال","s":"رياضيات","subj":"math","g":4,"u":4},"g5_nt":{"n":"القاسم والمضاعف المشترك","s":"رياضيات","subj":"math","g":5,"u":0},"g5_frmul":{"n":"ضرب الكسور","s":"رياضيات","subj":"math","g":5,"u":0},"g5_decmul":{"n":"ضرب الكسور العشرية","s":"رياضيات","subj":"math","g":5,"u":1},"g5_angle":{"n":"زوايا المثلث","s":"رياضيات","subj":"math","g":5,"u":1},"g5_mean":{"n":"الوسط الحسابي","s":"رياضيات","subj":"math","g":5,"u":2},"g5_vol":{"n":"الحجم","s":"رياضيات","subj":"math","g":5,"u":3},"g5_prob":{"n":"الاحتمالات","s":"رياضيات","subj":"math","g":5,"u":4},"g6_pow":{"n":"الأسس","s":"رياضيات","subj":"math","g":6,"u":0},"g6_root":{"n":"الجذور","s":"رياضيات","subj":"math","g":6,"u":0},"g6_eq":{"n":"المعادلات","s":"رياضيات","subj":"math","g":6,"u":1},"g6_ratio":{"n":"النسبة","s":"رياضيات","subj":"math","g":6,"u":2},"g6_pct":{"n":"النسبة المئوية","s":"رياضيات","subj":"math","g":6,"u":3},"g7_int":{"n":"الأعداد الصحيحة","s":"رياضيات","subj":"math","g":7,"u":0},"g7_prop":{"n":"التناسب","s":"رياضيات","subj":"math","g":7,"u":1},"g7_median":{"n":"الوسيط","s":"رياضيات","subj":"math","g":7,"u":1},"g7_sets":{"n":"المجموعات","s":"رياضيات","subj":"math","g":7,"u":2},"g7_eq":{"n":"الجبر","s":"رياضيات","subj":"math","g":7,"u":3},"g8_sqrt":{"n":"الأعداد النسبية","s":"رياضيات","subj":"math","g":8,"u":0},"g8_expand":{"n":"الجبر: المقادير","s":"رياضيات","subj":"math","g":8,"u":0},"g8_pyth":{"n":"فيثاغورس","s":"رياضيات","subj":"math","g":8,"u":1},"g8_vol":{"n":"حجم الأسطوانة","s":"رياضيات","subj":"math","g":8,"u":3},"g8_trig":{"n":"النسب المثلثية","s":"رياضيات","subj":"math","g":8,"u":4},"lf_12":{"n":"التربية الحياتية","s":"تربية حياتية","subj":"life","g":1,"u":null},"sc_life34":{"n":"علوم الحياة","s":"علوم","subj":"science","g":3,"u":null},"sc_mat34":{"n":"المادة والطاقة والأرض","s":"علوم","subj":"science","g":3,"u":null},"sc_bio56":{"n":"الخلية والكائنات الحية","s":"علوم","subj":"science","g":5,"u":null},"sc_phy56":{"n":"المادة والطاقة والكهرباء","s":"علوم","subj":"science","g":5,"u":null},"sc_bio78":{"n":"الأحياء","s":"علوم","subj":"science","g":7,"u":null},"sc_phy78":{"n":"الفيزياء والكيمياء","s":"علوم","subj":"science","g":7,"u":null},"ar_word34":{"n":"المفردات","s":"عربي","subj":"arabic","g":3,"u":null},"ar_gram34":{"n":"القواعد","s":"عربي","subj":"arabic","g":3,"u":null},"ar_spell34":{"n":"الإملاء","s":"عربي","subj":"arabic","g":3,"u":null},"ar_word56":{"n":"المفردات","s":"عربي","subj":"arabic","g":5,"u":null},"ar_gram56":{"n":"القواعد","s":"عربي","subj":"arabic","g":5,"u":null},"ar_spell56":{"n":"الإملاء","s":"عربي","subj":"arabic","g":5,"u":null},"ar_word78":{"n":"المفردات","s":"عربي","subj":"arabic","g":7,"u":null},"ar_gram78":{"n":"النحو","s":"عربي","subj":"arabic","g":7,"u":null},"ar_bal78":{"n":"البلاغة","s":"عربي","subj":"arabic","g":7,"u":null},"en_voc34":{"n":"English words","s":"إنجليزي","subj":"english","g":3,"u":null},"en_gr34":{"n":"English grammar","s":"إنجليزي","subj":"english","g":3,"u":null},"en_voc56":{"n":"English words","s":"إنجليزي","subj":"english","g":5,"u":null},"en_gr56":{"n":"English grammar","s":"إنجليزي","subj":"english","g":5,"u":null},"en_voc78":{"n":"English words","s":"إنجليزي","subj":"english","g":7,"u":null},"en_gr78":{"n":"English grammar","s":"إنجليزي","subj":"english","g":7,"u":null}},"unlockCap":12};
   /* RULES:END */
   const DAY = 864e5, KEY = RULES.ledger, LOG = RULES.log, ID = /^[\w-]{4,40}$/, SK = /^[a-z0-9_]{1,24}$/;
+  const RES = ['stone', 'water', 'olive', 'stamp'], SUBJ = ['math', 'science', 'life', 'arabic', 'english'];
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null;
   const num = v => typeof v === 'number' && isFinite(v);
   const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
   const parse = raw => { if (raw == null || raw === '') return {}; if (typeof raw === 'object') return obj(raw) || {}; try { return obj(JSON.parse(raw)) || {}; } catch (e) { return {}; } };
   const dayStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
   const utcDay = t => Math.floor(t / DAY);
-  const G = grade => RULES.grades[String(grade)] || RULES.grades['3'];
+  const gradeNo = g => { const n = Number(g); return RULES.grades[String(n)] ? n : 3; };
+  const G = grade => RULES.grades[String(gradeNo(grade))];
+  const zero = () => ({ stone: 0, water: 0, olive: 0, stamp: 0 });
   const sortT = (a, b) => a.t - b.t || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  /* المبنى بهالصف: [المادة، رقم المجموعة]، أو null للمضافة، أو undefined لمبنى مش بمرحلة هالصف. */
+  const place = (b, grade) => { const L = RULES.layouts[G(grade).stage]; return Object.prototype.hasOwnProperty.call(L, b) ? L[b] : undefined; };
+  const resOf = (b, grade) => { const p = place(b, grade); return p ? RULES.res[p[0]] : 'stone'; };
 
-  /* متقن، بقاعدة محرّك المادة نفسها: الثالث (g3/shared/loop.js mastered) ٨٠٪ أو علامة إتقان قديم أو ٧٠٪ قبل الحلقة؛
-     الرابع (core) ٧٠٪ أو مهارة «mastered». */
-  function mastered(S, k, family) {
-    const d = obj(S.done) || {}, v = d[k];
-    if ((family || 'g3') === 'core') return (num(v) && v >= RULES.mastery.core) || (obj((obj(S.skills) || {})[k]) || {}).status === 'mastered';
+  /* متقن، بقاعدة محرّك المادة نفسها (learner.js lessonStates): early سجل إكمال صالح (أو معرّف قديم إله)،
+     g3 ٨٠٪ أو علامة إتقان قديم أو ٧٠٪ قبل الحلقة، core/sec ٧٠٪ أو مهارة «mastered»، ui7m مهارة «mastered»، ui7e اختبار الوحدة ٨٠٪. */
+  function mastered(S, k, family, alias) {
+    const f = family || 'g3', d = obj(S.done) || {}, v = d[k], sk = obj((obj(S.skills) || {})[k]) || {};
+    if (f === 'early') {
+      if (S.version !== 1) return false;
+      const c = obj(S.completed) || {}, ok = id => { const r = obj(c[id]); return !!r && typeof r.at === 'string' && r.at !== '' && int(r.attempts, 1, 10000); };
+      return ok(k) || ((alias && alias[k]) || []).some(ok);
+    }
+    if (f === 'ui7m') return sk.status === 'mastered';
+    if (f === 'ui7e') { const U = obj((obj(S.units) || {})[k]) || {}, q = obj(U.quiz); return !!q && num(q.best) && q.best >= RULES.mastery.ui7e; }
+    if (f === 'core' || f === 'sec') return (num(v) && v >= RULES.mastery[f]) || sk.status === 'mastered';
     if (num(v) && v >= RULES.mastery.g3) return true;
     if (obj(S.seen) && S.seen['ms:' + k]) return true;
     return !num(S.ll) && num(v) && v >= RULES.mastery.legacy;
   }
   const starsOf = (done, score) => done ? (score == null || score >= 90 ? 3 : score >= 70 ? 2 : 1) : (score > 0 ? 1 : 0);
 
-  /* سجل أسئلة اللعبة: {version, q:[{id,t,g,u,sk,n,ms}]}. n = محاولات غلط قبل الصح. قراءة متسامحة، والأحدث بيبقى. */
+  /* سجل أسئلة اللعبة: {version, q:[{id,t,g,s,u,sk,n,ms}]}. s المادة (math إذا ناقصة)، u مجموعة الوحدات، n محاولات غلط قبل الصح. */
   function logNormalize(raw) {
     const j = parse(raw), out = [], seen = new Set();
     for (const e of Array.isArray(j.q) ? j.q : []) {
-      if (!obj(e) || typeof e.id !== 'string' || !ID.test(e.id) || seen.has(e.id) || !int(e.t, 1, 1e14) || !int(e.g, 1, 8) || !int(e.u, 0, 30)
+      if (!obj(e)) continue;
+      const s = e.s == null ? 'math' : e.s;
+      if (typeof e.id !== 'string' || !ID.test(e.id) || seen.has(e.id) || !int(e.t, 1, 1e14) || !int(e.g, 1, 8) || !SUBJ.includes(s) || !int(e.u, 0, 30)
         || typeof e.sk !== 'string' || !SK.test(e.sk) || !int(e.n, 0, 9) || !int(e.ms, 0, 600000)) continue;
-      seen.add(e.id); out.push({ id: e.id, t: e.t, g: e.g, u: e.u, sk: e.sk, n: e.n, ms: e.ms });
+      seen.add(e.id); out.push({ id: e.id, t: e.t, g: e.g, s, u: e.u, sk: e.sk, n: e.n, ms: e.ms });
     }
     out.sort(sortT);
     return { version: 1, q: out.length > RULES.maxLog ? out.slice(out.length - RULES.maxLog) : out };
@@ -533,55 +64,61 @@
   function logAdd(raw, e, dev) {
     const L = logNormalize(raw), t = num(e.t) ? Math.floor(e.t) : Date.now();
     const id = String(dev || 'd').replace(/[^\w-]/g, '').slice(0, 12) + '-' + t.toString(36) + '-' + Math.random().toString(36).slice(2, 6);
-    return logNormalize({ q: L.q.concat([{ id, t, g: e.g | 0, u: e.u | 0, sk: String(e.sk), n: Math.min(9, Math.max(0, e.n | 0)), ms: Math.min(600000, Math.max(0, Math.round(e.ms || 0))) }]) });
+    return logNormalize({ q: L.q.concat([{ id, t, g: e.g | 0, s: e.s || 'math', u: e.u | 0, sk: String(e.sk), n: Math.min(9, Math.max(0, e.n | 0)), ms: Math.min(600000, Math.max(0, Math.round(e.ms || 0))) }]) });
   }
-  /* حجار التمرين: ١٠ للصح من أول مرة، ٥ بعد محاولة، وسقف باليوم (بتوقيت غرينتش، عشان الجهاز والخادم يحسبوا نفس الشي). */
+  /* موارد التمرين لكل مادة: ١٠ للصح من أول مرة، ٥ بعد محاولة، وسقف باليوم لكل مادة (بتوقيت غرينتش، عشان الجهاز والخادم يحسبوا نفس الشي). */
   function practice(logRaw, grade) {
-    const P = RULES.earn.practice, g = Number(grade) || 3, per = {}, first = {}, days = {};
-    let points = 0;
+    const P = RULES.earn.practice, g = gradeNo(grade), points = {}, first = {}, per = {}, days = {};
     for (const e of logNormalize(logRaw).q) {
       if (e.g !== g) continue;
-      const d = utcDay(e.t), add = Math.min(e.n === 0 ? P.first : P.later, P.daily - (days[d] || 0));
-      if (add > 0) { days[d] = (days[d] || 0) + add; points += add; }
-      per[e.u] = (per[e.u] || 0) + 1; if (e.n === 0) first[e.u] = (first[e.u] || 0) + 1;
+      const dk = e.s + ':' + utcDay(e.t), add = Math.min(e.n === 0 ? P.first : P.later, P.daily - (days[dk] || 0)), gk = e.s + ':' + e.u;
+      if (add > 0) { days[dk] = (days[dk] || 0) + add; points[e.s] = (points[e.s] || 0) + add; }
+      per[gk] = (per[gk] || 0) + 1; if (e.n === 0) first[gk] = (first[gk] || 0) + 1;
     }
     return { points, per, first, days };
   }
-  const todayPoints = (logRaw, grade, now) => practice(logRaw, grade).days[utcDay(num(now) ? now : Date.now())] || 0;
+  const todayPoints = (logRaw, grade, now, subj) => practice(logRaw, grade).days[(subj || 'math') + ':' + utcDay(num(now) ? now : Date.now())] || 0;
 
-  /* ما حقّقه الطفل في رياضيات صفّه، مجموعة مجموعة: دروس بستان المتقنة، ومراجعاتها، وتمرين اللعبة. now لحساب التأخّر فقط. */
-  function progress(raw, now, grade, logRaw) {
+  /* ما حقّقه الطفل: لكل مادة من مواد صفّه، مجموعة مجموعة، ومكسوب كل مورد. raws = {math: حفظ المادة، science: …}. now لحساب التأخّر فقط. */
+  function progress(raws, now, grade, logRaw) {
     now = num(now) ? now : Date.now();
-    const R = G(grade), fam = R.family, S = parse(raw), rv = obj(S.rv) || {}, gone = obj(S.rgone) || {}, done = obj(S.done) || {}, P = practice(logRaw, grade);
-    let earned = P.points, total = 0, market = false;
-    const units = R.units.map((u, i) => {
-      const lm = u.lessons.filter(k => mastered(S, k, fam)).length, steps = Math.floor((P.first[i] || 0) / RULES.earn.practice.step);
-      const m = Math.min(u.lessons.length, lm + steps);
-      const rDone = u.reviews.filter(k => mastered(S, k, fam));
-      const stars = Math.max(0, ...u.reviews.map(k => starsOf(mastered(S, k, fam), num(done[k]) ? done[k] : null)));
-      const all = u.lessons.concat(u.reviews);
-      const reviewed = all.filter(k => Object.prototype.hasOwnProperty.call(gone, k) && num(gone[k]) && gone[k] > 0).length;
-      let overdue = 0; const due = [];
-      for (const k of all) { const e = obj(rv[k]); if (e && num(e.due) && e.due <= now) { due.push(k); overdue = Math.max(overdue, Math.floor((dayStart(now) - dayStart(e.due)) / DAY)); } }
-      earned += lm * RULES.earn.lesson + rDone.length * RULES.earn.unitReview + reviewed * RULES.earn.review;
-      total += m; if (rDone.length || (steps >= u.lessons.length && u.lessons.length)) market = true;
-      const next = u.lessons.find(k => !mastered(S, k, fam)) || u.reviews.find(k => !mastered(S, k, fam)) || null;
-      return { title: u.title, n: u.lessons.length, m, lessons: lm, practiced: P.per[i] || 0, steps, reviews: rDone.length, stars, reviewed, overdue, due, next };
-    });
-    return { earned, practice: P.points, mastered: total, market, units };
+    raws = obj(raws) || { math: raws };
+    const g = gradeNo(grade), R = G(g), P = practice(logRaw, g), earned = zero(), subjects = {};
+    let total = 0, market = false;
+    for (const [sj, D] of Object.entries(R.subjects)) {
+      const S = parse(raws[sj]), rv = obj(S.rv) || {}, gone = obj(S.rgone) || {}, done = obj(S.done) || {}, res = RULES.res[sj];
+      const ok = k => mastered(S, k, D.family, D.alias);
+      earned[res] += P.points[sj] || 0;
+      subjects[sj] = D.units.map((u, i) => {
+        const lm = u.lessons.filter(ok).length, steps = Math.floor((P.first[sj + ':' + i] || 0) / RULES.earn.practice.step);
+        const n = u.lessons.length, m = Math.min(n, lm + steps), rDone = u.reviews.filter(ok);
+        const stars = Math.max(0, ...u.reviews.map(k => starsOf(ok(k), num(done[k]) ? done[k] : null)));
+        const all = u.lessons.concat(u.reviews);
+        const reviewed = all.filter(k => Object.prototype.hasOwnProperty.call(gone, k) && num(gone[k]) && gone[k] > 0).length;
+        let overdue = 0; const due = [];
+        for (const k of all) { const e = obj(rv[k]); if (e && num(e.due) && e.due <= now) { due.push(k); overdue = Math.max(overdue, Math.floor((dayStart(now) - dayStart(e.due)) / DAY)); } }
+        earned[res] += lm * RULES.earn.lesson + rDone.length * RULES.earn.unitReview + reviewed * RULES.earn.review;
+        total += m; if (rDone.length || (n && steps >= Math.min(n, RULES.unlockCap))) market = true;
+        const next = u.lessons.find(k => !ok(k)) || u.reviews.find(k => !ok(k)) || null;
+        return { title: u.title, n, m, lessons: lm, practiced: P.per[sj + ':' + i] || 0, steps, reviews: rDone.length, stars, reviewed, overdue, due, next };
+      });
+    }
+    return { grade: g, earned, practice: P.points, mastered: total, market, subjects, units: subjects.math || [] };
   }
 
+  /* المستوى lv مفتوح لهالمبنى؟ كل مستوى بيحتاج نسبة من دروس مجموعته (لحد unlockCap درس). */
   function unlocked(b, lv, prog) {
     const r = RULES.buildings[b]; if (!r || lv < 1 || lv > RULES.cost.length) return false;
+    const p = place(b, prog.grade); if (p === undefined) return false;
     if (r.market && !prog.market) return false;
     if (Array.isArray(r.total)) return prog.mastered >= (r.total[lv - 1] || 0);
-    const u = prog.units[r.unit]; if (!u) return false;
-    return u.m >= Math.max(1, Math.ceil(RULES.unlock[lv - 1] * u.n));
+    const u = (prog.subjects[p[0]] || [])[p[1]]; if (!u || !u.n) return false;
+    return u.m >= Math.max(1, Math.ceil(RULES.unlock[lv - 1] * Math.min(u.n, RULES.unlockCap)));
   }
 
   /* قراءة متسامحة للدفتر: عملية تالفة تُسقط وحدها، والحقول الإضافية تبقى. */
   function normalize(raw) {
-    const j = parse(raw), out = Object.assign({}, j, { version: 1, ops: [], seen: { earned: 0 } });
+    const j = parse(raw), out = Object.assign({}, j, { version: 1, ops: [], seen: zero() });
     const seen = new Set();
     for (const o of Array.isArray(j.ops) ? j.ops : []) {
       if (!obj(o) || typeof o.id !== 'string' || !ID.test(o.id) || seen.has(o.id) || o.kind !== 'build' || !Number.isInteger(o.t) || o.t <= 0
@@ -590,65 +127,68 @@
     }
     out.ops.sort(sortT);
     if (out.ops.length > RULES.maxOps) out.ops = out.ops.slice(0, RULES.maxOps);
-    const s = obj(j.seen); if (s && Number.isInteger(s.earned) && s.earned > 0) out.seen.earned = s.earned;
+    const s = obj(j.seen); if (s) for (const r of RES) { const v = r === 'stone' && !Object.prototype.hasOwnProperty.call(s, 'stone') ? s.earned : s[r]; if (Number.isInteger(v) && v > 0) out.seen[r] = v; }
+    delete out.seen.earned;
     return out;
   }
 
-  /* يطبّق الدفتر على المكسوب: المستويات، والمصروف، والعمليات المقبولة. */
+  /* يطبّق الدفتر على المكسوب: المستويات، والمصروف من كل مورد، والعمليات المقبولة. */
   function apply(ledger, prog) {
     const L = ledger && Array.isArray(ledger.ops) ? ledger : normalize(ledger);
     const levels = {}; for (const b of Object.keys(RULES.buildings)) levels[b] = RULES.buildings[b].start || 0;
-    let spent = 0; const accepted = [];
+    const spent = zero(), accepted = [];
     for (const o of L.ops) {
       if (o.lv !== levels[o.b] + 1 || !unlocked(o.b, o.lv, prog)) continue;
-      const c = RULES.cost[o.lv - 1]; if (spent + c > prog.earned) continue;
-      spent += c; levels[o.b] = o.lv; accepted.push(o.id);
+      const r = resOf(o.b, prog.grade), c = RULES.cost[o.lv - 1]; if (spent[r] + c > prog.earned[r]) continue;
+      spent[r] += c; levels[o.b] = o.lv; accepted.push(o.id);
     }
-    return { levels, spent, balance: prog.earned - spent, accepted };
+    const balance = zero(); for (const r of RES) balance[r] = prog.earned[r] - spent[r];
+    return { levels, spent, balance, accepted };
   }
 
-  /* دمج نسختين من جهازين: اتحاد العمليات بالمعرّف، وأكبر «مكسوب شوهد». */
+  /* دمج نسختين من جهازين: اتحاد العمليات بالمعرّف، وأكبر «مكسوب شوهد» لكل مورد. */
   function merge(a, b) {
     const A = normalize(a), B = normalize(b), out = Object.assign({}, B, A, { version: 1 });
     const ids = new Set(A.ops.map(o => o.id)); out.ops = A.ops.concat(B.ops.filter(o => !ids.has(o.id)));
-    out.seen = { earned: Math.max(A.seen.earned, B.seen.earned) };
+    out.seen = zero(); for (const r of RES) out.seen[r] = Math.max(A.seen[r], B.seen[r]);
     return normalize(out);
   }
 
   /* الحالة الكاملة للعرض. */
-  function state(progressRaw, ledgerRaw, now, grade, logRaw) {
+  function state(raws, ledgerRaw, now, grade, logRaw) {
     now = num(now) ? now : Date.now();
-    const prog = progress(progressRaw, now, grade, logRaw), L = normalize(ledgerRaw), st = apply(L, prog), D = RULES.decay, b = {};
+    const prog = progress(raws, now, grade, logRaw), L = normalize(ledgerRaw), st = apply(L, prog), D = RULES.decay, b = {}, today = {};
     for (const k of Object.keys(RULES.buildings)) {
-      const r = RULES.buildings[k], u = r.unit == null ? null : prog.units[r.unit], lv = st.levels[k];
+      const r = RULES.buildings[k], p = place(k, prog.grade), u = p ? (prog.subjects[p[0]] || [])[p[1]] : null, lv = st.levels[k];
       const od = u ? u.overdue : 0, cond = !lv || !u ? 0 : od >= D.ruin ? 3 : od >= D.cracked ? 2 : od >= D.dust ? 1 : 0;
       const nextLv = lv + 1, canNext = nextLv <= RULES.cost.length;
-      b[k] = { lv, cond, overdue: od, stars: u ? u.stars : 0, unit: r.unit, locked: !!r.market && !prog.market,
-        next: u ? u.next : null, due: u ? u.due : [], cost: canNext ? RULES.cost[nextLv - 1] : null, open: canNext && unlocked(k, nextLv, prog) };
+      b[k] = { lv, cond, overdue: od, stars: u ? u.stars : 0, subj: p ? p[0] : null, unit: p ? p[1] : null, res: resOf(k, prog.grade), shown: p !== undefined,
+        locked: !!r.market && !prog.market, next: u ? u.next : null, due: u ? u.due : [], cost: canNext ? RULES.cost[nextLv - 1] : null, open: canNext && unlocked(k, nextLv, prog) };
     }
-    return { grade: Number(grade) || 3, earned: prog.earned, practice: prog.practice, today: todayPoints(logRaw, grade, now), spent: st.spent, balance: st.balance, seen: L.seen.earned,
-      mastered: prog.mastered, market: prog.market, buildings: b, units: prog.units };
+    for (const sj of Object.keys(G(prog.grade).subjects)) today[sj] = todayPoints(logRaw, prog.grade, now, sj);
+    return { grade: prog.grade, stage: G(prog.grade).stage, earned: prog.earned, practice: prog.practice, today, spent: st.spent, balance: st.balance, seen: L.seen,
+      mastered: prog.mastered, market: prog.market, buildings: b, subjects: prog.subjects, units: prog.units };
   }
 
   /* عملية بناء جديدة إن جازت، وإلا سبب الرفض (unknown، max، locked، cost). */
-  function build(progressRaw, ledgerRaw, b, now, dev, grade, logRaw) {
+  function build(raws, ledgerRaw, b, now, dev, grade, logRaw) {
     now = num(now) ? Math.floor(now) : Date.now();
-    const prog = progress(progressRaw, now, grade, logRaw), L = normalize(ledgerRaw), st = apply(L, prog), lv = (st.levels[b] || 0) + 1;
+    const prog = progress(raws, now, grade, logRaw), L = normalize(ledgerRaw), st = apply(L, prog), lv = (st.levels[b] || 0) + 1;
     if (!RULES.buildings[b]) return { error: 'unknown' };
     if (lv > RULES.cost.length) return { error: 'max' };
     if (!unlocked(b, lv, prog)) return { error: 'locked' };
-    if (st.balance < RULES.cost[lv - 1]) return { error: 'cost' };
+    if (st.balance[resOf(b, prog.grade)] < RULES.cost[lv - 1]) return { error: 'cost' };
     const id = String(dev || 'd').replace(/[^\w-]/g, '').slice(0, 16) + '-' + now.toString(36) + '-' + Math.random().toString(36).slice(2, 7);
     const op = { id, t: Math.max(now, L.ops.length ? L.ops[L.ops.length - 1].t + 1 : now), kind: 'build', b, lv };
     return { op, ledger: Object.assign({}, L, { ops: L.ops.concat([op]) }) };
   }
-  const seenEarned = (ledgerRaw, earned) => Object.assign({}, normalize(ledgerRaw), { seen: { earned: Math.max(0, Math.floor(earned)) } });
+  const seenEarned = (ledgerRaw, earned) => { const L = normalize(ledgerRaw), e = obj(earned) || { stone: earned }; for (const r of RES) if (num(e[r])) L.seen[r] = Math.max(0, Math.floor(e[r])); return L; };
 
   /* تقرير الأهل من سجل الأسئلة بس: الأسبوع الأخير، والمهارات، والتحسّن. Village.php report() بيحسب نفس الأرقام. */
   const pct = a => a.length ? Math.round(100 * a.filter(e => e.n === 0).length / a.length) : 0;
   function report(logRaw, now, grade) {
     now = num(now) ? now : Date.now();
-    const g = Number(grade) || 3, all = logNormalize(logRaw).q.filter(e => e.g === g), week = all.filter(e => e.t > now - 7 * DAY);
+    const g = gradeNo(grade), all = logNormalize(logRaw).q.filter(e => e.g === g), week = all.filter(e => e.t > now - 7 * DAY);
     const by = {}, order = [];
     for (const e of all) { if (!RULES.skills[e.sk]) continue; if (!by[e.sk]) { by[e.sk] = []; order.push(e.sk); } by[e.sk].push(e); }
     const skills = order.map(k => { const a = by[k], h = Math.floor(a.length / 2), old = pct(a.slice(0, h)), neu = pct(a.slice(h));
@@ -658,9 +198,10 @@
     const enough = skills.filter(r => r.n >= 4);
     const pick = (list, f) => list.reduce((b, r) => b == null || f(r, b) ? r : b, null);
     const best = pick(enough.filter(r => r.p >= 65), (r, b) => r.p > b.p), weak = pick(enough.filter(r => r.p < 65), (r, b) => r.p < b.p), up = pick(enough.filter(r => r.trend > 0), (r, b) => r.neu - r.old > b.neu - b.old);
+    const subjects = {}; for (const e of week) subjects[e.s] = (subjects[e.s] || 0) + 1;
     return { grade: g, days: new Set(week.map(e => utcDay(e.t))).size, questions: week.length, first: pct(week), minutes: Math.round(week.reduce((a, e) => a + e.ms, 0) / 60000),
-      total: all.length, skills, best: best && best.sk, weak: weak && weak.sk, up: up && up.sk, enough: all.length >= 8 };
+      total: all.length, subjects, skills, best: best && best.sk, weak: weak && weak.sk, up: up && up.sk, enough: all.length >= 8 };
   }
 
-  return { RULES, KEY, LOG, G, mastered, starsOf, progress, practice, todayPoints, unlocked, normalize, apply, merge, state, build, seenEarned, logNormalize, logMerge, logAdd, report };
+  return { RULES, KEY, LOG, RES, G, place, resOf, mastered, starsOf, progress, practice, todayPoints, unlocked, normalize, apply, merge, state, build, seenEarned, logNormalize, logMerge, logAdd, report };
 });

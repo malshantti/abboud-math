@@ -78,8 +78,12 @@ Route::prefix('account')->group(function () {
         Route::post('subscribe', [AccountHome::class, 'requestSubscription'])->middleware('throttle:10,1')->name('account.subscribe.store');
         Route::post('subscribe/free', [AccountHome::class, 'freeMonth'])->middleware('throttle:10,1')->name('account.subscribe.free');
         Route::post('qaryati/trial', [AccountHome::class, 'villageTrial'])->middleware('throttle:10,1')->name('account.village.trial');
+        Route::post('qaryati/weekly', [AccountHome::class, 'villageWeekly'])->middleware('throttle:10,1')->name('account.village.weekly');
     });
 });
+// «قريتي»: the link in the weekly email turns that email off without a sign-in (signed URL; the page asks once, then a POST does it).
+Route::get('/qaryati/weekly/off/{user}', [AccountHome::class, 'villageWeeklyOff'])->middleware(['signed', 'throttle:30,1'])->name('village.weekly.off');
+Route::post('/qaryati/weekly/off/{user}', [AccountHome::class, 'villageWeeklyOff'])->middleware(['signed', 'throttle:30,1'])->name('village.weekly.off.store');
 // Read-only progress report share link (unguessable 40-char token, revocable by the parent).
 Route::get('/report/{token}', [App\Http\Controllers\ReportController::class, 'shared'])->middleware('throttle:30,1')->name('report.shared');
 

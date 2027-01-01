@@ -52,7 +52,7 @@ class HomeController extends Controller
             $local[] = Rule::unique('students', 'local_id')->where(fn ($q) => $q->where('user_id', $userId))->ignore($ignoreId);
         }
 
-        return ['name' => ['required', 'string', 'max:24'], 'grade' => ['required', Rule::in(array_keys(Setting::gradeOptions()))], 'pin' => ['nullable', 'digits:4'], 'local_id' => $local];
+        return ['name' => ['required', 'string', 'max:24'], 'grade' => ['required', Rule::in(array_keys(Setting::gradeOptions()))], 'pin' => ['nullable', 'digits:4'], 'local_id' => $local, 'gender' => ['nullable', 'in:b,g']];
     }
 
     /** Arabic-Indic digits are accepted and normalised. */
@@ -70,7 +70,7 @@ class HomeController extends Controller
         if ($request->user()->students()->count() >= ($max = Setting::int('max_students', 1, 50))) {
             return back()->withErrors(['name' => 'وصلت إلى الحد الأقصى لعدد الطلاب في الحساب ('.Ar::num($max).').']);
         }
-        $s = $request->user()->students()->make(['name' => trim($data['name']), 'grade' => (int) $data['grade'], 'local_id' => $data['local_id'] ?? null]);
+        $s = $request->user()->students()->make(['name' => trim($data['name']), 'grade' => (int) $data['grade'], 'gender' => $data['gender'] ?? null, 'local_id' => $data['local_id'] ?? null]);
         if (config('app.child_pin')) {
             $s->setPin($this->pin($request));
         }
@@ -86,7 +86,7 @@ class HomeController extends Controller
         abort_unless($student->user_id === $request->user()->id, 404);
         $request->merge(['pin' => $this->pin($request) ?? ($request->filled('pin') ? 'x' : null)]);
         $data = $request->validate($this->rules($request->user()->id, $student->id), self::MSG);
-        $student->fill(['name' => trim($data['name']), 'grade' => (int) $data['grade']]);
+        $student->fill(['name' => trim($data['name']), 'grade' => (int) $data['grade'], 'gender' => $data['gender'] ?? null]);
         if (! empty($data['local_id'])) {
             $student->local_id = $data['local_id'];
         }
@@ -243,6 +243,29 @@ class HomeController extends Controller
         \App\Support\Funnel::log('village_trial', ['user_id' => $user->id]);
 
         return redirect()->to(\App\Support\MailCenter::siteUrl().'login.html?sync=1')->with('status', 'بدأت تجربة بستان المجانية: كل المواد مفتوحة لحد '.$user->trial_ends_at->format('Y-m-d').'.');
+    }
+
+    /** «قريتي»: the weekly learning email on/off from the account page. */
+    public function villageWeekly(Request $request): RedirectResponse
+    {
+        $on = $request->boolean('on');
+        $request->user()->forceFill(['village_weekly' => $on])->save();
+        ActivityLog::record('village_weekly', $on ? 'on' : 'off');
+
+        return back()->with('status', $on ? 'رح يوصلكم ملخّص «قريتي» كل أسبوع لعب فيه طفلكم.' : 'أوقفنا ملخّص «قريتي» الأسبوعي. بتقدروا ترجّعوه من هون وقت ما بدكم.');
+    }
+
+    /** The signed link in the weekly email: GET asks once, POST turns it off. No sign-in needed. */
+    public function villageWeeklyOff(Request $request, \App\Models\User $user): \Illuminate\View\View
+    {
+        $done = $request->isMethod('post');
+        if ($done && $user->village_weekly) {
+            $user->forceFill(['village_weekly' => false])->save();
+            ActivityLog::record('village_weekly', 'off (email link)', null, $user);
+        }
+
+        return view('account.village-weekly-off', ['done' => $done || ! $user->village_weekly,
+            'action' => \Illuminate\Support\Facades\URL::signedRoute('village.weekly.off.store', ['user' => $user->id])]);
     }
 
     /** Free-month promo: one tap activates every subject of the child's grade, recorded as normal active rows (gateway free_promo, price 0). */

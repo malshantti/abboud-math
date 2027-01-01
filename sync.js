@@ -299,7 +299,7 @@ async function sync(){
    save();
   }
  }
- const roster=Object.entries(st.map).map(([local,sid])=>{const s=servers.get(sid);return {sid,local,name:s.name,grade:s.grade||null,grade_name:s.grade_name||null,streak:+s.streak||0,streak_best:+s.streak_best||0,subjects:Array.isArray(s.subjects)?s.subjects.map(x=>x.name):null}});
+ const roster=Object.entries(st.map).map(([local,sid])=>{const s=servers.get(sid);return {sid,local,name:s.name,grade:s.grade||null,gender:s.gender==='b'||s.gender==='g'?s.gender:null,grade_name:s.grade_name||null,streak:+s.streak||0,streak_best:+s.streak_best||0,subjects:Array.isArray(s.subjects)?s.subjects.map(x=>x.name):null}});
  set(K.roster,JSON.stringify({email:session.user.email,access:session.access,students:roster,pin_on:session.pin_required===true,t:Date.now()}));save();
  if(gUsed){set(GUEST,null);set(GL,null);set(GL+'_xp0',null);set(GSEEN,null)}
  if(entryPage){st.unlinked=P.list().filter(p=>!st.map[p.id]&&p.id!=='pguest'&&Object.keys((backup.data||{})[p.id]||{}).length).map(p=>({id:p.id,name:p.name}));save()}

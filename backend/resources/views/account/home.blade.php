@@ -90,6 +90,7 @@
       <div class="fields{{ $pinOn ? '' : ' nopin' }}">
         <div class="f-name"><label for="new-name">اسم الطالب</label><input id="new-name" name="name" maxlength="24" required value="{{ old('name') }}"></div>
         <div class="f-grade"><label for="new-grade">الصف</label><select id="new-grade" name="grade" required><option value="" disabled @selected(! old('grade'))>اختر الصف</option>@foreach ($grades as $g => $label)<option value="{{ $g }}" @selected((string) old('grade') === (string) $g)>{{ $label }}</option>@endforeach</select></div>
+        <div class="f-gender" style="grid-column:1/-1"><span class="lbl" style="font-weight:600">الطالب</span> <label style="display:inline-flex;gap:4px;align-items:center;margin-inline-start:10px"><input type="radio" name="gender" value="g" {{ old('gender')==='g' ? 'checked' : '' }}> بنت</label> <label style="display:inline-flex;gap:4px;align-items:center;margin-inline-start:10px"><input type="radio" name="gender" value="b" {{ old('gender')==='b' ? 'checked' : '' }}> ولد</label></div>
         <div class="f-link" id="linkWrap" style="grid-column:1/-1" hidden><label for="new-local">اربط ملفًا من هذا الجهاز (اختياري)</label><select id="new-local" name="local_id" data-linked="{{ $user->students->pluck('local_id')->filter()->implode(' ') }}" data-old="{{ old('local_id') }}"><option value="">— بلا ربط —</option></select></div>
         <script>(function(){var w=document.getElementById('linkWrap'),s=document.getElementById('new-local');if(!w||!s)return;try{var linked=(s.getAttribute('data-linked')||'').split(/\s+/).filter(Boolean),all=JSON.parse(localStorage.getItem('bustan_profiles')||'[]'),n=0;all.forEach(function(p){if(!p||!p.id||p.id==='pguest'||p.id==='padmin'||linked.indexOf(p.id)>-1)return;var o=document.createElement('option');o.value=p.id;o.textContent=p.name||p.id;s.appendChild(o);n++});if(!n)return;w.hidden=false;var old=s.getAttribute('data-old');if(old)s.value=old}catch(e){}})();</script>
         @if ($pinOn)
@@ -122,6 +123,7 @@
         <form method="post" action="{{ route('account.students.update', $s) }}" class="fields{{ $pinOn ? '' : ' nopin' }}">@csrf @method('put')
           <div class="f-name"><label for="n{{ $s->id }}">اسم الطالب</label><input id="n{{ $s->id }}" name="name" value="{{ $s->name }}" maxlength="24" required></div>
           <div class="f-grade"><label for="g{{ $s->id }}">الصف</label><select id="g{{ $s->id }}" name="grade">@foreach ($grades as $g => $label)<option value="{{ $g }}" @selected($s->grade === $g)>{{ $label }}</option>@endforeach</select></div>
+          <div class="f-gender" style="grid-column:1/-1"><span class="lbl" style="font-weight:600">الطالب</span> <label style="display:inline-flex;gap:4px;align-items:center;margin-inline-start:10px"><input type="radio" name="gender" value="g" {{ $s->gender==='g' ? 'checked' : '' }}> بنت</label> <label style="display:inline-flex;gap:4px;align-items:center;margin-inline-start:10px"><input type="radio" name="gender" value="b" {{ $s->gender==='b' ? 'checked' : '' }}> ولد</label></div>
           @if ($pinOn)
         <div class="f-pin"><label for="p{{ $s->id }}">{{ $s->hasPin() ? 'رقم سري جديد' : 'الرقم السري' }}</label><input id="p{{ $s->id }}" name="pin" inputmode="numeric" pattern="[0-9٠-٩]{4}" maxlength="4" autocomplete="off" placeholder="{{ $s->hasPin() ? 'اتركه فارغًا لإبقائه' : '٤ أرقام' }}"></div>
         @endif
@@ -136,6 +138,7 @@
       <div class="fields{{ $pinOn ? '' : ' nopin' }}">
         <div class="f-name"><label for="new-name">اسم الطالب</label><input id="new-name" name="name" maxlength="24" required value="{{ old('name') }}"></div>
         <div class="f-grade"><label for="new-grade">الصف</label><select id="new-grade" name="grade" required><option value="" disabled @selected(! old('grade'))>اختر الصف</option>@foreach ($grades as $g => $label)<option value="{{ $g }}" @selected((string) old('grade') === (string) $g)>{{ $label }}</option>@endforeach</select></div>
+        <div class="f-gender" style="grid-column:1/-1"><span class="lbl" style="font-weight:600">الطالب</span> <label style="display:inline-flex;gap:4px;align-items:center;margin-inline-start:10px"><input type="radio" name="gender" value="g" {{ old('gender')==='g' ? 'checked' : '' }}> بنت</label> <label style="display:inline-flex;gap:4px;align-items:center;margin-inline-start:10px"><input type="radio" name="gender" value="b" {{ old('gender')==='b' ? 'checked' : '' }}> ولد</label></div>
         <div class="f-link" id="linkWrap" style="grid-column:1/-1" hidden><label for="new-local">اربط ملفًا من هذا الجهاز (اختياري)</label><select id="new-local" name="local_id" data-linked="{{ $user->students->pluck('local_id')->filter()->implode(' ') }}" data-old="{{ old('local_id') }}"><option value="">— بلا ربط —</option></select></div>
         <script>(function(){var w=document.getElementById('linkWrap'),s=document.getElementById('new-local');if(!w||!s)return;try{var linked=(s.getAttribute('data-linked')||'').split(/\s+/).filter(Boolean),all=JSON.parse(localStorage.getItem('bustan_profiles')||'[]'),n=0;all.forEach(function(p){if(!p||!p.id||p.id==='pguest'||p.id==='padmin'||linked.indexOf(p.id)>-1)return;var o=document.createElement('option');o.value=p.id;o.textContent=p.name||p.id;s.appendChild(o);n++});if(!n)return;w.hidden=false;var old=s.getAttribute('data-old');if(old)s.value=old}catch(e){}})();</script>
         @if ($pinOn)
@@ -174,6 +177,13 @@
     <p class="muted">إشعار واحد يوميًا عصرًا: «اسم طفلك، درسك اليوم جاهز في بستان 🌱»، ولا يصل إن درس طفلك قبله. @if ($pushN) مفعّل على {{ $pushN }} @if ($pushN == 1) جهاز @else أجهزة @endif. @else <b>لم يُفعَّل على أي جهاز بعد.</b> لتفعيله على جهاز طفلك: افتح بستان عليه واضغط «نعم، ذكّرني» حين يظهر الاقتراح. @endif</p>
     <form method="post" action="{{ route('account.reminders') }}">@csrf<input type="hidden" name="on" value="{{ $user->push_reminders ? 0 : 1 }}"><button class="btn {{ $user->push_reminders ? '' : 'primary' }}" type="submit">{{ $user->push_reminders ? ($pushN ? 'إيقاف التذكير اليومي' : 'لا أريد التذكير') : 'تشغيل التذكير اليومي' }}</button></form>
   </section>
+  @if (\App\Support\Village::on($user) && \App\Support\MailCenter::enabled('village_weekly') && ! \App\Models\User::isPlaceholderEmail($user->email))
+  <section class="card" id="village-weekly">
+    <h2>ملخّص «قريتي» الأسبوعي</h2>
+    <p class="muted">رسالة على البريد مرة بالأسبوع، بس إذا لعب طفلكم: كم يوم لعب، كم سؤال جاوب، والمهارة اللي بتحتاج تدريب. من أسئلة اللعبة بس، مش علامة مدرسة.</p>
+    <form method="post" action="{{ route('account.village.weekly') }}">@csrf<input type="hidden" name="on" value="{{ $user->village_weekly ? 0 : 1 }}"><button class="btn {{ $user->village_weekly ? '' : 'primary' }}" type="submit">{{ $user->village_weekly ? 'إيقاف الملخّص الأسبوعي' : 'تشغيل الملخّص الأسبوعي' }}</button></form>
+  </section>
+  @endif
   <section class="card" id="phone">
     <h2>رقم الجوال/واتساب</h2>
     <p class="muted">اختياري. نستخدمه فقط للتواصل معكم عند الحاجة.</p>

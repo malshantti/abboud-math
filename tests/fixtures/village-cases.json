@@ -1,19 +1,80 @@
 {
- "note": "قريتي: the same cases checked by tests/qaryati-village.cjs (village.js) and backend/tests/Feature/VillageTest.php (Village.php). Regenerate expectations only on purpose.",
+ "note": "قريتي: the same cases checked by tests/qaryati-village.cjs (village.js) and backend/tests/Feature/VillageTest.php (Village.php). Regenerate expectations only on purpose (the generator is described in tools/build-village-rules.cjs).",
  "cases": [
   {
    "name": "empty",
    "grade": 3,
-   "progress": "{}",
-   "ledger": "{\"version\":1,\"ops\":[],\"seen\":{\"earned\":0}}",
+   "progress": {},
+   "ledger": "{\"version\":1,\"ops\":[],\"seen\":{}}",
    "log": null,
    "expect": {
-    "earned": 0,
-    "practice": 0,
+    "earned": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {},
     "mastered": 0,
     "market": false,
-    "spent": 0,
-    "balance": 0,
+    "groups": {
+     "math": [
+      [
+       11,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       5,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       6,
+       0
+      ]
+     ],
+     "science": [
+      [
+       14,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       90,
+       0
+      ]
+     ],
+     "english": [
+      [
+       32,
+       0
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
     "levels": {
      "taboon": 0,
      "shop": 0,
@@ -26,22 +87,91 @@
      "canal": 0,
      "guesthouse": 1
     },
-    "accepted": []
+    "accepted": [],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    }
    }
   },
   {
-   "name": "unit 1 mastered, builds taboon to 2",
+   "name": "math group 1 mastered, builds the taboon to 2",
    "grade": 3,
-   "progress": "{\"done\":{\"m1\":90,\"m2\":90,\"m3\":90,\"m4\":90}}",
-   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-a1\",\"t\":10,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-a2\",\"t\":20,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":2}],\"seen\":{\"earned\":0}}",
+   "progress": {
+    "math": "{\"done\":{\"m1\":90,\"m2\":90,\"m3\":90,\"m4\":90,\"m5\":90,\"m6\":90,\"m7\":90,\"m8\":90,\"m9\":90,\"m10\":90,\"m11\":90}}"
+   },
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-a1\",\"t\":10,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-a2\",\"t\":20,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":2}],\"seen\":{}}",
    "log": null,
    "expect": {
-    "earned": 120,
-    "practice": 0,
-    "mastered": 4,
+    "earned": {
+     "stone": 330,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {},
+    "mastered": 11,
     "market": false,
-    "spent": 90,
-    "balance": 30,
+    "groups": {
+     "math": [
+      [
+       11,
+       11
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       5,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       6,
+       0
+      ]
+     ],
+     "science": [
+      [
+       14,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       90,
+       0
+      ]
+     ],
+     "english": [
+      [
+       32,
+       0
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 90,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 240,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
     "levels": {
      "taboon": 2,
      "shop": 0,
@@ -57,22 +187,91 @@
     "accepted": [
      "op-a1",
      "op-a2"
-    ]
+    ],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    }
    }
   },
   {
    "name": "a skipped level and an unopened building are ignored",
    "grade": 3,
-   "progress": "{\"done\":{\"m1\":90,\"m2\":90,\"m3\":90,\"m4\":90}}",
-   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-b1\",\"t\":10,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":2},{\"id\":\"op-b2\",\"t\":11,\"kind\":\"build\",\"b\":\"shop\",\"lv\":1},{\"id\":\"op-b3\",\"t\":12,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1}],\"seen\":{\"earned\":0}}",
+   "progress": {
+    "math": "{\"done\":{\"m1\":90,\"m2\":90,\"m3\":90,\"m4\":90,\"m5\":90,\"m6\":90,\"m7\":90,\"m8\":90,\"m9\":90,\"m10\":90,\"m11\":90}}"
+   },
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-b1\",\"t\":10,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":2},{\"id\":\"op-b2\",\"t\":11,\"kind\":\"build\",\"b\":\"shop\",\"lv\":1},{\"id\":\"op-b3\",\"t\":12,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1}],\"seen\":{}}",
    "log": null,
    "expect": {
-    "earned": 120,
-    "practice": 0,
-    "mastered": 4,
+    "earned": {
+     "stone": 330,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {},
+    "mastered": 11,
     "market": false,
-    "spent": 30,
-    "balance": 90,
+    "groups": {
+     "math": [
+      [
+       11,
+       11
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       5,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       6,
+       0
+      ]
+     ],
+     "science": [
+      [
+       14,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       90,
+       0
+      ]
+     ],
+     "english": [
+      [
+       32,
+       0
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 30,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 300,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
     "levels": {
      "taboon": 1,
      "shop": 0,
@@ -87,22 +286,91 @@
     },
     "accepted": [
      "op-b3"
-    ]
+    ],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    }
    }
   },
   {
-   "name": "mastery: 80, or 70 without ll, or the seen mark",
+   "name": "mastery (g3): 80, or 70 without ll, or the seen mark",
    "grade": 3,
-   "progress": "{\"done\":{\"m1\":75,\"m2\":69,\"m5\":80},\"seen\":{\"ms:m3\":1}}",
-   "ledger": "{\"version\":1,\"ops\":[],\"seen\":{\"earned\":0}}",
+   "progress": {
+    "math": "{\"done\":{\"m1\":75,\"m2\":69,\"m12\":80},\"seen\":{\"ms:m3\":1}}"
+   },
+   "ledger": "{\"version\":1,\"ops\":[],\"seen\":{}}",
    "log": null,
    "expect": {
-    "earned": 90,
-    "practice": 0,
+    "earned": {
+     "stone": 90,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {},
     "mastered": 3,
     "market": false,
-    "spent": 0,
-    "balance": 90,
+    "groups": {
+     "math": [
+      [
+       11,
+       2
+      ],
+      [
+       10,
+       1
+      ],
+      [
+       5,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       6,
+       0
+      ]
+     ],
+     "science": [
+      [
+       14,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       90,
+       0
+      ]
+     ],
+     "english": [
+      [
+       32,
+       0
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 90,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
     "levels": {
      "taboon": 0,
      "shop": 0,
@@ -115,22 +383,91 @@
      "canal": 0,
      "guesthouse": 1
     },
-    "accepted": []
+    "accepted": [],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    }
    }
   },
   {
    "name": "the same 70 with ll set does not count",
    "grade": 3,
-   "progress": "{\"done\":{\"m1\":75},\"ll\":1}",
-   "ledger": "{\"version\":1,\"ops\":[],\"seen\":{\"earned\":0}}",
+   "progress": {
+    "math": "{\"done\":{\"m1\":75},\"ll\":1}"
+   },
+   "ledger": "{\"version\":1,\"ops\":[],\"seen\":{}}",
    "log": null,
    "expect": {
-    "earned": 0,
-    "practice": 0,
+    "earned": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {},
     "mastered": 0,
     "market": false,
-    "spent": 0,
-    "balance": 0,
+    "groups": {
+     "math": [
+      [
+       11,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       5,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       6,
+       0
+      ]
+     ],
+     "science": [
+      [
+       14,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       90,
+       0
+      ]
+     ],
+     "english": [
+      [
+       32,
+       0
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
     "levels": {
      "taboon": 0,
      "shop": 0,
@@ -143,22 +480,91 @@
      "canal": 0,
      "guesthouse": 1
     },
-    "accepted": []
+    "accepted": [],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    }
    }
   },
   {
-   "name": "a mastered unit review opens market day and pays 20, but the post office still needs its own unit",
+   "name": "a mastered unit review opens market day and pays 20",
    "grade": 3,
-   "progress": "{\"done\":{\"m1\":90,\"m2\":90,\"m3\":90,\"m4\":90,\"mr1\":95},\"rgone\":{\"m1\":1,\"m2\":2}}",
-   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-c1\",\"t\":5,\"kind\":\"build\",\"b\":\"post_office\",\"lv\":1}],\"seen\":{\"earned\":0}}",
+   "progress": {
+    "math": "{\"done\":{\"m1\":90,\"m2\":90,\"m3\":90,\"m4\":90,\"m5\":90,\"m6\":90,\"m7\":90,\"m8\":90,\"m9\":90,\"m10\":90,\"m11\":90,\"mr1\":95},\"rgone\":{\"m1\":1,\"m2\":2}}"
+   },
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-c1\",\"t\":5,\"kind\":\"build\",\"b\":\"post_office\",\"lv\":1}],\"seen\":{}}",
    "log": null,
    "expect": {
-    "earned": 170,
-    "practice": 0,
-    "mastered": 4,
+    "earned": {
+     "stone": 380,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {},
+    "mastered": 11,
     "market": true,
-    "spent": 0,
-    "balance": 170,
+    "groups": {
+     "math": [
+      [
+       11,
+       11
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       5,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       6,
+       0
+      ]
+     ],
+     "science": [
+      [
+       14,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       90,
+       0
+      ]
+     ],
+     "english": [
+      [
+       32,
+       0
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 380,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
     "levels": {
      "taboon": 0,
      "shop": 0,
@@ -171,22 +577,91 @@
      "canal": 0,
      "guesthouse": 1
     },
-    "accepted": []
+    "accepted": [],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    }
    }
   },
   {
    "name": "spending cannot pass the earned stone",
    "grade": 3,
-   "progress": "{\"done\":{\"m1\":90}}",
-   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-d1\",\"t\":1,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-d2\",\"t\":2,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":2}],\"seen\":{\"earned\":0}}",
+   "progress": {
+    "math": "{\"done\":{\"m1\":90}}"
+   },
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-d1\",\"t\":1,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-d2\",\"t\":2,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":2}],\"seen\":{}}",
    "log": null,
    "expect": {
-    "earned": 30,
-    "practice": 0,
+    "earned": {
+     "stone": 30,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {},
     "mastered": 1,
     "market": false,
-    "spent": 30,
-    "balance": 0,
+    "groups": {
+     "math": [
+      [
+       11,
+       1
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       5,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       6,
+       0
+      ]
+     ],
+     "science": [
+      [
+       14,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       90,
+       0
+      ]
+     ],
+     "english": [
+      [
+       32,
+       0
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 30,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
     "levels": {
      "taboon": 1,
      "shop": 0,
@@ -201,22 +676,91 @@
     },
     "accepted": [
      "op-d1"
-    ]
+    ],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    }
    }
   },
   {
    "name": "bad ops are dropped",
    "grade": 3,
-   "progress": "{\"done\":{\"m1\":90,\"m2\":90,\"m3\":90,\"m4\":90}}",
-   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"x\",\"t\":1,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-e1\",\"t\":1,\"kind\":\"build\",\"b\":\"castle\",\"lv\":1},{\"id\":\"op-e2\",\"t\":1,\"kind\":\"sell\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-e3\",\"t\":3,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1}],\"seen\":{\"earned\":0}}",
+   "progress": {
+    "math": "{\"done\":{\"m1\":90,\"m2\":90,\"m3\":90,\"m4\":90,\"m5\":90,\"m6\":90,\"m7\":90,\"m8\":90,\"m9\":90,\"m10\":90,\"m11\":90}}"
+   },
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"x\",\"t\":1,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-e1\",\"t\":1,\"kind\":\"build\",\"b\":\"castle\",\"lv\":1},{\"id\":\"op-e2\",\"t\":1,\"kind\":\"sell\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-e3\",\"t\":3,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1}],\"seen\":{}}",
    "log": null,
    "expect": {
-    "earned": 120,
-    "practice": 0,
-    "mastered": 4,
+    "earned": {
+     "stone": 330,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {},
+    "mastered": 11,
     "market": false,
-    "spent": 30,
-    "balance": 90,
+    "groups": {
+     "math": [
+      [
+       11,
+       11
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       5,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       6,
+       0
+      ]
+     ],
+     "science": [
+      [
+       14,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       90,
+       0
+      ]
+     ],
+     "english": [
+      [
+       32,
+       0
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 30,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 300,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
     "levels": {
      "taboon": 1,
      "shop": 0,
@@ -231,22 +775,197 @@
     },
     "accepted": [
      "op-e3"
-    ]
+    ],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    }
    }
   },
   {
-   "name": "the guesthouse grows with all math lessons",
+   "name": "each building pays in its own resource: water from science, olive from Arabic, stamps from English",
    "grade": 3,
-   "progress": "{\"done\":{\"m1\":88,\"m2\":88,\"m3\":88,\"m4\":88,\"m5\":88,\"m6\":88,\"m7\":88,\"m8\":88,\"m9\":88,\"m10\":88,\"m11\":88,\"m12\":88,\"m13\":88,\"m14\":88,\"m15\":88,\"m37\":88,\"m38\":88,\"m39\":88,\"m40\":88,\"m41\":88,\"m42\":88,\"m16\":88,\"m17\":88,\"m18\":88,\"m19\":88,\"m20\":88,\"m21\":88,\"m22\":88,\"m23\":88,\"m24\":88,\"m25\":88,\"m26\":88,\"m27\":88,\"m28\":88,\"m29\":88,\"m30\":88,\"m31\":88,\"m32\":88,\"m33\":88,\"m34\":88,\"m35\":88,\"m36\":88}}",
-   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-f1\",\"t\":1,\"kind\":\"build\",\"b\":\"guesthouse\",\"lv\":2},{\"id\":\"op-f2\",\"t\":2,\"kind\":\"build\",\"b\":\"guesthouse\",\"lv\":3}],\"seen\":{\"earned\":0}}",
+   "progress": {
+    "math": "{\"done\":{\"m1\":90,\"m2\":90,\"m3\":90,\"m4\":90,\"m5\":90,\"m6\":90,\"m7\":90,\"m8\":90,\"m9\":90,\"m10\":90,\"m11\":90}}",
+    "science": "{\"done\":{\"s1\":85,\"s2\":85,\"s3\":85,\"s4\":85,\"s5\":85,\"s6\":85}}",
+    "arabic": "{\"done\":{\"a1r\":90,\"a1v\":90,\"a1s\":90,\"a2r\":90}}",
+    "english": "{\"done\":{\"e1w\":88,\"e1l\":88,\"e2w\":88}}"
+   },
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-r1\",\"t\":1,\"kind\":\"build\",\"b\":\"well\",\"lv\":1},{\"id\":\"op-r2\",\"t\":2,\"kind\":\"build\",\"b\":\"library\",\"lv\":1},{\"id\":\"op-r3\",\"t\":3,\"kind\":\"build\",\"b\":\"post_office\",\"lv\":1},{\"id\":\"op-r4\",\"t\":4,\"kind\":\"build\",\"b\":\"well\",\"lv\":2},{\"id\":\"op-r5\",\"t\":5,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-r6\",\"t\":6,\"kind\":\"build\",\"b\":\"library\",\"lv\":2},{\"id\":\"op-r7\",\"t\":7,\"kind\":\"build\",\"b\":\"library\",\"lv\":3}],\"seen\":{}}",
    "log": null,
    "expect": {
-    "earned": 1260,
-    "practice": 0,
-    "mastered": 42,
+    "earned": {
+     "stone": 330,
+     "water": 180,
+     "olive": 120,
+     "stamp": 90
+    },
+    "practice": {},
+    "mastered": 24,
     "market": false,
-    "spent": 150,
-    "balance": 1110,
+    "groups": {
+     "math": [
+      [
+       11,
+       11
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       5,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       6,
+       0
+      ]
+     ],
+     "science": [
+      [
+       14,
+       6
+      ],
+      [
+       4,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       90,
+       4
+      ]
+     ],
+     "english": [
+      [
+       32,
+       3
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 30,
+     "water": 90,
+     "olive": 30,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 300,
+     "water": 90,
+     "olive": 90,
+     "stamp": 90
+    },
+    "levels": {
+     "taboon": 1,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 1,
+     "olive_press": 0,
+     "well": 2,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": [
+     "op-r1",
+     "op-r2",
+     "op-r4",
+     "op-r5"
+    ],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    }
+   }
+  },
+  {
+   "name": "the guesthouse grows with every subject's steps",
+   "grade": 3,
+   "progress": {
+    "math": "{\"done\":{\"m1\":88,\"m2\":88,\"m3\":88,\"m4\":88,\"m5\":88,\"m6\":88,\"m7\":88,\"m8\":88,\"m9\":88,\"m10\":88,\"m11\":88,\"m12\":88,\"m13\":88,\"m14\":88,\"m15\":88,\"m37\":88,\"m38\":88,\"m39\":88,\"m40\":88,\"m41\":88,\"m42\":88,\"m16\":88,\"m17\":88,\"m18\":88,\"m19\":88,\"m20\":88,\"m21\":88,\"m22\":88,\"m23\":88,\"m24\":88,\"m25\":88,\"m26\":88,\"m27\":88,\"m28\":88,\"m29\":88,\"m30\":88,\"m31\":88,\"m32\":88,\"m33\":88,\"m34\":88,\"m35\":88,\"m36\":88}}",
+    "science": "{\"done\":{\"s1\":85,\"s2\":85,\"s3\":85,\"s4\":85,\"s5\":85,\"s6\":85}}"
+   },
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-f1\",\"t\":1,\"kind\":\"build\",\"b\":\"guesthouse\",\"lv\":2},{\"id\":\"op-f2\",\"t\":2,\"kind\":\"build\",\"b\":\"guesthouse\",\"lv\":3}],\"seen\":{}}",
+   "log": null,
+   "expect": {
+    "earned": {
+     "stone": 1260,
+     "water": 180,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {},
+    "mastered": 48,
+    "market": false,
+    "groups": {
+     "math": [
+      [
+       11,
+       11
+      ],
+      [
+       10,
+       10
+      ],
+      [
+       5,
+       5
+      ],
+      [
+       10,
+       10
+      ],
+      [
+       6,
+       6
+      ]
+     ],
+     "science": [
+      [
+       14,
+       6
+      ],
+      [
+       4,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       90,
+       0
+      ]
+     ],
+     "english": [
+      [
+       32,
+       0
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 150,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 1110,
+     "water": 180,
+     "olive": 0,
+     "stamp": 0
+    },
     "levels": {
      "taboon": 0,
      "shop": 0,
@@ -262,22 +981,91 @@
     "accepted": [
      "op-f1",
      "op-f2"
-    ]
+    ],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    }
    }
   },
   {
    "name": "game only: practice opens the taboon (5 first-try answers = 1 step) and pays 10 or 5",
    "grade": 3,
-   "progress": "{}",
-   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-g1\",\"t\":1767225600001,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1}],\"seen\":{\"earned\":0}}",
-   "log": "{\"version\":1,\"q\":[{\"id\":\"pq-a0\",\"t\":1767225600000,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000},{\"id\":\"pq-a1\",\"t\":1767225660000,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000},{\"id\":\"pq-a2\",\"t\":1767225720000,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000},{\"id\":\"pq-a3\",\"t\":1767225780000,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":1,\"ms\":30000},{\"id\":\"pq-a4\",\"t\":1767225840000,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000},{\"id\":\"pq-a5\",\"t\":1767225900000,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000},{\"id\":\"pq-a6\",\"t\":1767225960000,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000}]}",
+   "progress": {},
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-g1\",\"t\":1767225600001,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1}],\"seen\":{}}",
+   "log": "{\"version\":1,\"q\":[{\"id\":\"pq-a0\",\"t\":1767225600000,\"g\":3,\"s\":\"math\",\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000},{\"id\":\"pq-a1\",\"t\":1767225660000,\"g\":3,\"s\":\"math\",\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000},{\"id\":\"pq-a2\",\"t\":1767225720000,\"g\":3,\"s\":\"math\",\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000},{\"id\":\"pq-a3\",\"t\":1767225780000,\"g\":3,\"s\":\"math\",\"u\":0,\"sk\":\"g3_pv4\",\"n\":1,\"ms\":30000},{\"id\":\"pq-a4\",\"t\":1767225840000,\"g\":3,\"s\":\"math\",\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000},{\"id\":\"pq-a5\",\"t\":1767225900000,\"g\":3,\"s\":\"math\",\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000},{\"id\":\"pq-a6\",\"t\":1767225960000,\"g\":3,\"s\":\"math\",\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000}]}",
    "expect": {
-    "earned": 65,
-    "practice": 65,
+    "earned": {
+     "stone": 65,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {
+     "math": 65
+    },
     "mastered": 1,
     "market": false,
-    "spent": 30,
-    "balance": 35,
+    "groups": {
+     "math": [
+      [
+       11,
+       1
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       5,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       6,
+       0
+      ]
+     ],
+     "science": [
+      [
+       14,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       90,
+       0
+      ]
+     ],
+     "english": [
+      [
+       32,
+       0
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 30,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 35,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
     "levels": {
      "taboon": 1,
      "shop": 0,
@@ -292,22 +1080,92 @@
     },
     "accepted": [
      "op-g1"
-    ]
+    ],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    }
    }
   },
   {
-   "name": "practice stops at 150 a UTC day, and starts again the next day",
+   "name": "practice stops at 150 a subject and UTC day; science has its own 150",
    "grade": 3,
-   "progress": "{}",
-   "ledger": "{\"version\":1,\"ops\":[],\"seen\":{\"earned\":0}}",
-   "log": "{\"version\":1,\"q\":[{\"id\":\"pq-b00\",\"t\":1767225600000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b01\",\"t\":1767225601000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b02\",\"t\":1767225602000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b03\",\"t\":1767225603000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b04\",\"t\":1767225604000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b05\",\"t\":1767225605000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b06\",\"t\":1767225606000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b07\",\"t\":1767225607000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b08\",\"t\":1767225608000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b09\",\"t\":1767225609000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b10\",\"t\":1767225610000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b11\",\"t\":1767225611000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b12\",\"t\":1767225612000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b13\",\"t\":1767225613000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b14\",\"t\":1767225614000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b15\",\"t\":1767225615000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b16\",\"t\":1767225616000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b17\",\"t\":1767225617000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b18\",\"t\":1767225618000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b19\",\"t\":1767225619000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-c0\",\"t\":1767312000000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-c1\",\"t\":1767312000001,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-c2\",\"t\":1767312000002,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000}]}",
+   "progress": {},
+   "ledger": "{\"version\":1,\"ops\":[],\"seen\":{}}",
+   "log": "{\"version\":1,\"q\":[{\"id\":\"pq-b00\",\"t\":1767225600000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b01\",\"t\":1767225601000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b02\",\"t\":1767225602000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b03\",\"t\":1767225603000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b04\",\"t\":1767225604000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b05\",\"t\":1767225605000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b06\",\"t\":1767225606000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b07\",\"t\":1767225607000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b08\",\"t\":1767225608000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b09\",\"t\":1767225609000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b10\",\"t\":1767225610000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b11\",\"t\":1767225611000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b12\",\"t\":1767225612000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b13\",\"t\":1767225613000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b14\",\"t\":1767225614000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b15\",\"t\":1767225615000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b16\",\"t\":1767225616000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b17\",\"t\":1767225617000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b18\",\"t\":1767225618000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-b19\",\"t\":1767225619000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-c0\",\"t\":1767312000000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-c1\",\"t\":1767312000001,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-c2\",\"t\":1767312000002,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":30000},{\"id\":\"pq-s0\",\"t\":1767225605000,\"g\":3,\"s\":\"science\",\"u\":0,\"sk\":\"sc_life34\",\"n\":0,\"ms\":30000},{\"id\":\"pq-s1\",\"t\":1767225605001,\"g\":3,\"s\":\"science\",\"u\":0,\"sk\":\"sc_life34\",\"n\":0,\"ms\":30000},{\"id\":\"pq-s2\",\"t\":1767225605002,\"g\":3,\"s\":\"science\",\"u\":0,\"sk\":\"sc_life34\",\"n\":0,\"ms\":30000},{\"id\":\"pq-s3\",\"t\":1767225605003,\"g\":3,\"s\":\"science\",\"u\":0,\"sk\":\"sc_life34\",\"n\":0,\"ms\":30000}]}",
    "expect": {
-    "earned": 180,
-    "practice": 180,
+    "earned": {
+     "stone": 180,
+     "water": 40,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {
+     "math": 180,
+     "science": 40
+    },
     "mastered": 4,
     "market": false,
-    "spent": 0,
-    "balance": 180,
+    "groups": {
+     "math": [
+      [
+       11,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       5,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       6,
+       4
+      ]
+     ],
+     "science": [
+      [
+       14,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       90,
+       0
+      ]
+     ],
+     "english": [
+      [
+       32,
+       0
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 180,
+     "water": 40,
+     "olive": 0,
+     "stamp": 0
+    },
     "levels": {
      "taboon": 0,
      "shop": 0,
@@ -320,22 +1178,91 @@
      "canal": 0,
      "guesthouse": 1
     },
-    "accepted": []
+    "accepted": [],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    }
    }
   },
   {
-   "name": "a log counts only the grade asked for, and bad entries are dropped",
+   "name": "a log counts only the grade asked for; an old entry without a subject is math; bad entries are dropped",
    "grade": 4,
-   "progress": "{}",
-   "ledger": "{\"version\":1,\"ops\":[],\"seen\":{\"earned\":0}}",
-   "log": "{\"version\":1,\"q\":[{\"id\":\"pq-d1\",\"t\":1767225600000,\"g\":4,\"u\":0,\"sk\":\"g4_big\",\"n\":0,\"ms\":30000},{\"id\":\"pq-d2\",\"t\":1767225600001,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000},{\"id\":\"pq-d3\",\"t\":1767225600002,\"g\":4,\"u\":0,\"sk\":\"g4_big\",\"n\":2,\"ms\":30000},{\"id\":\"bad\",\"t\":1,\"g\":4,\"u\":0,\"sk\":\"g4_big\",\"n\":0,\"ms\":0},{\"id\":\"pq-d4\",\"t\":1767225600003,\"g\":4,\"u\":0,\"sk\":\"NOPE!\",\"n\":0,\"ms\":30000}]}",
+   "progress": {},
+   "ledger": "{\"version\":1,\"ops\":[],\"seen\":{}}",
+   "log": "{\"version\":1,\"q\":[{\"id\":\"pq-d1\",\"t\":1767225600000,\"g\":4,\"s\":\"math\",\"u\":0,\"sk\":\"g4_big\",\"n\":0,\"ms\":30000},{\"id\":\"pq-d2\",\"t\":1767225600001,\"g\":3,\"s\":\"math\",\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":30000},{\"id\":\"pq-d3\",\"t\":1767225600002,\"g\":4,\"s\":\"math\",\"u\":0,\"sk\":\"g4_big\",\"n\":2,\"ms\":30000},{\"id\":\"bad\",\"t\":1,\"g\":4,\"s\":\"math\",\"u\":0,\"sk\":\"g4_big\",\"n\":0,\"ms\":0},{\"id\":\"pq-d4\",\"t\":1767225600003,\"g\":4,\"s\":\"math\",\"u\":0,\"sk\":\"NOPE!\",\"n\":0,\"ms\":30000},{\"id\":\"pq-d5\",\"t\":1767225600004,\"g\":4,\"u\":0,\"sk\":\"g4_big\",\"n\":0,\"ms\":100},{\"id\":\"pq-d6\",\"t\":1767225600005,\"g\":4,\"s\":\"music\",\"u\":0,\"sk\":\"g4_big\",\"n\":0,\"ms\":30000}]}",
    "expect": {
-    "earned": 15,
-    "practice": 15,
+    "earned": {
+     "stone": 25,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {
+     "math": 25
+    },
     "mastered": 0,
     "market": false,
-    "spent": 0,
-    "balance": 15,
+    "groups": {
+     "math": [
+      [
+       13,
+       0
+      ],
+      [
+       8,
+       0
+      ],
+      [
+       13,
+       0
+      ],
+      [
+       8,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ],
+     "science": [
+      [
+       15,
+       0
+      ],
+      [
+       14,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       30,
+       0
+      ]
+     ],
+     "english": [
+      [
+       25,
+       0
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 25,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
     "levels": {
      "taboon": 0,
      "shop": 0,
@@ -348,22 +1275,91 @@
      "canal": 0,
      "guesthouse": 1
     },
-    "accepted": []
+    "accepted": [],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    }
    }
   },
   {
-   "name": "grade 4 (core): 70% or a mastered skill; groups join units",
+   "name": "grade 4 (core): 70% or a mastered skill",
    "grade": 4,
-   "progress": "{\"done\":{\"U1L1\":70,\"U1L2\":70,\"U1L3\":70,\"U1L4\":70,\"U2L1\":69},\"skills\":{\"U3L1\":{\"status\":\"mastered\"}}}",
-   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-h1\",\"t\":1,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-h2\",\"t\":2,\"kind\":\"build\",\"b\":\"post_office\",\"lv\":1},{\"id\":\"op-h3\",\"t\":3,\"kind\":\"build\",\"b\":\"shop\",\"lv\":1}],\"seen\":{\"earned\":0}}",
+   "progress": {
+    "math": "{\"done\":{\"U1L1\":70,\"U1L2\":70,\"U1L3\":70,\"U1L4\":70,\"U2L1\":70,\"U2L2\":70,\"U2L3\":70,\"U2L4\":70,\"U2L5\":70,\"U3L1\":70,\"U3L2\":70,\"U3L3\":70,\"U3L4\":70,\"U4L1\":69},\"skills\":{\"U6L1\":{\"status\":\"mastered\"}}}"
+   },
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-h1\",\"t\":1,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-h2\",\"t\":2,\"kind\":\"build\",\"b\":\"post_office\",\"lv\":1},{\"id\":\"op-h3\",\"t\":3,\"kind\":\"build\",\"b\":\"shop\",\"lv\":1}],\"seen\":{}}",
    "log": null,
    "expect": {
-    "earned": 150,
-    "practice": 0,
-    "mastered": 5,
+    "earned": {
+     "stone": 420,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {},
+    "mastered": 14,
     "market": false,
-    "spent": 30,
-    "balance": 120,
+    "groups": {
+     "math": [
+      [
+       13,
+       13
+      ],
+      [
+       8,
+       0
+      ],
+      [
+       13,
+       1
+      ],
+      [
+       8,
+       0
+      ],
+      [
+       10,
+       0
+      ]
+     ],
+     "science": [
+      [
+       15,
+       0
+      ],
+      [
+       14,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       30,
+       0
+      ]
+     ],
+     "english": [
+      [
+       25,
+       0
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 30,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 390,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
     "levels": {
      "taboon": 1,
      "shop": 0,
@@ -378,22 +1374,91 @@
     },
     "accepted": [
      "op-h1"
-    ]
+    ],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    }
    }
   },
   {
-   "name": "a unit practised to the end opens market day",
+   "name": "a group practised to the cap opens market day",
    "grade": 3,
-   "progress": "{}",
-   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-i1\",\"t\":1767225600001,\"kind\":\"build\",\"b\":\"post_office\",\"lv\":1}],\"seen\":{\"earned\":0}}",
-   "log": "{\"version\":1,\"q\":[{\"id\":\"pq-e00\",\"t\":1767225600000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e01\",\"t\":1767225690000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e02\",\"t\":1767225780000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e03\",\"t\":1767225870000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e04\",\"t\":1767225960000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e05\",\"t\":1767226050000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e06\",\"t\":1767226140000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e07\",\"t\":1767226230000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e08\",\"t\":1767226320000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e09\",\"t\":1767226410000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e10\",\"t\":1767226500000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e11\",\"t\":1767226590000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e12\",\"t\":1767226680000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e13\",\"t\":1767226770000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e14\",\"t\":1767226860000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e15\",\"t\":1767226950000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e16\",\"t\":1767227040000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e17\",\"t\":1767227130000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e18\",\"t\":1767227220000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e19\",\"t\":1767227310000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e20\",\"t\":1767227400000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e21\",\"t\":1767227490000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e22\",\"t\":1767227580000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e23\",\"t\":1767227670000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e24\",\"t\":1767227760000,\"g\":3,\"u\":4,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000}]}",
+   "progress": {},
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-i1\",\"t\":1767225600001,\"kind\":\"build\",\"b\":\"post_office\",\"lv\":1}],\"seen\":{}}",
+   "log": "{\"version\":1,\"q\":[{\"id\":\"pq-e00\",\"t\":1767225600000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e01\",\"t\":1767254400000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e02\",\"t\":1767283200000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e03\",\"t\":1767312000000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e04\",\"t\":1767340800000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e05\",\"t\":1767369600000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e06\",\"t\":1767398400000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e07\",\"t\":1767427200000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e08\",\"t\":1767456000000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e09\",\"t\":1767484800000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e10\",\"t\":1767513600000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e11\",\"t\":1767542400000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e12\",\"t\":1767571200000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e13\",\"t\":1767600000000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e14\",\"t\":1767628800000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e15\",\"t\":1767657600000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e16\",\"t\":1767686400000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e17\",\"t\":1767715200000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e18\",\"t\":1767744000000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e19\",\"t\":1767772800000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e20\",\"t\":1767801600000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e21\",\"t\":1767830400000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e22\",\"t\":1767859200000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e23\",\"t\":1767888000000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e24\",\"t\":1767916800000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e25\",\"t\":1767945600000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e26\",\"t\":1767974400000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e27\",\"t\":1768003200000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e28\",\"t\":1768032000000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e29\",\"t\":1768060800000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e30\",\"t\":1768089600000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e31\",\"t\":1768118400000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e32\",\"t\":1768147200000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e33\",\"t\":1768176000000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e34\",\"t\":1768204800000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e35\",\"t\":1768233600000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e36\",\"t\":1768262400000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e37\",\"t\":1768291200000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e38\",\"t\":1768320000000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e39\",\"t\":1768348800000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e40\",\"t\":1768377600000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e41\",\"t\":1768406400000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e42\",\"t\":1768435200000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e43\",\"t\":1768464000000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e44\",\"t\":1768492800000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e45\",\"t\":1768521600000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e46\",\"t\":1768550400000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e47\",\"t\":1768579200000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e48\",\"t\":1768608000000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e49\",\"t\":1768636800000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e50\",\"t\":1768665600000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e51\",\"t\":1768694400000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e52\",\"t\":1768723200000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e53\",\"t\":1768752000000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e54\",\"t\":1768780800000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e55\",\"t\":1768809600000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e56\",\"t\":1768838400000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e57\",\"t\":1768867200000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e58\",\"t\":1768896000000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e59\",\"t\":1768924800000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e60\",\"t\":1768953600000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e61\",\"t\":1768982400000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e62\",\"t\":1769011200000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e63\",\"t\":1769040000000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000},{\"id\":\"pq-e64\",\"t\":1769068800000,\"g\":3,\"s\":\"math\",\"u\":3,\"sk\":\"g3_data\",\"n\":0,\"ms\":30000}]}",
    "expect": {
-    "earned": 150,
-    "practice": 150,
-    "mastered": 2,
+    "earned": {
+     "stone": 650,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {
+     "math": 650
+    },
+    "mastered": 10,
     "market": true,
-    "spent": 0,
-    "balance": 150,
+    "groups": {
+     "math": [
+      [
+       11,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       5,
+       0
+      ],
+      [
+       10,
+       10
+      ],
+      [
+       6,
+       0
+      ]
+     ],
+     "science": [
+      [
+       14,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       90,
+       0
+      ]
+     ],
+     "english": [
+      [
+       32,
+       0
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 650,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
     "levels": {
      "taboon": 0,
      "shop": 0,
@@ -406,7 +1471,453 @@
      "canal": 0,
      "guesthouse": 1
     },
-    "accepted": []
+    "accepted": [],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    }
+   }
+  },
+  {
+   "name": "grade 1 (early): a valid completion counts; the hakoura has 4 plots and no well",
+   "grade": 1,
+   "progress": {
+    "math": "{\"version\":1,\"completed\":{\"m-1-1\":{\"at\":\"2026-12-01\",\"attempts\":1},\"m-1-2\":{\"at\":\"\",\"attempts\":1},\"m-1-3\":{\"at\":\"x\",\"attempts\":0}}}",
+    "life": "{\"version\":1,\"completed\":{\"l-1-1\":{\"at\":\"x\",\"attempts\":3},\"l-1-2\":{\"at\":\"x\",\"attempts\":1}}}"
+   },
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-j1\",\"t\":1,\"kind\":\"build\",\"b\":\"olive_press\",\"lv\":1},{\"id\":\"op-j2\",\"t\":2,\"kind\":\"build\",\"b\":\"canal\",\"lv\":1},{\"id\":\"op-j3\",\"t\":3,\"kind\":\"build\",\"b\":\"well\",\"lv\":1},{\"id\":\"op-j4\",\"t\":4,\"kind\":\"build\",\"b\":\"school\",\"lv\":1}],\"seen\":{}}",
+   "log": null,
+   "expect": {
+    "earned": {
+     "stone": 30,
+     "water": 60,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {},
+    "mastered": 3,
+    "market": false,
+    "groups": {
+     "math": [
+      [
+       44,
+       1
+      ],
+      [
+       35,
+       0
+      ]
+     ],
+     "life": [
+      [
+       42,
+       2
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 30,
+     "water": 30,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 0,
+     "water": 30,
+     "olive": 0,
+     "stamp": 0
+    },
+    "levels": {
+     "taboon": 0,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 1,
+     "well": 0,
+     "canal": 1,
+     "guesthouse": 1
+    },
+    "accepted": [
+     "op-j1",
+     "op-j2"
+    ],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    }
+   }
+  },
+  {
+   "name": "version 2 early saves are not read",
+   "grade": 2,
+   "progress": {
+    "math": "{\"version\":2,\"completed\":{\"m2-1-1\":{\"at\":\"x\",\"attempts\":1}}}"
+   },
+   "ledger": "{\"version\":1,\"ops\":[],\"seen\":{}}",
+   "log": null,
+   "expect": {
+    "earned": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {},
+    "mastered": 0,
+    "market": false,
+    "groups": {
+     "math": [
+      [
+       46,
+       0
+      ],
+      [
+       45,
+       0
+      ]
+     ],
+     "life": [
+      [
+       50,
+       0
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "levels": {
+     "taboon": 0,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": [],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    }
+   }
+  },
+  {
+   "name": "grade 6: math ui7m (skills), Arabic sec, English ui7e (unit quiz 80), science core",
+   "grade": 6,
+   "progress": {
+    "math": "{\"skills\":{\"S1-1-1\":{\"status\":\"mastered\"},\"S1-1-2\":{\"status\":\"learning\"}},\"done\":{\"S1-1-3\":99}}",
+    "arabic": "{\"done\":{\"P1U1:read\":70,\"P1U1:poem\":69}}",
+    "english": "{\"units\":{\"U1\":{\"quiz\":{\"best\":80}},\"U2\":{\"quiz\":{\"best\":79}}}}",
+    "science": "{\"done\":{\"U1L1\":70}}"
+   },
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-k1\",\"t\":1,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1},{\"id\":\"op-k2\",\"t\":2,\"kind\":\"build\",\"b\":\"library\",\"lv\":1},{\"id\":\"op-k3\",\"t\":3,\"kind\":\"build\",\"b\":\"post_office\",\"lv\":1},{\"id\":\"op-k4\",\"t\":4,\"kind\":\"build\",\"b\":\"well\",\"lv\":1}],\"seen\":{}}",
+   "log": null,
+   "expect": {
+    "earned": {
+     "stone": 30,
+     "water": 30,
+     "olive": 30,
+     "stamp": 30
+    },
+    "practice": {},
+    "mastered": 4,
+    "market": false,
+    "groups": {
+     "math": [
+      [
+       12,
+       1
+      ],
+      [
+       4,
+       0
+      ],
+      [
+       8,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       3,
+       0
+      ]
+     ],
+     "science": [
+      [
+       14,
+       1
+      ],
+      [
+       9,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       112,
+       1
+      ]
+     ],
+     "english": [
+      [
+       18,
+       1
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 30,
+     "water": 30,
+     "olive": 30,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 30
+    },
+    "levels": {
+     "taboon": 1,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 1,
+     "olive_press": 0,
+     "well": 1,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": [
+     "op-k1",
+     "op-k2",
+     "op-k4"
+    ],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    }
+   }
+  },
+  {
+   "name": "grade 8: the math key is the old one",
+   "grade": 8,
+   "progress": {
+    "math": "{\"skills\":{\"S1-1-1\":{\"status\":\"mastered\"}}}"
+   },
+   "ledger": "{\"version\":1,\"ops\":[{\"id\":\"op-l1\",\"t\":1,\"kind\":\"build\",\"b\":\"taboon\",\"lv\":1}],\"seen\":{}}",
+   "log": null,
+   "expect": {
+    "earned": {
+     "stone": 30,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {},
+    "mastered": 1,
+    "market": false,
+    "groups": {
+     "math": [
+      [
+       13,
+       1
+      ],
+      [
+       5,
+       0
+      ],
+      [
+       8,
+       0
+      ],
+      [
+       5,
+       0
+      ],
+      [
+       6,
+       0
+      ]
+     ],
+     "science": [
+      [
+       13,
+       0
+      ],
+      [
+       12,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       99,
+       0
+      ]
+     ],
+     "english": [
+      [
+       14,
+       0
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 30,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "levels": {
+     "taboon": 1,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": [
+     "op-l1"
+    ],
+    "seen": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    }
+   }
+  },
+  {
+   "name": "the old seen.earned counts as stone; seen is per resource",
+   "grade": 3,
+   "progress": {},
+   "ledger": "{\"version\":1,\"ops\":[],\"seen\":{\"earned\":40,\"water\":12,\"olive\":-3,\"stamp\":1.5}}",
+   "log": null,
+   "expect": {
+    "earned": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "practice": {},
+    "mastered": 0,
+    "market": false,
+    "groups": {
+     "math": [
+      [
+       11,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       5,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       6,
+       0
+      ]
+     ],
+     "science": [
+      [
+       14,
+       0
+      ],
+      [
+       4,
+       0
+      ]
+     ],
+     "arabic": [
+      [
+       90,
+       0
+      ]
+     ],
+     "english": [
+      [
+       32,
+       0
+      ]
+     ]
+    },
+    "spent": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "balance": {
+     "stone": 0,
+     "water": 0,
+     "olive": 0,
+     "stamp": 0
+    },
+    "levels": {
+     "taboon": 0,
+     "shop": 0,
+     "post_office": 0,
+     "school": 0,
+     "observatory": 0,
+     "library": 0,
+     "olive_press": 0,
+     "well": 0,
+     "canal": 0,
+     "guesthouse": 1
+    },
+    "accepted": [],
+    "seen": {
+     "stone": 40,
+     "water": 12,
+     "olive": 0,
+     "stamp": 0
+    }
    }
   }
  ],
@@ -423,6 +1934,7 @@
     "first": 0,
     "minutes": 0,
     "total": 0,
+    "subjects": {},
     "skills": [],
     "best": null,
     "weak": null,
@@ -431,17 +1943,21 @@
    }
   },
   {
-   "name": "a week of answers: improving times, weak fractions, older days left out of the week",
+   "name": "a week of answers across subjects: improving times, weak fractions, older days left out",
    "grade": 3,
    "now": 1768089600000,
-   "log": "{\"version\":1,\"q\":[{\"id\":\"rq-a0\",\"t\":1767312000000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":1,\"ms\":40000},{\"id\":\"rq-a1\",\"t\":1767312001000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":1,\"ms\":40000},{\"id\":\"rq-a2\",\"t\":1767312002000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":1,\"ms\":40000},{\"id\":\"rq-a3\",\"t\":1767312003000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":1,\"ms\":40000},{\"id\":\"rq-a4\",\"t\":1767312004000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":40000},{\"id\":\"rq-a5\",\"t\":1767312005000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":40000},{\"id\":\"rq-a6\",\"t\":1767312006000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":40000},{\"id\":\"rq-a7\",\"t\":1767312007000,\"g\":3,\"u\":6,\"sk\":\"g3_mul\",\"n\":0,\"ms\":40000},{\"id\":\"rq-b0\",\"t\":1767916800000,\"g\":3,\"u\":8,\"sk\":\"g3_frac\",\"n\":0,\"ms\":20000},{\"id\":\"rq-b1\",\"t\":1767945600000,\"g\":3,\"u\":8,\"sk\":\"g3_frac\",\"n\":1,\"ms\":20000},{\"id\":\"rq-b2\",\"t\":1767974400000,\"g\":3,\"u\":8,\"sk\":\"g3_frac\",\"n\":0,\"ms\":20000},{\"id\":\"rq-b3\",\"t\":1768003200000,\"g\":3,\"u\":8,\"sk\":\"g3_frac\",\"n\":1,\"ms\":20000},{\"id\":\"rq-b4\",\"t\":1768032000000,\"g\":3,\"u\":8,\"sk\":\"g3_frac\",\"n\":0,\"ms\":20000},{\"id\":\"rq-b5\",\"t\":1768060800000,\"g\":3,\"u\":8,\"sk\":\"g3_frac\",\"n\":1,\"ms\":20000},{\"id\":\"rq-c0\",\"t\":1768003200000,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":90000},{\"id\":\"rq-c1\",\"t\":1768003200001,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":90000},{\"id\":\"rq-c2\",\"t\":1768003200002,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":90000},{\"id\":\"rq-c3\",\"t\":1768003200003,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":90000},{\"id\":\"rq-c4\",\"t\":1768003200004,\"g\":3,\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":90000}]}",
+   "log": "{\"version\":1,\"q\":[{\"id\":\"rq-a0\",\"t\":1767312000000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":1,\"ms\":40000},{\"id\":\"rq-a1\",\"t\":1767312001000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":1,\"ms\":40000},{\"id\":\"rq-a2\",\"t\":1767312002000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":1,\"ms\":40000},{\"id\":\"rq-a3\",\"t\":1767312003000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":1,\"ms\":40000},{\"id\":\"rq-a4\",\"t\":1767312004000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":40000},{\"id\":\"rq-a5\",\"t\":1767312005000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":40000},{\"id\":\"rq-a6\",\"t\":1767312006000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":40000},{\"id\":\"rq-a7\",\"t\":1767312007000,\"g\":3,\"s\":\"math\",\"u\":4,\"sk\":\"g3_mul\",\"n\":0,\"ms\":40000},{\"id\":\"rq-b0\",\"t\":1767916800000,\"g\":3,\"s\":\"math\",\"u\":2,\"sk\":\"g3_frac\",\"n\":0,\"ms\":20000},{\"id\":\"rq-b1\",\"t\":1767945600000,\"g\":3,\"s\":\"math\",\"u\":2,\"sk\":\"g3_frac\",\"n\":1,\"ms\":20000},{\"id\":\"rq-b2\",\"t\":1767974400000,\"g\":3,\"s\":\"math\",\"u\":2,\"sk\":\"g3_frac\",\"n\":0,\"ms\":20000},{\"id\":\"rq-b3\",\"t\":1768003200000,\"g\":3,\"s\":\"math\",\"u\":2,\"sk\":\"g3_frac\",\"n\":1,\"ms\":20000},{\"id\":\"rq-b4\",\"t\":1768032000000,\"g\":3,\"s\":\"math\",\"u\":2,\"sk\":\"g3_frac\",\"n\":0,\"ms\":20000},{\"id\":\"rq-b5\",\"t\":1768060800000,\"g\":3,\"s\":\"math\",\"u\":2,\"sk\":\"g3_frac\",\"n\":1,\"ms\":20000},{\"id\":\"rq-c0\",\"t\":1768003200000,\"g\":3,\"s\":\"math\",\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":90000},{\"id\":\"rq-c1\",\"t\":1768003200001,\"g\":3,\"s\":\"math\",\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":90000},{\"id\":\"rq-c2\",\"t\":1768003200002,\"g\":3,\"s\":\"math\",\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":90000},{\"id\":\"rq-c3\",\"t\":1768003200003,\"g\":3,\"s\":\"math\",\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":90000},{\"id\":\"rq-c4\",\"t\":1768003200004,\"g\":3,\"s\":\"math\",\"u\":0,\"sk\":\"g3_pv4\",\"n\":0,\"ms\":90000},{\"id\":\"rq-s0\",\"t\":1768003200100,\"g\":3,\"s\":\"arabic\",\"u\":0,\"sk\":\"ar_word34\",\"n\":1,\"ms\":15000},{\"id\":\"rq-s1\",\"t\":1768003200101,\"g\":3,\"s\":\"arabic\",\"u\":0,\"sk\":\"ar_word34\",\"n\":0,\"ms\":15000},{\"id\":\"rq-s2\",\"t\":1768003200102,\"g\":3,\"s\":\"arabic\",\"u\":0,\"sk\":\"ar_word34\",\"n\":0,\"ms\":15000},{\"id\":\"rq-s3\",\"t\":1768003200103,\"g\":3,\"s\":\"arabic\",\"u\":0,\"sk\":\"ar_word34\",\"n\":1,\"ms\":15000},{\"id\":\"rq-s4\",\"t\":1768003200104,\"g\":3,\"s\":\"arabic\",\"u\":0,\"sk\":\"ar_word34\",\"n\":0,\"ms\":15000}]}",
    "expect": {
     "grade": 3,
     "days": 2,
-    "questions": 11,
-    "first": 73,
-    "minutes": 10,
-    "total": 19,
+    "questions": 16,
+    "first": 69,
+    "minutes": 11,
+    "total": 24,
+    "subjects": {
+     "math": 11,
+     "arabic": 5
+    },
     "skills": [
      {
       "sk": "g3_mul",
@@ -466,6 +1982,17 @@
       "trend": -1
      },
      {
+      "sk": "ar_word34",
+      "name": "المفردات",
+      "subject": "عربي",
+      "n": 5,
+      "week": 5,
+      "p": 60,
+      "old": 50,
+      "neu": 67,
+      "trend": 0
+     },
+     {
       "sk": "g3_pv4",
       "name": "القيمة المنزلية حتى ٩٩٩٩",
       "subject": "رياضيات",
@@ -487,7 +2014,7 @@
    "name": "grade 4, a skill that slipped",
    "grade": 4,
    "now": 1768089600000,
-   "log": "{\"version\":1,\"q\":[{\"id\":\"rq-d0\",\"t\":1767830400000,\"g\":4,\"u\":2,\"sk\":\"g4_muldiv\",\"n\":0,\"ms\":10000},{\"id\":\"rq-d1\",\"t\":1767830400001,\"g\":4,\"u\":2,\"sk\":\"g4_muldiv\",\"n\":0,\"ms\":10000},{\"id\":\"rq-d2\",\"t\":1767830400002,\"g\":4,\"u\":2,\"sk\":\"g4_muldiv\",\"n\":0,\"ms\":10000},{\"id\":\"rq-d3\",\"t\":1767830400003,\"g\":4,\"u\":2,\"sk\":\"g4_muldiv\",\"n\":0,\"ms\":10000},{\"id\":\"rq-d4\",\"t\":1767830400004,\"g\":4,\"u\":2,\"sk\":\"g4_muldiv\",\"n\":0,\"ms\":10000},{\"id\":\"rq-d5\",\"t\":1767830400005,\"g\":4,\"u\":2,\"sk\":\"g4_muldiv\",\"n\":2,\"ms\":10000},{\"id\":\"rq-d6\",\"t\":1767830400006,\"g\":4,\"u\":2,\"sk\":\"g4_muldiv\",\"n\":2,\"ms\":10000},{\"id\":\"rq-d7\",\"t\":1767830400007,\"g\":4,\"u\":2,\"sk\":\"g4_muldiv\",\"n\":2,\"ms\":10000},{\"id\":\"rq-d8\",\"t\":1767830400008,\"g\":4,\"u\":2,\"sk\":\"g4_muldiv\",\"n\":2,\"ms\":10000},{\"id\":\"rq-d9\",\"t\":1767830400009,\"g\":4,\"u\":2,\"sk\":\"g4_muldiv\",\"n\":2,\"ms\":10000}]}",
+   "log": "{\"version\":1,\"q\":[{\"id\":\"rq-d0\",\"t\":1767830400000,\"g\":4,\"s\":\"math\",\"u\":2,\"sk\":\"g4_muldiv\",\"n\":0,\"ms\":10000},{\"id\":\"rq-d1\",\"t\":1767830400001,\"g\":4,\"s\":\"math\",\"u\":2,\"sk\":\"g4_muldiv\",\"n\":0,\"ms\":10000},{\"id\":\"rq-d2\",\"t\":1767830400002,\"g\":4,\"s\":\"math\",\"u\":2,\"sk\":\"g4_muldiv\",\"n\":0,\"ms\":10000},{\"id\":\"rq-d3\",\"t\":1767830400003,\"g\":4,\"s\":\"math\",\"u\":2,\"sk\":\"g4_muldiv\",\"n\":0,\"ms\":10000},{\"id\":\"rq-d4\",\"t\":1767830400004,\"g\":4,\"s\":\"math\",\"u\":2,\"sk\":\"g4_muldiv\",\"n\":0,\"ms\":10000},{\"id\":\"rq-d5\",\"t\":1767830400005,\"g\":4,\"s\":\"math\",\"u\":2,\"sk\":\"g4_muldiv\",\"n\":2,\"ms\":10000},{\"id\":\"rq-d6\",\"t\":1767830400006,\"g\":4,\"s\":\"math\",\"u\":2,\"sk\":\"g4_muldiv\",\"n\":2,\"ms\":10000},{\"id\":\"rq-d7\",\"t\":1767830400007,\"g\":4,\"s\":\"math\",\"u\":2,\"sk\":\"g4_muldiv\",\"n\":2,\"ms\":10000},{\"id\":\"rq-d8\",\"t\":1767830400008,\"g\":4,\"s\":\"math\",\"u\":2,\"sk\":\"g4_muldiv\",\"n\":2,\"ms\":10000},{\"id\":\"rq-d9\",\"t\":1767830400009,\"g\":4,\"s\":\"math\",\"u\":2,\"sk\":\"g4_muldiv\",\"n\":2,\"ms\":10000}]}",
    "expect": {
     "grade": 4,
     "days": 1,
@@ -495,6 +2022,9 @@
     "first": 50,
     "minutes": 2,
     "total": 10,
+    "subjects": {
+     "math": 10
+    },
     "skills": [
      {
       "sk": "g4_muldiv",
@@ -510,6 +2040,40 @@
     ],
     "best": null,
     "weak": "g4_muldiv",
+    "up": null,
+    "enough": true
+   }
+  },
+  {
+   "name": "grade 7 English",
+   "grade": 7,
+   "now": 1768089600000,
+   "log": "{\"version\":1,\"q\":[{\"id\":\"rq-e0\",\"t\":1768003200000,\"g\":7,\"s\":\"english\",\"u\":0,\"sk\":\"en_voc78\",\"n\":1,\"ms\":8000},{\"id\":\"rq-e1\",\"t\":1768003200001,\"g\":7,\"s\":\"english\",\"u\":0,\"sk\":\"en_voc78\",\"n\":0,\"ms\":8000},{\"id\":\"rq-e2\",\"t\":1768003200002,\"g\":7,\"s\":\"english\",\"u\":0,\"sk\":\"en_voc78\",\"n\":0,\"ms\":8000},{\"id\":\"rq-e3\",\"t\":1768003200003,\"g\":7,\"s\":\"english\",\"u\":0,\"sk\":\"en_voc78\",\"n\":0,\"ms\":8000},{\"id\":\"rq-e4\",\"t\":1768003200004,\"g\":7,\"s\":\"english\",\"u\":0,\"sk\":\"en_voc78\",\"n\":1,\"ms\":8000},{\"id\":\"rq-e5\",\"t\":1768003200005,\"g\":7,\"s\":\"english\",\"u\":0,\"sk\":\"en_voc78\",\"n\":0,\"ms\":8000},{\"id\":\"rq-e6\",\"t\":1768003200006,\"g\":7,\"s\":\"english\",\"u\":0,\"sk\":\"en_voc78\",\"n\":0,\"ms\":8000},{\"id\":\"rq-e7\",\"t\":1768003200007,\"g\":7,\"s\":\"english\",\"u\":0,\"sk\":\"en_voc78\",\"n\":0,\"ms\":8000},{\"id\":\"rq-e8\",\"t\":1768003200008,\"g\":7,\"s\":\"english\",\"u\":0,\"sk\":\"en_voc78\",\"n\":1,\"ms\":8000}]}",
+   "expect": {
+    "grade": 7,
+    "days": 1,
+    "questions": 9,
+    "first": 67,
+    "minutes": 1,
+    "total": 9,
+    "subjects": {
+     "english": 9
+    },
+    "skills": [
+     {
+      "sk": "en_voc78",
+      "name": "English words",
+      "subject": "إنجليزي",
+      "n": 9,
+      "week": 9,
+      "p": 67,
+      "old": 75,
+      "neu": 60,
+      "trend": -1
+     }
+    ],
+    "best": "en_voc78",
+    "weak": null,
     "up": null,
     "enough": true
    }

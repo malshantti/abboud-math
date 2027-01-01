@@ -55,7 +55,7 @@ class RouteAccessTest extends TestCase
             'GET /', 'GET up', 'GET brand/{asset}', 'GET login', 'POST login', 'GET teacher/login', 'POST teacher/login',
             'GET account/login', 'POST account/login', 'GET account/register', 'POST account/register', 'GET account/google', 'GET account/google/callback',
             'GET account/forgot-password', 'POST account/forgot-password', 'GET account/reset-password/{token}', 'POST account/reset-password',
-            'GET account/verify/{id}/{hash}', 'GET password-reset/{token}', 'GET report/{token}',
+            'GET account/verify/{id}/{hash}', 'GET password-reset/{token}', 'GET report/{token}', 'GET qaryati/weekly/off/{user}', 'POST qaryati/weekly/off/{user}',
             'GET api/site', 'GET api/session', 'GET api/push/key', 'GET api/public/prices', 'GET api/public/content', 'GET api/public/kafala',
             'GET api/public/kafala/certificate/{token}', 'GET api/questions/{grade}/{subject}', 'POST api/kafala', 'POST api/t', 'POST api/report', 'POST api/err',
             'POST setup/admin', 'POST setup/install', 'POST setup/migrate', 'GET storage/{path}', 'PUT storage/{path}',
@@ -64,7 +64,7 @@ class RouteAccessTest extends TestCase
         ],
         'signed' => ['POST logout', 'POST account/logout', 'POST api/gift/seen', 'POST api/push/subscribe', 'POST api/push/unsubscribe', 'POST api/students'],
         'family' => [
-            'GET account', 'GET account/subscribe', 'POST account/subscribe', 'POST account/subscribe/free', 'POST account/qaryati/trial', 'POST account/students',
+            'GET account', 'GET account/subscribe', 'POST account/subscribe', 'POST account/subscribe/free', 'POST account/qaryati/trial', 'POST account/qaryati/weekly', 'POST account/students',
             'POST account/phone', 'POST account/reminders', 'POST account/verify/resend',
         ],
         'child' => [

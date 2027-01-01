@@ -1,7 +1,9 @@
 /* قريتي داخل بستان: يتحقّق من الطالب والصف والصلاحية، ثم يجهّز window.BUSTAN_LIVE ويحمّل اللعبة (qaryati.js).
    - الصلاحية من الخادم: access.village في ردّ api/session (Village::on)، محفوظة بـ bustan_sync_access لتشتغل دون اتصال.
      access.kind === 'game' يعني حساب «اللعبة بس» المجاني: دروس بستان مسكّرة، والتمرين جوا اللعبة هو اللي بيبني.
-   - الصف الثالث والرابع: رياضيات الصف هي اللي بتبني، بقواعد village-rules.json لكل صف.
+   - الصف الأول للثامن، بقواعد village-rules.json لكل صف: كل مبنى إله مادة (رياضيات حجر، علوم أو تربية حياتية مي،
+     عربي زيتون، إنجليزي طوابع). الأول والثاني بيلعبوا الحاكورة (٤ أراضي)، والباقي القرية.
+   - الطالب ولد أو بنت (gender من الحساب): اللعبة بتخاطبه حسبه، والبنت هي الأصل إذا ما انعرف.
    - اللعبة تقرأ حفظ المادة ولا تكتب فيه. بتكتب دفتر البناء bustan_village_v1 وسجل الأسئلة bustan_village_log_v1 بس،
      عبر طبقة المتعلّم (PROFILES.writer)، فيتزامنوا كباقي التقدّم. */
 (function () {
@@ -17,18 +19,17 @@
   const go = () => {
     const acc = J('bustan_sync_access') || {}, st = P.accountStudent ? P.accountStudent(p.id) : null;
     const raw = String((st && st.grade) || (P.readProgress && P.readProgress('bustan_grade')) || '');
-    const grade = raw === '4' ? 4 : raw === '3' || !raw || acc.kind === 'staff' ? 3 : 0;
-    if (!grade) return gate('قريتي هلأ لطلاب الصف الثالث والرابع، ورياضيات الصف هي اللي بتبنيها.');
-    const G = V.G(grade);
+    const n = parseInt(raw, 10), grade = n >= 1 && n <= 8 ? n : 3;
+    const G = V.G(grade), subj = Object.keys(G.subjects), code = s => G.subjects[s].code;
     let ledger = L.store.get(V.KEY), log = L.store.get(V.LOG);
     window.BUSTAN_LIVE = {
-      who: p.id, name: p.name || '', grade, game: acc.kind === 'game',
-      progress: () => L.store.get(G.key),
+      who: p.id, name: p.name || '', grade, game: acc.kind === 'game', boy: !!(st && st.gender === 'b'),
+      progress: () => Object.fromEntries(subj.map(s => [s, L.store.get(G.subjects[s].key)])),
       ledger: () => ledger,
       log: () => log,
       device: () => (P.deviceId ? P.deviceId() : 'd'),
-      next: () => { if (acc.kind === 'game') return null; const s = L.summary(G.subject); return s && s.nextLesson ? s.nextLesson.href : null; },
-      home: '/g' + grade + '/math/' + (grade === 3 ? '#/home' : ''),
+      next: () => { if (acc.kind === 'game') return null; const s = L.summary(code('math')); return s && s.nextLesson ? s.nextLesson.href : null; },
+      home: '/g' + grade + '/math/' + (G.subjects.math.family === 'g3' ? '#/home' : ''),
       subject: '/g' + grade + '/math/',
       account: '/account',
       /* يُدمجوا مع المحفوظ قبل الكتابة: تبويب ثاني أو سحب من الخادم ما بيضيّع عملية بناء ولا جواب. */
@@ -38,7 +39,7 @@
     };
     /* صور الحالات والمستويات اللي بتنضاف لاحقًا بنفس الأسماء (img/<name>.webp): اللعبة بتستعملها إذا لقتها، وإلا بتضل على البديل المرسوم. */
     window.QARYATI_EXTRA_ART = Object.keys(V.RULES.buildings).flatMap(k => [k + '_dusty', k + '_cracked', k + '_lv2']);
-    const s = document.createElement('script'); s.src = 'qaryati.js?v=vg2'; document.body.appendChild(s);
+    const s = document.createElement('script'); s.src = 'qaryati.js?v=vg3'; document.body.appendChild(s);
   };
   if (allowed()) return go();
   let tries = 0;

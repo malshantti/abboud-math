@@ -9,7 +9,7 @@ use App\Support\Village;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** «قريتي» phase 1: grade 3 math builds the village, behind the village_enabled switch. Nothing changes for anyone while it is off. */
+/** «قريتي»: grades 1-8, each subject builds its own buildings in its own resource, behind the village switches. Nothing changes for anyone while they are off. */
 class VillageTest extends TestCase
 {
     use RefreshDatabase;
@@ -35,12 +35,13 @@ class VillageTest extends TestCase
     public function test_village_php_counts_exactly_like_village_js(): void
     {
         $fx = json_decode(file_get_contents(base_path('../tests/fixtures/village-cases.json')), true);
-        $this->assertGreaterThanOrEqual(14, count($fx['cases']));
+        $this->assertGreaterThanOrEqual(18, count($fx['cases']));
         foreach ($fx['cases'] as $c) {
             $p = Village::progress($c['progress'], $c['grade'], $c['log']);
             $a = Village::apply(Village::normalize($c['ledger']), $p);
-            $this->assertSame($c['expect'], ['earned' => $p['earned'], 'practice' => $p['practice'], 'mastered' => $p['mastered'], 'market' => $p['market'],
-                'spent' => $a['spent'], 'balance' => $a['balance'], 'levels' => $a['levels'], 'accepted' => $a['accepted']], $c['name']);
+            $groups = array_map(fn ($a) => array_map(fn ($u) => [$u['n'], $u['m']], $a), $p['subjects']);
+            $this->assertSame($c['expect'], ['earned' => $p['earned'], 'practice' => $p['practice'], 'mastered' => $p['mastered'], 'market' => $p['market'], 'groups' => $groups,
+                'spent' => $a['spent'], 'balance' => $a['balance'], 'levels' => $a['levels'], 'accepted' => $a['accepted'], 'seen' => Village::normalize($c['ledger'])['seen']], $c['name']);
         }
         foreach ($fx['reports'] as $r) {
             $this->assertSame($r['expect'], Village::report($r['log'], $r['now'], $r['grade']), 'report: '.$r['name']);
@@ -64,7 +65,7 @@ class VillageTest extends TestCase
         Setting::put(['village_enabled' => '1']);
         $s = $this->student();
         $this->assertTrue($this->getJson('/api/session')->json('access.village'));
-        $units = Village::grade(3)['units'];
+        $units = Village::grade(3)['subjects']['math']['units'];
         $done = array_fill_keys($units[0]['lessons'], 90);
         $this->sendItems($s, ['bustan_g3_math_v1' => json_encode(['done' => $done])]);
 
@@ -74,20 +75,26 @@ class VillageTest extends TestCase
         $this->assertSame([], $r->json('rejected'));
         $m = json_decode($r->json('items.'.Village::KEY.'.value'), true);
         $this->assertSame(['pho-1', 'tab-1', 'pho-2'], array_column($m['ops'], 'id'), 'both devices\' builds are kept, in time order');
-        $this->assertSame(120, $m['seen']['earned']);
+        $this->assertSame(['stone' => 120, 'water' => 0, 'olive' => 0, 'stamp' => 0], $m['seen'], 'the old seen.earned is read as stone');
 
         $v = $this->getJson("/api/students/{$s->id}/village")->assertOk()->json();
         $this->assertTrue($v['enabled']);
-        $this->assertSame(count($done) * 30, $v['earned']);
-        $this->assertSame(3, $v['grade']);
-        $this->assertSame(90, $v['spent'], 'the same level built twice is paid once');
+        $this->assertSame(['stone' => count($done) * 30, 'water' => 0, 'olive' => 0, 'stamp' => 0], $v['earned']);
+        $this->assertSame([3, 'village'], [$v['grade'], $v['stage']]);
+        $this->assertSame(90, $v['spent']['stone'], 'the same level built twice is paid once');
         $this->assertSame(2, $v['levels']['taboon']);
         $this->assertSame(['ops' => 3, 'accepted' => 2], ['ops' => $v['ops'], 'accepted' => $v['accepted']]);
 
-        // a forged op (unopened building, more stone than earned) changes nothing
-        $this->sendItems($s, [Village::KEY => $this->ledger([['id' => 'fake-1', 't' => 40, 'kind' => 'build', 'b' => 'school', 'lv' => 1], ['id' => 'fake-2', 't' => 41, 'kind' => 'build', 'b' => 'taboon', 'lv' => 3]])]);
+        // a forged op (an unopened building, a level past the top) changes nothing
+        $this->sendItems($s, [Village::KEY => $this->ledger([['id' => 'fake-1', 't' => 40, 'kind' => 'build', 'b' => 'school', 'lv' => 1], ['id' => 'fake-2', 't' => 41, 'kind' => 'build', 'b' => 'taboon', 'lv' => 4]])]);
         $v2 = $this->getJson("/api/students/{$s->id}/village")->json();
-        $this->assertSame([90, 2, 0], [$v2['spent'], $v2['levels']['taboon'], $v2['levels']['school']]);
+        $this->assertSame([90, 2, 0], [$v2['spent']['stone'], $v2['levels']['taboon'], $v2['levels']['school']]);
+
+        // science pays water for the well; stone does not build it
+        $sci = array_fill_keys(array_slice(Village::grade(3)['subjects']['science']['units'][0]['lessons'], 0, 2), 90);
+        $this->sendItems($s, ['bustan_g3_science_v1' => json_encode(['done' => $sci]), Village::KEY => $this->ledger([['id' => 'wel-1', 't' => 50, 'kind' => 'build', 'b' => 'well', 'lv' => 1]])]);
+        $v3 = $this->getJson("/api/students/{$s->id}/village")->json();
+        $this->assertSame([60, 30, 30, 1], [$v3['earned']['water'], $v3['spent']['water'], $v3['balance']['water'], $v3['levels']['well']]);
 
         // another family's student is not visible
         $other = User::factory()->create()->students()->create(['name' => 'س', 'grade' => 3]);
@@ -113,11 +120,11 @@ class VillageTest extends TestCase
         $this->assertSame("a@x.com\nb@y.com", Setting::get('village_accounts'));
     }
 
-    private function answers(int $grade, int $unit, string $sk, int $count, int $from = 1_767_225_600_000, string $p = 'q'): string
+    private function answers(int $grade, int $unit, string $sk, int $count, int $from = 1_767_225_600_000, string $p = 'q', string $subj = 'math'): string
     {
         $q = [];
         for ($i = 0; $i < $count; $i++) {
-            $q[] = ['id' => $p.'-'.str_pad((string) $i, 4, '0', STR_PAD_LEFT), 't' => $from + $i * 1000, 'g' => $grade, 'u' => $unit, 'sk' => $sk, 'n' => 0, 'ms' => 20000];
+            $q[] = ['id' => $p.'-'.str_pad((string) $i, 4, '0', STR_PAD_LEFT), 't' => $from + $i * 1000, 'g' => $grade, 's' => $subj, 'u' => $unit, 'sk' => $sk, 'n' => 0, 'ms' => 20000];
         }
 
         return json_encode(['version' => 1, 'q' => $q]);
@@ -137,7 +144,7 @@ class VillageTest extends TestCase
 
         Setting::put(['village_free_enabled' => '1']);
         $this->get('/account/register?plan=game')->assertOk()->assertSee('village_consent', false)->assertSee('قريتي مجانًا');
-        $this->gameSignup(['grade' => '6', 'phone' => '0599000001'])->assertSessionHasErrors('grade');
+        $this->gameSignup(['grade' => '10', 'phone' => '0599000001'])->assertSessionHasErrors('grade');
         $this->gameSignup(['village_consent' => null, 'phone' => '0599000002'])->assertSessionHasErrors('village_consent');
         $r = $this->gameSignup();
         $r->assertRedirect();
@@ -155,7 +162,7 @@ class VillageTest extends TestCase
         $s = $u->students()->first();
         $this->sendItems($s, [Village::LOG => $this->answers(4, 0, 'g4_big', 7)]);
         $v = $this->getJson("/api/students/{$s->id}/village")->assertOk()->json();
-        $this->assertSame([4, 70, 70], [$v['grade'], $v['earned'], $v['practice']]);
+        $this->assertSame([4, 70, ['math' => 70]], [$v['grade'], $v['earned']['stone'], $v['practice']]);
         $rep = $this->getJson("/api/students/{$s->id}/village/report")->assertOk()->json();
         $this->assertSame([true, 4, 7, 'g4_big'], [$rep['enabled'], $rep['grade'], $rep['total'], $rep['skills'][0]['sk']]);
 
@@ -188,7 +195,7 @@ class VillageTest extends TestCase
         $r = $this->sendItems($s, [Village::LOG => $this->answers(3, 1, 'g3_addsub4', 2, 1_767_225_700_000, 'pho')]);
         $m = json_decode($r->json('items.'.Village::LOG.'.value'), true);
         $this->assertSame(['tab-0000', 'tab-0001', 'tab-0002', 'pho-0000', 'pho-0001'], array_column($m['q'], 'id'));
-        $this->assertSame(50, $this->getJson("/api/students/{$s->id}/village")->json('practice'));
+        $this->assertSame(['math' => 50], $this->getJson("/api/students/{$s->id}/village")->json('practice'));
     }
 
     public function test_game_only_accounts_lose_the_village_when_the_free_switch_goes_off(): void
@@ -198,5 +205,97 @@ class VillageTest extends TestCase
         $this->assertTrue(Village::on($u));
         Setting::put(['village_free_enabled' => '0']);
         $this->assertFalse(Village::on($u));
+    }
+
+    public function test_every_grade_from_1_to_8_signs_up_and_grades_1_2_play_the_hakoura(): void
+    {
+        Setting::put(['gating_enabled' => '1', 'payments_enabled' => '1', 'registration_open' => '1', 'village_free_enabled' => '1']);
+        $this->gameSignup(['grade' => '1', 'child_gender' => 'b'])->assertRedirect();
+        $u = User::where('phone', '0599123456')->firstOrFail();
+        $s = $u->students()->first();
+        $this->assertSame([1, 'b'], [$s->grade, $s->gender]);
+        $this->assertSame('b', $this->getJson('/api/session')->json('students.0.gender') ?? $s->toApi()['gender']);
+        // a game-only child plays life-skills questions in the game: 5 first-try answers = 50 water and one step
+        $this->sendItems($s, [Village::LOG => $this->answers(1, 0, 'lf_12', 5, subj: 'life'),
+            Village::KEY => $this->ledger([['id' => 'can-1', 't' => 1, 'kind' => 'build', 'b' => 'canal', 'lv' => 1], ['id' => 'wel-1', 't' => 2, 'kind' => 'build', 'b' => 'well', 'lv' => 1]])]);
+        $v = $this->getJson("/api/students/{$s->id}/village")->assertOk()->json();
+        $this->assertSame(['hakoura', 30, 1, 0], [$v['stage'], $v['earned']['water'] - 20, $v['levels']['canal'], $v['levels']['well']], 'the canal runs on life skills; there is no well in the hakoura');
+        \Illuminate\Support\Facades\Auth::logout();
+        $this->gameSignup(['grade' => '8', 'phone' => '0599000003', 'child_gender' => 'x'])->assertSessionHasErrors('child_gender');
+        $this->gameSignup(['grade' => '8', 'phone' => '0599000004'])->assertRedirect();
+        \Illuminate\Support\Facades\Auth::logout();
+        $this->assertNull(User::where('phone', '0599000004')->first()->students()->first()->gender, 'gender is optional');
+    }
+
+    public function test_the_family_sets_boy_or_girl_on_the_account_page(): void
+    {
+        $u = User::factory()->create(['trial_ends_at' => now()->addDays(3)]);
+        $this->actingAs($u)->post('/account/students', ['name' => 'سامي', 'grade' => '5', 'gender' => 'b'])->assertRedirect();
+        $s = $u->students()->first();
+        $this->assertSame('b', $s->gender);
+        $this->put("/account/students/{$s->id}", ['name' => 'سامي', 'grade' => '5', 'gender' => 'g'])->assertRedirect();
+        $this->assertSame('g', $s->fresh()->gender);
+        $this->put("/account/students/{$s->id}", ['name' => 'سامي', 'grade' => '5', 'gender' => 'z'])->assertSessionHasErrors('gender');
+        $this->assertSame('g', $s->fresh()->toApi()['gender']);
+        $this->get('/account')->assertOk()->assertSee('name="gender"', false);
+    }
+
+    private function weeklyFamily(bool $played = true, array $user = []): User
+    {
+        Setting::put(['village_enabled' => '1', 'mail_village_weekly_on' => '1']);
+        $u = User::factory()->create(array_merge(['email' => 'mama@example.com', 'trial_ends_at' => now()->addDays(3)], $user));
+        $s = $u->students()->create(['name' => 'سامي', 'grade' => 4, 'gender' => 'b']);
+        $now = (int) floor(now()->getTimestamp() * 1000);
+        if ($played) {
+            $s->progress()->create(['key' => Village::LOG, 'value' => $this->answers(4, 0, 'g4_big', 9, $now - 86_400_000), 'client_updated_at' => $now]);
+        }
+
+        return $u;
+    }
+
+    public function test_the_weekly_email_goes_once_a_week_only_to_families_whose_child_played(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        Setting::put(['mail_village_weekly_on' => '0']);
+        $this->assertSame(['sent' => 0, 'skipped' => 0, 'failed' => 0], \App\Support\VillageWeekly::run(), 'off by default: nothing is sent');
+
+        $u = $this->weeklyFamily();
+        $quiet = $this->weeklyFamily(false, ['email' => 'quiet@example.com']);
+        $off = $this->weeklyFamily(true, ['email' => 'off@example.com', 'village_weekly' => false]);
+        $phone = $this->weeklyFamily(true, ['email' => 'm0599111111@'.User::PHONE_EMAIL_DOMAIN]);
+        $lines = \App\Support\VillageWeekly::lines($u, now());
+        $this->assertCount(1, $lines);
+        $this->assertStringContainsString('سامي: لعب ', $lines[0]['text'], 'a boy is written about as a boy');
+        $this->assertStringContainsString('جاوب ٩ أسئلة', $lines[0]['text']);
+
+        $r = \App\Support\VillageWeekly::run();
+        $this->assertSame(1, $r['sent']);
+        $log = \App\Models\MailLog::where('type', 'village_weekly')->where('status', 'sent')->get();
+        $this->assertSame([$u->id], $log->pluck('user_id')->all());
+        $this->assertSame('أسبوع سامي في «قريتي»', $log[0]->subject);
+        $this->assertNotNull($u->fresh()->village_weekly_at);
+        $this->assertSame(0, \App\Support\VillageWeekly::run()['sent'], 'once a week');
+        $this->travel(7)->days();
+        $this->assertSame(0, \App\Support\VillageWeekly::run()['sent'], 'a week with no play sends nothing');
+        $this->assertNull($quiet->fresh()->village_weekly_at);
+        $this->assertNull($off->fresh()->village_weekly_at);
+        $this->assertNull($phone->fresh()->village_weekly_at);
+    }
+
+    public function test_the_email_link_and_the_account_page_turn_the_weekly_email_off(): void
+    {
+        $u = $this->weeklyFamily();
+        $this->get('/qaryati/weekly/off/'.$u->id)->assertForbidden();
+        $url = \App\Support\VillageWeekly::offUrl($u);
+        $this->get($url)->assertOk()->assertSee('أوقفوا الملخّص');
+        $this->assertTrue($u->fresh()->village_weekly, 'opening the link alone changes nothing');
+        $page = $this->get($url)->getContent();
+        preg_match('/action="([^"]+)"/', $page, $m);
+        $this->post(html_entity_decode($m[1]))->assertOk()->assertSee('أوقفنا الملخّص');
+        $this->assertFalse($u->fresh()->village_weekly);
+
+        $this->actingAs($u)->get('/account')->assertOk()->assertSee('تشغيل الملخّص الأسبوعي');
+        $this->post('/account/qaryati/weekly', ['on' => 1])->assertRedirect();
+        $this->assertTrue($u->fresh()->village_weekly);
     }
 }

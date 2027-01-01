@@ -208,7 +208,7 @@ class User extends Authenticatable
             'disabled_at' => 'datetime',
             'last_login_at' => 'datetime', 'active_device_seen_at' => 'datetime',
             'trial_ends_at' => 'datetime', 'school_logout_at' => 'datetime', 'gift_notice_seen_at' => 'datetime',
-            'push_reminders' => 'boolean', 'game_only' => 'boolean',
+            'push_reminders' => 'boolean', 'game_only' => 'boolean', 'village_weekly' => 'boolean', 'village_weekly_at' => 'datetime',
             'last_reminder_on' => 'date',
             'password' => 'hashed',
         ];

@@ -4,6 +4,13 @@
    في هذا الوضع الموارد والمباني من تقدّم رياضيات الثالث الحقيقي (village.js)، والدروس تفتح في صفحة المادة نفسها،
    ولا شيء يزيد الحجار غير الدروس المتقنة والمراجعات. بلا BUSTAN_LIVE تشتغل اللعبة نموذجًا كما كانت. */
 const LIVE=!!(window.BUSTAN_LIVE&&window.VILLAGE);
+/* خطاب الطفل: النصوص مكتوبة لبنت («اكبسي»، «ربحتِ»). للولد بتتحوّل بكلمات معروفة بس، مش بقاعدة عامّة، عشان «عربي» و«قريتي» ما يتغيّروا. */
+const GXW=Object.fromEntries('ابدئي:ابدأ ابني:ابنِ اجمعي:اجمع احذفي:احذف اختاري:اختار ارجعي:ارجع استلفي:استلف اسحبي:اسحب اسقي:اسقِ اسمعي:اسمع اضبطي:اضبط اضربي:اضرب اطرحي:اطرح اقرئي:اقرأ اقسمي:اقسم اكبسي:اكبس اكتبي:اكتب العبي:العب انجحي:انجح تعالي:تعال جاوبي:جاوب جرّبي:جرّب حطّي:حطّ حلّي:حلّ خذي:خذ خدي:خد خلّصي:خلّص دوّري:دوّر راجعي:راجع ربّعي:ربّع رتّبي:رتّب رمّمي:رمّم روحي:روح زيدي:زيد ساعدي:ساعد ساهمي:ساهم شوفي:شوف صلّحي:صلّح صوّتي:صوّت طوّري:طوّر عدّي:عدّ عوّضي:عوّض فكّري:فكّر كبّري:كبّر كمّلي:كمّل نظّفي:نظّف تمرّني:تمرّن تحقّقي:تحقّق تتقدّمي:تتقدّم تتقني:تتقن تجرّبي:تجرّب تحتاجي:تحتاج تحلّي:تحلّ تخلّصي:تخلّص تصبحي:تصبح تعدّي:تعدّ تنسي:تنسى تبعتي:تبعت تتنقّلي:تتنقّل تشوفي:تشوف تمرّني:تمرّن تلعبي:تلعب ابعتيلها:ابعتلها ابعتي:ابعت إنتِ:إنتَ'.split(' ').map(x=>x.split(':')));
+const GXR=new RegExp('(^|[^\u0621-\u0652])(و|ف|ب|ل|لت|بت)?('+Object.keys(GXW).sort((a,b)=>b.length-a.length).join('|')+')(?![\u0621-\u0652])','g');
+const BOY=()=>LIVE?!!window.BUSTAN_LIVE.boy:!!(typeof S!=='undefined'&&S&&S.kid&&S.kid.boy);
+const GXC=new Map();
+const gxRaw=t=>t.replace(GXR,(m,a,p,w)=>a+(p||'')+GXW[w]).replace(/([\u0621-\u064A\u0651])تِ(?![\u0621-\u0652])/g,'$1ت').replace(/كِ(?![\u0621-\u0652])/g,'ك');
+const gx=t=>{if(typeof t!=='string'||!t)return t;if(!LIVE&&typeof S!=='undefined'&&S&&S.kid&&S.kid.name&&t.includes('ليان'))t=t.replace(/ليان/g,S.kid.name);if(!BOY())return t;let v=GXC.get(t);if(v===undefined){v=gxRaw(t);if(GXC.size>3000)GXC.clear();GXC.set(t,v)}return v};
 const VR=LIVE?window.VILLAGE.RULES:null,VG=LIVE?window.VILLAGE.G(window.BUSTAN_LIVE.grade):null,GAME=LIVE&&!!window.BUSTAN_LIVE.game;let VS=null;
 const liveRead=()=>{const L=window.BUSTAN_LIVE;VS=window.VILLAGE.state(L.progress(),L.ledger(),Date.now(),L.grade,L.log());return VS};
 /* =========================================================
@@ -58,7 +65,7 @@ c_port:{n:'الميناء',spr:'canal',sc:1,st:'city',res:'stamp',ch:'english2',
 ['olive_press','taboon','canal','guesthouse'].forEach(k=>B[k].hk=1);
 const AK=Object.keys(B),KEYS=AK.filter(k=>!B[k].sc),TK=AK.filter(k=>B[k].sc);
 const sp=k=>B[k].spr||k;
-const cost=(k,l)=>{if(LIVE)return{stone:VR.cost[Math.min(l,VR.cost.length-1)]};const c={stone:25*(l+1)};const r=B[k].res;c[r]=(c[r]||0)+20*(l+1);return c};
+const cost=(k,l)=>{if(LIVE)return{[VS.buildings[k].res]:VR.cost[Math.min(l,VR.cost.length-1)]};const c={stone:25*(l+1)};const r=B[k].res;c[r]=(c[r]||0)+20*(l+1);return c};
 const canPay=c=>Object.entries(c).every(([k,v])=>S.res[k]>=v);
 const inStage=k=>B[k].sc?(S.stage==='city'||(S.stage==='town'&&!B[k].st)):(S.stage!=='hakoura'||!!B[k].hk);
 const ACT=()=>(scene==='town'?TK:KEYS).filter(inStage);
@@ -74,8 +81,10 @@ const PREF='qaryati_prefs_v1';
 const monthSeason=()=>{const m=new Date().getMonth()+1;return m===10||m===11?'harvest':m===12||m<=2?'winter':m<=4?'spring':m<=6?'threshing':''};
 const liveS=old=>{const st=liveRead();let p={};try{p=JSON.parse(localStorage.getItem(PREF)||'{}')||{}}catch(e){}const lv={},broken={},stars={};
   for(const k of KEYS){const b=st.buildings[k];lv[k]=b?b.lv:0;stars[k]=b?b.stars:0;if(b&&b.lv&&b.cond===3)broken[k]=1}
-  return Object.assign(fresh(),old||{},{res:{stone:st.balance,water:0,olive:0,stamp:0},lv,broken,stars,mute:p.mute?1:0,night:p.night?1:0,seen:1,stage:'village',season:monthSeason(),inv:{},unlocked:{post_office:st.market?1:0},market:st.market?1:0,helped:1,salmaFixed:1})};
-if(LIVE){S=liveS();for(const k of KEYS){const r=VR.buildings[k];if(r&&r.unit!=null){B[k].sub='رياضيات: '+VG.units[r.unit].title;B[k].res='stone';B[k].ch=B[k].ch||'pv'}}}
+  return Object.assign(fresh(),old||{},{res:Object.assign({},st.balance),lv,broken,stars,mute:p.mute?1:0,night:p.night?1:0,seen:1,stage:st.stage,season:monthSeason(),inv:{},unlocked:{post_office:st.market?1:0},market:st.market?1:0,helped:1,salmaFixed:1})};
+const SJN={math:'رياضيات',science:'علوم',life:'تربية حياتية',arabic:'عربي',english:'إنجليزي'};
+const grpOf=k=>{const v=VS&&VS.buildings[k];return v&&v.subj?VG.subjects[v.subj].units[v.unit]:null};
+if(LIVE){S=liveS();for(const k of KEYS){const v=VS.buildings[k];B[k].res=v.res;if(v.subj){const u=grpOf(k);B[k].sub=SJN[v.subj]+': '+u.title.split('، ')[0];B[k].ch=B[k].ch||'pv'}}}
 const save=()=>{if(LIVE){try{localStorage.setItem(PREF,JSON.stringify({mute:S.mute,night:S.night}))}catch(e){}return}try{localStorage.setItem('qaryati-v5',JSON.stringify(S))}catch(e){}};
 window.claude?.hot?.snapshot?.(()=>S);
 const say=t=>{$('live').textContent=t};
@@ -131,15 +140,23 @@ const SFX={
  tick:()=>tone(1500,0,.03,'square',.03),
  hammer:()=>{noise(0,.07,.25,2600,2,'bandpass');tone(170,0,.1,'sine',.25,90)},
  pop:()=>{tone(300,0,.12,'sine',.22,900);noise(0,.15,.1,3000,1,'highpass')},
- build:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.08,.32,'triangle',.13)),
+ build:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,i*.08,.32,'triangle',.13));tone(262,0,.5,'sine',.08);noise(.3,.4,.04,5000,.6,'highpass')},
  fanfare:()=>{[[523,0],[659,.12],[784,.24],[1047,.4],[988,.56],[1047,.68]].forEach(([f,t])=>{tone(f,t,.3,'square',.05);tone(f,t,.4,'triangle',.12)});noise(.4,.6,.05,6000,.5,'highpass')},
  wrong:()=>{tone(240,0,.18,'square',.06,200);tone(180,.14,.26,'square',.06,150)},
- right:()=>[784,988,1175].forEach((f,i)=>tone(f,i*.07,.22,'triangle',.13)),
+ right:()=>{[784,988,1175].forEach((f,i)=>tone(f,i*.07,.22,'triangle',.13));tone(2349,.2,.35,'sine',.03)},
  crumble:()=>{noise(0,.9,.35,500,.8);tone(110,0,.5,'sine',.3,40);noise(.25,.5,.2,1500,1,'bandpass')},
  whoosh:()=>noise(0,.45,.14,900,.6,'bandpass'),
  chirp:()=>{const b=rnd(2400,3400);for(let i=0;i<R(2,4);i++)tone(b,i*.09,.06,'sine',.025,b*1.35)},
  cricket:()=>{for(let i=0;i<3;i++)tone(4200,i*.05,.03,'sine',.012)},
- deny:()=>{tone(200,0,.12,'sawtooth',.05);tone(160,.1,.15,'sawtooth',.05)}};
+ deny:()=>{tone(200,0,.12,'sawtooth',.05);tone(160,.1,.15,'sawtooth',.05)},
+ chime:()=>{[1319,1568,2093].forEach((f,i)=>{tone(f,i*.09,.5,'sine',.07);tone(f*2,i*.09,.25,'sine',.02)})},
+ rooster:()=>{tone(520,0,.14,'sawtooth',.018,760);tone(760,.14,.22,'sawtooth',.02,820);tone(820,.36,.5,'sawtooth',.018,560)},
+ bleat:()=>{const b=rnd(330,420);for(let i=0;i<5;i++)tone(b+(i%2?18:0),i*.07,.09,'sawtooth',.014)},
+ water:()=>{for(let i=0;i<4;i++)noise(i*.11,.12,.05,rnd(900,1600),4,'bandpass')},
+ far:()=>{for(let i=0;i<3;i++){noise(i*.32,.05,.05,2400,2,'bandpass');tone(150,i*.32,.06,'sine',.04,90)}},
+ laugh:()=>{const b=rnd(700,900);for(let i=0;i<4;i++)tone(b-i*30,i*.11,.08,'triangle',.02,b-i*30+120)}};
+/* أصوات القرية: عصافير بالنهار، زيز بالليل، ومرّات ديك، خاروف، مي، دقّ بعيد، أو ولاد بيضحكوا. */
+const ambient=night=>{if(night)return SFX.cricket();const r=Math.random();if(r<.5)SFX.chirp();else if(r<.6)SFX.rooster();else if(r<.72)SFX.bleat();else if(r<.84)SFX.water();else if(r<.93)SFX.far();else SFX.laugh()};
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 
 /* ---------------- canvas & camera ---------------- */
@@ -179,6 +196,19 @@ streaks.town=streaks.alliance;clouds.town=clouds.alliance;
 const birds=Array.from({length:5},(_,i)=>({x:rnd(-400,1200),y:rnd(30,200),v:rnd(45,70),ph:rnd(0,7),s:rnd(.8,1.2),g:i<3?0:1}));
 const flies=Array.from({length:22},()=>({x:rnd(60,1540),y:rnd(120,780),ph:rnd(0,7),sp:rnd(.4,1)}));
 const LAMPS=[[700,652],[900,652],[806,390],[540,402],[1072,402],[806,560]];
+/* ناس رايحين جايين بين الساحة والمباني اللي انبنت، وكل ما تكبر القرية بيزيدوا (لحد ٦). */
+const ERR=[],ERRC=['w','m','k','w2','k2','m2','mg'],CARRY={taboon:'bread',well:'jar',canal:'jar',olive_press:'oil',shop:'box',post_office:'letter',library:'book',school:'book'};
+const errTick=dt=>{const built=ACT().filter(k=>S.lv[k]&&!S.broken[k]&&!B[k].sc),tot=built.reduce((a,k)=>a+S.lv[k],0),want=LOW?Math.min(2,built.length):Math.min(6,built.length?1+Math.floor(tot/3):0);
+  while(ERR.length>want)ERR.pop();
+  if(ERR.length<want&&Math.random()<dt*.5){const k=built[Math.floor(Math.random()*built.length)],b=B[k];ERR.push({c:ERRC[Math.floor(Math.random()*ERRC.length)],k,ax:PLAZA.x+rnd(-60,60),ay:PLAZA.y+rnd(-20,30),bx:b.x+rnd(-18,18),by:b.y+14,t:0,dur:rnd(7,12),back:0,x:0,y:0,face:1,walk:0,th:Math.random()*6})}
+  for(let i=ERR.length-1;i>=0;i--){const p=ERR[i];if(!S.lv[p.k]||!inStage(p.k)){ERR.splice(i,1);continue}p.t+=dt/p.dur;if(p.t>=1){if(p.back){ERR.splice(i,1);continue}p.back=1;p.t=0;p.wait=rnd(.8,2)}
+    if(p.wait>0){p.wait-=dt;p.t=0;p.walk=0;continue}const e=p.t<.5?2*p.t*p.t:1-Math.pow(-2*p.t+2,2)/2,[x0,y0,x1,y1]=p.back?[p.bx,p.by,p.ax,p.ay]:[p.ax,p.ay,p.bx,p.by];
+    const nx=x0+(x1-x0)*e,ny=y0+(y1-y0)*e-Math.sin(e*Math.PI)*24;if(Math.abs(nx-p.x)>.01)p.face=nx>p.x?1:-1;p.x=nx;p.y=ny;p.walk+=dt*10}};
+const drawCarry=p=>{const it=p.back?CARRY[p.k]:null;if(!it)return;const s=1.35*(p.c[0]==='k'?.78:1);ctx.save();ctx.translate(p.x,p.y-41*s);
+  if(it==='jar'){ctx.fillStyle='#b8693a';ctx.beginPath();ctx.ellipse(0,0,5,6,0,0,7);ctx.fill();ctx.fillRect(-2,-9,4,4)}
+  else if(it==='bread'){ctx.fillStyle='#8a5a2b';ctx.fillRect(-8,-2,16,5);ctx.fillStyle='#e6b36a';ctx.beginPath();ctx.ellipse(-3,-3,5,3,0,0,7);ctx.ellipse(4,-3,5,3,0,0,7);ctx.fill()}
+  else if(it==='oil'){ctx.fillStyle='#6b8a2b';ctx.fillRect(-4,-8,8,12);ctx.fillStyle='#e0a91c';ctx.fillRect(-2,-11,4,3)}
+  else{ctx.fillStyle=it==='letter'?'#fff6e2':it==='book'?'#24364f':'#c9a36a';ctx.fillRect(-6,-5,12,9);ctx.strokeStyle='#2b1d0e';ctx.lineWidth=1;ctx.strokeRect(-6,-5,12,9)}ctx.restore()};
 const PEOPLE=[{c:'w',th:0,sp:.11,r:1},{c:'m',th:2.1,sp:-.09,r:.92},{c:'k',th:4,sp:.24,r:.85},{c:'w2',th:3,sp:-.12,r:1.04},{c:'k2',th:5.2,sp:.2,r:.8},{c:'m2',th:1,sp:.08,r:.97}].map(p=>({...p,x:0,y:0,face:1,walk:0,stop:0}));
 const PLAZA={x:806,y:404,rx:262,ry:142};
 const Z={x:870,y:470,tx:870,ty:470,face:-1,pose:'mascot',poseT:0,hop:0,wait:2,walk:0,busy:0,jump:0,bub:null};
@@ -217,7 +247,7 @@ let T=0,last=0,chirpT=3,started=false,busy=0;
 
 /* ---------------- text helpers ---------------- */
 const font=(s,w=800)=>`${w} ${s}px ${FONT}`;
-const txt=(s,x,y,{size=16,w=800,col='#fff',stroke=null,sw=4,align='center',base='middle',rtl=true,c=ctx}={})=>{c.font=font(size,w);c.textAlign=align;c.textBaseline=base;try{c.direction=rtl?'rtl':'ltr'}catch(e){}if(stroke){c.lineJoin='round';c.lineWidth=sw;c.strokeStyle=stroke;c.strokeText(s,x,y)}c.fillStyle=col;c.fillText(s,x,y)};
+const txt=(s,x,y,{size=16,w=800,col='#fff',stroke=null,sw=4,align='center',base='middle',rtl=true,c=ctx}={})=>{s=gx(s);c.font=font(size,w);c.textAlign=align;c.textBaseline=base;try{c.direction=rtl?'rtl':'ltr'}catch(e){}if(stroke){c.lineJoin='round';c.lineWidth=sw;c.strokeStyle=stroke;c.strokeText(s,x,y)}c.fillStyle=col;c.fillText(s,x,y)};
 const wrap=(s,maxW,size,w=700)=>{ctx.font=font(size,w);const words=s.split(' '),lines=[];let cur='';for(const wd of words){const t=cur?cur+' '+wd:wd;if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=wd}else cur=t}if(cur)lines.push(cur);return lines};
 const rr=(x,y,w,h,r,c=ctx)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
 const nine=(img,x,y,w,h,s,d)=>{if(!img)return;const iw=img.width,ih=img.height;const sx=[0,s,iw-s,iw],sy=[0,s,ih-s,ih],dx=[x,x+d,x+w-d,x+w],dy=[y,y+d,y+h-d,y+h];for(let i=0;i<3;i++)for(let j=0;j<3;j++){const sw=sx[i+1]-sx[i],sh=sy[j+1]-sy[j],dw=dx[i+1]-dx[i],dh=dy[j+1]-dy[j];if(sw>0&&sh>0&&dw>0&&dh>0)ctx.drawImage(img,sx[i],sy[j],sw,sh,dx[i],dy[j],dw,dh)}};
@@ -249,7 +279,7 @@ const icon=(name,sz,col='#fff6e2')=>{ctx.save();const k=sz/24;ctx.scale(k,k);ctx
   else if(name==='drag'){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(12,0);ctx.moveTo(-8,-4);ctx.lineTo(-12,0);ctx.lineTo(-8,4);ctx.moveTo(8,-4);ctx.lineTo(12,0);ctx.lineTo(8,4);ctx.stroke()}
   ctx.restore()};
 /* ---------------- Zaytoun speech ---------------- */
-const speak=(t,o={})=>{if(scene!=='village'){Z.bub=null;return toastMsg(t,Math.min(4,Math.max(2.4,t.length*.06)))}Z.bub={t,age:0,dur:o.dur||Math.max(3.5,t.length*.09),act:o.act||null,actT:o.actT||''};if(o.pose)setPose(o.pose,o.poseDur||2.5);say(t)};
+const speak=(t,o={})=>{t=gx(t);if(o.actT)o.actT=gx(o.actT);if(scene!=='village'){Z.bub=null;return toastMsg(t,Math.min(4,Math.max(2.4,t.length*.06)))}Z.bub={t,age:0,dur:o.dur||Math.max(3.5,t.length*.09),act:o.act||null,actT:o.actT||''};if(o.pose)setPose(o.pose,o.poseDur||2.5);say(t)};
 const setPose=(p,d=2)=>{Z.pose=p;Z.poseT=d;if(p==='cheer'){Z.jump=0}};
 const zGo=(x,y)=>{Z.tx=x;Z.ty=y;Z.wait=0};
 const idleLine=()=>{if(scene!=='village')return;const A=ACT();const br=A.find(k=>S.broken[k]);if(br)return speak(`يا ساتر! ${B[br].n} خرب، صار له ٣ أسابيع بدون مراجعة.`,{pose:'sad',act:()=>openMenu(br),actT:'يلا نصلّح'});
@@ -259,7 +289,7 @@ const idleLine=()=>{if(scene!=='village')return;const A=ACT();const br=A.find(k=
 const locked=k=>k==='post_office'&&!S.unlocked.post_office;
 
 /* ---------------- radial menu ---------------- */
-const openMenu=k=>{if(busy)return;if(LIVE)return liveMenu(k);const b=B[k],l=S.lv[k],items=[],cnd=condOf(k);
+const openMenu=k=>{if(busy)return;if(tut&&tut.step===0){tut.k=k;tutNext()}else if(tut&&tut.step===2)tut.k=k;if(LIVE)return liveMenu(k);const b=B[k],l=S.lv[k],items=[],cnd=condOf(k);
   if(locked(k)){SFX.deny();bounceB(k);speak('هالأرض مسكّرة. بتنفتح بيوم السوق: انجحي باختبار وحدة بأي مبنى.',{pose:'think'});return toastMsg('بتنفتح بيوم السوق')}
   if(S.broken[k])items.push({id:'repair',label:'صلّحي',icon:'icon_star',main:1});
   else if(!l)items.push({id:'build',label:'ابني',icon:'icon_stone',cost:cost(k,0),main:1});
@@ -292,56 +322,62 @@ const menuAct=id=>{const k=menu.k;SFX.ui();if(LIVE&&liveAct(k,id))return;
 
 
 /* ---------------- LIVE: menu actions on the real lessons ---------------- */
-const LH=id=>window.LEARNER&&window.LEARNER.lessonHref?window.LEARNER.lessonHref(VG.subject,id):null;
+const LH=(code,id)=>window.LEARNER&&window.LEARNER.lessonHref?window.LEARNER.lessonHref(code,id):null;
+const codeOf=sj=>VG.subjects[sj]?VG.subjects[sj].code:null;
 const HOME=LIVE?window.BUSTAN_LIVE.home:'';
 const leave=(href,msg)=>{if(!href)return;SFX.whoosh();toastMsg(msg||'رايحين عالدرس…',1.4);setTimeout(()=>{try{location.href=href}catch(e){}},QA?0:650);if(window.BUSTAN_LIVE&&window.BUSTAN_LIVE.went)window.BUSTAN_LIVE.went(href)};
-const unitOf=k=>{const r=VR.buildings[k];return r&&r.unit!=null?VG.units[r.unit]:null};
-const liveMenu=k=>{const b=B[k],v=VS.buildings[k]||{},l=S.lv[k],items=[],cnd=condOf(k),u=unitOf(k);
-  if(v.locked&&!l){SFX.deny();bounceB(k);speak('هالأرض بتنفتح بيوم السوق: لما تتقني أول درس مراجعة لوحدة.',{pose:'think'});return toastMsg('بتنفتح بيوم السوق')}
-  if(l&&(S.broken[k]||cnd))items.push({id:'review',label:S.broken[k]?'صلّحي':cnd===2?'رمّمي':'نظّفي',icon:S.broken[k]?'icon_star':'icon_stone',main:1});
-  if(u&&v.next&&!GAME)items.push({id:'earn',label:'درس',icon:'icon_stone',sub:plus(VR.earn.lesson),main:items.length?0:1});
-  if(u&&window.QARYATI_Q)items.push({id:'practice',label:'تمرين',icon:'icon_stone',sub:plus(VR.earn.practice.first),main:items.length?0:1});
-  if(l<VR.cost.length)items.push({id:l?'up':'build',label:l?'طوّري':'ابني',icon:l?'icon_star':'icon_stone',cost:cost(k,l),main:items.every(i=>!i.main)?1:0,lock:!v.open});
+const unitOf=grpOf,resN=r=>RES[r].n;
+const liveMenu=k=>{const b=B[k],v=VS.buildings[k]||{},l=S.lv[k],items=[],cnd=condOf(k),u=grpOf(k),ic='icon_'+v.res;
+  if(v.locked&&!l){SFX.deny();bounceB(k);speak('هالأرض بتنفتح بيوم السوق: لما تتقني أول درس مراجعة لوحدة، أو تخلّصي تمرين وحدة كاملة.',{pose:'think'});return toastMsg('بتنفتح بيوم السوق')}
+  if(l&&(S.broken[k]||cnd))items.push({id:'review',label:S.broken[k]?'صلّحي':cnd===2?'رمّمي':'نظّفي',icon:S.broken[k]?'icon_star':ic,main:1});
+  if(u&&v.next&&!GAME)items.push({id:'earn',label:'درس',icon:ic,sub:plus(VR.earn.lesson),main:items.length?0:1});
+  if(u&&window.QARYATI_Q&&window.QARYATI_Q.has(window.BUSTAN_LIVE.grade,v.subj))items.push({id:'practice',label:'تمرين',icon:ic,sub:plus(VR.earn.practice.first),main:items.length?0:1});
+  if(l<VR.cost.length)items.push({id:l?'up':'build',label:l?'طوّري':'ابني',icon:l?'icon_star':ic,cost:cost(k,l),main:items.every(i=>!i.main)?1:0,lock:!v.open});
   else items.push({id:'max',label:'أعلى مستوى',icon:'icon_star'});
   items.push({id:'info',label:'معلومات',icon:null});
   items.forEach(it=>it.ok=(!it.cost||canPay(it.cost))&&!it.lock);
   menu={k,items,t:0,closing:0};BS[k].sel=1;Z.bub=null;bounceB(k);SFX.open();buzz(8);
   const [w,h]=bSize(k);const [sx,sy]=w2s(b.x,b.y-h*.6);if(sy<ST+190||sy>vh-230||sx<70||sx>vw-70)camTo(b.x,b.y-h*.35+60/cam.z,cam.z,.55,E.out)};
-const needText=(k,lv)=>{const r=VR.buildings[k],st=VR.earn.practice.step;if(Array.isArray(r.total))return GAME?`بدّك ${ar(r.total[lv-1])} خطوات تمرين بالرياضيات كلها. كل ${ar(st)} أجوبة صح من أول مرة خطوة.`:`بدّك ${ar(r.total[lv-1])} دروس متقنة بالرياضيات كلها.`;const u=VG.units[r.unit],n=Math.max(1,Math.ceil(VR.unlock[lv-1]*u.lessons.length)),U=VS.units[r.unit];
-  return GAME?`بدّك ${ar(n)} ${n===1?'خطوة':'خطوات'} تمرين بـ«${u.title}»، وإنتِ عملتِ ${ar(U.m)}. كل ${ar(st)} أجوبة صح من أول مرة خطوة.`:`بدّك تتقني ${n===u.lessons.length?'كل':ar(n)+' من'} دروس «${u.title}»، أو تتمرّني عليها هون: كل ${ar(st)} أجوبة صح من أول مرة بتحسب درس.`};
+const needText=(k,lv)=>{const r=VR.buildings[k],v=VS.buildings[k],st=VR.earn.practice.step;
+  if(Array.isArray(r.total))return `بدّك ${ar(r.total[lv-1])} خطوات بكل المواد: كل درس متقن خطوة، وكل ${ar(st)} أجوبة صح من أول مرة بالتمرين خطوة.`;
+  const u=grpOf(k),U=VS.subjects[v.subj][v.unit],n=Math.max(1,Math.ceil(VR.unlock[lv-1]*Math.min(U.n,VR.unlockCap)));
+  return `بدّك ${ar(n)} ${n===1?'خطوة':'خطوات'} بـ«${u.title.split('، ')[0]}» (${SJN[v.subj]})، وإنتِ عملتِ ${ar(U.m)}. ${GAME?'':'كل درس متقن خطوة، و'}كل ${ar(st)} أجوبة صح من أول مرة بالتمرين خطوة.`};
 const liveAct=(k,id)=>{const v=VS.buildings[k]||{};
   if(id==='practice'){closeMenu();practiceSheet(k);return true}
-  if(id==='earn'){closeMenu();if(!v.next)return leave(window.BUSTAN_LIVE.subject),true;return leave(LH(v.next),'رايحين على درس من «'+unitOf(k).title+'»'),true}
-  if(id==='review'){closeMenu();speak(`${B[k].n} بيرجع نظيف لما تخلّصي «نراجع» بصفحة الرياضيات.`,{pose:'think',act:()=>leave(HOME,'رايحين على «نراجع»'),actT:'روحي راجعي',dur:7});return true}
-  if(id==='up'||id==='build'){const l=S.lv[k];if(!v.open){SFX.deny();buzz([10,40,10]);toastMsg('لسا مسكّر');speak(needText(k,l+1),{pose:'think'});return true}
-    if(S.res.stone<cost(k,l).stone){SFX.deny();toastMsg('ناقصك حجر! تمرّني أو خلّصي درس');speak(GAME?`كل جواب صح من أول مرة بالتمرين بيعطيكِ ${ar(VR.earn.practice.first)} حجار، لحد ${ar(VR.earn.practice.daily)} باليوم.`:'كل درس رياضيات بتتقنيه بيعطيكِ '+ar(VR.earn.lesson)+' حجر، وكل جواب صح بالتمرين '+ar(VR.earn.practice.first)+'.',{pose:'think'});return true}
-    const L=window.BUSTAN_LIVE,r=window.VILLAGE.build(L.progress(),L.ledger(),k,Date.now(),L.device(),L.grade,L.log());
-    if(r.error){SFX.deny();toastMsg(r.error==='locked'?'لسا مسكّر':'ناقصك حجر');return true}
-    closeMenu();window.BUSTAN_LIVE.write(r.ledger).then(ok=>{if(!ok)toastMsg('ما انحفظ البناء. جرّبي كمان مرة.')});upgrade(k);return true}
+  if(id==='earn'){closeMenu();const code=codeOf(v.subj);if(!v.next)return leave(LH(code)),true;return leave(LH(code,v.next),'رايحين على درس '+SJN[v.subj]),true}
+  if(id==='review'){closeMenu();speak(`${B[k].n} بيرجع نظيف لما تخلّصي «نراجع» بصفحة المادة.`,{pose:'think',act:()=>leave(v.subj==='math'?HOME:LH(codeOf(v.subj)),'رايحين على «نراجع»'),actT:'روحي راجعي',dur:7});return true}
+  if(id==='up'||id==='build'){const l=S.lv[k],r=v.res;if(!v.open){SFX.deny();buzz([10,40,10]);toastMsg('لسا مسكّر');speak(needText(k,l+1),{pose:'think'});return true}
+    if(S.res[r]<cost(k,l)[r]){SFX.deny();toastMsg(`ناقصك ${resN(r)}! تمرّني ${SJN[v.subj]||''}`);speak(`${resN(r)} بييجي من ${SJN[v.subj]||'الرياضيات'}: كل جواب صح من أول مرة بالتمرين ${ar(VR.earn.practice.first)}، لحد ${ar(VR.earn.practice.daily)} باليوم${GAME?'':`، وكل درس متقن ${ar(VR.earn.lesson)}`}.`,{pose:'think'});return true}
+    const L=window.BUSTAN_LIVE,res=window.VILLAGE.build(L.progress(),L.ledger(),k,Date.now(),L.device(),L.grade,L.log());
+    if(res.error){SFX.deny();toastMsg(res.error==='locked'?'لسا مسكّر':'ناقصك '+resN(r));return true}
+    closeMenu();L.write(res.ledger).then(ok=>{if(!ok)toastMsg('ما انحفظ البناء. جرّبي كمان مرة.')});upgrade(k);return true}
   return false};
-const liveRefresh=()=>{if(!LIVE)return;const before=S.res.stone,lvBefore=JSON.stringify(S.lv);const N=liveS(S);S.res.stone=N.res.stone;if(!busy){S.lv=N.lv;S.broken=N.broken}S.stars=N.stars;S.unlocked=N.unlocked;S.market=N.market;shown.stone=Math.min(shown.stone,S.res.stone)};
-/* earned since the last visit flies in from the fountain, once */
-const liveWelcome=()=>{const gain=VS.earned-VS.seen;if(gain>0){pend.stone+=gain;shown.stone=S.res.stone-gain;const [sx,sy]=w2s(806,400);flyIcons(Math.min(9,Math.max(4,Math.round(gain/8))),'icon_stone',[sx,sy],()=>chipPos('stone'),gain,f=>{pend.stone-=f.v;chipPop.stone=1;SFX.coin(f.i)},{d:.8,delay:.3});
-    floatTxt(806,330,plus(gain)+' حجر');setTimeout(()=>toastMsg(`ربحتِ ${ar(gain)} حجر من ${GAME?'تمرينك':'دروسك'}!`,2.6),QA?0:600);window.BUSTAN_LIVE.write(window.VILLAGE.seenEarned(window.BUSTAN_LIVE.ledger(),VS.earned))}
+const liveRefresh=()=>{if(!LIVE)return;const N=liveS(S);for(const r of RK){S.res[r]=N.res[r];shown[r]=Math.min(shown[r],S.res[r])}if(!busy){S.lv=N.lv;S.broken=N.broken}S.stars=N.stars;S.unlocked=N.unlocked;S.market=N.market};
+/* what was earned since the last visit flies in from the fountain, once, resource by resource */
+const liveWelcome=()=>{let any=0;RK.forEach((r,i)=>{const gain=VS.earned[r]-(VS.seen[r]||0);if(gain<=0)return;any=1;pend[r]+=gain;shown[r]=S.res[r]-gain;const [sx,sy]=w2s(806,400);
+    setTimeout(()=>flyIcons(Math.min(9,Math.max(4,Math.round(gain/8))),'icon_'+r,[sx,sy],()=>chipPos(r),gain,f=>{pend[r]-=f.v;chipPop[r]=1;SFX.coin(f.i)},{d:.8,delay:.3}),QA?0:i*500);
+    setTimeout(()=>toastMsg(`ربحتِ ${ar(gain)} ${resN(r)} من ${GAME?'تمرينك':'دروسك وتمرينك'}!`,2.4),QA?0:600+i*900)});
+  if(any)window.BUSTAN_LIVE.write(window.VILLAGE.seenEarned(window.BUSTAN_LIVE.ledger(),VS.earned));
   if(VS.market&&!liveFlag('market')){liveFlag('market',1);setTimeout(()=>marketDay(),QA?0:2600)}};
 const liveFlag=(k,v)=>{const id='qaryati_'+k+'_'+(window.BUSTAN_LIVE.who||'');try{if(v){localStorage.setItem(id,'1');return true}return localStorage.getItem(id)==='1'}catch(e){return false}};
-
-/* تمرين جوا اللعبة: سؤال من وحدة المبنى (questions.js). كل سؤال بيخلص بينكتب بسجل التعلّم، ومنه الحجار وتقرير الأهل. */
-const practiceSheet=k=>{const r=VR.buildings[k],u=r.unit,Q=window.QARYATI_Q,q=Q.make(window.BUSTAN_LIVE.grade,u),t0=Date.now();if(QA)window.__lastQ=q;let n=0,pick=null,kp=null;cur={k,mode:'practice'};
-  const U=VS.units[u]||{},left=Math.max(0,VR.earn.practice.daily-VS.today);
-  sheet('تمرين: '+B[k].n,IMGP(S.lv[k]?sprName(k):sp(k)+'_lv1'),`<div class="meta"><span class="pill">${VG.units[u].title}</span><span class="pill">${left?plus(Math.min(VR.earn.practice.first,left))+' حجر':'حجار اليوم خلصت'}</span></div>`,q.story,'<button class="go" id="pq">تحقّقي</button>');
+/* تمرين جوا اللعبة: سؤال من مادة المبنى ووحداته (questions.js). كل سؤال بيخلص بينكتب بسجل التعلّم، ومنه الموارد وتقرير الأهل. */
+const practiceSheet=k=>{const v=VS.buildings[k],sj=v.subj,u=v.unit,res=v.res,Q=window.QARYATI_Q,q=Q.make(window.BUSTAN_LIVE.grade,sj,u),t0=Date.now();if(QA)window.__lastQ=q;if(!q)return toastMsg('ما في أسئلة لهالمادة لسا');let n=0,pick=null,kp=null;cur={k,mode:'practice'};
+  const left=Math.max(0,VR.earn.practice.daily-(VS.today[sj]||0));
+  sheet('تمرين: '+B[k].n,IMGP(S.lv[k]?sprName(k):sp(k)+'_lv1'),`<div class="meta"><span class="pill">${SJN[sj]}</span><span class="pill">${left?plus(Math.min(VR.earn.practice.first,left))+' '+resN(res):resN(res)+' اليوم خلص'}</span></div>`,q.story,'<button class="go" id="pq">تحقّقي</button>');
   const box=$('sh-b');
-  if(q.opts){box.innerHTML=`<div class="mcq">${q.opts.map((o,i)=>`<button data-i="${i}">${o}</button>`).join('')}</div>`;box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{box.querySelectorAll('button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');pick=+b.dataset.i;SFX.tick()})}
+  if(q.opts){box.innerHTML=`<div class="mcq" ${q.ltr?'dir="ltr"':''}>${q.opts.map((o,i)=>`<button data-i="${i}">${o}</button>`).join('')}</div>`;box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{box.querySelectorAll('button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');pick=+b.dataset.i;SFX.tick()})}
   else{kp=keypad(q.digits);box.appendChild(kp.el)}
-  $('pq').onclick=()=>{const v=q.opts?pick:kp.val();if(v==null||v===''){$('sh-f').className='fb bad';$('sh-f').textContent='جاوبي أول.';return}
-    if(!Q.check(q,v)){n++;SFX.wrong();buzz([12,40,12]);$('sh-f').className='fb bad';$('sh-f').innerHTML=`<img src="${IMGP('zaytoun_think')}" alt=""><span>${q.hint}</span>`;const sh=$('sheet');sh.classList.remove('shake');void sh.offsetWidth;sh.classList.add('shake');return}
+  $('pq').onclick=()=>{const val=q.opts?pick:kp.val();if(val==null||val===''){$('sh-f').className='fb bad';$('sh-f').textContent=gx('جاوبي أول.');return}
+    if(!Q.check(q,val)){n++;SFX.wrong();buzz([12,40,12]);$('sh-f').className='fb bad';$('sh-f').innerHTML=`<img src="${IMGP('zaytoun_think')}" alt=""><span>${gx(q.hint)}</span>`;const sh=$('sheet');sh.classList.remove('shake');void sh.offsetWidth;sh.classList.add('shake');return}
     const add=Math.min(n?VR.earn.practice.later:VR.earn.practice.first,left);SFX.right();buzz(15);$('pq').disabled=true;
-    $('sh-f').className='fb good';$('sh-f').innerHTML=`<img src="${IMGP('zaytoun_cheer')}" alt="">${add?'صح! '+plus(add)+' حجر':'صح! حجار اليوم خلصت، بس الجواب بينحسب بالتقرير'}`;
-    window.BUSTAN_LIVE.answer({u,sk:q.sk,n,ms:Date.now()-t0}).then(()=>{const before=VS.units[u]?VS.units[u].m:0;liveRead();liveRefresh();
-      setTimeout(()=>{closeSheet(true);if(add)earnFx(k,add,'stone');const now=VS.units[u]?VS.units[u].m:0;
-        if(now>before)setTimeout(()=>toastMsg(`خطوة جديدة بـ«${VG.units[u].title}»!`,2.4),QA?0:1200);
+    $('sh-f').className='fb good';$('sh-f').innerHTML=`<img src="${IMGP('zaytoun_cheer')}" alt="">${add?'صح! '+plus(add)+' '+resN(res):gx('صح! '+resN(res)+' اليوم خلص، بس الجواب بينحسب بالتقرير')}`;
+    const U0=VS.subjects[sj][u],before=U0?U0.m:0;
+    window.BUSTAN_LIVE.answer({s:sj,u,sk:q.sk,n,ms:Date.now()-t0}).then(()=>{liveRead();liveRefresh();
+      setTimeout(()=>{closeSheet(true);if(add)earnFx(k,add,res);const U=VS.subjects[sj][u],now=U?U.m:0;
+        if(now>before)setTimeout(()=>toastMsg(`خطوة جديدة بـ${B[k].n}!`,2.4),QA?0:1200);
         if(VS.market&&!liveFlag('market')){liveFlag('market',1);setTimeout(()=>marketDay(),QA?0:2200)}
-        setTimeout(()=>speak(add?'برافو! بدّك سؤال كمان؟':'خلصت حجار اليوم. بكرا بترجع.',{act:()=>practiceSheet(k),actT:'سؤال كمان',dur:6}),QA?0:900)},QA?0:800)})}};
+        if(tut&&tut.step===1)tutNext();
+        setTimeout(()=>speak(add?'برافو! بدّك سؤال كمان؟':resN(res)+' اليوم خلص. بكرا بيرجع.',{act:()=>practiceSheet(k),actT:'سؤال كمان',dur:6}),QA?0:900)},QA?0:800)})}};
 /* تقرير الأهل: من سجل الأسئلة بس (village.js report)، ورا سؤال حساب للأهل. */
 const parentGateLive=()=>{const a=R(12,19),b=R(3,8);sheet('للأهل',IMGP('zaytoun_mascot'),'<div class="meta"><span class="pill">تقرير التعلّم</span></div>',`هالصفحة للأهل. حلّوا السؤال لتفتحوها:<span class="eqn">${ar(a)} × ${ar(b)}</span>`,'<button class="go" id="pg">افتحوا التقرير</button>');
   const k=keypad(3);$('sh-b').appendChild(k.el);$('pg').onclick=()=>{if(k.val()===a*b){SFX.right();parentReportLive()}else{SFX.wrong();$('sh-f').className='fb bad';$('sh-f').textContent='الجواب مش صح. جرّبوا كمان مرة.'}}};
@@ -349,17 +385,18 @@ const parentReportLive=()=>{const L=window.BUSTAN_LIVE,d=window.VILLAGE.report(L
   const cnt=n=>ar(n)+' '+(n>=3&&n<=10?'أسئلة':'سؤال'),bar=v=>`<span class="rbar"><i style="width:${Math.max(4,v)}%"></i></span>`,arr=t=>t>0?'<b class="up">↑ تحسّن</b>':t<0?'<b class="dn">↓ تراجع</b>':'';
   const said=[];
   if(d.questions)said.push(`هالأسبوع: ${ar(d.days)} ${d.days===1?'يوم':'أيام'} لعب، و${cnt(d.questions)}، ${ar(d.first)}٪ منها صح من أول محاولة.`);
+  const sj=Object.entries(d.subjects||{}).map(([s,c])=>`${SJN[s]} ${ar(c)}`);if(sj.length>1)said.push(`الأسئلة: ${sj.join('، ')}.`);
   if(d.up)said.push(`تحسّن واضح بـ«${SK[d.up].n}»: من ${ar(by[d.up].old)}٪ لـ${ar(by[d.up].neu)}٪ صح من أول مرة.`);
   if(d.best)said.push(`أقوى مهارة: «${SK[d.best].n}» (${ar(by[d.best].p)}٪).`);
   if(d.weak)said.push(`بتحتاج تدريب: «${SK[d.weak].n}».`);
-  const cta=d.weak||(d.skills[0]&&d.skills[0].sk),ctaU=cta?SK[cta].u:null,lessonId=ctaU!=null&&VS.units[ctaU]?VS.units[ctaU].next:null;
+  const cta=d.weak||(d.skills[0]&&d.skills[0].sk),cs=cta?SK[cta]:null,code=cs?codeOf(cs.subj):null,grp=cs&&cs.u!=null&&VS.subjects[cs.subj]?VS.subjects[cs.subj][cs.u]:null,lessonId=grp?grp.next:null;
   sheet(`تقرير ${nm}`,IMGP('zaytoun_cheer'),`<div class="meta"><span class="pill">آخر ٧ أيام</span><span class="pill">الصف ${ar(L.grade)}</span><span class="pill">${GAME?'اللعبة بس، مجانًا':'مشترك ببستان'}</span></div>`,
     d.enough?said.join(' '):`لسا ما في أسئلة كفاية لتقرير: ${cnt(d.total)} لحد هلأ. التقرير بيصير مفيد بعد ٨ أسئلة.`,
     `<div class="rsum"><div><b>${ar(d.days)}</b>أيام لعب</div><div><b>${ar(d.questions)}</b>سؤال</div><div><b>${ar(d.first)}٪</b>صح من أول مرة</div><div><b>${ar(d.minutes)}</b>دقيقة</div></div>
-    ${d.skills.length?`<h3 class="rh">المهارات</h3><div class="rows">${d.skills.slice(0,9).map(r=>`<div class="rrow"><div><b>${r.name}</b><small>${r.subject} · ${cnt(r.n)}</small></div>${bar(r.p)}<span class="rp">${ar(r.p)}٪</span>${arr(r.trend)}</div>`).join('')}</div>`:''}
-    ${cta?`<div class="rcta"><img src="${IMGP('school_lv3')}" alt=""><div><b>${GAME?`«${SK[cta].n}» إلها دروس كاملة ببستان`:`افتحوا درس «${VG.units[ctaU].title}» ببستان`}</b><small>${GAME?'دروس بالصوت والرسم حسب المنهاج الفلسطيني. بتقدروا تبدأوا تجربة بستان المجانية من صفحة الحساب.':'الدرس بيعطي حجار للقرية كمان.'}</small></div></div><button class="go" id="rgo">${GAME?'افتحوا صفحة الحساب':'افتحوا الدرس'}</button>`:''}
-    <p class="note">الأرقام من أسئلة اللعبة بس، مش علامة مدرسة. ما في إعلانات، وما بنشارك بيانات طفلكم مع حدا.</p>`);
-  const g=$('rgo');if(g)g.onclick=()=>{closeSheet();GAME?leave(L.account,'رايحين على صفحة الحساب'):leave(lessonId?LH(lessonId):L.subject)}};
+    ${d.skills.length?`<h3 class="rh">المهارات</h3><div class="rows">${d.skills.slice(0,10).map(r=>`<div class="rrow"><div><b>${r.name}</b><small>${r.subject} · ${cnt(r.n)}</small></div>${bar(r.p)}<span class="rp">${ar(r.p)}٪</span>${arr(r.trend)}</div>`).join('')}</div>`:''}
+    ${cs&&code?`<div class="rcta"><img src="${IMGP('school_lv3')}" alt=""><div><b>${GAME?`«${cs.n}» إلها دروس كاملة ببستان`:`افتحوا دروس «${cs.n}» ببستان`}</b><small>${GAME?'دروس بالصوت والرسم حسب المنهاج الفلسطيني. بتقدروا تبدأوا تجربة بستان المجانية من صفحة الحساب.':'الدرس بيعطي موارد للقرية كمان.'}</small></div></div><button class="go" id="rgo">${GAME?'افتحوا صفحة الحساب':'افتحوا الدرس'}</button>`:''}
+    <p class="note">الأرقام من أسئلة اللعبة بس، مش علامة مدرسة. بيوصلكم ملخّص كل أسبوع على الإيميل، وبتقدروا توقفوه من صفحة الحساب. ما في إعلانات، وما بنشارك بيانات طفلكم مع حدا.</p>`);
+  const g=$('rgo');if(g)g.onclick=()=>{closeSheet();GAME?leave(L.account,'رايحين على صفحة الحساب'):leave(lessonId?LH(code,lessonId):LH(code))}};
 /* ---------------- sequences ---------------- */
 const chipPos=r=>{const c=hud.chips[r];return c?[c.ix,c.iy]:[vw/2,40]};
 const flyIcons=(n,img,from,to,amount,onEach,opts={})=>{const per=Math.floor(amount/n),extra=amount-per*n;for(let i=0;i<n;i++){const a=rnd(0,Math.PI*2),r=rnd(10,46);
@@ -369,7 +406,7 @@ const earnFx=(k,amount,r)=>{const b=B[k],[w,h]=bSize(k);const [sx,sy]=w2s(b.x,b.
   flyIcons(Math.min(9,Math.max(4,Math.round(amount/4))),'icon_'+r,[sx,sy],()=>chipPos(r),amount,(f)=>{pend[r]-=f.v;chipPop[r]=1;SFX.coin(f.i);buzz(4)},{d:.7})};
 const spendFx=(k,c,done)=>{const b=B[k],[w,h]=bSize(k);let left=0;Object.entries(c).forEach(([r,v],j)=>{shown[r]=S.res[r]+v;S.res[r]-=v;left++;
   const [fx,fy]=chipPos(r);FLY.push(...[]);flyIcons(5,'icon_'+r,[fx,fy],()=>w2s(b.x,b.y-h*.45),0,f=>{SFX.tick();if(f.i===4&&--left===0)done&&done()},{delay:j*.15,d:.55,sz:28})})};
-const upgrade=k=>{const c=cost(k,S.lv[k]);busy=1;{const b=B[k];camTo(b.x,b.y-90,Math.max(cam.z,zStart()),.6)}zGo(B[k].x+(B[k].x<806?60:-60),B[k].y+26);
+const upgrade=k=>{if(tut&&tut.step===2)setTimeout(tutNext,QA?0:2200);const c=cost(k,S.lv[k]);busy=1;{const b=B[k];camTo(b.x,b.y-90,Math.max(cam.z,zStart()),.6)}zGo(B[k].x+(B[k].x<806?60:-60),B[k].y+26);
   spendFx(k,c,()=>{const s=BS[k];s.state='build';s.st=0;s.dur=RM?.6:2.2;s.next='up'});save()};
 const finishBuild=k=>{const s=BS[k];const wasNew=!S.lv[k];
   if(s.next==='mend'){S.care[k]=S.day;S.res[B[k].res]+=15;s.state=null;s.pop=.25;save();const b=B[k],[w,h]=bSize(k);sparkles(b.x,b.y-h*.5,20,240);dust(b.x,b.y,8);SFX.build();buzz(15);earnFx(k,15,B[k].res);busy=0;toastMsg(`${b.n} انرمّم!`);setPose('cheer',2.5);Z.jump=1;return}
@@ -393,7 +430,7 @@ const wornFx=(k,c,talk)=>{const b=B[k],[w,h]=bSize(k);dust(b.x,b.y-h*.3,c===2?16
   if(c===2){for(let i=0;i<8;i++)part({type:'chunk',x:b.x+rnd(-w/3,w/3),y:b.y-rnd(10,h*.6),vx:rnd(-80,80),vy:rnd(-160,-40),g:620,life:rnd(.8,1.2),sz:rnd(4,8),rot:rnd(0,7),vr:rnd(-9,9),col:'#cdb88d',floor:b.y+rnd(-4,8)});shake(4);buzz([20,30,20]);tone(140,0,.25,'triangle',.12);noise(0,.3,.18,500)}else{noise(0,.25,.12,1600,.7,'bandpass')}
   if(talk&&scene==='village'){setPose(c===2?'sad':'think',3);speak(c===2?`${b.n} بلّش يتشقّق! رمّميه بدرس مراجعة قبل ما يخرب.`:`${b.n} عليه غبار. مراجعة صغيرة بتلمّعه.`,{act:()=>openMenu(k),actT:c===2?'يلا نرمّم':'يلا ننظّف',dur:6})}else if(talk)toastMsg(c===2?`${b.n} بلّش يتشقّق`:`${b.n} عليه غبار`)};
 const showReward=(k,title,sub,o={})=>{reward={k,title,sub,t:0,out:0,...o};confetti();SFX.fanfare();buzz([20,40,20])};
-const toastMsg=(t,d=2.2)=>{toast={t,age:0,d};say(t)};
+const toastMsg=(t,d=2.2)=>{t=gx(t);toast={t,age:0,d};say(t)};
 
 /* ---------------- scenes ---------------- */
 const goScene=s=>{if(wipe||s===scene)return;closeMenu();vilTip=null;SFX.whoosh();wipe={t:0,d:RM?.2:1.15,swap:()=>{scene=s;cam=cams[s];if(s!=='village'&&!cam.init){cam.init=1;cam.z=zStart();cam.x=s==='town'?620:480;cam.y=s==='town'?470:520;resize()}}}};
@@ -489,6 +526,7 @@ const update=dt=>{T+=dt;seasonUpdate(dt);if(reqPop)reqPop=Math.max(0,reqPop-dt*2
   for(const c of clouds[sc]){c.x+=c.v*dt;if(c.x>W+200){c.x=-500;c.y=rnd(-30,sc==='village'?420:500)}}
   for(const b of birds){b.x+=b.v*dt;b.ph+=dt*9;if(b.x>W+120){b.x=rnd(-600,-120);b.y=rnd(30,220)}}
   if(sc==='village'){
+    if(!busy)errTick(dt);
     for(const p of PEOPLE){if(p.stop>0){p.stop-=dt;p.walk=0}else{p.th+=p.sp*dt;p.walk+=dt*(Math.abs(p.sp)>.15?14:9);if(Math.random()<dt*.06)p.stop=rnd(1.2,3)}
       const wd=S.season==='wedding'?.6:1;if(wd<1){p.th+=p.sp*dt*1.6;p.stop=0}
       const nx=PLAZA.x+Math.cos(p.th)*PLAZA.rx*p.r*wd,ny=PLAZA.y+Math.sin(p.th)*PLAZA.ry*p.r*wd+(wd<1?40:0);if(Math.abs(nx-p.x)>.01)p.face=nx>p.x?1:-1;p.x=nx;p.y=ny}
@@ -507,7 +545,7 @@ const update=dt=>{T+=dt;seasonUpdate(dt);if(reqPop)reqPop=Math.max(0,reqPop-dt*2
     for(const i in INVS){const v=INVS[i];v.pop+=dt;if(v.st==='build'){v.t+=dt;const hc=Math.floor(v.t/.28);if(hc!==v.hc){v.hc=hc;SFX.hammer();shake(1.2);dust(INV[i].x+rnd(-30,30),INV[i].y,2,.5)}if(v.t>=(RM?.5:1.7))finishInv(i)}}
     storyUpdate(dt);
     // ambience
-    chirpT-=dt;if(chirpT<=0&&started){chirpT=rnd(4,9);nightK>.5?SFX.cricket():SFX.chirp()}
+    chirpT-=dt;if(chirpT<=0&&started){chirpT=rnd(4,9);ambient(nightK>.5)}
     // wind leaves
     if(Math.random()<dt*.5){const t=TREES[R(0,TREES.length-1)];part({type:'leaf',x:t.cx+rnd(-t.rx,t.rx)*.6,y:t.cy,vx:rnd(10,30),vy:rnd(8,20),life:rnd(3,5),sz:rnd(5,8),rot:rnd(0,7),vr:rnd(-2,2),sw:rnd(0,7)})}}
   if(sc==='town')for(const k of ACT())stepB(k,dt);
@@ -620,7 +658,7 @@ const drawWorldVillage=()=>{const img=IM.village_base;ctx.drawImage(img,0,0,W,H)
   if(S.season==='threshing')HAY.forEach(p=>items.push({y:p[1],f:()=>drawHay(p[0],p[1],p[2])}));
   if(cart)items.push({y:cart.y,f:drawCart});if(guest&&guest.ph!=='in')items.push({y:guest.y,f:()=>drawPerson(guest)});
   if(!LOW)TREES.forEach(t=>items.push({y:t.ay,f:()=>drawTree(t)}));
-  PEOPLE.forEach(p=>items.push({y:p.y,f:()=>drawPerson(p)}));items.push({y:Z.y,f:drawZ});
+  PEOPLE.forEach(p=>items.push({y:p.y,f:()=>drawPerson(p)}));ERR.forEach(p=>{if(!p.wait||p.wait<=0)items.push({y:p.y,f:()=>{drawPerson(p);drawCarry(p)}})});items.push({y:Z.y,f:drawZ});
   items.sort((a,b)=>a.y-b.y).forEach(i=>i.f());
   if(LOW&&S.season==='spring')TREES.forEach(t=>blossom(t,0,0));
   if(S.season==='wedding'||(S.market&&MK.t<40&&S.stage!=='hakoura'))drawBunting();
@@ -684,32 +722,33 @@ const drawCaravan=()=>{const c=caravan,t=E.inOut(c.t);const a=c.a,b=c.b,mx=(a.x+
 /* ---------------- render: HUD (screen space, css px) ---------------- */
 const drawHUD=()=>{UI=[];const top=ST+8;
   // resource chips (RTL: first on the right)
-  const HR=LIVE?['stone']:RK,gap=6,n=HR.length,cw=LIVE?Math.min(140,vw*.36):Math.min(104,(vw-20-gap*(n-1))/n),ch=40;let x=vw-10-cw;
+  const HR=LIVE?(VS.stage==='hakoura'?['stone','water']:RK):RK,gap=6,n=HR.length,cw=LIVE&&n<3?Math.min(140,vw*.36):Math.min(104,(vw-20-gap*(n-1))/n),ch=40;let x=vw-10-cw;
   HR.forEach(r=>{const pop=chipPop[r]||0,sc=1+pop*.18;ctx.save();ctx.translate(x+cw/2,top+ch/2);ctx.scale(sc,sc);ctx.translate(-cw/2,-ch/2);woodPill(0,0,cw,ch);
     const ic=IM['icon_'+r];if(ic){const ih=38;ctx.drawImage(ic,cw-ih*ic.width/ic.height+6,-2,ih*ic.width/ic.height,ih)}
     txt(ar(Math.round(shown[r])),(cw-30)/2,ch/2+1,{size:19,col:'#fff',stroke:'#3d250d',sw:4.5});ctx.restore();
     hud.chips[r]={x,y:top,w:cw,h:ch,ix:x+cw-14,iy:top+ch/2};ui({id:'chip-'+r,x,y:top,w:cw,h:ch,fn:()=>{SFX.ui();toastMsg(`${RES[r].n}: بيجي من دروس ${RES[r].s}`)}});x-=cw+gap});
   // badge (right) + buttons (left)
-  const by=top+ch+10,bh=40;{const t=STG[S.stage].n+' '+(LIVE?(window.BUSTAN_LIVE.name||'').slice(0,14):'ليان'),lvT=ar(Math.round(shownLv));ctx.font=font(16);const tw=ctx.measureText(t).width;const bw=tw+68;const bx=vw-10-bw;const sc=1+lvPop*.15;
+  const by=top+ch+10,bh=40;{const t=STG[S.stage].n+' '+(LIVE?(window.BUSTAN_LIVE.name||'').slice(0,14):kidName()),lvT=ar(Math.round(shownLv));ctx.font=font(16);const tw=ctx.measureText(t).width;const bw=tw+68;const bx=vw-10-bw;const sc=1+lvPop*.15;
     ctx.save();ctx.translate(bx+bw/2,by+bh/2);ctx.scale(sc,sc);ctx.translate(-bw/2,-bh/2);creamPill(0,0,bw,bh,bh/2,'#8a5a2b');txt(t,bw-14,bh/2+1,{size:16,col:'#2b1d0e',align:'right'});
     ctx.fillStyle='#e0a91c';ctx.beginPath();ctx.arc(22,bh/2,17,0,7);ctx.fill();const st=IM.icon_star;if(st)ctx.drawImage(st,4,2,36,36);txt(lvT,22,bh/2+2,{size:15,col:'#5a1a12',stroke:'#fff6e2',sw:3});ctx.restore();
     hud.badge={ix:bx+22,iy:by+bh/2};ui({id:'badge',x:bx,y:by,w:bw,h:bh,fn:()=>{SFX.ui();LIVE?toastMsg(`مستوى القرية ${lvT}: مجموع مستويات المباني`):stageSheet()}})}
   roundBtn(10+20,by+20,20,'mute',()=>{S.mute=S.mute?0:1;save();if(!S.mute)SFX.ui();toastMsg(S.mute?'الصوت مسكّر':'الصوت شغّال',1.2)},S.mute?'mute':'sound');
   roundBtn(10+20+48,by+20,20,'night',()=>{S.night=S.night?0:1;save();SFX.whoosh();toastMsg(S.night?'تصبحي على خير يا قرية!':'صباح الخير!',1.6);if(S.night&&scene==='village')setTimeout(()=>SFX.cricket(),900)},S.night?'sun':'moon');
+  if(!LIVE)roundBtn(10+20+144,by+20,20,'parent',()=>{SFX.ui();parentGate()},'family');
   if(!LIVE)roundBtn(10+20+96,by+20,20,'season',()=>{const L=SEASON_ORDER;S.season=L[(L.indexOf(S.season||'')+1)%L.length];save();SFX.whoosh();seasonStart()},'season');
   if(!LIVE)drawRequest(by+bh+10);if(!LIVE)drawSeasonChip(by+bh+10+(scene==='village'&&ensureReq()?58:0));
   // dock
   const dh=84,dy=vh-SB-dh-6,dw=Math.min(vw-12,520),dx=(vw-dw)/2;ctx.save();ctx.globalAlpha=.97;nine(IM.panel_wood,dx,dy,dw,dh+10,150,30);ctx.restore();
   const big=S.stage==='town'||S.stage==='city';
   const anyDue=LIVE&&KEYS.some(k=>S.lv[k]&&(condOf(k)||S.broken[k])),todayHref=LIVE&&window.BUSTAN_LIVE.next&&window.BUSTAN_LIVE.next();
-  const pk=LIVE&&(KEYS.find(k=>VR.buildings[k].unit!=null&&!S.lv[k]&&VS.buildings[k]&&!VS.buildings[k].locked)||KEYS.find(k=>VR.buildings[k].unit!=null));
+  const canP=k=>VS.buildings[k]&&VS.buildings[k].subj&&VS.buildings[k].shown&&!VS.buildings[k].locked,pk=LIVE&&(KEYS.find(k=>canP(k)&&(VS.today[VS.buildings[k].subj]||0)<VR.earn.practice.daily&&!S.lv[k])||KEYS.find(k=>canP(k)&&(VS.today[VS.buildings[k].subj]||0)<VR.earn.practice.daily)||KEYS.find(canP));
   const items=LIVE&&GAME?[
-    {id:'d-practice',l:'تمرين اليوم',img:'icon_star',fn:()=>practiceSheet(pk),glow:VS.today<VR.earn.practice.daily},
+    {id:'d-practice',l:'تمرين اليوم',img:'icon_star',fn:()=>practiceSheet(pk),glow:Object.values(VS.today).some(v=>v<VR.earn.practice.daily)},
     {id:'d-report',l:'للأهل',ic:'family',fn:parentGateLive},
     {id:'d-bustan',l:'دروس بستان',img:'school_lv3',fn:()=>leave(window.BUSTAN_LIVE.account,'رايحين على صفحة الحساب')},
     {id:'d-how',l:'كيف بتشتغل',ic:'help',fn:howSheet}]:LIVE?[
     {id:'d-learn',l:'درس اليوم',img:'icon_star',fn:()=>todayHref?leave(todayHref):toastMsg('خلّصتِ كل دروس الرياضيات! راجعي اللي بيحتاج'),glow:!anyDue},
-    {id:'d-review',l:VG.family==='g3'?'نراجع':'تمرين',img:'icon_stone',fn:()=>VG.family==='g3'?leave(HOME,'رايحين على «نراجع»'):practiceSheet(pk),glow:anyDue},
+    {id:'d-review',l:VG.subjects.math.family==='g3'?'نراجع':'تمرين',img:'icon_stone',fn:()=>VG.subjects.math.family==='g3'?leave(HOME,'رايحين على «نراجع»'):practiceSheet(pk),glow:anyDue},
     {id:'d-report',l:'للأهل',ic:'family',fn:parentGateLive},
     {id:'d-how',l:'كيف بتشتغل',ic:'help',fn:howSheet}]:scene==='village'?[
     {id:'d-ally',l:'التحالف',img:'guesthouse_lv3',fn:()=>goScene('alliance')},
@@ -791,7 +830,22 @@ const drawWipe=(cover)=>{if(cover<=0)return;ctx.save();for(const p of PUFFS){con
   ctx.globalAlpha=clamp((cover-.9)/.1,0,1);ctx.fillStyle='#fff';ctx.fillRect(0,0,vw,vh);ctx.restore()};
 const drawToast=()=>{if(!toast)return;const t=toast,k=t.age,a=k<.3?E.outBack(k/.3):k>t.d-.3?Math.max(0,(t.d-k)/.3):1;const y=ST+(scene==='village'?168+(chipOn()?50:0):108)+(1-Math.min(1,a))*-30;ctx.save();ctx.globalAlpha=Math.min(1,a);ctx.font=font(16);const w=Math.min(vw-30,ctx.measureText(t.t).width+40);
   ctx.fillStyle='rgba(40,20,0,.35)';rr(vw/2-w/2,y+3,w,38,19);ctx.fill();ctx.fillStyle='#5e3b17';rr(vw/2-w/2,y,w,38,19);ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#f2cf8a';ctx.stroke();txt(t.t,vw/2,y+20,{size:16,col:'#fff6e2'});ctx.restore()};
-const drawHints=()=>{if(scene!=='village'||busy||reward||menu||wipe)return;if(hint.hand&&hint.t>3.2){const k=ACT().find(k=>S.lv[k]&&B[k].ch&&!S.broken[k]&&(()=>{const [x,y]=w2s(B[k].x,B[k].y-60);return x>40&&x<vw-40&&y>ST+150&&y<vh-200})())||'canal';const b=B[k];const [x,y]=w2s(b.x,b.y-50);const p=(hint.t*1.4)%1;const pr=p<.3?p/.3:1;
+/* أول مرة: ثلاث خطوات قصيرة (مبنى، سؤال، بناء). الخطوة بتخلص لما الطفل يعملها، وفي زر تخطّي. */
+let tut=null;
+const tutDone=()=>LIVE?liveFlag('tut'):!!S.tutDone;
+const tutStart=force=>{if((QA&&!force)||tut||tutDone())return;const ok=k=>LIVE?VS.buildings[k]&&VS.buildings[k].subj&&VS.buildings[k].shown&&!VS.buildings[k].locked:B[k].ch&&!locked(k)&&S.lv[k]&&!S.broken[k];
+  const d=k=>Math.hypot(B[k].x-806,B[k].y-500),k=ACT().filter(ok).sort((a,b)=>d(a)-d(b))[0]||ACT().find(k=>B[k].ch)||'taboon';tut={step:0,k,t:0}};
+const tutEnd=()=>{tut=null;if(LIVE)liveFlag('tut',1);else{S.tutDone=1;save()}};
+const tutNext=()=>{if(!tut)return;tut.step++;tut.t=0;SFX.chime?SFX.chime():SFX.ui();if(tut.step>=3){tutEnd();setTimeout(()=>{setPose('cheer',2);Z.jump=1;speak('برافو! هيك بتكبر القرية: أسئلة، موارد، بناء.',{dur:4.5})},QA?0:700)}};
+const tutText=()=>{const n=B[tut.k].n;return tut.step===0?`اكبسي على ${n}`:tut.step===1?(LIVE?'اكبسي «تمرين» وجاوبي صح':'اكبسي «درس» وجاوبي صح'):'هلأ اكبسي «ابني» أو «طوّري» بالموارد'};
+const drawTut=()=>{if(!tut||scene!=='village'||reward||wipe||sheetOpen())return;tut.t+=1/60;const t=tutText(),y=vh-SB-84-6-58;ctx.font=font(15);const tw=Math.min(vw-40,ctx.measureText(gx(t)).width+120),x=(vw-tw)/2;
+  const a=Math.min(1,tut.t*3);ctx.save();ctx.globalAlpha=a;creamPill(x,y,tw,46,23,'#c9541f');
+  ctx.fillStyle='#c9541f';ctx.beginPath();ctx.arc(x+tw-24,y+23,15,0,7);ctx.fill();txt(ar(tut.step+1)+'/٣',x+tw-24,y+24,{size:12,col:'#fff'});
+  txt(t,x+tw-46,y+24,{size:15,col:'#2b1d0e',align:'right'});txt('تخطّي',x+34,y+24,{size:13,col:'#8a5a2b'});ctx.restore();
+  ui({id:'tut-skip',x,y,w:70,h:46,fn:()=>{SFX.ui();tutEnd();toastMsg('تمام، بتلاقي «كيف بتشتغل» تحت',2)}});
+  if(tut.step!==1&&!menu&&!busy){const b=B[tut.k],[w,h]=bSize(tut.k),[sx,sy]=w2s(b.x,b.y-h*.9);const bob=Math.sin(tut.t*6)*8;ctx.save();ctx.fillStyle='#c9541f';ctx.strokeStyle='#fff6e2';ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(sx,sy+bob);ctx.lineTo(sx-16,sy-22+bob);ctx.lineTo(sx-6,sy-22+bob);ctx.lineTo(sx-6,sy-44+bob);ctx.lineTo(sx+6,sy-44+bob);ctx.lineTo(sx+6,sy-22+bob);ctx.lineTo(sx+16,sy-22+bob);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore()}};
+const drawHints=()=>{if(scene!=='village'||busy||reward||menu||wipe||tut)return;if(hint.hand&&hint.t>3.2){const k=ACT().find(k=>S.lv[k]&&B[k].ch&&!S.broken[k]&&(()=>{const [x,y]=w2s(B[k].x,B[k].y-60);return x>40&&x<vw-40&&y>ST+150&&y<vh-200})())||'canal';const b=B[k];const [x,y]=w2s(b.x,b.y-50);const p=(hint.t*1.4)%1;const pr=p<.3?p/.3:1;
   ctx.save();ctx.globalAlpha=.9;ctx.strokeStyle=`rgba(255,255,255,${1-p})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(x,y,10+p*30,0,7);ctx.stroke();ctx.translate(x+10,y+26-pr*10);ctx.rotate(-.35);icon('hand',44);ctx.restore()}
   if(hint.drag&&hint.t>6&&hint.t<14){const a=Math.min(1,(hint.t-6)/.4)*(hint.t>13.6?(14-hint.t)/.4:1);const x=vw/2+Math.sin(hint.t*2.5)*60,y=vh*.62;ctx.save();ctx.globalAlpha=a;ctx.font=font(15);const t='اسحبي لتتنقّلي، وكبّري بإصبعين';const w=ctx.measureText(t).width+30;ctx.fillStyle='rgba(40,20,0,.55)';rr(vw/2-w/2,y+34,w,32,16);ctx.fill();txt(t,vw/2,y+50,{size:15,col:'#fff'});ctx.translate(x,y);icon('hand',44);ctx.translate(0,-36);icon('drag',34);ctx.restore()}};
 /* flying icons */
@@ -809,7 +863,7 @@ const render=()=>{ctx.setTransform(dpr,0,0,dpr,0,0);drawBackdrop();if(!started)r
   seasonTint();if(scene==='town'&&S.stage==='city'){ctx.save();ctx.globalCompositeOperation='soft-light';const g=ctx.createLinearGradient(0,0,0,vh);g.addColorStop(0,'rgba(120,60,160,.55)');g.addColorStop(1,'rgba(255,140,60,.55)');ctx.fillStyle=g;ctx.fillRect(0,0,vw,vh);ctx.restore()}
   // vignette
   const vg=ctx.createRadialGradient(vw/2,vh/2,Math.min(vw,vh)*.45,vw/2,vh/2,Math.max(vw,vh)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(30,15,0,.28)');ctx.fillStyle=vg;ctx.fillRect(0,0,vw,vh);
-  drawHints();drawHUD();drawBubble();drawVilTip();drawMenu();drawFly();if(!reward)drawParticles(SP);drawToast();drawReward();
+  drawHints();drawHUD();drawTut();drawBubble();drawVilTip();drawMenu();drawFly();if(!reward)drawParticles(SP);drawToast();drawReward();
   if(wipe){const c=wipe.t<.5?wipe.t/.5:1-(wipe.t-.5)/.5;drawWipe(c)}
   if(intro>0)drawWipe(intro)};
 let intro=1;
@@ -861,6 +915,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){running=fa
 /* ---------------- HTML sheets (lessons etc.) ---------------- */
 let cur=null;
 const sheet=(t,img,meta,story,acts)=>{$('sh-t').textContent=t;$('sh-img').src=img;$('sh-m').innerHTML=meta||'';$('sh-s').innerHTML=story||'';$('sh-b').innerHTML='';$('sh-f').innerHTML='';$('sh-f').className='fb';$('sh-a').innerHTML=acts||'';$('sheet').scrollTop=0;$('sheet').classList.add('open');$('veil').classList.add('open');SFX.open();setTimeout(()=>{try{$('close').focus({preventScroll:true})}catch(e){}},350)};
+/* النصوص جوّا الورقة بتتحوّل كمان (أسئلة، تلميحات، أزرار)، مرّة لكل تغيير. */
+const gxNode=root=>{if(!BOY())return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const v=gx(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}};
+try{new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')gxNode(m.target.parentNode||m.target);else m.addedNodes.forEach(x=>x.nodeType===3?gxNode(x.parentNode):x.nodeType===1&&gxNode(x))}}).observe($('sheet'),{subtree:true,childList:true,characterData:true})}catch(e){}
 const closeSheet=(quiet)=>{if(!sheetOpen())return;if(Z.pose==='think')Z.poseT=0;$('sheet').classList.remove('open');$('veil').classList.remove('open');if(cur&&cur.timer)clearInterval(cur.timer);cur=null;if(!quiet)SFX.close()};
 $('close').onclick=()=>closeSheet();$('veil').onclick=()=>closeSheet();
 const ico=k=>`<img src="${IMGP('icon_'+k)}" alt="">`;
@@ -868,10 +925,11 @@ const costHtml=c=>`<div class="cost">${Object.entries(c).map(([k,v])=>`<span cla
 const info=k=>{if(LIVE)return infoLive(k);const b=B[k],l=S.lv[k],cnd=condOf(k);sheet(b.n,IMGP(l?sprName(k):sp(k)+'_lv1'),`<div class="meta"><span class="pill">${l?'مستوى '+ar(l):'أرض فاضية'}</span><span class="pill">${subOf(k)}</span>${l&&b.ch?`<span class="pill">${['نظيف','عليه غبار','متشقّق','خربان'][cnd]}، آخر مراجعة قبل ${ar(ageOf(k))} يوم</span>`:''}${b.ch?`<span class="pill">بيعطي ${RES[b.res].n}</span>`:''}</div>`,
   B[k].sc&&!S.broken[k]?`بناية ${S.stage==='city'?'المدينة':'البلدة'}: دروسها للصفوف الأعلى، وبتعطي ${RES[b.res].n}.`:k==='guesthouse'?'هون بيجتمع تحالف الصف. كل ما تطوّريها بيكبر عدد المشاريع اللي بتقدروا تعملوها مع بعض.':S.broken[k]?'المبنى خرب لأنه درسه ما انراجع ٣ أسابيع. سؤال مراجعة واحد بيرجّعه.':cnd===2?'المبنى متشقّق لأنه درسه ما انراجع أسبوع. رمّميه بدرس مراجعة قبل ما يخرب.':cnd===1?'عليه غبار لأنه صار له ٣ أيام بدون مراجعة. سؤال صغير بيلمّعه.':l?`كل درس بتحلّيه هون بيعطيكِ ${ar(30)} ${RES[b.res].n}.`:`الأرض جاهزة. اجمعي الموارد وابني ${b.n}.`,
   `${l<3?`<p class="story" style="margin:0 0 6px">${l?'التطوير لمستوى '+ar(l+1):'البناء'} بيحتاج:</p>${costHtml(cost(k,l))}`:''}<button class="go" id="okb">تمام</button>`);$('okb').onclick=()=>closeSheet()};
-const infoLive=k=>{const b=B[k],l=S.lv[k],v=VS.buildings[k]||{},r=VR.buildings[k],u=r.unit!=null?VS.units[r.unit]:null,cnd=condOf(k);
-  sheet(b.n,IMGP(l?sprName(k):sp(k)+'_lv1'),`<div class="meta"><span class="pill">${l?'مستوى '+ar(l):'أرض فاضية'}</span><span class="pill">${b.sub}</span>${u?`<span class="pill">${GAME?'خطوات':'متقنة'} ${ar(u.m)} من ${ar(u.n)}</span>`:''}${v.stars?`<span class="pill">${ar(v.stars)} نجوم</span>`:''}</div>`,
-  S.broken[k]?`المبنى خرب لأنه مراجعته متأخّرة ${ar(v.overdue)} يوم. «نراجع» بترجّعه.`:cnd===2?`متشقّق: المراجعة متأخّرة ${ar(v.overdue)} أيام.`:cnd===1?`عليه غبار: المراجعة متأخّرة ${ar(v.overdue)} أيام.`:r.unit==null?'هون بيجتمع الصف. التحالف بيجي بمرحلة جاي.':l?(GAME?`تمرّني على «${VG.units[r.unit].title}»: كل جواب صح بيعطي حجار، وكل ${ar(VR.earn.practice.step)} أجوبة صح من أول مرة خطوة للمستوى الجاي.`:'كل درس بتتقنيه من هالوحدة بيعطي حجار وبيفتح المستوى الجاي.'):v.open?'الأرض جاهزة، وبتقدري تبنيه لما يكفي الحجر.':`الأرض لسا مسكّرة. ${needText(k,1)}`,
-  `${l<VR.cost.length?`<p class="story" style="margin:0 0 6px">${l?'التطوير لمستوى '+ar(l+1):'البناء'} بيحتاج ${ar(VR.cost[l])} حجر، و${v.open?'هو مفتوح هلأ.':needText(k,l+1)}</p>`:''}<button class="go" id="okb">تمام</button>`);$('okb').onclick=()=>closeSheet()};
+const infoLive=k=>{const b=B[k],l=S.lv[k],v=VS.buildings[k]||{},r=VR.buildings[k],U=v.subj?VS.subjects[v.subj][v.unit]:null,u=grpOf(k),cnd=condOf(k);
+  sheet(b.n,IMGP(l?sprName(k):sp(k)+'_lv1'),`<div class="meta"><span class="pill">${l?'مستوى '+ar(l):'أرض فاضية'}</span>${v.subj?`<span class="pill">${SJN[v.subj]}</span>`:''}${U?`<span class="pill">خطوات ${ar(U.m)} من ${ar(Math.min(U.n,VR.unlockCap))}</span>`:''}${v.stars?`<span class="pill">${ar(v.stars)} نجوم</span>`:''}</div>`,
+  S.broken[k]?`المبنى خرب لأنه مراجعته متأخّرة ${ar(v.overdue)} يوم. «نراجع» بترجّعه.`:cnd===2?`متشقّق: المراجعة متأخّرة ${ar(v.overdue)} أيام.`:cnd===1?`عليه غبار: المراجعة متأخّرة ${ar(v.overdue)} أيام.`
+   :!v.subj?'هون بيجتمع الصف. بيكبر مع كل خطوة بكل المواد.':`${b.n} بيكبر من ${SJN[v.subj]}: «${u.title}». كل جواب صح بالتمرين بيعطي ${resN(v.res)}${GAME?'':'، وكل درس متقن كمان'}.`,
+  `${l<VR.cost.length?`<p class="story" style="margin:0 0 6px">${l?'التطوير لمستوى '+ar(l+1):'البناء'} بيحتاج ${ar(VR.cost[l])} ${resN(v.res)}، و${v.open?'هو مفتوح هلأ.':needText(k,l+1)}</p>`:''}<button class="go" id="okb">تمام</button>`);$('okb').onclick=()=>closeSheet()};
 const keypad=max=>{let v='';const el=document.createElement('div');el.innerHTML=`<div class="disp">؟</div><div class="keys">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-k="${n}">${ar(n)}</button>`).join('')}</div><div class="keys" style="grid-template-columns:1fr;margin-top:6px"><button class="del" data-k="d">امسح رقم</button></div>`;
   el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==='d')v=v.slice(0,-1);else if(v.length<max)v+=k;el.querySelector('.disp').textContent=v?ar(v):'؟';tone(600,0,.05,'triangle',.06)});return {el,val:()=>+v||0,clear:()=>{v='';el.querySelector('.disp').textContent='؟'}}};
 const MCQ={
@@ -916,11 +974,11 @@ spd:kpC(r=>{const v=[40,50,60,80][R(0,3)],t=[2,3,4][R(0,2)];return r?{v,t}:{v:60
   mount(box,p){let s=null;box.innerHTML=`<div class="mcq" ${/^english/.test(t)?'dir="ltr"':''}>${p.o.map((o,i)=>`<button data-i="${i}">${o}</button>`).join('')}</div>`;box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{box.querySelectorAll('button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');s=p.o[+b.dataset.i];SFX.tick()});this.v=()=>s},
   ok(p){return this.v()===p.a},hint(){return this.v()?'مش هاي. فكّري مرة ثانية وجرّبي.':'اختاري جواب أول.'}});
 
-const lesson=(k,mode)=>{const b=B[k],c=C[typeOf(k)],rev=mode!=='earn',p=c.gen(rev||Math.random()<.5);cur={k,c,p,n:0,mode};const TT={repair:'تصليح ',clean:'تنظيف ',mend:'ترميم '};
+const lesson=(k,mode)=>{const b=B[k],c=C[typeOf(k)],rev=mode!=='earn',p=c.gen(rev||Math.random()<.5);cur={k,c,p,n:0,mode,t0:Date.now()};const TT={repair:'تصليح ',clean:'تنظيف ',mend:'ترميم '};
   sheet(mode==='help'?'ساعدي قرية سلمى':(TT[mode]||'')+b.n,IMGP(mode==='help'?'well_ruined':sprName(k)),`<div class="meta"><span class="pill">${subOf(k)}</span><span class="pill">${mode==='help'?'٢٠ مي لسلمى':mode==='repair'?'بيرجّع المبنى يشتغل':mode==='clean'||mode==='mend'?'مراجعة، '+plus(15)+' '+RES[b.res].n:plus(30+invBonus(k))+' '+RES[b.res].n}</span></div>`,c.story(p),'<button class="go" id="check">تحقّقي</button>');
   c.mount($('sh-b'),p);$('check').onclick=check;setPose('think',99)};
 const check=()=>{if(!cur)return;const {k,c,p,mode}=cur,f=$('sh-f');
-  if(c.ok(p)){f.className='fb good';SFX.right();buzz(15);const msg=mode==='earn'?`صح! ${plus(30+invBonus(k))} ${RES[B[k].res].n}`:mode==='repair'?'صح! يلا نصلّحه':mode==='clean'?'صح! يلا ننظّفه':mode==='mend'?'صح! يلا نرمّمه':'صح! المي رايحة لسلمى';f.innerHTML=`<img src="${IMGP('zaytoun_cheer')}" alt="">${msg}`;$('check').disabled=true;
+  if(c.ok(p)){logQ(typeOf(k),cur.n,mode,Date.now()-(cur.t0||Date.now()));if(tut&&tut.step===1)setTimeout(tutNext,QA?0:1500);f.className='fb good';SFX.right();buzz(15);const msg=mode==='earn'?`صح! ${plus(30+invBonus(k))} ${RES[B[k].res].n}`:mode==='repair'?'صح! يلا نصلّحه':mode==='clean'?'صح! يلا ننظّفه':mode==='mend'?'صح! يلا نرمّمه':'صح! المي رايحة لسلمى';f.innerHTML=`<img src="${IMGP('zaytoun_cheer')}" alt="">${msg}`;$('check').disabled=true;
     setTimeout(()=>{closeSheet(true);setTimeout(()=>{
       if(mode==='clean'){S.care[k]=S.day;S.res[B[k].res]+=15;save();cleanFx(k)}
       else if(mode==='mend'){S.care[k]=S.day;save();const s=BS[k];s.state='build';s.st=0;s.dur=RM?.4:1.1;s.next='mend';busy=1;const b=B[k];camTo(b.x,b.y-80,cam.z,.5)}
@@ -955,9 +1013,9 @@ const feedSheet=()=>{const extra=S.feed||[];const a=S.race,b=118;
   <h3 class="sec">سباق الصفوف هالأسبوع</h3><div class="vs"><div><span>٣ «ب»</span><div class="bar"><span style="width:${Math.min(100,a/1.6)}%"></span></div><span>${ar(a)}</span></div><div><span>٣ «أ»</span><div class="bar red"><span style="width:${b/1.6}%"></span></div><span>${ar(b)}</span></div></div>
   <h3 class="sec">أمان الأطفال</h3><ul class="list"><li>التحالف بيعمله المعلّم أو الأهل، والطفل ما بيقدر يدخل تحالف غريب.</li><li>ما في دردشة مفتوحة، بس إشارات جاهزة.</li><li>ما في خسارة: المبارزة بتعطي الطرفين، وما حدا بيهاجم قرية حدا.</li><li>ما في شراء ولا إعلانات، وكل مورد بييجي من درس.</li></ul>`);
   $('feed').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{S.rx[b.dataset.r]=!S.rx[b.dataset.r];save();b.classList.toggle('on');SFX.coin(3)})};
-const howLive=()=>{const P=VR.earn.practice;sheet('كيف بتشتغل',IMGP('zaytoun_mascot'),'',GAME?`قريتك بتكبر من تمرين الرياضيات للصف ${ar(window.BUSTAN_LIVE.grade)}، جوا اللعبة.`:`قريتك بتكبر من دروس رياضيات الصف ${ar(window.BUSTAN_LIVE.grade)} الحقيقية، ومن التمرين هون.`,
-  `<div class="steps"><div><img src="${IMGP('icon_stone')}" alt=""><b>حجار</b>${GAME?'':`كل درس بتتقنيه ببستان بيعطي ${ar(VR.earn.lesson)} حجر. `}كل جواب صح من أول مرة بالتمرين بيعطي ${ar(P.first)}، وبعد محاولة ${ar(P.later)}، لحد ${ar(P.daily)} باليوم.</div><div><img src="${IMGP('school_lv3')}" alt=""><b>بناء</b>كل مبنى إله وحدة من الكتاب، وبينفتح كل ما تتقدّمي فيها: كل ${ar(P.step)} أجوبة صح من أول مرة خطوة.</div>${VG.family==='g3'&&!GAME?`<div><img src="${IMGP('well_ruined')}" alt=""><b>تذكّر</b>المراجعة اللي بتتأخّر بتبيّن على المبنى: غبار، بعدين شقوق، بعدين خراب. «نراجع» بترجّعه نظيف.</div>`:''}<div><img src="${IMGP('icon_star')}" alt=""><b>للأهل</b>زر «للأهل» بيفتح تقرير التعلّم: الأيام والأسئلة والمهارات.</div></div>
-  <p class="note">الحجار بتنحسب من تقدّمك المحفوظ، وما في إشي بيشتريها. الأهل بيشوفوا نفس الأرقام.</p><button class="go" id="okb">يلا نلعب</button>`);$('okb').onclick=()=>closeSheet()};
+const howLive=()=>{const P=VR.earn.practice,hk=VS.stage==='hakoura';sheet('كيف بتشتغل',IMGP('zaytoun_mascot'),'',`${hk?'حاكورتك':'قريتك'} بتكبر من ${GAME?'التمرين جوا اللعبة':'دروس بستان الحقيقية ومن التمرين هون'}، للصف ${ar(window.BUSTAN_LIVE.grade)}.`,
+  `<div class="steps"><div><img src="${IMGP('icon_stone')}" alt=""><b>موارد</b>حجر من الرياضيات، ومي من ${hk?'التربية الحياتية':'العلوم'}${hk?'':'، وزيتون من العربي، وطوابع من الإنجليزي'}. كل جواب صح من أول مرة ${ar(P.first)}، وبعد محاولة ${ar(P.later)}، لحد ${ar(P.daily)} لكل مادة باليوم${GAME?'':`، وكل درس متقن ${ar(VR.earn.lesson)}`}.</div><div><img src="${IMGP('school_lv3')}" alt=""><b>بناء</b>كل مبنى إله مادة ووحدات من الكتاب، وبينفتح كل ما تتقدّمي فيها: كل ${ar(P.step)} أجوبة صح من أول مرة خطوة.</div>${!GAME&&VG.subjects.math.family==='g3'?`<div><img src="${IMGP('well_ruined')}" alt=""><b>تذكّر</b>المراجعة اللي بتتأخّر بتبيّن على المبنى: غبار، بعدين شقوق، بعدين خراب. «نراجع» بترجّعه نظيف.</div>`:''}<div><img src="${IMGP('icon_star')}" alt=""><b>للأهل</b>زر «للأهل» بيفتح تقرير التعلّم، ويوصلهم ملخّص كل أسبوع.</div></div>
+  <p class="note">الموارد بتنحسب من تقدّمك المحفوظ، وما في إشي بيشتريها. الأهل بيشوفوا نفس الأرقام.</p><button class="go" id="okb">يلا نلعب</button>`);$('okb').onclick=()=>closeSheet()};
 const howSheet=()=>LIVE?howLive():sheet('كيف بتشتغل',IMGP('zaytoun_mascot'),'','نموذج تجريبي: ليان وقرى الجيران أمثلة، والتقدّم محفوظ على هالجهاز بس.',
   `<div class="steps"><div><img src="${IMGP('icon_star')}" alt=""><b>درس</b>كل درس أو تحدّي بيعطي مورد مادته.</div><div><img src="${IMGP('icon_stone')}" alt=""><b>مورد</b>الرياضيات حجر، العلوم مي، العربي زيتون، الإنجليزي طوابع.</div><div><img src="${IMGP('school_lv3')}" alt=""><b>بناء</b>بالموارد بيبني ويطوّر المباني لحد المستوى ٣.</div><div><img src="${IMGP('well_ruined')}" alt=""><b>تذكّر</b>المبنى اللي درسه ما انراجع بيخرب، وبيتصلّح بسؤال مراجعة.</div><div><img src="${IMGP('guesthouse_lv1')}" alt=""><b>تحالف</b>قرى الصف بتبني جسر مع بعض وبتتبارز وبتساعد بعض.</div></div>
   <details><summary>كيف بنربطها بخادم بستان</summary><ul class="list"><li>الموارد بتنحسب من التقدّم المحفوظ أصلًا لكل طالب، فما في طريقة للغش فيها.</li><li>التحالف هو الصف الموجود بلوحة المدرسة، أو مجموعة بيعملها الأهل للإخوة. جدول عضوية بس.</li><li>المشروع الأسبوعي والمبارزات والمساعدة بيتسجّلوا بجدول أحداث صغير، والخادم بيتحقّق من كل إجابة.</li><li>المبارزة ما بتحتاج اتصال حي: كل طالب بيحلّ نفس الأسئلة على وقته.</li></ul></details>
@@ -1054,13 +1112,64 @@ const unitTest=k=>{const b=B[k],c=C[typeOf(k)],N=5,res=[];let i=0;
   sheet('اختبار الوحدة: '+b.n,IMGP(sprName(k)),'','','');setPose('think',99);
   const dots=()=>`<div class="dots">${Array.from({length:N},(_,j)=>`<i class="${j<i?(res[j]?'y':'n'):j===i?'c':''}"></i>`).join('')}</div><div class="meta"><span class="pill">${subOf(k)}</span><span class="pill">٥ أسئلة، النتيجة نجوم على اللافتة</span></div>`;
   const ask=()=>{const p=c.gen(true);cur={k,c,p,n:0,mode:'test'};$('sh-m').innerHTML=dots();$('sh-s').innerHTML=c.story(p);$('sh-f').innerHTML='';$('sh-f').className='fb';const box=$('sh-b');box.innerHTML='';c.mount(box,p);$('sh-a').innerHTML=`<button class="go" id="tk">${i<N-1?'جاوبي':'خلّصي الاختبار'}</button>`;$('tk').onclick=answer;$('sheet').scrollTop=0};
-  const answer=()=>{if(!cur)return;const good=!!c.ok(cur.p);res.push(good);good?SFX.right():SFX.wrong();buzz(good?12:[10,30,10]);i++;if(i<N)ask();else end()};
+  const answer=()=>{if(!cur)return;const good=!!c.ok(cur.p);res.push(good);logQ(typeOf(k),good?0:1,'test',0);good?SFX.right():SFX.wrong();buzz(good?12:[10,30,10]);i++;if(i<N)ask();else end()};
   const end=()=>{const ok=res.filter(Boolean).length,st=ok>=5?3:ok>=4?2:ok>=3?1:0,prev=S.stars[k]||0;S.stars[k]=Math.max(prev,st);S.care[k]=S.day;save();cur=null;
     const tot=AK.reduce((a,x)=>a+(S.stars[x]||0),0),mkt=!S.market&&st>=1;
     $('sh-m').innerHTML=dots();$('sh-b').innerHTML=`<div class="stars">${[0,1,2].map(j=>`<img src="${IMGP('icon_star')}" class="${j<st?'':'off'}" alt="">`).join('')}</div>`;$('sh-img').src=IMGP(st?'zaytoun_cheer':'zaytoun_think');
     $('sh-s').innerHTML=`<b>${ar(ok)} من ${ar(N)} صح.</b> ${st?`ربحتِ ${ar(st)} ${st===1?'نجمة':'نجوم'} على لافتة ${b.n}.`:'بدّك ٣ صح عالأقل لنجمة. جرّبي مرة ثانية.'}${mkt?' والتجّار سمعوا: اليوم يوم السوق!':''}`;
     $('sh-a').innerHTML='<button class="go" id="dn">تمام</button>';$('dn').onclick=()=>{closeSheet(true);if(st>prev){const bb=B[k],[w]=bSize(k);sparkles(bb.x-w*.4,bb.y-40,14,160);SFX.coin(4);bounceB(k)}if(mkt)setTimeout(marketDay,QA?0:500);else if(st)toastMsg(`لافتة ${b.n}: ${ar(S.stars[k])} نجوم`)};st?SFX.fanfare():tone(330,0,.4)};
   ask()};
+/* --- learning log, parent report, game-only signup --- */
+// كل سؤال بيخلص بالأسئلة الداخلية بيتسجّل: المهارة، كم محاولة غلط قبل الصح، النوع، والوقت. هاد مصدر تقرير الأهل الوحيد.
+const logQ=(sk,n,m,ms)=>{if(!sk)return;S.log=S.log||[];S.log.push({t:Date.now(),sk,n:Math.min(9,n|0),m,ms:Math.max(0,Math.min(600000,ms|0))});if(S.log.length>800)S.log.splice(0,S.log.length-800);save()};
+const SKN={pv:['القيمة المنزلية','رياضيات','آحاد وعشرات ومئات وآلاف'],add:['الجمع','رياضيات','جمع الأعداد'],sub:['الطرح مع الاستلاف','رياضيات','الطرح بالمئات'],mul:['حقائق الضرب','رياضيات','جدول الضرب'],frac:['الكسور','رياضيات','جزء من كل'],clock:['قراءة الساعة','رياضيات','الساعات والدقائق'],
+  pct:['النسبة المئوية','رياضيات','الخصم والنسبة'],area:['المساحة','رياضيات','الطول × العرض'],eq:['المعادلات','رياضيات','إيجاد المجهول'],spd:['السرعة والمسافة','رياضيات','المسافة = السرعة × الزمن'],
+  arabic:['اللغة العربية','عربي','المفرد والجمع والأضداد'],arabic2:['قواعد العربية','عربي','الفاعل والفعل'],english:['English words','إنجليزي','مفردات'],english2:['English grammar','إنجليزي','الأفعال والجمل'],science:['العلوم','علوم','المي والنبات والشمس'],science2:['علوم متقدّمة','علوم','الجسم والمادة']};
+const kidName=()=>(S.kid&&S.kid.name)||'ليان';
+const demoLog=()=>{const out=[],now=Date.now(),D=864e5;let seed=7;const rr=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const plan={mul:[.45,.85],frac:[.5,.55],pv:[.7,.9],sub:[.55,.7],clock:[.6,.8],arabic:[.8,.85],english:[.65,.8],science:[.75,.8]};
+  for(let d=13;d>=0;d--){if(rr()<.25)continue;const sks=Object.keys(plan);for(let q=0;q<4+Math.floor(rr()*5);q++){const sk=sks[Math.floor(rr()*sks.length)],[a,b]=plan[sk],pr=a+(b-a)*(13-d)/13,ok=rr()<pr;out.push({t:now-d*D-rr()*5e6,sk,n:ok?0:1+Math.floor(rr()*2),m:'earn',ms:20000+rr()*70000})}}
+  return out.sort((a,b)=>a.t-b.t)};
+const pctOf=a=>a.length?Math.round(100*a.filter(e=>!e.n).length/a.length):0;
+const reportData=()=>{const real=(S.log||[]).length>=8,L=real?S.log:demoLog(),now=Date.now(),W=L.filter(e=>e.t>now-7*864e5);
+  const days=new Set(W.map(e=>new Date(e.t).toDateString())).size,mins=Math.round(W.reduce((a,e)=>a+e.ms,0)/60000);
+  const by={};L.forEach(e=>(by[e.sk]=by[e.sk]||[]).push(e));
+  const rows=Object.entries(by).filter(([k])=>SKN[k]).map(([k,a])=>{const h=Math.floor(a.length/2),old=pctOf(a.slice(0,h)),neu=pctOf(a.slice(h)),w=a.filter(e=>e.t>now-7*864e5);
+    return {k,n:a.length,w:w.length,p:pctOf(a),old,neu,trend:a.length>=6?(neu-old>=15?1:old-neu>=15?-1:0):0}}).sort((x,y)=>y.n-x.n);
+  const enough=rows.filter(r=>r.n>=4),best=enough.slice().sort((a,b)=>b.p-a.p)[0],weak=enough.filter(r=>r.p<65).sort((a,b)=>a.p-b.p)[0],up=enough.filter(r=>r.trend>0).sort((a,b)=>(b.neu-b.old)-(a.neu-a.old))[0];
+  return {real,W,days,mins,rows,best,weak,up,first:pctOf(W)}};
+const parentGate=()=>{const a=R(12,19),b=R(3,8);sheet('للأهل',IMGP('zaytoun_mascot'),'<div class="meta"><span class="pill">تقرير التعلّم</span></div>',`هالصفحة للأهل. حلّوا السؤال لتفتحوها:<span class="eqn">${ar(a)} × ${ar(b)}</span>`,'<button class="go" id="pg">افتحوا التقرير</button>');
+  const k=keypad(3);$('sh-b').appendChild(k.el);$('pg').onclick=()=>{if(k.val()===a*b){SFX.right();parentReport()}else{SFX.wrong();$('sh-f').className='fb bad';$('sh-f').textContent='الجواب مش صح. جرّبوا كمان مرة.'}}};
+const parentReport=()=>{const d=reportData(),nm=kidName(),sub=S.plan==='bustan',bar=v=>`<span class="rbar"><i style="width:${Math.max(4,v)}%"></i></span>`,arr=t=>t>0?'<b class="up">↑ تحسّن</b>':t<0?'<b class="dn">↓ تراجع</b>':'';
+  const said=[];
+  if(d.W.length)said.push(`لعب${S.kid&&S.kid.boy?'':'ت'} ${ar(d.days)} ${d.days===1?'يوم':d.days<=10?'أيام':'يوم'} هالأسبوع، وجاوب${S.kid&&S.kid.boy?'':'ت'} ${ar(d.W.length)} ${d.W.length>=3&&d.W.length<=10?'أسئلة':'سؤال'}، ${ar(d.W.filter(e=>!e.n).length)} منهم صح من أول محاولة.`);
+  if(d.up)said.push(`تحسّن واضح بـ«${SKN[d.up.k][0]}»: من ${ar(d.up.old)}٪ لـ${ar(d.up.neu)}٪ صح من أول مرة.`);
+  if(d.best)said.push(`أقوى مهارة: «${SKN[d.best.k][0]}» (${ar(d.best.p)}٪).`);
+  if(d.weak)said.push(`بتحتاج تدريب: «${SKN[d.weak.k][0]}». ${ar(100-d.weak.p)}٪ من أسئلتها احتاجت أكثر من محاولة.`);
+  const cta=d.weak?SKN[d.weak.k]:d.rows[0]?SKN[d.rows[0].k]:null;
+  sheet(`تقرير ${nm}`,IMGP('zaytoun_cheer'),`<div class="meta"><span class="pill">${d.real?'آخر ٧ أيام':'بيانات تجريبية للعرض'}</span>${S.kid&&S.kid.grade?`<span class="pill">الصف ${ar(S.kid.grade)}</span>`:''}<span class="pill">${sub?'مشترك ببستان':'اللعبة بس، مجانًا'}</span></div>`,said.join(' ')||'لسا ما في أسئلة كفاية لتقرير. خلّوا الطفل يلعب كم يوم.',
+  `<div class="rsum"><div><b>${ar(d.days)}</b>أيام لعب</div><div><b>${ar(d.W.length)}</b>سؤال</div><div><b>${ar(d.first)}٪</b>صح من أول مرة</div><div><b>${ar(d.mins)}</b>دقيقة تعلّم</div></div>
+  <h3 class="rh">المهارات</h3><div class="rows">${d.rows.slice(0,8).map(r=>`<div class="rrow"><div><b>${SKN[r.k][0]}</b><small>${SKN[r.k][1]}: ${SKN[r.k][2]} · ${ar(r.n)} ${r.n>=3&&r.n<=10?'أسئلة':'سؤال'}</small></div>${bar(r.p)}<span class="rp">${ar(r.p)}٪</span>${arr(r.trend)}</div>`).join('')}</div>
+  ${cta?`<div class="rcta"><img src="${IMGP('school_lv3')}" alt=""><div><b>${sub?`افتحوا درس «${cta[0]}» ببستان`:`«${cta[0]}» إلها دروس كاملة ببستان`}</b><small>${sub?'الدرس بيعطي حجار للقرية كمان، وبيبيّن بنفس التقرير.':'دروس بالصوت والرسم حسب المنهاج الفلسطيني، من الصف الأول للثامن، وفي فترة تجربة مجانية.'}</small></div></div><button class="go" id="rgo">${sub?'افتحوا الدرس':'جرّبوا دروس بستان'}</button>`:''}
+  <p class="note">الأرقام من أسئلة اللعبة بس، مش علامة مدرسة، وبتتغيّر كل ما ${nm} ${S.kid&&S.kid.boy?'يلعب':'تلعب'}. التقرير بيوصلكم كل أسبوع على واتساب أو الإيميل اللي سجّلتوا فيه. ما في إعلانات، وما بنشارك بيانات طفلكم مع حدا.</p>`);
+  const g=$('rgo');if(g)g.onclick=()=>{closeSheet();toastMsg(sub?'بالموقع: هون بيفتح الدرس':'بالموقع: هون بتفتح صفحة الاشتراك بتجربة مجانية',2.6)}};
+const joinScreen=()=>{const el=document.createElement('div');el.id='join';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','j-t');
+  el.innerHTML=`<div class="jc"><img src="${IMGP('zaytoun_mascot')}" alt="" class="jm"><h2 id="j-t">قريتي</h2><p class="js">لعبة بناء قرية فلسطينية، وكل مبنى بيكبر بأسئلة من المنهاج. مجانية لأطفال الصف الأول للثامن.</p>
+  <div id="j1"><button class="jb" id="jsub"><b>مشتركين ببستان؟</b><small>ادخلوا بحسابكم، ودروس بستان بتبني القرية.</small></button><button class="jb on" id="jfree"><b>بدنا اللعبة بس، مجانًا</b><small>بدون دفع ولا بطاقة. بنبعتلكم تقرير تعلّم كل أسبوع.</small></button></div>
+  <form id="j2" hidden><label>اسم ولي الأمر<input id="jp" required maxlength="40" autocomplete="name"></label><label>رقم واتساب أو إيميل<input id="jc" required maxlength="80" dir="ltr" inputmode="email"></label>
+  <div class="jrow"><label>اسم الطفل<input id="jk" required maxlength="20"></label><label>الصف<select id="jg">${[1,2,3,4,5,6,7,8].map(g=>`<option value="${g}" ${g===3?'selected':''}>${ar(g)}</option>`).join('')}</select></label></div>
+  <div class="jrow jsex"><label><input type="radio" name="js" value="g" checked> بنت</label><label><input type="radio" name="js" value="b"> ولد</label></div>
+  <label class="jok"><input type="checkbox" id="jy" required> موافقين إنكم تحفظوا أجوبة طفلنا باللعبة لتعملوا التقرير، وبنقدر نمسحها وقت ما بدنا.</label>
+  <button class="go" type="submit">يلا نبني القرية</button><p class="note">نموذج للعرض: ما في إشي بينبعت، والمعلومات بتضل على هالجهاز.</p></form>
+  <button class="jskip" id="jsk">تخطّي (للعرض)</button></div>`;
+  document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add('in'));
+  const done=(plan,kid)=>{S.plan=plan;if(kid)S.kid=kid;S.joined=1;save();el.classList.remove('in');setTimeout(()=>el.remove(),400);SFX.build();
+    setTimeout(()=>{speak(`أهلا ${kidName()}! هاي قريتك. وتقرير الأهل بيفتح من زر العيلة فوق.`,{dur:5})},QA?0:500);setTimeout(tutStart,QA?0:5500)};
+  el.querySelector('#jsub').onclick=()=>{SFX.ui();done('bustan',null);toastMsg('بالموقع: هون بتدخلوا بحساب بستان',2.4)};
+  el.querySelector('#jfree').onclick=()=>{SFX.ui();el.querySelector('#j1').hidden=true;el.querySelector('#j2').hidden=false;el.querySelector('#jp').focus()};
+  el.querySelector('#jsk').onclick=()=>{SFX.ui();S.joined=1;save();el.classList.remove('in');setTimeout(()=>el.remove(),400);setTimeout(tutStart,QA?0:1500)};
+  el.querySelector('#j2').onsubmit=e=>{e.preventDefault();const v=id=>el.querySelector(id).value.trim();if(!el.querySelector('#jy').checked)return;
+    done('game',{name:v('#jk').slice(0,20)||'ليان',grade:+v('#jg')||3,boy:el.querySelector('input[name=js]:checked').value==='b'})}};
 /* --- caravan & guest --- */
 let cart=null,guest=null;
 const CARTP=[[806,925],[806,800],[806,705],[812,612]],GUESTP=[[806,705],[862,702],[922,690],[968,676]];
@@ -1143,9 +1252,10 @@ const boot=async()=>{resize();prerender();let done=0;const need=[...new Set(FIRS
   if(window.QARYATI_EXTRA_ART)window.QARYATI_EXTRA_ART.forEach(n=>{if(!IM[n])loadImg(n)});
   cam.z=Math.min(zMax(),zStart()*1.9);cam.x=806;cam.y=440;const zt=zStart();
   $('loader').classList.add('out');setTimeout(()=>{const l=$('loader');if(l)l.remove()},600);
-  started=true;camTo(806,470,zt,RM?.01:2.1,E.inOut);setTimeout(()=>{setPose('cheer',2);Z.jump=1;if(LIVE){const nm=window.BUSTAN_LIVE.name||'';speak(`أهلا${nm?' '+nm:''}! هاي قريتك، وبتكبر من ${GAME?'تمرين':'دروس'} الرياضيات.`,{dur:5});liveWelcome()}else speak(S.seen?'أهلا ليان! رجعتِ للقرية.':'أهلا ليان! هاي قريتك. اكبسي على أي مبنى.',{dur:5});SFX.build()},QA?0:1500)};
+  started=true;if(!LIVE&&!S.joined&&!QA)setTimeout(joinScreen,700);camTo(806,470,zt,RM?.01:2.1,E.inOut);setTimeout(()=>{setPose('cheer',2);Z.jump=1;if(LIVE){const nm=window.BUSTAN_LIVE.name||'';speak(`أهلا${nm?' '+nm:''}! هاي ${VS.stage==='hakoura'?'حاكورتك':'قريتك'}، وبتكبر من ${GAME?'التمرين':'دروسك والتمرين'} بكل المواد.`,{dur:5});liveWelcome()}else speak(S.seen?'أهلا ليان! رجعتِ للقرية.':'أهلا ليان! هاي قريتك. اكبسي على أي مبنى.',{dur:5});SFX.build()},QA?0:1500)};
+  setTimeout(()=>{if(!document.getElementById('join'))tutStart()},QA?0:5200);
 const start=d=>{if(d&&d.lv)S=d;RK.forEach(r=>shown[r]=S.res[r]);shownLv=totalLv();boot()};
-window.__qa={get LIVE(){return LIVE},practiceSheet,parentGateLive,parentReportLive,get VS(){return VS},liveRefresh,liveMenu,liveAct,seasonStart,stageSheet,setStage,startCart,startGuest,guestStory,marketDay,unitTest,labSheet,labQ,buildInv,giftSheet,projSheet,condOf,INVS,STALLS,get cart(){return cart},get guest(){return guest},get fogK(){return fogK},awnehAdd,fillWell,get LOW(){return LOW},get cur(){return cur},get S(){return S},get cam(){return cam},get scene(){return scene},get menu(){return menu},get reward(){return reward},get busy(){return busy},BS,B,Z,UI:()=>UI,frame,down,move,up,wheel,tapWorld,w2s,openMenu,menuAct,lesson,check,skipTime,goScene,contribute,helpSalma,duel,feedSheet,howSheet,quickLesson,resize,get intro(){return intro},set intro(v){intro=v},hint,setNight:v=>{S.night=v},get nightK(){return nightK},set nightK(v){nightK=v},closeSheet,showReward};
+window.__qa={get LIVE(){return LIVE},tutStart,tutNext,get tut(){return tut},ERR,gx,parentGate,parentReport,joinScreen,logQ,reportData,practiceSheet,parentGateLive,parentReportLive,get VS(){return VS},liveRefresh,liveMenu,liveAct,seasonStart,stageSheet,setStage,startCart,startGuest,guestStory,marketDay,unitTest,labSheet,labQ,buildInv,giftSheet,projSheet,condOf,INVS,STALLS,get cart(){return cart},get guest(){return guest},get fogK(){return fogK},awnehAdd,fillWell,get LOW(){return LOW},get cur(){return cur},get S(){return S},get cam(){return cam},get scene(){return scene},get menu(){return menu},get reward(){return reward},get busy(){return busy},BS,B,Z,UI:()=>UI,frame,down,move,up,wheel,tapWorld,w2s,openMenu,menuAct,lesson,check,skipTime,goScene,contribute,helpSalma,duel,feedSheet,howSheet,quickLesson,resize,get intro(){return intro},set intro(v){intro=v},hint,setNight:v=>{S.night=v},get nightK(){return nightK},set nightK(v){nightK=v},closeSheet,showReward};
 requestAnimationFrame(frame);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 }

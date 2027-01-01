@@ -109,6 +109,7 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:6', 'max:72'],
             'grade' => ['nullable', Rule::in(array_keys(Setting::gradeOptions()))],
             'child_name' => ['nullable', 'string', 'max:24'],
+            'child_gender' => ['nullable', 'in:b,g'],
             'heard_from' => ['nullable', Rule::in(array_keys(self::HEARD_FROM))],
         ], $game ? ['grade' => ['required', Rule::in(array_map('strval', \App\Support\Village::GRADES))], 'village_consent' => ['accepted']] : []), self::MESSAGES + [
             'village_consent.accepted' => 'وافق على حفظ أجوبة طفلك باللعبة عشان نعمل تقرير التعلّم.',
@@ -135,7 +136,7 @@ class AuthController extends Controller
                 ActivityLog::record('village_signup', $user->email, null, $user);
             }
             if (! empty($data['grade'])) {
-                $student = $user->students()->make(['name' => trim((string) ($data['child_name'] ?? '')) ?: 'طفلي', 'grade' => (int) $data['grade']]);
+                $student = $user->students()->make(['name' => trim((string) ($data['child_name'] ?? '')) ?: 'طفلي', 'grade' => (int) $data['grade'], 'gender' => $data['child_gender'] ?? null]);
                 $student->save();
             }
 

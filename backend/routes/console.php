@@ -280,3 +280,9 @@ Artisan::command('db:backup {--keep=14}', function () {
 
     return 0;
 })->purpose('Daily gzip DB backup into storage/app/private/backups/daily, keep N days');
+
+// «قريتي»: the weekly learning email to families whose child played that week (App\Support\VillageWeekly). Sends nothing while mail_village_weekly_on is off.
+Artisan::command('village:weekly', function () {
+    $this->info(json_encode(\App\Support\VillageWeekly::run()));
+})->purpose('Send the weekly «قريتي» learning email to families');
+\Illuminate\Support\Facades\Schedule::command('village:weekly')->weeklyOn(5, '17:00')->timezone('Asia/Jerusalem');

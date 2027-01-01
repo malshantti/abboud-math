@@ -12,11 +12,11 @@ use Illuminate\Support\Facades\URL;
 /** One place that renders, sends and logs every account email (verify, reset, welcome). */
 class MailCenter
 {
-    public const TYPES = ['verify' => 'تفعيل الحساب', 'reset' => 'إعادة تعيين كلمة المرور', 'welcome' => 'رسالة الترحيب', 'trial_reminder' => 'تذكير قبل نهاية التجربة', 'free_month_ending' => 'تذكير قبل نهاية الشهر المجاني', 'activated' => 'تفعيل الاشتراك', 'gift' => 'هدية الشهر المجاني', 'problem_alert' => 'تنبيه المدير: صفحة لا تفتح', 'invite' => 'دعوة مدقق'];
+    public const TYPES = ['verify' => 'تفعيل الحساب', 'reset' => 'إعادة تعيين كلمة المرور', 'welcome' => 'رسالة الترحيب', 'trial_reminder' => 'تذكير قبل نهاية التجربة', 'free_month_ending' => 'تذكير قبل نهاية الشهر المجاني', 'activated' => 'تفعيل الاشتراك', 'gift' => 'هدية الشهر المجاني', 'problem_alert' => 'تنبيه المدير: صفحة لا تفتح', 'invite' => 'دعوة مدقق', 'village_weekly' => 'ملخّص «قريتي» الأسبوعي للأهل'];
 
-    public const BUTTONS = ['verify' => 'تفعيل الحساب', 'reset' => 'تعيين كلمة مرور جديدة', 'welcome' => 'ادخل إلى الموقع', 'trial_reminder' => 'اختر المواد واشترك', 'free_month_ending' => 'اختر المواد واشترك', 'activated' => 'ابدأ التعلّم', 'gift' => 'ابدأ التعلّم الآن', 'problem_alert' => 'افتح البلاغات', 'invite' => 'اختر كلمة المرور'];
+    public const BUTTONS = ['verify' => 'تفعيل الحساب', 'reset' => 'تعيين كلمة مرور جديدة', 'welcome' => 'ادخل إلى الموقع', 'trial_reminder' => 'اختر المواد واشترك', 'free_month_ending' => 'اختر المواد واشترك', 'activated' => 'ابدأ التعلّم', 'gift' => 'ابدأ التعلّم الآن', 'problem_alert' => 'افتح البلاغات', 'invite' => 'اختر كلمة المرور', 'village_weekly' => 'افتحوا صفحة الحساب'];
 
-    public const PLACEHOLDERS = ['{name}' => 'اسم صاحب الحساب', '{site}' => 'اسم الموقع', '{trial_days}' => 'أيام التجربة', '{whatsapp}' => 'رقم واتساب', '{minutes}' => 'صلاحية رابط الاستعادة بالدقائق', '{days}' => 'صلاحية رابط التفعيل بالأيام', '{until}' => 'تاريخ نهاية التجربة أو الاشتراك', '{subjects}' => 'المواد المفعّلة', '{student}' => 'اسم الطالب', '{gift_intro}' => 'جملة الهدية (طفل/أطفال، مشترك أو لا)', '{to_kids}' => 'لطفلكم / لأطفالكم', '{kid}' => 'طفلكم / أطفالكم', '{lesson}' => 'المادة والدرس (تنبيه المدير)', '{count}' => 'عدد الأجهزة (تنبيه المدير)'];
+    public const PLACEHOLDERS = ['{name}' => 'اسم صاحب الحساب', '{site}' => 'اسم الموقع', '{trial_days}' => 'أيام التجربة', '{whatsapp}' => 'رقم واتساب', '{minutes}' => 'صلاحية رابط الاستعادة بالدقائق', '{days}' => 'صلاحية رابط التفعيل بالأيام', '{until}' => 'تاريخ نهاية التجربة أو الاشتراك', '{subjects}' => 'المواد المفعّلة', '{student}' => 'اسم الطالب', '{gift_intro}' => 'جملة الهدية (طفل/أطفال، مشترك أو لا)', '{to_kids}' => 'لطفلكم / لأطفالكم', '{kid}' => 'طفلكم / أطفالكم', '{lesson}' => 'المادة والدرس (تنبيه المدير)', '{count}' => 'عدد الأجهزة (تنبيه المدير)', '{report}' => 'ملخّص أسبوع الطفل (قريتي)'];
 
     /** Arabic aliases the admin may type instead of the Latin placeholders. */
     public const AR_PLACEHOLDERS = ['{اسم_ولي_الأمر}' => '{name}', '{الاسم}' => '{name}', '{اسم_الموقع}' => '{site}', '{أيام_التجربة}' => '{trial_days}', '{واتساب}' => '{whatsapp}', '{الدقائق}' => '{minutes}', '{الأيام}' => '{days}'];
@@ -66,7 +66,7 @@ class MailCenter
         $wa = self::whatsapp();
         $vars = [
             '{until}' => (string) ($extra['until'] ?? ''), '{subjects}' => (string) ($extra['subjects'] ?? ''), '{student}' => (string) ($extra['student'] ?? ''), '{gift_intro}' => (string) ($extra['gift_intro'] ?? ''), '{to_kids}' => (string) ($extra['to_kids'] ?? 'لطفلكم'), '{kid}' => (string) ($extra['kid'] ?? 'طفلكم'),
-            '{lesson}' => (string) ($extra['lesson'] ?? ''), '{count}' => (string) ($extra['count'] ?? ''),
+            '{lesson}' => (string) ($extra['lesson'] ?? ''), '{count}' => (string) ($extra['count'] ?? ''), '{report}' => (string) ($extra['report'] ?? ''),
             '{name}' => trim($name) !== '' ? trim($name) : 'عائلتنا الكريمة',
             '{whatsapp_local}' => Ar::num('0'.substr($wa, 3)),
             '{site}' => Setting::get('site_name'),
@@ -102,7 +102,7 @@ class MailCenter
             'type' => $type, 'subject' => trim($fill((string) $subjectTpl)) ?: self::TYPES[$type],
             'paragraphs' => $paragraphs, 'button' => self::BUTTONS[$type], 'link' => $link,
             'whatsapp' => in_array($type, ['welcome', 'trial_reminder', 'free_month_ending', 'activated', 'gift'], true) ? 'https://wa.me/'.$wa : null, 'whatsapp_label' => $type === 'gift' ? $vars['{whatsapp_local}'] : Ar::num('00'.$wa),
-            'show_link' => ! in_array($type, ['welcome', 'gift'], true),
+            'show_link' => ! in_array($type, ['welcome', 'gift', 'village_weekly'], true),
             'site_url' => self::siteUrl(), 'logo' => self::logoUrl(), 'site' => Setting::get('site_name'),
             'note' => match ($type) {
                 'reset' => 'لحمايتك، لا يُستخدم الرابط إلا مرة واحدة، وينتهي بعد '.$vars['{minutes}'].' دقيقة.',
@@ -110,6 +110,7 @@ class MailCenter
                 'problem_alert' => 'تصل هذه الرسالة إلى مدير الموقع فقط، مرة واحدة كل ٦ ساعات للصفحة نفسها على الأكثر.',
                 'invite' => 'الرابط لك وحدك: يُستخدم مرة واحدة، وينتهي بعد ٧ أيام. لا ترسله إلى أحد.',
                 'gift' => 'للدعم الفني عبر واتساب: '.$vars['{whatsapp_local}'],
+                'village_weekly' => 'الأرقام من أسئلة اللعبة بس، مش علامة مدرسة. لإيقاف هذا الملخّص افتحوا الرابط: '.($extra['unsubscribe'] ?? route('account.home')),
                 default => 'لأي استفسار، راسلنا عبر واتساب على الرقم '.$vars['{whatsapp}'].'.',
             },
         ];
@@ -122,7 +123,7 @@ class MailCenter
             return Ar::forFamilies(fn () => self::send($type, $user, $link, $test, $to, $extra));
         }
         $to ??= $user->email;
-        $data = self::render($type, $user->name, $link, [], $extra + ($test ? ['until' => Ar::date(now()->addDay()), 'subjects' => 'الرياضيات — الصف الأول', 'student' => 'سارة', 'lesson' => 'الرياضيات — الصف الرابع، الدرس U3L2', 'count' => Ar::num(3), 'gift_intro' => 'تقديرًا لثقتكم، فعّلنا لطفلكم شهرًا مجانيًا كاملًا على جميع مواد صفّه.'] : []));
+        $data = self::render($type, $user->name, $link, [], $extra + ($test ? ['until' => Ar::date(now()->addDay()), 'subjects' => 'الرياضيات — الصف الأول', 'student' => 'سارة', 'lesson' => 'الرياضيات — الصف الرابع، الدرس U3L2', 'count' => Ar::num(3), 'report' => 'لعبت ٤ أيام هالأسبوع، وجاوبت ٣٦ سؤال، ٧٥٪ منها صح من أول محاولة.', 'gift_intro' => 'تقديرًا لثقتكم، فعّلنا لطفلكم شهرًا مجانيًا كاملًا على جميع مواد صفّه.'] : []));
         $log = ['user_id' => $test ? null : $user->id, 'to' => mb_substr($to, 0, 255), 'type' => $type, 'subject' => mb_substr($data['subject'], 0, 255), 'is_test' => $test];
         if (! $test && ! self::enabled($type)) {
             return MailLog::create($log + ['status' => 'disabled']);
