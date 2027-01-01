@@ -27,13 +27,19 @@
 </section>
 </div>
 
+@if ($village)
+<section class="card" style="margin:18px 0"><h2>@include('partials.admin-icon',['name'=>'users'])«قريتي»: مشروع الصف هذا الأسبوع</h2>
+  <p>يبني الصف «{{ $village['title'] }}»: <b>{{ $ar::num($village['total']) }}</b> من {{ $ar::num($village['goal']) }} حجرًا. يلعب منهم هذا الأسبوع {{ $ar::num($village['playing']) }} من {{ $ar::num($village['members']) }}.</p>
+  <p class="muted">كل إجابة صحيحة من أول محاولة في أي مادة تضع حجرًا، والهدف ٢٠ لكل طالب، ولكل طالب ٤٠ على الأكثر. يرى الطلاب المجموع فقط، لا أسماء زملائهم. عمود «قريتي» في الجدول يبيّن إجابات كل طالب هذا الأسبوع.</p>
+</section>
+@endif
 <h2>الطلاب ({{ $ar::num($c->students->count()) }})</h2>
 <div class="table-wrap stack"><table>
-<thead><tr><th>الطالب</th><th>الصف</th><th>الأهل</th><th>آخر مزامنة</th><th></th></tr></thead><tbody>
+<thead><tr><th>الطالب</th><th>الصف</th><th>الأهل</th><th>آخر مزامنة</th>@if($village)<th>قريتي</th>@endif<th></th></tr></thead><tbody>
 @forelse ($c->students as $s)
 <tr><td data-label="الطالب"><b>{{ $s->name }}</b></td><td data-label="الصف">{{ $ar::grade($s->grade) }}</td><td data-label="الأهل">{{ $s->user?->name }}@if($admin)<br><small dir="ltr">{{ $s->user?->email }}</small>@endif</td><td data-label="آخر مزامنة">{{ $ar::when($s->last_synced_at) }}</td>
-<td class="actions"><a class="btn ghost small" href="{{ route('manage.student.report', $s) }}">التقرير</a>@if($admin) <form method="post" action="{{ route('manage.class.students.remove', [$c, $s]) }}" style="display:inline">@csrf @method('delete')<button class="btn ghost small" type="submit">إزالة</button></form>@endif</td></tr>
-@empty<tr><td colspan="5" class="empty">لا طلاب في هذا الصف بعد.</td></tr>@endforelse
+@if($village)<td data-label="قريتي">{{ $ar::num($village['per'][$s->id] ?? 0) }}</td>@endif<td class="actions"><a class="btn ghost small" href="{{ route('manage.student.report', $s) }}">التقرير</a>@if($admin) <form method="post" action="{{ route('manage.class.students.remove', [$c, $s]) }}" style="display:inline">@csrf @method('delete')<button class="btn ghost small" type="submit">إزالة</button></form>@endif</td></tr>
+@empty<tr><td colspan="6" class="empty">لا طلاب في هذا الصف بعد.</td></tr>@endforelse
 </tbody></table></div>
 
 @if ($admin)

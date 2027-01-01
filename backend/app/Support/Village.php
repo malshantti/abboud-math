@@ -519,6 +519,28 @@ class Village
             'ends' => (($week + 1) * 7 - 3) * self::DAY];
     }
 
+    /** «مشروع الصف» for the teacher's class page: the same numbers as the students see, with each student's first-try answers this week. */
+    public static function classWeek(\App\Models\Classroom $c, ?int $now = null): ?array
+    {
+        $now ??= (int) floor(microtime(true) * 1000);
+        $week = self::weekOf($now);
+        $ids = $c->students()->whereNull('students.archived_at')->pluck('students.id')->all();
+        $logs = \App\Models\StudentProgress::whereIn('student_id', $ids)->where('key', self::LOG)->pluck('value', 'student_id');
+        if ($ids === [] || $logs->isEmpty()) {
+            return null; // nobody in the class plays yet
+        }
+        $per = [];
+        $total = 0;
+        foreach (array_slice($ids, 0, 60) as $id) {
+            $per[$id] = self::weekFirst($logs[$id] ?? null, $week);
+            $total += min($per[$id], 2 * self::PROJECT_PER);
+        }
+        $goal = count($per) * self::PROJECT_PER;
+        $p = self::PROJECTS[$week % count(self::PROJECTS)];
+
+        return ['title' => $p['n'], 'goal' => $goal, 'total' => min($total, $goal), 'per' => $per, 'playing' => count(array_filter($per)), 'members' => count($per)];
+    }
+
     public static function studentReport(Student $student, ?int $now = null): array
     {
         $row = $student->progress()->where('key', self::LOG)->first();

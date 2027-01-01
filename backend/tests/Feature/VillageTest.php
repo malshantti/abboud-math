@@ -327,6 +327,16 @@ class VillageTest extends TestCase
         $this->assertStringNotContainsString('سامي', json_encode($j, JSON_UNESCAPED_UNICODE), 'no classmate\'s name goes out');
         $this->getJson("/api/students/{$mates[0]->id}/village/project")->assertNotFound();
 
+        // the teacher sees the same numbers and each student's answers this week on the class page
+        $w = Village::classWeek($c, $now);
+        $this->assertSame([45, 60, 2, 3, 90], [$w['total'], $w['goal'], $w['playing'], $w['members'], $w['per'][$mates[0]->id]]);
+        $t = User::factory()->create(['role' => 'teacher']);
+        $t->setRole('teacher');
+        $t->save();
+        $c->teachers()->attach($t->id);
+        $this->actingAs($t)->get("/admin/manage/classes/{$c->id}")->assertOk()->assertSee('مشروع الصف هذا الأسبوع');
+        $this->actingAs($s->user);
+
         // brothers and sisters without a class share a family project
         $sis = $s->user->students()->create(['name' => 'لين', 'grade' => 1]);
         $this->assertSame(['family', null, 2], array_values(array_intersect_key(Village::project($sis, $now), array_flip(['kind', 'name', 'members']))));

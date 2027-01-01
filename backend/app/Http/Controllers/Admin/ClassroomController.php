@@ -42,7 +42,8 @@ class ClassroomController extends Controller
                 ->when($classroom->grade, fn ($q) => $q->orderByRaw('grade = ? desc', [$classroom->grade]))->limit(30)->get();
         }
 
-        return view('manage.classroom', ['c' => $classroom, 'grades' => Setting::gradeOptions(), 'teachers' => $this->teacherOptions(), 'candidates' => $candidates]);
+        return view('manage.classroom', ['c' => $classroom, 'grades' => Setting::gradeOptions(), 'teachers' => $this->teacherOptions(), 'candidates' => $candidates,
+            'village' => \App\Support\Village::classWeek($classroom)]);
     }
 
     /** Class report: one row per student, reusing the per-student report numbers (PR #88). */

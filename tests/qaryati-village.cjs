@@ -67,6 +67,10 @@ for (const [g, G] of Object.entries(json.grades)) for (const s of Object.keys(G.
   eq(rep, 0, `grade ${g} ${s}: no repeat in 12 questions`);
 }
 eq(Q.make(4, 'math', 1, rng, { focus: 'g4_geo' }).sk, 'g4_geo', 'the review can ask for one skill');
+for (const [g, G] of Object.entries(json.grades)) for (let u = 0; u < G.subjects.math.units.length; u++) for (let i = 0; i < 20; i++) {
+  const q = Q.make(+g, 'math', u, rng, { easy: true });
+  ok(q.easy && Q.check(q, q.ans) && !/NaN|undefined/.test(q.story + q.hint) && (q.opts ? q.ans < q.opts.length : Number.isInteger(q.ans) && q.ans >= 0), `grade ${g} group ${u}: an easier question is still a valid one`);
+}
 eq(Q.placeOf(3, 'ar_word34'), ['arabic', 0], 'a bank skill is asked by its subject');
 
 // shared cases (the server checks the same file)
