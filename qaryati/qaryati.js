@@ -33,9 +33,16 @@ const E={
 /* سهولة الوصول: «خط أكبر» للورقة والأسئلة، و«حركة أقل» (بدون مطر وحركات كبيرة)، محفوظين على الجهاز. */
 const A11Y=(()=>{try{return JSON.parse(localStorage.getItem('qaryati_a11y')||'{}')||{}}catch(e){return{}}})();
 let RM=(matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)||!!A11Y.calm;
-(()=>{const st=document.createElement('style');st.textContent='html.qbig .sheet{font-size:118%}html.qbig .sheet .mcq button{font-size:24px;min-height:64px}html.qbig .sheet .keys button{font-size:26px}html.qbig .sheet .story{font-size:21px;line-height:1.75}.a11y{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.a11y button{flex:1;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card2);font:inherit;font-weight:800}.a11y button[aria-pressed=true]{background:#6f9e23;color:#fff;border-color:#6f9e23}';document.head.appendChild(st);if(A11Y.big)document.documentElement.classList.add('qbig')})();
+(()=>{const st=document.createElement('style');st.textContent='html.qbig .sheet{font-size:118%}html.qbig .sheet .mcq button{font-size:24px;min-height:64px}html.qbig .sheet .keys button{font-size:26px}html.qbig .sheet .story{font-size:21px;line-height:1.75}.a11y{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.a11y button{flex:1;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card2);font:inherit;font-weight:800}.a11y button[aria-pressed=true]{background:#6f9e23;color:#fff;border-color:#6f9e23}.errs{font-size:13px;opacity:.8;margin:10px 0 0;text-align:center}.errs button{font:inherit;font-weight:800;border:0;background:none;color:#b8162e;text-decoration:underline;padding:4px}';document.head.appendChild(st);if(A11Y.big)document.documentElement.classList.add('qbig')})();
 const QA=window.__qaManual===true;
 let LOW=/[?&]low=1/.test(location.search);
+/* سجل أعطال صغير بالجهاز (آخر ٢٠، مكرّر بيزيد عدّاده): للتجربة، العيلة بتنسخه من «كيف بتشتغل» وبتبعته. ما بيطلع لبرّا الجهاز لحاله. */
+const ERRK='qaryati_errlog';
+const errList=()=>{try{const L=JSON.parse(localStorage.getItem(ERRK)||'[]');return Array.isArray(L)?L:[]}catch(e){return[]}};
+const errRec=(m,at)=>{try{const L=errList(),s=String(m||'?').slice(0,160),a=String(at||'').slice(0,90),o=L.find(x=>x.m===s&&x.a===a);if(o){o.c=(o.c||1)+1;o.t=Date.now()}else{L.push({m:s,a,c:1,t:Date.now()});while(L.length>20)L.shift()}localStorage.setItem(ERRK,JSON.stringify(L))}catch(e){}};
+addEventListener('error',e=>{if(e&&e.message)errRec(e.message,String(e.filename||'').split('/').pop().split('?')[0]+':'+(e.lineno||0))});
+addEventListener('unhandledrejection',e=>{const r=e&&e.reason;errRec('promise: '+((r&&r.message)||r),'')});
+let lastIn=0;addEventListener('pointerdown',()=>{lastIn=performance.now()},true);addEventListener('keydown',()=>{lastIn=performance.now()},true);
 const FONT='"Baloo Bhaijaan 2",Tahoma,sans-serif';
 const IMGP=n=>`img/${n}.webp`;
 const plus=n=>ar(n)+'+';
@@ -223,12 +230,13 @@ const FLY=[];      // flying icons (screen)
 const FT=[];       // floating text (world)
 const RIP=[];      // fountain ripples
 const WX=[];       // weather (screen)
-const part=(o,arr=P)=>{arr.push({x:0,y:0,vx:0,vy:0,g:0,life:1,age:0,sz:10,rot:0,vr:0,fade:1,...o})};
+const PCAP=arr=>arr===WX?(LOW?220:600):arr===SP?(LOW?120:260):(LOW?160:420);
+const part=(o,arr=P)=>{if(arr.length>=PCAP(arr))return;arr.push({x:0,y:0,vx:0,vy:0,g:0,life:1,age:0,sz:10,rot:0,vr:0,fade:1,...o})};
 const dust=(x,y,n=10,sc=1)=>{for(let i=0;i<n;i++)part({type:'puff',x:x+rnd(-40,40)*sc,y:y+rnd(-6,4),vx:rnd(-40,40)*sc,vy:rnd(-30,-6),life:rnd(.7,1.3),sz:rnd(26,46)*sc,col:'rgba(214,190,150,'})};
 const sparkles=(x,y,n=16,sp=220)=>{for(let i=0;i<n;i++){const a=rnd(0,7),v=rnd(60,sp);part({type:'spark',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-80,g:240,life:rnd(.6,1.1),sz:rnd(14,30),rot:rnd(0,7),vr:rnd(-6,6)})}};
 const chunks=(x,y,w)=>{for(let i=0;i<22;i++)part({type:'chunk',x:x+rnd(-w/2.5,w/2.5),y:y-rnd(10,w*.6),vx:rnd(-120,120),vy:rnd(-260,-60),g:620,life:rnd(.9,1.4),sz:rnd(5,12),rot:rnd(0,7),vr:rnd(-9,9),col:['#d9c7a0','#b9a47c','#8a6a3b','#e6d7b2'][R(0,3)],floor:y+rnd(-4,10)})};
 const confetti=()=>{const C=['#b8162e','#2f7d3a','#111','#fff','#e0a91c'];for(let i=0;i<(RM?20:130);i++)part({type:'conf',x:rnd(0,vw),y:rnd(-vh*.6,-10),vx:rnd(-40,40),vy:rnd(80,220),g:60,life:rnd(2.4,3.6),sz:rnd(6,11),rot:rnd(0,7),vr:rnd(-8,8),col:C[R(0,4)],sw:rnd(0,7)},SP)};
-const floatTxt=(x,y,t,col='#fff')=>FT.push({x,y,t,col,age:0});
+const floatTxt=(x,y,t,col='#fff')=>{if(FT.length>=40)FT.shift();FT.push({x,y,t,col,age:0})};
 
 /* ---------------- buildings state ---------------- */
 const BS={};AK.forEach(k=>BS[k]={bt:9,bA:0,pop:9,state:null,st:0,dur:0,sel:0,shk:0,next:null});
@@ -358,7 +366,7 @@ const liveAct=(k,id)=>{const v=VS.buildings[k]||{};
   return false};
 const liveRefresh=()=>{if(!LIVE)return;const N=liveS(S);for(const r of RK){S.res[r]=N.res[r];shown[r]=Math.min(shown[r],S.res[r])}if(!busy){S.lv=N.lv;S.broken=N.broken}S.stars=N.stars;S.unlocked=N.unlocked;S.market=N.market};
 /* what was earned since the last visit flies in from the fountain, once, resource by resource */
-const liveWelcome=()=>{pjLoad(1);badgeCheck(true);{const sm=seasonMission(),fk='qaryati_sm_'+window.BUSTAN_LIVE.who+'_'+dayOf(Date.now());let had=false;try{had=localStorage.getItem(fk)==='1';localStorage.setItem(fk,'1')}catch(e){}if(!sm.done&&!had)setTimeout(()=>toastMsg(`مهمة الموسم «${sm.n}»: ${ar(sm.have)} من ${ar(sm.k)}`,3),QA?0:4000)}let any=0;RK.forEach((r,i)=>{const gain=VS.earned[r]-(VS.seen[r]||0);if(gain<=0)return;any=1;pend[r]+=gain;shown[r]=S.res[r]-gain;const [sx,sy]=w2s(806,400);
+const liveWelcome=()=>{pjLoad(1);badgeCheck(true);{const sm=seasonMission(),fk='qaryati_sm_'+window.BUSTAN_LIVE.who+'_'+dayOf(Date.now());let had=false;try{had=localStorage.getItem(fk)==='1'}catch(e){}/* أول يوم الترحيب أهم: المهمة بتستنّى للزيارة الجاية. */if(!sm.done&&!had&&tutDone()){try{localStorage.setItem(fk,'1')}catch(e){}setTimeout(()=>toastMsg(`مهمة الموسم «${sm.n}»: ${ar(sm.have)} من ${ar(sm.k)}`,3),QA?0:4000)}}let any=0;RK.forEach((r,i)=>{const gain=VS.earned[r]-(VS.seen[r]||0);if(gain<=0)return;any=1;pend[r]+=gain;shown[r]=S.res[r]-gain;const [sx,sy]=w2s(806,400);
     setTimeout(()=>flyIcons(Math.min(9,Math.max(4,Math.round(gain/8))),'icon_'+r,[sx,sy],()=>chipPos(r),gain,f=>{pend[r]-=f.v;chipPop[r]=1;SFX.coin(f.i)},{d:.8,delay:.3}),QA?0:i*500);
     setTimeout(()=>toastMsg(`ربحتِ ${ar(gain)} ${resN(r)} من ${GAME?'تمرينك':'دروسك وتمرينك'}!`,2.4),QA?0:600+i*900)});
   if(any)window.BUSTAN_LIVE.write(window.VILLAGE.seenEarned(window.BUSTAN_LIVE.ledger(),VS.earned));
@@ -391,7 +399,7 @@ const askSheet=c=>{const q=c.q,Q=window.QARYATI_Q,t0=Date.now();if(QA)window.__l
       fb.className='fb bad';fb.innerHTML=`<img src="${IMGP('zaytoun_think')}" alt=""><span>${gx(q.hint)} ${gx('جرّبي كمان مرة.')}</span>`;return}
     const P=LIVE?VR.earn.practice:{first:10,later:5},add=Math.min(n?P.later:P.first,c.left);SFX.right();buzz(15);
     fb.className='fb good';fb.innerHTML=`<img src="${IMGP('zaytoun_cheer')}" alt="">${add?'صح! '+plus(add)+' '+resN(c.res):gx('صح! '+resN(c.res)+' اليوم خلص، بس الجواب بينحسب بالتقرير')}`;finish(add)}};
-const liveAnswer=(sj,u,q)=>(n,add,ms)=>window.BUSTAN_LIVE.answer({s:sj,u,sk:q.sk,n,ms}).then(()=>{liveRead();liveRefresh()});
+const liveAnswer=(sj,u,q)=>(n,add,ms)=>window.BUSTAN_LIVE.answer({s:sj,u,sk:q.sk,n,ms}).then(ok=>{if(ok===false){errRec('answer not saved','live');if(!ansWarn){ansWarn=true;toastMsg('ما انحفظ الجواب على الجهاز. ممكن تكون المساحة مليانة.',3)}}liveRead();liveRefresh()});let ansWarn=false;
 /* سجل الأسئلة كما هو بالجهاز: بالموقع من bustan_village_log_v1، وبالنموذج من أسئلة اللعبة. */
 const allQ=()=>LIVE?window.VILLAGE.logNormalize(window.BUSTAN_LIVE.log()).q.filter(e=>e.g===window.BUSTAN_LIVE.grade):(S.log||[]).map(e=>({t:e.t,n:e.n,sk:e.sk,s:/^arabic/.test(e.sk)?'arabic':/^english/.test(e.sk)?'english':/^science/.test(e.sk)?'science':'math'})).concat((S.qlog||[]).map(e=>({t:e.t,n:e.n,sk:e.sk,s:e.s,u:e.u})));
 /* التمرين بيركّز على الضعيف: نص المرّات سؤال من أضعف مهارة بهالمبنى (أقل من ٧٠٪ صح من أول مرة بآخر ٨). */
@@ -637,7 +645,7 @@ const update=dt=>{T+=dt;seasonUpdate(dt);if(reqPop)reqPop=Math.max(0,reqPop-dt*2
     if(Z.bub){Z.bub.age+=dt;if(Z.bub.age>Z.bub.dur)Z.bub=null}
     // fountain
     if(Math.random()<dt*(LOW?10:28))part({type:'drop',x:806+rnd(-2,2),y:406,vx:rnd(-9,9),vy:rnd(-10,8),g:380,life:.5,sz:rnd(1.6,2.8)});
-    if(Math.random()<dt*1.6)RIP.push({x:808+rnd(-4,4),y:452,age:0});
+    if(Math.random()<dt*1.6)RIP.length<60&&RIP.push({x:808+rnd(-4,4),y:452,age:0});
     // buildings
     for(const k of ACT())stepB(k,dt);
     for(const i in INVS){const v=INVS[i];v.pop+=dt;if(v.st==='build'){v.t+=dt;const hc=Math.floor(v.t/.28);if(hc!==v.hc){v.hc=hc;SFX.hammer();shake(1.2);dust(INV[i].x+rnd(-30,30),INV[i].y,2,.5)}if(v.t>=(RM?.5:1.7))finishInv(i)}}
@@ -896,10 +904,12 @@ const drawMenu=()=>{if(!menu)return;const k=menu.k,b=B[k];const [w,h]=S.lv[k]?bS
 /* speech bubble */
 const drawBubble=()=>{if(!Z.bub||scene!=='village')return;const bub=Z.bub;const [zx,zy]=w2s(Z.x,Z.y-82);const a=bub.age<.25?E.outBack(bub.age/.25):bub.age>bub.dur-.3?Math.max(0,(bub.dur-bub.age)/.3):1;
   const maxW=Math.min(250,vw*.64),lines=wrap(bub.t,maxW-28,15,700);ctx.font=font(15,700);const tw=Math.max(...lines.map(l=>ctx.measureText(l).width));const bw=Math.max(tw+30,bub.act?130:0),lh=22,bh=lines.length*lh+18+(bub.act?44:0);
-  let bx=clamp(zx-bw/2,8,vw-bw-8),byy=zy-bh-14;const mby=ST+166+(chipOn()?50:0);if(byy<mby)byy=mby;
+  let bx=clamp(zx-bw/2,8,vw-bw-8),byy=zy-bh-14,flip=false;const mby=ST+166+(chipOn()?50:0);
+  /* شاشة قصيرة: إذا ما في مكان فوق زيتون، الفقاعة بتنزل تحت رجليه وذيلها لفوق، بدل ما تغطّيه وذيلها يقطع الكلام. */
+  if(byy<mby){const fy=w2s(Z.x,Z.y+6)[1]+16;if(fy+bh<vh-150){byy=fy;flip=true}else byy=mby}
   ctx.save();ctx.translate(zx,zy);ctx.scale(a,a);ctx.translate(-zx,-zy);ctx.globalAlpha=Math.min(1,a);
   ctx.fillStyle='rgba(40,20,0,.3)';rr(bx,byy+4,bw,bh,16);ctx.fill();ctx.fillStyle='#fff6e2';rr(bx,byy,bw,bh,16);ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#8a5a2b';ctx.stroke();
-  const tx=clamp(zx,bx+20,bx+bw-20);ctx.beginPath();ctx.moveTo(tx-9,byy+bh-1.5);ctx.lineTo(tx,Math.min(zy-2,byy+bh+13));ctx.lineTo(tx+9,byy+bh-1.5);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#fff6e2';ctx.fillRect(tx-7.5,byy+bh-4,15,4);
+  const tx=clamp(zx,bx+20,bx+bw-20);if(flip){ctx.beginPath();ctx.moveTo(tx-9,byy+1.5);ctx.lineTo(tx,byy-13);ctx.lineTo(tx+9,byy+1.5);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#fff6e2';ctx.fillRect(tx-7.5,byy,15,4)}else if(zy-2>byy+bh){ctx.beginPath();ctx.moveTo(tx-9,byy+bh-1.5);ctx.lineTo(tx,Math.min(zy-2,byy+bh+13));ctx.lineTo(tx+9,byy+bh-1.5);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#fff6e2';ctx.fillRect(tx-7.5,byy+bh-4,15,4)}
   lines.forEach((l,i)=>txt(l,bx+bw-15,byy+16+i*lh,{size:15,w:700,col:'#2b1d0e',align:'right'}));
   if(bub.act){const w=bw-30,x=bx+15,y=byy+bh-46;const sc=pScale('bub');ctx.save();ctx.translate(x+w/2,y+19);ctx.scale(sc,sc);if(IM.button_green)ctx.drawImage(IM.button_green,-w/2,-19,w,38);txt(bub.actT,0,1,{size:15,col:'#fff',stroke:'#1f3a0c',sw:3});ctx.restore();ui({id:'bub',x,y,w,h:38,fn:()=>{const f=bub.act;Z.bub=null;SFX.ui();f()}})}
   ctx.restore()};
@@ -1001,7 +1011,7 @@ const seasonStart=()=>{const se=S.season||'';WX.length=0;toastMsg(SEASONS[se],2.
   else if(se==='wedding')speak('عرس القرية! آخر السنة كل الصف بيحتفل باللي بناه. يلا دبكة!',{pose:'cheer',dur:5});
   if(se==='harvest'&&!S.awnehDone)S.awneh=Math.max(S.awneh||0,260);if(se==='winter'){S.wellFull=0;S.wellFill=Math.min(S.wellFill||30,40)}save()};
 const seasonUpdate=dt=>{const se=S.season||'';if(!se||scene!=='village')return;const k=RM?.08:LOW?.4:1;
-  if(se==='winter'){for(let i=0;i<dt*320*k;i++)part({type:'rain',x:rnd(-40,vw+40),y:rnd(-60,-10),vx:-60,vy:rnd(620,780),life:1.6,sz:rnd(10,16)},WX);if(Math.random()<dt*6*k){const [x,y]=s2w(rnd(0,vw),rnd(vh*.2,vh*.85));RIP.push({x,y,age:0,g:1})}}
+  if(se==='winter'){for(let i=0;i<dt*320*k;i++)part({type:'rain',x:rnd(-40,vw+40),y:rnd(-60,-10),vx:-60,vy:rnd(620,780),life:1.6,sz:rnd(10,16)},WX);if(Math.random()<dt*6*k){const [x,y]=s2w(rnd(0,vw),rnd(vh*.2,vh*.85));RIP.length<60&&RIP.push({x,y,age:0,g:1})}}
   if(se==='spring')for(let i=0;i<dt*16*k;i++)part({type:'petal',x:rnd(-20,vw),y:rnd(-30,vh*.5),vx:rnd(10,40),vy:rnd(30,60),life:9,sz:rnd(6,10),rot:rnd(0,7),vr:rnd(-3,3),sw:rnd(0,7)},WX);
   if(se==='harvest'&&!S.awnehDone){S.awneh=Math.min(495,(S.awneh||0)+dt*1.5)}
   if(se==='winter'&&!S.wellFull)fillWell(dt*(S.inv.rain?1.6:.8));
@@ -1027,10 +1037,13 @@ const drawRequest=y=>{if(scene!=='village'||!started)return;const q=ensureReq();
   txt(`${WHO[q.k]}: درس ${subOf(q.k).replace('رياضيات: ','')}`,w-62,35,{size:14,col:'#2b1d0e',align:'right'});
   if(!q.done){ctx.fillStyle='#e0a91c';rr(8,5,62,19,9.5);ctx.fill();txt(plus(10)+' بونص',39,15,{size:11.5,col:'#3d250d'})}else{ctx.strokeStyle='#4c8a2a';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(18,25);ctx.lineTo(26,33);ctx.lineTo(42,15);ctx.stroke()}
   ctx.restore();if(!q.done)ui({id:'req',x,y,w,h,fn:()=>{const b=B[q.k];camTo(b.x,b.y-80,cam.z,.5);setTimeout(()=>lesson(q.k,'earn'),QA?0:450)}})};
-let running=true,perf={n:0,sum:0,done:false};
+let running=true,perf={n:0,sum:0,done:false},playT=0,brk=false,fErrM='',fErrT=0;
 const frame=now=>{if(!running)return;const raw=last?(now-last)/1000:.016,dt=Math.min(.05,raw);last=now;
   if(started&&!perf.done&&intro<=0&&!QA){perf.n++;perf.sum+=raw;if(perf.n>=150){perf.done=true;if(perf.sum/perf.n>.026&&!LOW){LOW=true;resize();toastMsg('شغّلت الوضع الخفيف عشان جوالك',2)}}}
-  if(started){update(dt);if(intro>0){intro=Math.max(0,intro-dt/1.3)}}render();if(!QA)requestAnimationFrame(frame)};
+  if(started&&!QA&&now-lastIn<120000){playT+=Math.min(raw,.25);if(playT>2400&&!brk){brk=true;toastMsg('صار إلك ٤٠ دقيقة باللعب. شو رأيك باستراحة صغيرة؟',4)}}
+  /* عطل بإطار واحد ما بيجمّد اللعبة: بينسجل (مرة كل ٥ ثواني لنفس الرسالة) والإطار الجاي بيكمّل. */
+  try{if(started){update(dt);if(intro>0){intro=Math.max(0,intro-dt/1.3)}}render()}catch(e){if(QA)throw e;const m=String(e&&e.message);if(m!==fErrM||now-fErrT>5000){fErrM=m;fErrT=now;errRec(m,'frame '+String((e&&e.stack)||'').split('\n')[1]?.trim().slice(0,80))}try{ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}catch(_){}}
+  if(!QA)requestAnimationFrame(frame)};
 addEventListener('pageshow',e=>{if(LIVE&&e.persisted){liveRefresh();liveWelcome()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){running=false;try{AC&&AC.suspend()}catch(e){}}else if(!running){running=true;last=0;try{AC&&!S.mute&&AC.resume()}catch(e){}if(!QA)requestAnimationFrame(frame)}});
 
@@ -1143,7 +1156,11 @@ const a11yBind=()=>{const a=$('sh-a');if(!a||a.querySelector('.a11y'))return;con
   const sv=()=>{try{localStorage.setItem('qaryati_a11y',JSON.stringify(A11Y))}catch(e){}};
   $('a-big').onclick=e=>{A11Y.big=!A11Y.big;document.documentElement.classList.toggle('qbig',A11Y.big);e.currentTarget.setAttribute('aria-pressed',A11Y.big);SFX.ui();sv()};
   $('a-calm').onclick=e=>{A11Y.calm=!A11Y.calm;RM=A11Y.calm||(matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);e.currentTarget.setAttribute('aria-pressed',A11Y.calm);SFX.ui();sv()}};
-const howSheet=()=>{howSheet0();a11yBind();const a=$('sh-a');if(a&&!a.querySelector('#bdg')){const b=document.createElement('button');b.className='go';b.id='bdg';b.textContent='أوسمتي';b.onclick=()=>{SFX.ui();badgeSheet()};a.querySelector('.a11y').after(b)}};
+const howSheet=()=>{howSheet0();a11yBind();const a=$('sh-a');if(a&&!a.querySelector('#bdg')){const b=document.createElement('button');b.className='go';b.id='bdg';b.textContent='أوسمتي';b.onclick=()=>{SFX.ui();badgeSheet()};a.querySelector('.a11y').after(b)}errBind()};
+const errBind=()=>{const a=$('sh-a'),L=errList();if(!a||!L.length||a.querySelector('.errs'))return;const n=L.reduce((t,x)=>t+(x.c||1),0),d=document.createElement('p');d.className='errs';
+  d.innerHTML=`انسجل ${ar(n)} ${n===1?'عطل':'أعطال'} بهالجهاز. <button type="button">نسخ التفاصيل</button>`;a.append(d);
+  d.querySelector('button').onclick=e=>{const t=JSON.stringify({ua:navigator.userAgent,w:innerWidth,h:innerHeight,low:LOW,errs:L});const btn=e.currentTarget,okf=()=>{btn.textContent='انتسخ'};SFX.ui();
+    try{navigator.clipboard.writeText(t).then(okf,()=>{prompt('',t)})}catch(_){prompt('',t)}}};
 const howSheet0=()=>LIVE?howLive():sheet('كيف بتشتغل',IMGP('zaytoun_mascot'),'','نموذج تجريبي: ليان وقرى الجيران أمثلة، والتقدّم محفوظ على هالجهاز بس.',
   `<div class="steps"><div><img src="${IMGP('icon_star')}" alt=""><b>درس</b>كل درس أو تحدّي بيعطي مورد مادته.</div><div><img src="${IMGP('icon_stone')}" alt=""><b>مورد</b>الرياضيات حجر، العلوم مي، العربي زيتون، الإنجليزي طوابع.</div><div><img src="${IMGP('school_lv3')}" alt=""><b>بناء</b>بالموارد بيبني ويطوّر المباني لحد المستوى ٣.</div><div><img src="${IMGP('well_ruined')}" alt=""><b>تذكّر</b>المبنى اللي درسه ما انراجع بيخرب، وبيتصلّح بسؤال مراجعة.</div><div><img src="${IMGP('guesthouse_lv1')}" alt=""><b>تحالف</b>قرى الصف بتبني جسر مع بعض وبتتبارز وبتساعد بعض.</div></div>
   <details><summary>كيف بنربطها بخادم بستان</summary><ul class="list"><li>الموارد بتنحسب من التقدّم المحفوظ أصلًا لكل طالب، فما في طريقة للغش فيها.</li><li>التحالف هو الصف الموجود بلوحة المدرسة، أو مجموعة بيعملها الأهل للإخوة. جدول عضوية بس.</li><li>المشروع الأسبوعي والمبارزات والمساعدة بيتسجّلوا بجدول أحداث صغير، والخادم بيتحقّق من كل إجابة.</li><li>المبارزة ما بتحتاج اتصال حي: كل طالب بيحلّ نفس الأسئلة على وقته.</li></ul></details>
@@ -1412,7 +1429,7 @@ const boot=async()=>{resize();prerender();let done=0;const need=[...new Set(FIRS
   started=true;if(!LIVE&&!S.joined&&!QA)setTimeout(joinScreen,700);camTo(806,470,zt,RM?.01:2.1,E.inOut);setTimeout(()=>{setPose('cheer',2);Z.jump=1;if(LIVE){const nm=window.BUSTAN_LIVE.name||'';speak(`أهلا${nm?' '+nm:''}! هاي ${VS.stage==='hakoura'?'حاكورتك':'قريتك'}، وبتكبر من ${GAME?'التمرين':'دروسك والتمرين'} بكل المواد.`,{dur:5});liveWelcome()}else speak(S.seen?'أهلا ليان! رجعتِ للقرية.':'أهلا ليان! هاي قريتك. اكبسي على أي مبنى.',{dur:5});SFX.build()},QA?0:1500)};
   setTimeout(()=>{if(!document.getElementById('join')&&!hkTour())tutStart()},QA?0:4200);if(!LIVE)badgeCheck(true);
 const start=d=>{if(d&&d.lv)S=d;RK.forEach(r=>shown[r]=S.res[r]);shownLv=totalLv();boot()};
-window.__qa={get LIVE(){return LIVE},badges,badgeSheet,badgeCheck,seasonMission,decorSheet,buyDecor,howSheet,closeSheet,pjLoad,projectLive,get PJ(){return PJ},streakInfo,weakIn,hkTour,allQ,smartReview,smartItems,askSheet,sayQ,get recent(){return recent},tutStart,tutNext,get tut(){return tut},ERR,gx,parentGate,parentReport,joinScreen,logQ,reportData,practiceSheet,parentGateLive,parentReportLive,get VS(){return VS},liveRefresh,liveMenu,liveAct,seasonStart,stageSheet,setStage,startCart,startGuest,guestStory,marketDay,unitTest,labSheet,labQ,buildInv,giftSheet,projSheet,condOf,INVS,STALLS,get cart(){return cart},get guest(){return guest},get fogK(){return fogK},awnehAdd,fillWell,get LOW(){return LOW},get cur(){return cur},get S(){return S},get cam(){return cam},get scene(){return scene},get menu(){return menu},get reward(){return reward},get busy(){return busy},BS,B,Z,UI:()=>UI,frame,down,move,up,wheel,tapWorld,w2s,openMenu,menuAct,lesson,check,skipTime,goScene,contribute,helpSalma,duel,feedSheet,howSheet,quickLesson,resize,get intro(){return intro},set intro(v){intro=v},hint,setNight:v=>{S.night=v},get nightK(){return nightK},set nightK(v){nightK=v},closeSheet,showReward};
+window.__qa={errRec,errList,errBind,sparkles,pcount:()=>[P.length,SP.length,WX.length,FT.length],get LIVE(){return LIVE},badges,badgeSheet,badgeCheck,seasonMission,decorSheet,buyDecor,howSheet,closeSheet,pjLoad,projectLive,get PJ(){return PJ},streakInfo,weakIn,hkTour,allQ,smartReview,smartItems,askSheet,sayQ,get recent(){return recent},tutStart,tutNext,get tut(){return tut},ERR,gx,parentGate,parentReport,joinScreen,logQ,reportData,practiceSheet,parentGateLive,parentReportLive,get VS(){return VS},liveRefresh,liveMenu,liveAct,seasonStart,stageSheet,setStage,startCart,startGuest,guestStory,marketDay,unitTest,labSheet,labQ,buildInv,giftSheet,projSheet,condOf,INVS,STALLS,get cart(){return cart},get guest(){return guest},get fogK(){return fogK},awnehAdd,fillWell,get LOW(){return LOW},get cur(){return cur},get S(){return S},get cam(){return cam},get scene(){return scene},get menu(){return menu},get reward(){return reward},get busy(){return busy},BS,B,Z,UI:()=>UI,frame,down,move,up,wheel,tapWorld,w2s,openMenu,menuAct,lesson,check,skipTime,goScene,contribute,helpSalma,duel,feedSheet,howSheet,quickLesson,resize,get intro(){return intro},set intro(v){intro=v},hint,setNight:v=>{S.night=v},get nightK(){return nightK},set nightK(v){nightK=v},closeSheet,showReward};
 requestAnimationFrame(frame);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 }
