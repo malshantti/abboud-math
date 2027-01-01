@@ -2,7 +2,7 @@
    وصفحة المادة (#g4-math، و#g4-math/2 للجزء الثاني): وحداتها ودروسها وأدواتها، بشكل واحد للمواد كلها.
    للعرض فقط: تقرأ التقدّم من learner.js وjournal.js، ولا تكتب في أي مفتاح تقدّم.
    «إنجازاتي» و«تقرير التعلّم» (#report، و#report/g4-math لمادة) في progress.js.
-   تكتب: bustan_last (كما تفعل entry.js عند فتح مادة)، وabboud_theme، وbustan_garden_seen (آخر مرحلة رآها الطفل لكل شجرة)؛ ورقم الأهل عبر PROFILES.setParent حين يختاره الأهل.
+   تكتب: bustan_last (كما تفعل entry.js عند فتح مادة)، وabboud_theme، وbustan_garden_seen (آخر مرحلة رآها الطفل لكل شجرة)، وbustan_saved_v1 (المواد المحفوظة على الجهاز، وهي في ذاكرة المتصفح لا في الحساب)؛ ورقم الأهل عبر PROFILES.setParent حين يختاره الأهل.
    الآن خلف مفتاح تجربة للمشرف وحده (index.html هنا وفي الجذر). الحساب والرسم (GARDEN) بلا DOM، فتختبرهما tests/garden-home.cjs. */
 (function(root,factory){const node=typeof module==='object'&&module.exports,api=factory(node?require('./progress.js'):root.GARDEN_PROGRESS);if(node)module.exports=api;else root.GARDEN=api})(typeof window!=='undefined'?window:globalThis,function(PROG){
 'use strict';
@@ -11,7 +11,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const P={home:'M4 11 12 4l8 7v9h-5v-6H9v6H4z',book:'M12 6c-2-1.6-5-2-8-2v14c3 0 6 .4 8 2 2-1.6 5-2 8-2V4c-3 0-6 .4-8 2zm0 0v14',lab:'M9 3h6M10 3v6l-5.4 9A2 2 0 0 0 6.3 21h11.4a2 2 0 0 0 1.7-3L14 9V3M7.5 15h9',cup:'M8 4h8v6a4 4 0 0 1-8 0zM8 6H4c0 3 1.5 5 4 5M16 6h4c0 3-1.5 5-4 5M12 14v4M8 20h8',family:'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM17 12a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM2.5 20c0-3.3 2.2-6 5.5-6s5.5 2.7 5.5 6M15.5 15c3 0 5 2 5 5',
  star:'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z',next:'M19 12H5M11 6l-6 6 6 6',left:'M15 5l-7 7 7 7',lock:'M7 10.5h10a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5.5a2 2 0 0 1 2-2zM8 10.5V8a4 4 0 0 1 8 0v2.5',drop:'M12 3.5c3.5 4.2 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.300 2.500-6.300 6-10.500z',task:'M9 4h6v3H9zM9 5.500H6V20h12V5.500h-3M9 13l2 2 4-4',users:'M4 8h13l-3-3M20 16H7l3 3',info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.500v.2',out:'M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10',
  check:'M5 12.500l4.500 4.500L19 7.500',again:'M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3.500v4.500H15',play:'M8 5.500v13l11-6.500z',down:'M6 9.500l6 6 6-6',tree:'M12 14.500a5.700 5.700 0 1 0 0-11.400 5.700 5.700 0 0 0 0 11.400zM12 9.500V21M12 17l3.500-2.500M8 21h8',base:'M4 19h16M6.500 19v-6h11v6M9 13V8h6v5',quest:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.500 8.500l-2 5-5 2 2-5z',chart:'M4 20h16M7 16v-5M12 16V6M17 16v-8',day:'M5 6h14v14H5zM5 10.500h14M9 3.500V8M15 3.500V8',flag:'M6 21V4h11l-2.500 4L17 12H6',
- sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400',moon:'M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z'};
+ save:'M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 19.500h14',sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400',moon:'M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z'};
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${P[n]}"/></svg>`;
 const SHORT={math:'الرياضيات',arabic:'العربية',english:'الإنجليزية',science:'العلوم',life:'الحياة'};
 const STAGE=['بذرة','نبتة','شتلة','مزهرة','مثمرة'],GREW=['','نبتت البذرة!','صارت النبتة شتلة!','أزهرت الشجرة!','أثمرت الشجرة!'];
@@ -52,6 +52,8 @@ function unitName(f,id,raw,i,s){
  const n=+(/(\d+)$/.exec(id)||[])[1];
  return{no:n&&(f==='core'||f==='sec'||f==='ui7m'||f==='g3'&&s==='math')&&!/^(?:الوحدة|الدرس|الدّروس|Unit|Revision)/.test(t)?'الوحدة '+AR(n):'',t};
 }
+/* المواد التي فيها كتاب وتسجيلات تُنزَّل بزر (media.js في مجلدها): بداية اسم ذاكرتها في sw.js، وحجمها بالميغابايت. يقارنهما tests/garden-home.cjs بالملفات. */
+const SAVE={'g4-arabic':['g4ar',17],'g4-english':['g4en',7],'g4-math':['g4math',7],'g4-science':['g4sc',7],'g5-arabic':['g5ar',55],'g5-english':['g5en',10],'g5-math':['g5math',7],'g5-science':['g5sc',5],'g6-arabic':['g6ar',6],'g6-math':['g6math',1],'g6-science':['g6sci',2],'g7-arabic':['g7ar',45],'g7-english':['g7en',12],'g7-math':['g7math',5],'g7-science':['g7sc',6],'g8-arabic':['g8ar',8],'g8-science':['g8sci',2]};
 const TEST={g3:['test/',80],core:['test/',70],ui7m:['quiz/',80]};
 /* صفحة المادة: أجزاؤها ووحداتها ودروسها بحالاتها. x: ملخّص learner.js، raw: حفظ المادة، d: فهرس دروسها، o: مخططها. */
 function subject(L,x,raw,d,o,path){
@@ -144,7 +146,7 @@ const VIEWS={
  subjects(m){return `${head('موادي',esc(m.gname),'read')}<section class="card"><ul class="list">${m.rows.map(r=>li(go(r),r.s,`<b>${esc(r.full)}</b><small>${r.lock?'مقفلة حاليًا. فعّلها من صفحة الاشتراك.':r.d?count(r)+' درسًا':'لم تبدأ بعد'}</small>${r.d&&!r.lock?`<span class="bar"><i style="width:${Math.max(3,Math.round(r.d/r.n*100))}%"></i></span>`:''}`,code(r.code,r.lock))).join('')}</ul></section><a class="btn line sm self" href="../?change=1">كل المواد والصفوف</a>`},
  lab(m){const R=m.rows.filter(r=>!r.lock);return `${head('المختبر','أي مادة نجرّب اليوم؟','lab')}${R.length?`<section class="card"><ul class="list">${R.map(r=>li(up(r.path)+'#/lab',r.s,`<b>مختبر ${esc(r.full)}</b>`,code(r.code))).join('')}</ul></section>`:locked()}`},
  family(m){const R=m.rows.filter(r=>!r.lock),row=(i,h,b,s)=>li(h,'',`<b>${b}</b><small>${s}</small>`,'',`<span class="pic">${ic(i)}</span>`);
-  return `${head('للأهل',[m.name,m.gname].filter(Boolean).map(esc).join('، '),'teacher')}<div class="two">${R.length?`<section class="card"><header><h2>التقارير</h2></header><ul class="list">${row('chart','#report','تقرير التعلّم','ما أنجزه هذا الأسبوع، وأين يحتاج إلى مساعدة')}${R.map(r=>li('#report/'+r.code,r.s,`<b>${esc(r.full)}</b><small>${r.d?count(r)+' درسًا':'لم تبدأ بعد'}</small>`)).join('')}</ul></section>`:''}<section class="card"><header><h2>الحساب</h2></header><ul class="list">${m.account?row('family',ACCOUNT,'إدارة الأبناء','الصف والمواد والاشتراك'):''}${row('users','../login.html?switch=1','تبديل المستخدم','اختيار طفل آخر')}${row('info','../?welcome=1','عن بستان التعلّم','الصفحة التعريفية')}${row('out','../login.html?logout=1','خروج','ما أُنجز يبقى محفوظًا')}</ul></section></div>`}
+  return `${head('للأهل',[m.name,m.gname].filter(Boolean).map(esc).join('، '),'teacher')}<div class="two">${R.length?`<section class="card"><header><h2>التقارير</h2></header><ul class="list">${row('chart','#report','تقرير التعلّم','ما أنجزه هذا الأسبوع، وأين يحتاج إلى مساعدة')}${R.map(r=>li('#report/'+r.code,r.s,`<b>${esc(r.full)}</b><small>${r.d?count(r)+' درسًا':'لم تبدأ بعد'}</small>`)).join('')}</ul></section>`:''}<section class="card"><header><h2>الحساب</h2></header><ul class="list">${m.account?row('family',ACCOUNT,'إدارة الأبناء','الصف والمواد والاشتراك'):''}${row('users','../login.html?switch=1','تبديل المستخدم','اختيار طفل آخر')}${li('#home','','<b>شرح الموقع</b><small>جولة قصيرة في البستان</small>',' data-tour-replay',`<span class="pic">${ic('quest')}</span>`)}${row('info','../?welcome=1','عن بستان التعلّم','الصفحة التعريفية')}${row('out','../login.html?logout=1','خروج','ما أُنجز يبقى محفوظًا')}</ul></section></div>`}
 };
 /* ———————— صفحة المادة ———————— */
 const starRow=n=>`<span class="st3" aria-hidden="true">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}">${ic('star')}</i>`).join('')}</span><span class="sr">، ${starsW(n)} من ثلاث</span>`;
@@ -164,8 +166,9 @@ function subjectView(m,want){
  const units=s.flat?`<section class="card"><ol class="lessons">${list.map(g=>lessonRow(m,g.les[0],s.groups.indexOf(g),g.t)).join('')}</ol></section>`:list.map(g=>{
   const n=g.les.length,all=g.d===n,open=g===cur||(!list.includes(cur)&&g===list[0]);
   return `<details class="card unitbox${all?' all':''}" data-u="${esc(g.k)}"${open?' open':''}><summary><span class="ring" style="--p:${Math.round(g.d/n*100)}">${all?ic('check'):g.d?`<i>${AR(g.d)}</i>`:''}</span><span class="grow">${g.no?`<small>${esc(g.no)}</small>`:''}<b role="heading" aria-level="3" dir="auto">${esc(g.t||g.no)}</b><small>${all?'مكتملة، '+lessonsW(n):g.d?`${AR(g.d)} من ${AR(n)} دروس`:lessonsW(n)}</small></span>${ic('down')}</summary><ol class="lessons">${g.les.map((l,i)=>lessonRow(m,l,i)).join('')}</ol>${g.test?`<a class="btn line sm test"${code(s.code)} href="${esc(up(g.test.href))}">${ic(g.test.done?'check':'flag')} اختبار الوحدة${g.test.done?'<span class="sr">، ناجح</span>':''}</a>`:''}</details>`}).join('');
- return `${top}${contCard(m,true)}${level}${tools}<section class="units" aria-labelledby="ut"><header><h2 id="ut">الدروس</h2>${seg}</header>${units}</section>`;
+ return `${top}${contCard(m,true)}${level}${tools}<section class="units" aria-labelledby="ut"><header><h2 id="ut">الدروس</h2>${seg}</header>${units}</section>${saveCard(s.code)}`;
 }
+const saveCard=c=>SAVE[c]?`<section class="card hw save" id="save" data-save="${c}" aria-labelledby="sv"><span class="si">${ic('save')}</span><div class="grow"><h3 id="sv">احفظ المادة على هذا الجهاز</h3><p class="about">تفتح دروسها وصفحات الكتاب بدون إنترنت. الحجم نحو ${AR(SAVE[c][1])} ميغابايت.</p><p class="cnt" hidden></p><span class="bar" hidden><i></i></span><p class="msg" role="status"></p></div><button type="button" class="btn line sm" data-save-btn>حفظ</button></section>`:'';
 const locked=()=>`<section class="card shut"><img src="img/gate.webp" width="447" height="320" alt=""><p>المواد مقفلة حاليًا. فعّلها من صفحة الاشتراك.</p><p class="self" style="margin-top:14px"><a class="btn" href="${SUBSCRIBE}">اشترك</a></p></section>`;
 Object.assign(VIEWS,PROG.draw({AR,esc,ic,li,tree,head,zay,plural,up,count,STAGE,DAYS,starsW,lessonsW,daysW,starRow,stage,locked,ACCOUNT}));
 function shell(m,view,part){
@@ -180,7 +183,7 @@ function grown(m,seen){
 }
 const COL=['#ffc533','#86c04a','#4f9130','#f58a1c','#d3304a'];
 const party=(m,r)=>`<div class="party"><div class="hills"></div>${tree(m,r.s,r.stage)}${zay('celebrate','jump')}<div class="leafs" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${((i%7)*.18).toFixed(2)}s;background:${COL[i%5]}"></i>`).join('')}</div></div><h2 id="dt" tabindex="-1">${GREW[r.stage]}</h2><p class="muted">${esc(r.full)}: ${count(r)} درسًا</p><button type="button" class="btn" data-close>العودة إلى البستان</button>`;
-return{PROG,outline,splitCode,AR,esc,stage,band,week,build,shell,grown,party,pickLesson,VIEWS,NAV,STAGE,ART:Object.keys(SHORT)};
+return{PROG,outline,splitCode,AR,esc,stage,band,week,build,shell,grown,party,pickLesson,VIEWS,NAV,STAGE,SAVE,ZAY,ic,ART:Object.keys(SHORT)};
 });
 
 /* ———————— في الصفحة ———————— */
@@ -210,6 +213,7 @@ function draw(focus){
  if(out!==shown){const at=document.activeElement,key=at&&app.contains(at)?at.getAttribute('href')||(at.hasAttribute('data-theme-btn')?'theme':at.id==='h'?'h':null):null,old=shown,box=was===v+part()?[...app.querySelectorAll('details')].map(d=>[d.dataset.u,d.open]):[];shown=out;was=v+part();app.innerHTML=out;
   box.forEach(([u,o])=>{const d=[...app.querySelectorAll('details')].find(d=>d.dataset.u===u);if(d)d.open=o});
   if(old&&!focus&&key){const el=key==='h'?$('#h'):[...app.querySelectorAll(key==='theme'?'[data-theme-btn]':'a')].find(e=>(key==='theme'||e.getAttribute('href')===key)&&e.offsetParent);if(el)el.focus({preventScroll:true})}}
+ paintSave();
  if(focus){scrollTo(0,0);const h=$('#h');if(h)h.focus({preventScroll:true})}
  if(v==='home')celebrate(m);
 }
@@ -244,11 +248,61 @@ document.addEventListener('click',e=>{
  const a=e.target.closest('a[data-code]');
  if(a){const m=/^g(\d+)-([a-z]+)$/.exec(a.dataset.code),x=m&&CATALOG.entries.find(y=>y.grade===+m[1]&&y.subject===m[2]);if(x)set('bustan_last',JSON.stringify({grade:x.grade,subject:x.subject,path:x.path,t:Date.now()}));return}
  if(e.target.closest('[data-close]')){dlg.close();return}
+ if(e.target.closest('[data-save-btn]')){save(e.target.closest('[data-save]').dataset.save);return}
  if(e.target.closest('[data-print]')){print();return}
  if(e.target.closest('[data-theme-btn]')){const d=html.dataset.theme==='dark'?'light':'dark';html.dataset.theme=d;set('abboud_theme',d);draw()}
 },true);
 // الطباعة: على ورق أبيض دائمًا، والقوائم المطويّة مفتوحة
 let inkTheme='';addEventListener('beforeprint',()=>{inkTheme=inkTheme||html.dataset.theme;html.dataset.theme='light';app.querySelectorAll('details.more').forEach(d=>{d.open=true})});addEventListener('afterprint',()=>{if(inkTheme)html.dataset.theme=inkTheme;inkTheme=''});
+/* ———————— حفظ المادة على الجهاز ————————
+   الصفحة هنا خارج مجلد المادة، فلا يسمعها عامل خدمتها. نُسجّله (فيحفظ ملفات الدروس عند تثبيته)، ثم نضع صفحات الكتاب وتسجيلاته في ذاكرته نفسها (‎-media): يقرؤها هو، ويراها زر الشكل الحالي محفوظة. */
+const SAVED='bustan_saved_v1',BS={};
+const savedAll=(c,n)=>{const o=J(SAVED,{})||{};if(n)o[c]=n;else delete o[c];set(SAVED,JSON.stringify(o))};
+function paintSave(){
+ const box=$('#save');if(!box)return;const c=box.dataset.save,x=BS[c]||(BS[c]={ok:!!(J(SAVED,{})||{})[c]}),b=box.querySelector('[data-save-btn]'),bar=box.querySelector('.bar'),cnt=box.querySelector('.cnt'),msg=box.querySelector('.msg');
+ box.classList.toggle('ok',!!x.ok&&!x.busy);box.querySelector('.si').innerHTML=A.ic(x.ok&&!x.busy?'check':'save');box.querySelector('h3').textContent=x.ok&&!x.busy?'المادة محفوظة على هذا الجهاز':'احفظ المادة على هذا الجهاز';
+ box.querySelector('.about').hidden=!!(x.busy||x.ok);b.disabled=!!x.busy;b.textContent=x.busy?'جارٍ الحفظ':x.ok?'تحقّق':x.part?'إكمال الحفظ':'حفظ';
+ cnt.hidden=bar.hidden=!(x.busy&&x.n);if(x.n){cnt.textContent=A.AR(x.done)+' من '+A.AR(x.n)+' ملفًا';bar.firstChild.style.width=Math.round(x.done/x.n*100)+'%'}
+ if(msg.textContent!==(x.msg||''))msg.textContent=x.msg||'';
+ // المتصفح قد يمسح ما حُفظ حين تضيق المساحة: نعدّه مرة عند فتح الصفحة
+ if(x.ok&&!x.seen&&window.caches){x.seen=1;const k=A.SAVE[c][0]+'-media',n=(J(SAVED,{})||{})[c];caches.has(k).then(h=>h?caches.open(k).then(b=>b.keys()).then(a=>a.length):0).then(m=>{if(m<n&&!x.busy){x.ok=false;x.part=m>0;savedAll(c);paintSave()}}).catch(()=>{})}
+}
+const late=(ms,p,stop)=>{let t;return Promise.race([p,new Promise((ok,no)=>{t=setTimeout(()=>{if(stop)stop();no(Error('late'))},ms)})]).finally(()=>clearTimeout(t))};
+async function subjectWorker(base){
+ const sw=navigator.serviceWorker;let reg=await sw.getRegistration(base);if(!reg||reg.scope!==base)reg=await sw.register(new URL('sw.js',base).href);// وإلا أعاد عامل الموقع كلّه
+ if(reg.active)return;const w=reg.installing||reg.waiting;
+ await late(9e4,new Promise((ok,no)=>{const f=()=>{if(w.state==='activated')ok();else if(w.state==='redundant')no(Error('worker'))};w.addEventListener('statechange',f);f()}));
+}
+async function save(c){
+ const x=BS[c]||(BS[c]={}),y=A.splitCode(c),en=CATALOG.entries.find(e=>e.grade===y.g&&e.subject===y.s);if(x.busy||!en)return;
+ const end=(msg,ok)=>{x.busy=false;x.ok=!!ok;x.seen=1;x.part=!ok&&x.done>0;x.msg=msg;savedAll(c,ok?x.n:0);paintSave()};
+ x.done=x.n=0;
+ if(!navigator.serviceWorker||!window.caches)return end('هذا المتصفح لا يحفظ المواد. جرّب كروم أو سفاري.');
+ if(navigator.onLine===false){x.msg='لا يوجد إنترنت الآن. اتصل ثم حاول مرة أخرى.';paintSave();return}
+ x.busy=true;x.msg='نجهّز الحفظ. أبقِ هذه الصفحة مفتوحة.';paintSave();
+ let full=false;
+ try{
+  const base=new URL('../'+en.path,location.href).href;await subjectWorker(base);
+  const r=await late(3e4,fetch(new URL('media.js',base).href,{cache:'no-cache'})),t=(r.ok?await r.text():'').match(/^\s*window\.MEDIA\s*=\s*(\[[\s\S]*\]);?\s*$/),list=t?[...new Set(JSON.parse(t[1]))].filter(u=>/^(?:bookimg|audio)\/[^?#]+$/.test(u)&&!/\.\.|%2e/i.test(u)):[];
+  if(!list.length)throw Error('index');
+  const box=await caches.open(A.SAVE[c][0]+'-media');x.n=list.length;let at=0;paintSave();
+  const one=async()=>{while(at<list.length&&!full){const u=new URL(list[at++],base).href;try{if(!await box.match(u)){const stop=new AbortController(),res=await late(45e3,fetch(u,{cache:'reload',signal:stop.signal}),()=>stop.abort());if(!res.ok)throw Error('http');await late(45e3,box.put(u,res),()=>stop.abort())}x.done++;paintSave()}catch(e){if(e&&e.name==='QuotaExceededError')full=true}}};
+  await Promise.all([one(),one(),one(),one()]);
+ }catch(e){return end('لم يبدأ الحفظ. تأكد من الإنترنت ثم حاول مرة أخرى.')}
+ if(x.done===x.n)return end('اكتمل الحفظ. يمكنك فتح الدروس بدون إنترنت.',true);
+ end(full?'لا توجد مساحة كافية على الجهاز. أفرغ بعض المساحة ثم أكمل الحفظ.':'حُفظ '+A.AR(x.done)+' من '+A.AR(x.n)+' ملفًا. اضغط «إكمال الحفظ» حين يتحسّن الإنترنت.');
+}
+/* ———————— الرئيسية بدون إنترنت ————————
+   ملفات هذه الصفحة ليست في قائمة sw.js (كي لا ينزّلها من لا يستعملها)، فنطلبها بهدوء بعد الفتح: يحفظها عامل الخدمة حين تمرّ عليه. ومعها الأشجار حين تكبر مرحلة. ونعيدها بعد كل إصدار جديد لأنه يبدأ ذاكرة فارغة. */
+let warming=false;
+async function warm(){
+ const sw=navigator.serviceWorker,net=navigator.connection;if(warming||!ready||!sw||!sw.controller||navigator.onLine===false||net&&net.saveData)return;warming=true;
+ const own=[...document.querySelectorAll('script[src],link[rel=stylesheet]')].map(e=>e.src||e.href).filter(u=>/\/home\/|\/live-merge\.js/.test(u)),d=html.dataset.theme==='dark'?'n':'d',art=['hills','grass','wall'].map(n=>'art/'+n+'-'+d+'.webp');
+ try{model().rows.forEach(r=>[r.stage,Math.min(4,r.stage+1)].forEach(g=>art.push('art/'+(g<2?'any-'+g:r.s+'-'+g)+'-'+d+'.webp')))}catch(e){}
+ for(const u of new Set(['./',...own,...art,...Object.values(A.ZAY),'img/gate.webp','img/drop.webp',...CATALOG.subjects.map(s=>'img/icon-'+s.id+'.webp')]))try{await (await fetch(u)).blob()}catch(e){break}
+ warming=false;
+}
+if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('controllerchange',()=>setTimeout(warm,3000));
 // رقم الأهل: القفل نفسه المستخدم في الصف الثالث ورياضيات ٦ و٨ (bustan_parent)، ومعه مهلة بعد خمس محاولات.
 const latin=v=>String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).trim();
 app.addEventListener('submit',async e=>{
@@ -275,7 +329,7 @@ const live=()=>Promise.race([file('../live-merge.js?v=lm6').then(()=>file('../co
 (async()=>{
  try{
   if(!await PROFILES.ready||!PROFILES.current()){location.replace('../login.html');return}
-  me=PROFILES.current();owner=me.id;OUT=A.outline(BUSTAN_LESSONS.subjects,window.BUSTAN_UNITS);await live();ready=true;trialBar();pickGrade();draw();html.dataset.ready='1';loadSchool();
+  me=PROFILES.current();owner=me.id;OUT=A.outline(BUSTAN_LESSONS.subjects,window.BUSTAN_UNITS);await live();ready=true;trialBar();pickGrade();draw();html.dataset.ready='1';html.dataset.entry='student';loadSchool();setTimeout(warm,3000);// entry: تنتظرها app-install.js
  }catch(e){location.replace('../?change=1')}
 })();
 })();

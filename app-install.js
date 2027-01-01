@@ -98,6 +98,7 @@ function run(){
 window.BUSTAN_INSTALL={run,didActivity,installCard,offerPush};
 // صفحة اختيار المادة تحمّل profiles.js لاحقًا: ننتظرها قليلًا ثم نقرّر مرة واحدة.
 const start=()=>{let n=0;const t=setInterval(async()=>{n++;const ready=document.documentElement.dataset.entry==='student'&&window.PROFILES;
- if(ready||n>20||standalone()){clearInterval(t);try{if(window.PROFILES&&window.PROFILES.ready)await window.PROFILES.ready}catch(e){}run()}},600)};
+ if(ready||n>20||standalone()){clearInterval(t);try{if(window.PROFILES&&window.PROFILES.ready)await window.PROFILES.ready}catch(e){}calm()}},600)},
+ calm=()=>document.querySelector('.bt-ov.on,.gm-back')?setTimeout(calm,1000):run();// بعد شرح الموقع والهدية، لا فوقهما
 document.readyState==='complete'?start():addEventListener('load',start);
 })();

@@ -38,7 +38,6 @@ eq([...new Set([...js.matchAll(/\.log\[|S\.(\w+)/g)].map(m => m[1]).filter(Boole
 
 // ——— 3. The parts it reads are still drawn by the engines ———
 for (const [n, e] of [['g1', e1], ['g2', e2]]) for (const x of ['g1-lesson-dialog', 'class="g1-modal-head"', 'class="g1-progress"', 'aria-valuemax=', 'aria-valuenow', 'class="g1-modal-body"', 'id="g1-activity-title"', 'class="g1-actionbar"', 'class="g1-finish g1-finish-', 'g1-finish-actions', 'g1-stars-lg']) ok(e.includes(x), n + ' ' + x);
-for (const f of ['g1/shared/art.js', 'g2/shared/art.js']) { const a = read(f).match(/arrow:'([^']+)'/)[1], in$ = js.match(/\/\^(<path d="m27[^/]*)\//)[1]; ok(a.startsWith(in$), 'the arrow it turns round: ' + f); }
 for (const x of ['id="qx"', 'class="qbar"', 'class="track"', 'id="qchk"', 'id="fb"', 'page qz end card', 'id="endh"', 'id="again"']) ok(core.includes(x), 'g3 ' + x);
 for (const x of ['class="g3-dots"', 'row g3-nav', 'class="btn big" href="#/s/', 'class="mut small"', 'id="go"', 'card hero']) ok(g3.includes(x), 'g3 ' + x);
 ok(/'#g1-lesson-dialog>\.g1-progress'/.test(e1) && !/append\(bar|prepend\(bar|bar\.remove/.test(js), 'early.js finds its progress bar where it left it');

@@ -34,6 +34,7 @@ const v = login => (login.match(/login\.js\?v=([^"]+)"/) || [])[1]; eq(v(read('l
 // ——— 2. Read only: no write to a progress key ———
 const writes = [...js.matchAll(/\bset\('([^']+)'/g)].map(m => m[1]);
 eq([...new Set(writes)].sort(), ['abboud_theme', 'bustan_garden_seen', 'bustan_grade', 'bustan_last'], 'the only keys it writes');
+eq([...js.matchAll(/[^.\w]set\(([^')][^,]*),/g)].map(m => m[1]).filter(k => k !== 'k'), ['SAVED'], 'and the list of subjects saved on this device'); ok(js.includes("SAVED='bustan_saved_v1'"), 'its name');
 eq((js.match(/set\('bustan_grade'/g) || []).length, 3, 'bustan_grade: only for the grade picker'); ok(/function pickGrade\(\)\{[^\n]*if\(me\.id!==PREVIEW\|\|/.test(js), 'following a subject\'s grade: only for the preview profile'); ok(js.indexOf("if(me.id!==PREVIEW)return;") > 0 && js.indexOf("if(me.id!==PREVIEW)return;") < js.indexOf("set('bustan_grade'"), 'and only for the admin\'s preview profile');
 ok(!/\.writer\(|store\.set|JOURNAL\.(record|setLast)|PROFILES\.restore/.test(js), 'no other way to write progress');
 

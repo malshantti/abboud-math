@@ -96,7 +96,7 @@
     lab:'<path fill="#d1e6df" d="M24 7h16m-13 0v22L10 51c-3 4-1 7 4 7h36c5 0 7-3 4-7L37 29V7"/><path fill="#95c8bc" d="M19 39h26l9 12c3 4 1 7-4 7H14c-5 0-7-3-4-7Z"/><circle cx="29" cy="44" r="2"/><circle cx="38" cy="50" r="2"/>',
     report:'<path fill="#f9e9c5" d="M14 7h36v51H14Z"/><path d="M23 20h18M23 30h18M23 40h10M23 49h15"/>',
     back:'<path d="m37 13-19 19 19 19M18 32h36"/>',
-    arrow:'<path d="m27 13 19 19-19 19M46 32H10"/>',
+    arrow:'<path d="M37 13 18 32l19 19M18 32h36"/>',
     close:'<path d="m17 17 30 30m0-30L17 47"/>',
     check:'<path d="m12 32 13 13 27-28"/>',
     plus:'<path d="M32 12v40M12 32h40"/>',

@@ -50,7 +50,7 @@ function show(g){
  const close=()=>{seen(g);back.remove();document.removeEventListener('keydown',key);document.documentElement.style.overflow='';try{prev&&prev.focus()}catch(e){}};
  const key=e=>{if(e.key==='Escape')close();if(e.key==='Tab'){const f=[...box.querySelectorAll('button,a')];const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}};
  back.querySelector('.gm-x').onclick=close;back.querySelector('.gm-later').onclick=close;
- back.querySelector('.gm-cta').onclick=()=>{close();if(!/login\.html/.test(location.pathname))location.href=new URL('login.html',root).href};
+ back.querySelector('.gm-cta').onclick=()=>{close();if(!/login\.html|^\/home\//.test(location.pathname))location.href=new URL('login.html',root).href};
  back.addEventListener('click',e=>{if(e.target===back)close()});
  document.addEventListener('keydown',key);document.documentElement.style.overflow='hidden';
  document.body.append(back);setTimeout(()=>box.focus(),30);
