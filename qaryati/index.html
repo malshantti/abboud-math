@@ -126,6 +126,9 @@ table.cmp .y{color:var(--go)}table.cmp .n{color:var(--red)}table.cmp small{color
 .eqn{display:block;text-align:center;font-size:30px;font-weight:800;margin-top:8px;background:var(--card2);border-radius:14px;padding:4px}
 .story{font-size:18px;line-height:1.7}
 @media (prefers-reduced-motion:reduce){.sheet{transition:none}#loader img{animation:none}}
+/* الجوال بالعرض أو شاشة قصيرة: الورقة أطول، والأزرار أصغر شوي، والخيارات عمودين، عشان السؤال والأزرار يبيّنوا بدون تمرير. */
+@media (max-height:520px){.sheet{max-height:97%;max-width:720px}.shead img{width:64px}.story{font-size:16px;line-height:1.55}.big{font-size:32px}.keys button{min-height:40px;font-size:20px}.mcq{grid-template-columns:1fr 1fr}.mcq button{min-height:44px;font-size:17px}}
+@media (max-width:340px){.sheet{padding-inline:10px}.shead img{width:72px}.keys{gap:4px}.keys button{font-size:21px}.mcq button{font-size:18px}}
 .rsum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 10px}.rsum div{background:var(--card2);border-radius:14px;padding:8px 4px;text-align:center;font-size:13px;font-weight:700;display:grid}.rsum b{font-size:24px;color:var(--red);line-height:1.2}
 .rh{margin:6px 2px 6px;font-size:18px}.rows{display:grid;gap:6px}
 .rrow{display:grid;grid-template-columns:1fr 70px 44px auto;align-items:center;gap:8px;background:var(--card2);border-radius:14px;padding:8px 10px}.rrow b{font-size:16px}.rrow small{display:block;font-size:12px;color:var(--soft);font-weight:600}
