@@ -6,6 +6,8 @@
    - bustan_place_v1: مكان الطالب في آخر درس فتحه، على هذا الجهاز فقط. ليس من مفاتيح التقدّم. */
 (function(){
 'use strict';
+// بدون إنترنت قد لا تصل صورة زينة من home/: تختفي بدل رمز الصورة المكسورة.
+document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&/\/home\/(?:img|art)\//.test(t.src))t.style.visibility='hidden'},true);
 const UP=window.BL_UP||null,A=window.APP||UP&&UP.app,DRV=UP&&UP.drive||null;if(!A||window.BUSTAN_LESSON||!DRV&&!(A.R&&A.gen)||/\/g[68]\//.test(location.pathname)&&!(UP&&UP.les))return;
 const D=document,H=D.documentElement,ME=D.currentScript?D.currentScript.src:new URL('../../home/lesson.js',location.href).href,HOME=new URL('./',ME).href;
 const P=location.pathname.match(/\/(g\d)\/([a-z]+)\//);if(!P)return;

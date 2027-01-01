@@ -5,6 +5,8 @@
    - الألوان والقياسات من home.css (نسخة منها في lesson-early.css، يحرسها tests/garden-early.cjs). ملف home.css نفسه لا يُحمَّل هنا لأنه يغيّر صور الدروس وجداولها. */
 (function(){
 'use strict';
+// بدون إنترنت قد لا تصل صورة زينة من home/: تختفي بدل رمز الصورة المكسورة.
+document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&/\/home\/(?:img|art)\//.test(t.src))t.style.visibility='hidden'},true);
 const D=document,H=D.documentElement,P=location.pathname.match(/\/(g[123])\/([a-z]+)\//),app=D.querySelector('#app');if(!P||!app||window.BUSTAN_EARLY)return;
 const ME=D.currentScript?D.currentScript.src:new URL('../../home/lesson-early.js',location.href).href,HOME=new URL('./',ME).href,V=(ME.match(/\?v=(\w+)/)||[])[1]||'',G=P[1],SUB=P[2],CODE=G+'-'+SUB,THIRD=G==='g3',GARDEN=HOME+'#'+CODE;
 const $=(s,r)=>(r||D).querySelector(s),$$=(s,r)=>[...(r||D).querySelectorAll(s)],ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
@@ -41,8 +43,6 @@ function early(){
   const n=+bar.getAttribute('aria-valuemax')||1,i=+bar.getAttribute('aria-valuenow')||0,k=n+'/'+i;if(s.dataset.k!==k){s.dataset.k=k;s.innerHTML=segs(n,i)}
  }
  if(foot){const empty=!$$('button',foot).some(b=>!b.hidden);if(foot.classList.contains('be-empty')!==empty)foot.classList.toggle('be-empty',empty)}
- // سهم «نكمل» مرسوم لليمين، والتالي في صفحة عربية لليسار.
- $$('.g1-actionbar svg:not(.be-flip),.g1-finish-actions svg:not(.be-flip)',d).forEach(s=>{if(/^<path d="m27 13 19 19-19 19M46 32H10"/.test(s.innerHTML))s.classList.add('be-flip')});
  if(fin&&!$('.be-scene',fin)){fin.prepend(scene());const up=grew(),k=route(),b=$('[data-action=finish]>span:last-child',fin);if(up)$('.be-scene',fin).after(up);if(k&&b)b.textContent=k==='play'?'كل المغامرات':'كل الأساسيات'}
 }
 
